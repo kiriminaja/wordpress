@@ -44,7 +44,7 @@ class PaymentListRenderService {
 				&& count( $order_ids ) > 0 && count( $order_ids ) <= 50 && count( $order_ids ) === (int) ( $row->order_amt ?? 0 ) ) {
 				$actions[] = array( 'type' => 'pay', 'label' => __( 'Pay', 'kiriminaja-official' ) );
 			}
-			if ( ! $is_instant && 'paid' !== $status && 'top' !== $method ) {
+			if ( ! $is_instant && ! in_array( $status, array( 'paid', 'cancelled' ), true ) && 'top' !== $method ) {
 				$actions[] = array(
 					'type'  => strtotime( (string) ( $row->pickup_schedule ?? '' ) ) > time() ? 'pay' : 'reschedule',
 					'label' => strtotime( (string) ( $row->pickup_schedule ?? '' ) ) > time() ? __( 'Pay', 'kiriminaja-official' ) : __( 'Reschedule', 'kiriminaja-official' ),
@@ -68,7 +68,7 @@ class PaymentListRenderService {
 				'fees'         => 'Rp. ' . kiriof_money_format( $row->cost ?? 0 ),
 				'orders'       => (int) ( $row->order_amt ?? 0 ),
 				'method'       => '' !== $method ? strtoupper( $method ) : ( $is_instant ? '—' : 'QRIS' ),
-				'status'       => $is_instant ? ( in_array( $status, array( 'paid', 'unpaid', 'pending', 'refunded' ), true ) ? $status : 'pending' ) : ( 'paid' === $status || 'top' === $method ? 'paid' : 'unpaid' ),
+				'status'       => $is_instant ? ( in_array( $status, array( 'paid', 'unpaid', 'pending', 'refunded' ), true ) ? $status : 'pending' ) : ( 'cancelled' === $status ? 'cancelled' : ( 'paid' === $status || 'top' === $method ? 'paid' : 'unpaid' ) ),
 				'actions'      => $actions,
 			);
 		}
@@ -107,6 +107,7 @@ class PaymentListRenderService {
 				array( 'value' => 'unpaid', 'label' => __( 'Waiting for Payment', 'kiriminaja-official' ), 'count' => (int) ( $status_counts['unpaid'] ?? 0 ) ),
 				array( 'value' => 'paid', 'label' => __( 'Paid', 'kiriminaja-official' ), 'count' => (int) ( $status_counts['paid'] ?? 0 ) ),
 				array( 'value' => 'pending', 'label' => __( 'Pending', 'kiriminaja-official' ), 'count' => (int) ( $status_counts['pending'] ?? 0 ) ),
+				array( 'value' => 'cancelled', 'label' => __( 'Cancelled', 'kiriminaja-official' ), 'count' => (int) ( $status_counts['cancelled'] ?? 0 ) ),
 				array( 'value' => 'refunded', 'label' => __( 'Refunded', 'kiriminaja-official' ), 'count' => (int) ( $status_counts['refunded'] ?? 0 ) ),
 			),
 			'pagination'   => array( 'page' => $page, 'totalPages' => $total_pages, 'total' => $total, 'perPage' => $items_per_page ),
@@ -143,6 +144,7 @@ class PaymentListRenderService {
 				),
 			),
 			'modals'       => array(
+				'paymentCancelled' => __( 'This payment has been cancelled. You can no longer pay or reschedule it.', 'kiriminaja-official' ),
 				'scanToPay'    => __( 'Scan to Pay', 'kiriminaja-official' ),
 				'scanDescription' => __( 'Scan this QR with your banking or e-wallet app. Payment status is checked automatically.', 'kiriminaja-official' ),
 				'waitingForPayment' => __( 'Waiting for payment…', 'kiriminaja-official' ),
@@ -179,6 +181,7 @@ class PaymentListRenderService {
      * Prepare the existing view variables and include the view.
      */
     public function render(): void {
+        ( new \KiriminAjaOfficial\Repositories\PaymentRepository() )->reconcileCancelledPayments();
         $filters        = $this->getFilters();
         $items_per_page = 20;
         $page_data      = $this->query->getPage( $filters, $this->getRequestedPage(), $items_per_page );

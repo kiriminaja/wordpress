@@ -600,6 +600,93 @@ final class CallbackHandlerRuntimeTest extends TestCase {
         ) );
     }
 
+    #[Test]
+    public function cancellation_reconciles_pickups_only_after_verified_package_updates_and_replays(): void {
+        $transactions = new CallbackTransactionRepositoryFake( array(
+            $this->transaction( 'ORDER-1', 'PICKUP-1' ),
+            $this->transaction( 'ORDER-2', 'PICKUP-2' ),
+            $this->transaction( 'ORDER-3', '' ),
+        ) );
+        $payments = new CallbackPaymentRepositoryFake( array() );
+        $payments->transactions = $transactions;
+        $GLOBALS['kiriof_callback_test_orders'][1] = new CallbackOrderFake( 'processing' );
+        $service = $this->eventService( $transactions, $payments, 'canceled_packages', array(
+            array( 'order_id' => 'ORDER-1' ), array( 'order_id' => 'ORDER-2' ), array( 'order_id' => 'ORDER-3' ),
+        ) );
+
+        $this->assertSame( 200, $service->call()->status );
+        $this->assertSame( array( 'PICKUP-1', 'PICKUP-2' ), $payments->reconciledPickupNumbers );
+        $this->assertSame( array( array( 'canceled', 'canceled', 'canceled' ), array( 'canceled', 'canceled', 'canceled' ) ), $payments->reconciliationSnapshots );
+        $this->assertSame( 200, $service->call()->status );
+        $this->assertSame( array( 'PICKUP-1', 'PICKUP-2', 'PICKUP-1', 'PICKUP-2' ), $payments->reconciledPickupNumbers );
+        $this->assertSame( array(), $payments->updatedPickupNumbers );
+    }
+
+    #[Test]
+    public function cancellation_does_not_reconcile_after_a_package_write_failure(): void {
+        $transactions = new CallbackTransactionRepositoryFake( array( $this->transaction( 'ORDER-1', 'PICKUP-1' ) ) );
+        $transactions->failedOrderIds = array( 'ORDER-1' );
+        $payments = new CallbackPaymentRepositoryFake( array() );
+        $response = $this->eventService( $transactions, $payments, 'canceled_packages', array( array( 'order_id' => 'ORDER-1' ) ) )->call();
+
+        $this->assertSame( 503, $response->status );
+        $this->assertSame( array( 'ORDER-1' ), $response->data['failed_order_ids'] );
+        $this->assertSame( array(), $payments->reconciledPickupNumbers );
+    }
+
+    #[Test]
+    public function cancellation_reconciles_only_callback_pickups_not_unrelated_repository_rows(): void {
+        $transactions = new CallbackTransactionRepositoryFake( array(
+            $this->transaction( 'ORDER-1', 'PICKUP-1' ),
+            $this->transaction( 'ORDER-2', 'PICKUP-2' ),
+        ) );
+        $payments = new CallbackPaymentRepositoryFake( array() );
+        $GLOBALS['kiriof_callback_test_orders'][1] = new CallbackOrderFake( 'processing' );
+        $response = $this->eventService( $transactions, $payments, 'canceled_packages', array( array( 'order_id' => 'ORDER-1' ) ) )->call();
+
+        $this->assertSame( 200, $response->status );
+        $this->assertSame( array( 'PICKUP-1' ), $payments->reconciledPickupNumbers );
+        $this->assertSame( array( 'ORDER-1' ), $transactions->updatedOrderIds );
+    }
+
+    #[Test]
+    public function cancellation_reconciliation_failure_is_retryable_and_replay_can_repair_it(): void {
+        $transactions = new CallbackTransactionRepositoryFake( array( $this->transaction( 'ORDER-1', 'PICKUP-1' ) ) );
+        $payments = new CallbackPaymentRepositoryFake( array() );
+        $payments->failedReconciliationPickupNumbers = array( 'PICKUP-1' );
+        $GLOBALS['kiriof_callback_test_orders'][1] = new CallbackOrderFake( 'processing' );
+        $service = $this->eventService( $transactions, $payments, 'canceled_packages', array( array( 'order_id' => 'ORDER-1' ) ) );
+
+        $response = $service->call();
+        $this->assertSame( 503, $response->status );
+        $this->assertSame( array( 'PICKUP-1' ), $response->data['pickup_numbers'] );
+        $this->assertSame( array(), $response->data['failed_order_ids'] );
+        $this->assertSame( 'canceled', $transactions->transactions['ORDER-1']->status );
+        $this->assertSame( 'error', $GLOBALS['kiriof_callback_test_logs'][0]['level'] );
+        $payments->failedReconciliationPickupNumbers = array();
+        $this->assertSame( 200, $service->call()->status );
+        $this->assertSame( array( 'PICKUP-1', 'PICKUP-1' ), $payments->reconciledPickupNumbers );
+    }
+
+    #[Test]
+    #[DataProvider( 'cancelledPaymentMethodProvider' )]
+    public function processed_packages_never_revives_a_cancelled_payment( string $method ): void {
+        $transactions = new CallbackTransactionRepositoryFake( array( $this->transaction( 'ORDER-1', 'PICKUP-1' ) ) );
+        $payments = new CallbackPaymentRepositoryFake( array( 'PICKUP-1' => $this->payment( 'PICKUP-1', $method, 'cancelled' ) ) );
+        $service = $this->eventService( $transactions, $payments, 'processed_packages', array( array( 'order_id' => 'ORDER-1', 'awb' => 'AWB-1' ) ) );
+        $service->body->payment = (object) array( 'payment_id' => 'PICKUP-1', 'status_code' => 0 );
+
+        $this->assertSame( 200, $service->call()->status );
+        $this->assertSame( 'AWB-1', $transactions->transactions['ORDER-1']->awb );
+        $this->assertSame( 'cancelled', $payments->payments['PICKUP-1']->status );
+        $this->assertSame( array(), $payments->updatedPickupNumbers );
+        $this->assertSame( array(), $payments->reconciledPickupNumbers );
+    }
+
+    public static function cancelledPaymentMethodProvider(): array {
+        return array( 'QRIS paid evidence' => array( 'qris' ), 'COD' => array( 'cod' ), 'TOP' => array( 'top' ) );
+    }
+
     private function service( $transactionRepository, $paymentRepository ): CallbackHandlerService {
         return $this->eventService(
             $transactionRepository,
@@ -697,6 +784,22 @@ final class CallbackTransactionRepositoryFake {
 }
 
 final class CallbackPaymentRepositoryFake {
+    public array $reconciledPickupNumbers = array();
+    public array $failedReconciliationPickupNumbers = array();
+    public array $reconciliationSnapshots = array();
+    public ?CallbackTransactionRepositoryFake $transactions = null;
+
+    public function reconcileCancelledPayments( string $pickup_number = '' ): bool {
+        $this->reconciledPickupNumbers[] = $pickup_number;
+        if ( null !== $this->transactions ) {
+            $this->reconciliationSnapshots[] = array_values( array_map(
+                static fn( $transaction ) => $transaction->status ?? '',
+                $this->transactions->transactions
+            ) );
+        }
+        return ! in_array( $pickup_number, $this->failedReconciliationPickupNumbers, true );
+    }
+
     public array $payments;
     public array $failedPickupNumbers = array();
     public array $updatedPickupNumbers = array();

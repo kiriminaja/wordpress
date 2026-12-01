@@ -325,6 +325,10 @@ class ShippingProcessController
             wp_die();
         }
         $payment_id = isset($_POST['data']['payment_id']) ?  sanitize_text_field(wp_unslash($_POST['data']['payment_id'])) : '';
+        if ( \KiriminAjaOfficial\Services\PaymentCancellationService::is_cancelled( $payment_id ) ) {
+            wp_send_json_error( \KiriminAjaOfficial\Base\BaseService::error( array( 'payment_status' => 'cancelled' ), __( 'This payment has been cancelled. You can no longer pay or reschedule it.', 'kiriminaja-official' ) ) );
+            return;
+        }
         $service = (new GetShippingProcessDetailService())->paymentId($payment_id)->call();
         if ($service->status !== 200) {
             wp_send_json_error($service);

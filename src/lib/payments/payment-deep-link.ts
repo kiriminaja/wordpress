@@ -11,6 +11,7 @@ export function paymentDeepLink(
   if (instantId && pickup) return;
   return rows.find(
     (row) =>
+      row.status !== 'cancelled' &&
       row.actions.some((action) => action.type === 'pay') &&
       (instantId
         ? row.deliveryType === 'instant' &&

@@ -408,6 +408,9 @@ class SendRequestPickupTransactionService extends BaseService
             if ( 'instant' === TransactionDeliveryType::resolve( $transaction ) ) {
                 return self::error( array(), __( 'Instant shipment processing is not available yet.', 'kiriminaja-official' ) );
             }
+            if ( in_array( strtolower( (string) ( $transaction->status ?? '' ) ), array( 'canceled', 'cancelled' ), true ) ) {
+                return self::error( array( 'payment_status' => 'cancelled' ), __( 'This shipment has been cancelled. Refresh the payments page before requesting pickup.', 'kiriminaja-official' ) );
+            }
         }
         foreach ( (array) $transactions as $transaction ) {
             $order = wc_get_order( (int) ( $transaction->wp_wc_order_stat_order_id ?? 0 ) );

@@ -107,7 +107,7 @@ final class PaymentListQueryRuntimeTest extends TestCase
         $query = new WordPressPaymentListQuery( $wpdb );
 
         $this->assertSame(
-            array( 'all' => 7, 'unpaid' => 4, 'paid' => 3, 'pending' => 2, 'refunded' => 1 ),
+            array( 'all' => 7, 'unpaid' => 4, 'paid' => 3, 'pending' => 2, 'refunded' => 1, 'cancelled' => 0 ),
             $query->getStatusCounts()
         );
         $this->assertSame( '2024-03-12 08:00:00', $query->getOldestCreatedAt() );
@@ -127,7 +127,7 @@ final class PaymentListQueryRuntimeTest extends TestCase
         $this->assertSame( array(), $page['results'] );
         $this->assertSame( 0, $page['total'] );
         $this->assertSame( 0, $page['total_pages'] );
-        $this->assertSame( array( 'all' => 0, 'unpaid' => 0, 'paid' => 0, 'pending' => 0, 'refunded' => 0 ), $query->getStatusCounts() );
+        $this->assertSame( array( 'all' => 0, 'unpaid' => 0, 'paid' => 0, 'pending' => 0, 'refunded' => 0, 'cancelled' => 0 ), $query->getStatusCounts() );
         $this->assertCount( 2, $wpdb->result_queries );
         $this->assertCount( 1, $wpdb->var_queries );
     }
@@ -177,7 +177,7 @@ final class PaymentListQueryWpdbFake
     public function __construct()
     {
         $this->list_results = array( (object) array( 'delivery_type' => 'express', 'pickup_number' => 'PU-20', 'cost' => '12500' ) );
-        $this->count_results = array( (object) array( 'total' => '7', 'unpaid' => '4', 'paid' => '3', 'pending' => '2', 'refunded' => '1' ) );
+        $this->count_results = array( (object) array( 'total' => '7', 'unpaid' => '4', 'paid' => '3', 'pending' => '2', 'refunded' => '1', 'cancelled' => '0' ) );
     }
 
     public function esc_like( $value ): string

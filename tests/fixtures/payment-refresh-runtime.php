@@ -13,6 +13,7 @@ namespace KiriminAjaOfficial\Repositories {
     }
 
     final class PaymentRepository {
+        public function reconcileCancelledPayments( string $pickup_number = '' ): bool { return true; }
         public function getPaymentByPaymentId( $pickupNumber ) {
             if ( $pickupNumber !== $GLOBALS['paymentRefresh']['payment']->pickup_number ) {
                 throw new \RuntimeException( 'Unexpected payment lookup' );
@@ -88,6 +89,7 @@ namespace {
 
     require ABSPATH . 'inc/Utils/ServiceResponse.php';
     require ABSPATH . 'inc/Base/BaseService.php';
+    require ABSPATH . 'inc/Services/PaymentCancellationService.php';
     require ABSPATH . 'inc/Services/ShippingProcessServices/GetShippingProcessPayment.php';
 
     $response = ( new \KiriminAjaOfficial\Services\ShippingProcessServices\GetShippingProcessPayment(

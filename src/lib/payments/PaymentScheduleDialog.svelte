@@ -4,6 +4,8 @@
   import * as RadioGroup from '$lib/components/ui/radio-group';
   import KiriofDialog from '$lib/ui/KiriofDialog.svelte';
 
+  import { CancelledPaymentError, requestPayment } from './payment-request';
+
   type Schedule = { clock: string; label: string };
   type ScheduleData = {
     schedules?: Schedule[];
@@ -17,6 +19,7 @@
     nonce,
     i18n,
     onComplete,
+    onCancelled,
   }: {
     open?: boolean;
     pickupNumber: string;
@@ -24,6 +27,7 @@
     nonce: string;
     i18n: Record<string, string>;
     onComplete?: () => void;
+    onCancelled?: () => void;
   } = $props();
 
   let loading = $state(false);
@@ -40,17 +44,7 @@
   }
 
   async function post<T>(values: Record<string, string>): Promise<T> {
-    const response = await fetch(ajaxUrl, {
-      method: 'POST',
-      credentials: 'same-origin',
-      headers: { 'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8' },
-      body: new URLSearchParams(values),
-    });
-    const payload = (await response.json()) as { success?: boolean; data?: { status?: number; message?: string; data?: T } };
-    if (!response.ok || !payload.success || Number(payload.data?.status ?? 0) !== 200) {
-      throw new Error(payload.data?.message ?? i18n.error ?? 'Unable to load pickup schedule.');
-    }
-    return payload.data?.data as T;
+    return requestPayment<T>(ajaxUrl, values, i18n.error ?? 'Unable to load pickup schedule.', i18n.paymentCancelled ?? 'This payment has been cancelled. You can no longer pay or reschedule it.');
   }
 
   async function load(id: string): Promise<void> {
@@ -74,6 +68,11 @@
       };
     } catch (cause) {
       if (currentRequest !== requestId) return;
+      if (cause instanceof CancelledPaymentError) {
+        open = false;
+        onCancelled?.();
+        return;
+      }
       error = cause instanceof Error ? cause.message : i18n.error ?? 'Unable to load pickup schedule.';
     } finally {
       if (currentRequest === requestId) loading = false;
@@ -94,6 +93,11 @@
       open = false;
       onComplete?.();
     } catch (cause) {
+      if (cause instanceof CancelledPaymentError) {
+        open = false;
+        onCancelled?.();
+        return;
+      }
       error = cause instanceof Error ? cause.message : i18n.error ?? 'Unable to update pickup schedule.';
     } finally {
       submitting = false;

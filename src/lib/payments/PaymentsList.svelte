@@ -1,6 +1,6 @@
 <script lang="ts">
   import { onDestroy } from 'svelte';
-  import { IconBuildingBank, IconCalendarClock, IconCircleCheck, IconClock, IconCreditCardPay, IconEye, IconQrcode, IconSearch } from '@tabler/icons-svelte';
+  import { IconBuildingBank, IconCalendarClock, IconCircleCheck, IconClock, IconCreditCardPay, IconEye, IconQrcode, IconSearch, IconX } from '@tabler/icons-svelte';
   import { Button } from '$lib/components/ui/button';
   import * as InputGroup from '$lib/components/ui/input-group';
   import * as Table from '$lib/components/ui/table';
@@ -39,6 +39,7 @@
     month = bootstrap.filters.month || 'all';
   });
   let refreshing = $state(false);
+  let actionError = $state('');
   let searchTimer: number | null = null;
   let scheduleDialogOpen = $state(false);
   let schedulePickupNumber = $state('');
@@ -49,6 +50,7 @@
   let instantOrderIds = $state<string[]>([]);
 
   function openPayment(row: PaymentRow): void {
+    if (row.status === 'cancelled') return;
     if (row.deliveryType === 'instant') {
       instantPaymentId = row.identity; instantOrderIds = [...row.orderIds]; instantPaymentDialogOpen = true;
     } else { paymentPickupNumber = row.pickupNumber; paymentDialogOpen = true; }
@@ -109,6 +111,13 @@
     void navigate({});
   }
 
+  function paymentCancelled(): void {
+    scheduleDialogOpen = false;
+    paymentDialogOpen = false;
+    actionError = bootstrap.modals.paymentCancelled ?? 'This payment has been cancelled. You can no longer pay or reschedule it.';
+    refreshList();
+  }
+
   function actionIcon(type: PaymentRow['actions'][number]['type']): typeof IconEye {
     if (type === 'pay') return IconCreditCardPay;
     if (type === 'reschedule') return IconCalendarClock;
@@ -150,6 +159,8 @@
       </div>
     </div>
 
+    {#if actionError}<p class="m-3 text-sm text-destructive" role="alert">{actionError}</p>{/if}
+
     <div class="kiriof-admin-list-tablewrap kiriof-payments-table-wrap" aria-busy={refreshing}>
       <Table.Root class="kiriof-admin-list-table kiriof-payments-table">
         <Table.Header>
@@ -178,16 +189,16 @@
                 <Table.Cell><strong>{row.fees}</strong></Table.Cell>
                 <Table.Cell>{row.orders} {bootstrap.i18n.order}</Table.Cell>
                 <Table.Cell><StatusBadge label={row.method} tone={row.method === 'QRIS' ? 'info' : 'neutral'} icon={row.method === 'QRIS' ? IconQrcode : IconBuildingBank} /></Table.Cell>
-                <Table.Cell><StatusBadge label={bootstrap.statusTabs.find((tab) => tab.value === row.status)?.label ?? row.status} tone={row.status === 'paid' ? 'success' : 'warning'} icon={row.status === 'paid' ? IconCircleCheck : IconClock} /></Table.Cell>
+                <Table.Cell><StatusBadge label={bootstrap.statusTabs.find((tab) => tab.value === row.status)?.label ?? row.status} tone={row.status === 'cancelled' ? 'critical' : row.status === 'paid' ? 'success' : 'warning'} icon={row.status === 'cancelled' ? IconX : row.status === 'paid' ? IconCircleCheck : IconClock} /></Table.Cell>
                 <Table.Cell class="text-right">
                   <div class="kiriof-row-actions">
                     {#each row.actions as action}
                       {@const ActionIcon = actionIcon(action.type)}
                       {#if action.type === 'details'}
                         <ActionTooltip label={action.label}><Button variant="outline" size="icon" href={action.href} aria-label={action.label}><ActionIcon /></Button></ActionTooltip>
-                      {:else if row.deliveryType === 'express' && action.type === 'reschedule'}
+                      {:else if row.status !== 'cancelled' && row.deliveryType === 'express' && action.type === 'reschedule'}
                         <ActionTooltip label={action.label}><Button variant="outline" size="icon" type="button" onclick={() => { schedulePickupNumber = row.pickupNumber; scheduleDialogOpen = true; }} aria-label={action.label}><ActionIcon /></Button></ActionTooltip>
-                      {:else if action.type === 'pay'}
+                      {:else if row.status !== 'cancelled' && action.type === 'pay'}
                         <ActionTooltip label={action.label}><Button variant="outline" size="icon" type="button" onclick={() => openPayment(row)} aria-label={action.label}><ActionIcon /></Button></ActionTooltip>
                       {/if}
                     {/each}
@@ -211,12 +222,12 @@
   </KiriofCard>
   <DeferredDialog active={scheduleDialogOpen} load={loadPaymentScheduleDialog} i18n={bootstrap.i18n} onClose={() => scheduleDialogOpen = false}>
     {#snippet children({ default: DialogComponent })}
-      <DialogComponent bind:open={scheduleDialogOpen} pickupNumber={schedulePickupNumber} ajaxUrl={bootstrap.ajax.url} nonce={bootstrap.ajax.nonce} i18n={bootstrap.modals} onComplete={refreshList} />
+      <DialogComponent bind:open={scheduleDialogOpen} onCancelled={paymentCancelled} pickupNumber={schedulePickupNumber} ajaxUrl={bootstrap.ajax.url} nonce={bootstrap.ajax.nonce} i18n={bootstrap.modals} onComplete={refreshList} />
     {/snippet}
   </DeferredDialog>
   <DeferredDialog active={paymentDialogOpen} load={loadScanToPayDialog} i18n={bootstrap.i18n} onClose={() => paymentDialogOpen = false}>
     {#snippet children({ default: DialogComponent })}
-      <DialogComponent bind:open={paymentDialogOpen} pickupNumber={paymentPickupNumber} ajaxUrl={bootstrap.ajax.url} nonce={bootstrap.ajax.nonce} i18n={bootstrap.modals} onComplete={refreshList} />
+      <DialogComponent bind:open={paymentDialogOpen} onCancelled={paymentCancelled} pickupNumber={paymentPickupNumber} ajaxUrl={bootstrap.ajax.url} nonce={bootstrap.ajax.nonce} i18n={bootstrap.modals} onComplete={refreshList} />
     {/snippet}
   </DeferredDialog>
   <DeferredDialog active={instantPaymentDialogOpen} load={loadInstantScanToPayDialog} i18n={bootstrap.i18n} onClose={() => instantPaymentDialogOpen = false}>
