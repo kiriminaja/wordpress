@@ -102,7 +102,7 @@ namespace {
 		new \KiriminAjaOfficial\Services\TransactionProcessServices\RecipientDataResolver()
 	);
 	$pin = $input['pin'] ?? '012345';
-	$response = $service->orderIds( array( 'ORDER-1' ) )->schedule( gmdate( 'Y-m-d', strtotime( '+2 days' ) ) . ' 11:00:00' )->paymentMethod( $input['payment'] ?? 'credit' )->pin( $pin )->call();
+	$response = $service->orderIds( array( 'ORDER-1' ) )->schedule( $input['schedule'] ?? gmdate( 'Y-m-d', strtotime( '+2 days' ) ) . ' 11:00:00' )->paymentMethod( $input['payment'] ?? 'credit' )->pin( $pin )->call();
 	$requests = array();
 	foreach ( $http->requests as $request ) {
 		$payload = json_decode( (string) $request->getBody(), true, 512, JSON_THROW_ON_ERROR );

@@ -3,6 +3,41 @@ use PHPUnit\Framework\TestCase;
 
 /** Current Express behavior, not a claim that provider schema requirements are verified. */
 final class ExpressPickupPayloadRuntimeTest extends TestCase {
+	public function test_schedule_boundaries_use_wib_even_when_wordpress_uses_utc(): void {
+		$now = new DateTimeImmutable( 'now', new DateTimeZone( 'Asia/Jakarta' ) );
+		foreach ( array( 0, 7 ) as $offset ) {
+			foreach ( array( 8, 11, 14, 17, 21 ) as $hour ) {
+				$slot = $now->modify( '+' . $offset . ' days' )->setTime( $hour, 0, 0 );
+				// Avoid a timing-sensitive assertion exactly on either moving boundary.
+				if ( abs( $slot->getTimestamp() - $now->modify( '+1 hour' )->getTimestamp() ) < 60 || abs( $slot->getTimestamp() - $now->modify( '+7 days' )->getTimestamp() ) < 60 ) {
+					continue;
+				}
+				$eligible = $slot >= $now->modify( '+1 hour' ) && $slot <= $now->modify( '+7 days' );
+				$result = $this->runFixture( array( 'schedule' => $slot->format( 'Y-m-d H:i:s' ) ) );
+				$this->assertSame( $eligible ? 200 : 400, $result['status'], $slot->format( 'c' ) );
+				$this->assertCount( $eligible ? 1 : 0, $result['requests'] );
+			}
+		}
+	}
+
+	public function test_invalid_or_backdated_wib_schedules_never_reach_transport(): void {
+		$tomorrow = ( new DateTimeImmutable( 'tomorrow', new DateTimeZone( 'Asia/Jakarta' ) ) )->format( 'Y-m-d' );
+		foreach ( array( '2000-01-01 11:00:00', $tomorrow . ' 11:00:01', $tomorrow . ' 11:01:00', $tomorrow . ' 07:00:00', $tomorrow . ' 22:00:00', $tomorrow . ' 8:00:00', '2026-02-30 11:00:00', $tomorrow . ' 11:00:00Z' ) as $schedule ) {
+			$result = $this->runFixture( array( 'schedule' => $schedule ) );
+			$this->assertSame( 400, $result['status'], $schedule );
+			$this->assertSame( array(), $result['requests'], $schedule );
+			$this->assertEmpty( $result['writes'], $schedule );
+			$this->assertEmpty( $result['created'], $schedule );
+		}
+	}
+
+	public function test_wib_schedule_is_preserved_on_wire_independent_of_site_timezone(): void {
+		$schedule = ( new DateTimeImmutable( 'tomorrow', new DateTimeZone( 'Asia/Jakarta' ) ) )->format( 'Y-m-d' ) . ' 21:00:00';
+		$result = $this->runFixture( array( 'schedule' => $schedule ) );
+		$this->assertSame( 200, $result['status'] );
+		$this->assertSame( $schedule, $result['requests'][0]['payload']['schedule'] );
+	}
+
 	private function runFixture( array $input = array() ): array {
 		exec( escapeshellarg( PHP_BINARY ) . ' -d error_reporting=' . ( E_ALL & ~E_DEPRECATED ) . ' ' . escapeshellarg( PLUGIN_DIR . '/tests/fixtures/express-pickup-payload-runtime.php' ) . ' ' . escapeshellarg( json_encode( $input ) ) . ' 2>&1', $output, $status );
 		$this->assertSame( 0, $status, implode( "\n", $output ) );

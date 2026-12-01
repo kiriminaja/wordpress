@@ -8,7 +8,7 @@
   import { Spinner } from '$lib/components/ui/spinner';
   import type { PaymentMethodOption } from '$lib/payments/types';
   import { onDestroy, untrack } from 'svelte';
-  import { createPickupDates, pickupFlag, requiresPickupPayment, type PickupDate } from './pickup-schedule';
+  import { createPickupDates, isValidPickupSchedule, pickupFlag, requiresPickupPayment, type PickupDate } from './pickup-schedule';
   import KiriofSelect from '$lib/ui/KiriofSelect.svelte';
   import { Button } from '$lib/components/ui/button';
 
@@ -103,6 +103,12 @@
     if (!nextTimes.some((time) => time.value === selectedTime)) selectedTime = nextTimes[0]?.value ?? '';
   }
 
+  function refreshSchedule(): void {
+    pickupDates = createPickupDates();
+    if (!pickupDates.some((date) => date.value === selectedDate)) selectedDate = pickupDates[0]?.value ?? '';
+    selectDate(selectedDate);
+  }
+
   function money(value: number | string): string {
     return `Rp${new Intl.NumberFormat('id-ID', { maximumFractionDigits: 0 }).format(Number(value) || 0)}`;
   }
@@ -189,6 +195,7 @@
         if (!selectableOptions.some((option) => option.value === paymentMethod)) paymentMethod = selectableOptions[0]?.value ?? '';
       }
 
+      refreshSchedule();
       phase = 'schedule';
       if (!pickupDates.length) errorMessage = label('noSchedule', 'No pickup time is available in the next seven days.');
     } catch (error) {
@@ -202,6 +209,13 @@
     if (submitting || (phase !== 'schedule' && phase !== 'pin')) return;
     if (!selectedSchedule) {
       errorMessage = label('selectSchedule', 'Please select a pickup date and time.');
+      return;
+    }
+    if (!isValidPickupSchedule(selectedSchedule) || !createPickupDates().some((date) => date.value === selectedDate && date.times.some((time) => time.value === selectedTime))) {
+      refreshSchedule();
+      pin = '';
+      phase = 'schedule';
+      errorMessage = label('scheduleExpired', 'This pickup time is no longer available. Please select a new pickup time.');
       return;
     }
     if (paymentRequired && !paymentMethod) {

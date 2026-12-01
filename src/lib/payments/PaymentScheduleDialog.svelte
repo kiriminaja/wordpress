@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { isValidPickupSchedule } from '$lib/transactions/pickup-schedule';
   import { untrack } from 'svelte';
   import { Button } from '$lib/components/ui/button';
   import * as RadioGroup from '$lib/components/ui/radio-group';
@@ -59,7 +60,8 @@
         'data[nonce]': nonce,
       });
       if (currentRequest !== requestId) return;
-      schedules = result.schedules ?? [];
+      const now = new Date();
+      schedules = (result.schedules ?? []).filter((schedule) => isValidPickupSchedule(schedule.clock, now));
       selectedSchedule = schedules[0]?.clock ?? '';
       orderId = result.transaction_summary?.order_id ?? '';
       summary = {
@@ -81,6 +83,13 @@
 
   async function submit(): Promise<void> {
     if (!orderId || !selectedSchedule || submitting) return;
+    if (!isValidPickupSchedule(selectedSchedule) || !schedules.some((schedule) => schedule.clock === selectedSchedule)) {
+      const now = new Date();
+      schedules = schedules.filter((schedule) => isValidPickupSchedule(schedule.clock, now));
+      selectedSchedule = schedules[0]?.clock ?? '';
+      error = i18n.scheduleExpired ?? 'This pickup time is no longer available. Please select a new pickup time.';
+      return;
+    }
     submitting = true;
     error = '';
     try {
