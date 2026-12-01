@@ -38,6 +38,9 @@ class GetShippingProcessPayment extends BaseService{
     }
     
     public function call(){
+        if ( \KiriminAjaOfficial\Services\PaymentCancellationService::is_cancelled( (string) $this->payment_id, $this->paymentRepository ) ) {
+            return self::error( array( 'payment_status' => 'cancelled' ), __( 'This payment has been cancelled. You can no longer pay or reschedule it.', 'kiriminaja-official' ) );
+        }
         $getKiriofPayment = $this->apiRepository->getPayment([
             'payment_id'=>$this->payment_id
         ]);

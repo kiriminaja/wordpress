@@ -9,7 +9,7 @@ final class InstantPaymentListRuntimeTest extends TestCase {
     #[Test]
     public function empty_database_returns_zero_counts_and_skips_membership_lookup(): void {
         $result = $this->runDatabase([]);
-        $this->assertSame(['all'=>0, 'unpaid'=>0, 'paid'=>0, 'pending'=>0, 'refunded'=>0], $result['counts']);
+        $this->assertSame(['all'=>0, 'unpaid'=>0, 'paid'=>0, 'pending'=>0, 'refunded'=>0, 'cancelled'=>0], $result['counts']);
         $this->assertSame([], $result['pages'][0]['results']);
         $this->assertSame(0, $result['pages'][0]['total']);
         $this->assertSame(0, $result['pages'][0]['total_pages']);
@@ -35,7 +35,7 @@ final class InstantPaymentListRuntimeTest extends TestCase {
         // A non-Instant row sharing an identity must never become a member.
         $transactions[] = ['order_id'=>'unrelated', 'delivery_type'=>'express', 'instant_payment_id'=>'0'];
         $result = $this->runDatabase(['transactions'=>$transactions, 'requests'=>[[], ['page'=>2]]]);
-        $this->assertSame(['all'=>24, 'unpaid'=>0, 'paid'=>24, 'pending'=>0, 'refunded'=>0], $result['counts']);
+        $this->assertSame(['all'=>24, 'unpaid'=>0, 'paid'=>24, 'pending'=>0, 'refunded'=>0, 'cancelled'=>0], $result['counts']);
         $this->assertCount(8, $result['queries']);
         $membership = array_values(array_filter($result['queries'], static fn($sql) => str_contains($sql, ' AS instant_payment_id, order_id FROM ')));
         $this->assertCount(2, $membership);
@@ -149,7 +149,7 @@ final class InstantPaymentListRuntimeTest extends TestCase {
         $payload = compact('payments', 'transactions', 'requests');
         $output = shell_exec(escapeshellarg(PHP_BINARY) . ' ' . escapeshellarg(PLUGIN_DIR . '/tests/fixtures/payment-list-database-runtime.php') . ' ' . escapeshellarg(json_encode($payload, JSON_THROW_ON_ERROR)));
         $result = json_decode((string) $output, true, 512, JSON_THROW_ON_ERROR);
-        $this->assertSame(['all'=>7, 'unpaid'=>2, 'paid'=>2, 'pending'=>2, 'refunded'=>1], $result['counts']);
+        $this->assertSame(['all'=>7, 'unpaid'=>2, 'paid'=>2, 'pending'=>2, 'refunded'=>1, 'cancelled'=>0], $result['counts']);
         $this->assertSame('2024-02-01', $result['oldest']);
         $this->assertSame(7, $result['pages'][0]['total']);
         foreach ([1=>2, 2=>2, 3=>2, 4=>1, 5=>2, 6=>5] as $page=>$total) { $this->assertSame($total, $result['pages'][$page]['total']); }

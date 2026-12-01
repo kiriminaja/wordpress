@@ -37,7 +37,7 @@ class WordPressPaymentListQuery implements PaymentListQueryInterface {
         $items_per_page = max( 1, $items_per_page );
         $filters = array_merge( $filters, ListDateRangeFilter::normalize( $filters ) );
         $groups = $this->getPaymentGroupsSql();
-        $status = in_array( $filters['status'], array( 'unpaid', 'paid', 'pending', 'refunded' ), true ) ? $filters['status'] : '';
+        $status = in_array( $filters['status'], array( 'unpaid', 'paid', 'pending', 'refunded', 'cancelled' ), true ) ? $filters['status'] : '';
         // Filter after aggregation so payment group membership and totals stay intact.
         $date_sql = ListDateRangeFilter::sql( $wpdb, 'created_at', $filters );
         // phpcs:ignore PluginCheck.Security.DirectDB.UnescapedDBParameter -- Groups are fixed SQL with %i-prepared identifiers; date bounds are separately prepared and filter values are prepared below.
@@ -109,13 +109,13 @@ class WordPressPaymentListQuery implements PaymentListQueryInterface {
     /** {@inheritDoc} */
     public function getStatusCounts(): array {
         $wpdb = $this->wpdb;
-        $counts = array( 'all' => 0, 'unpaid' => 0, 'paid' => 0, 'pending' => 0, 'refunded' => 0 );
+        $counts = array( 'all' => 0, 'unpaid' => 0, 'paid' => 0, 'pending' => 0, 'refunded' => 0, 'cancelled' => 0 );
         $groups = $this->getPaymentGroupsSql();
         // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared, WordPress.DB.PreparedSQL.InterpolatedNotPrepared, PluginCheck.Security.DirectDB.UnescapedDBParameter -- Groups are fixed SQL with %i-prepared table identifiers; status literals are fixed and there are no request values.
-        $rows = $wpdb->get_results( "SELECT COUNT(*) AS total, SUM(CASE WHEN status = 'unpaid' THEN 1 ELSE 0 END) AS unpaid, SUM(CASE WHEN status = 'paid' THEN 1 ELSE 0 END) AS paid, SUM(CASE WHEN status = 'pending' THEN 1 ELSE 0 END) AS pending, SUM(CASE WHEN status = 'refunded' THEN 1 ELSE 0 END) AS refunded FROM ({$groups}) payment_groups" );
+        $rows = $wpdb->get_results( "SELECT COUNT(*) AS total, SUM(CASE WHEN status = 'unpaid' THEN 1 ELSE 0 END) AS unpaid, SUM(CASE WHEN status = 'paid' THEN 1 ELSE 0 END) AS paid, SUM(CASE WHEN status = 'pending' THEN 1 ELSE 0 END) AS pending, SUM(CASE WHEN status = 'refunded' THEN 1 ELSE 0 END) AS refunded, SUM(CASE WHEN status = 'cancelled' THEN 1 ELSE 0 END) AS cancelled FROM ({$groups}) payment_groups" );
         if ( ! empty( $rows ) ) {
             $counts['all'] = (int) $rows[0]->total;
-            foreach ( array( 'unpaid', 'paid', 'pending', 'refunded' ) as $status ) {
+            foreach ( array( 'unpaid', 'paid', 'pending', 'refunded', 'cancelled' ) as $status ) {
                 $counts[ $status ] = (int) $rows[0]->{$status};
             }
         }
@@ -147,7 +147,7 @@ class WordPressPaymentListQuery implements PaymentListQueryInterface {
                 MAX(kiriminaja_payments.pickup_schedule) AS pickup_schedule,
                 MAX(kiriminaja_payments.order_amt) AS order_amt,
                 MAX(kiriminaja_payments.method) AS method,
-                CASE WHEN MAX(LOWER(kiriminaja_payments.method)) = 'top' THEN 'paid' ELSE MAX(kiriminaja_payments.status) END AS status,
+                CASE WHEN MAX(kiriminaja_payments.status) = 'cancelled' THEN 'cancelled' WHEN MAX(LOWER(kiriminaja_payments.method)) = 'top' THEN 'paid' ELSE MAX(kiriminaja_payments.status) END AS status,
                 SUM(CASE WHEN kiriminaja_transactions.cod_fee = 0 THEN kiriminaja_transactions.shipping_cost - COALESCE(kiriminaja_transactions.discount_amount, 0) + kiriminaja_transactions.insurance_cost ELSE 0 END) AS cost
             FROM %i AS kiriminaja_payments
             INNER JOIN %i AS kiriminaja_transactions ON kiriminaja_payments.pickup_number = kiriminaja_transactions.pickup_number

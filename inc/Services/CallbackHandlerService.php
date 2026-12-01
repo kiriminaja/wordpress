@@ -263,11 +263,14 @@ class CallbackHandlerService extends BaseService {
 
             $paymentMethod = strtolower( (string) ( $paymentRecord->method ?? '' ) );
             $paymentStatus = strtolower( (string) ( $paymentRecord->status ?? '' ) );
+            if ( 'cancelled' === $paymentStatus ) {
+                continue;
+            }
             if ( $paymentMethod !== 'qris' || $paymentStatus === 'paid' || $this->callbackPaymentIsPaid( $pickupNumber ) ) {
                 $paymentUpdated = $this->paymentRepository->updatePaymentByCallbackVerified(
                     array(
                         'changes'   => array( 'status' => 'paid' ),
-                        'condition' => array( 'pickup_number' => $pickupNumber ),
+                        'condition' => array( 'pickup_number' => $pickupNumber, 'status' => $paymentStatus ),
                     )
                 );
                 if ( ! $paymentUpdated ) {
@@ -368,6 +371,15 @@ class CallbackHandlerService extends BaseService {
             'cancelled',
             true
         );
+
+        if ( $result['status'] ) {
+            foreach ( $this->transactions as $transaction ) {
+                $pickup_number = (string) ( $transaction->pickup_number ?? '' );
+                if ( '' !== $pickup_number && ! $this->paymentRepository->reconcileCancelledPayments( $pickup_number ) ) {
+                    return $this->processingError( 'Payment cancellation could not be verified', array(), array( $pickup_number ) );
+                }
+            }
+        }
 
         return $result;
     }

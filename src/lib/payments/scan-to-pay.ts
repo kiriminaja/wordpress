@@ -49,6 +49,7 @@ export function createPaymentSession(options: {
   request: (signal: AbortSignal) => Promise<PaymentData>;
   onUpdate: (state: PaymentState) => void;
   onPaid: () => void;
+  onError?: (cause: unknown) => boolean;
   errorMessage: string;
   expiredMessage: string;
   schedule?: (callback: () => void, delay: number) => ReturnType<typeof setTimeout>;
@@ -115,6 +116,11 @@ export function createPaymentSession(options: {
       pollAfter(5000);
     } catch (cause) {
       if (stopped || current.signal.aborted) return;
+      if (options.onError?.(cause)) {
+        stop();
+        update({ payment: null, phase: 'error', checking: false, error: '' });
+        return;
+      }
       update({
         phase: state.payment ? 'ready' : 'error',
         error: cause instanceof Error ? cause.message : options.errorMessage,

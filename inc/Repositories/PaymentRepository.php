@@ -8,6 +8,40 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 class PaymentRepository{
     public $table;
+    /**
+     * Repair unpaid payments only when every member shipment is cancelled.
+     *
+     * The joined aggregate includes all members, not just a webhook/page subset.
+     * Paid payments are deliberately preserved; cancellation is not a refund.
+     *
+     * @param string $pickup_number Optional pickup scope; empty repairs historical rows.
+     * @return bool Whether the database operation succeeded (including no changes).
+     */
+    public function reconcileCancelledPayments( string $pickup_number = '' ): bool {
+        global $wpdb;
+
+        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
+        $updated = $wpdb->query(
+            $wpdb->prepare(
+                "UPDATE %i AS p
+                INNER JOIN (
+                    SELECT pickup_number FROM %i
+                    WHERE pickup_number IS NOT NULL AND pickup_number != ''
+                    GROUP BY pickup_number
+                    HAVING COUNT(*) > 0 AND SUM(CASE WHEN LOWER(COALESCE(status, '')) IN ('canceled', 'cancelled') THEN 0 ELSE 1 END) = 0
+                ) AS cancelled_pickups ON cancelled_pickups.pickup_number = p.pickup_number
+                SET p.status = 'cancelled'
+                WHERE p.status IN ('unpaid', '') AND ( %s = '' OR p.pickup_number = %s )",
+                $this->table,
+                $wpdb->prefix . 'kiriminaja_transactions',
+                $pickup_number,
+                $pickup_number
+            )
+        );
+
+        return false !== $updated && empty( $wpdb->last_error );
+    }
+
     public function __construct(){
         global $wpdb;
         $this->table = $wpdb->prefix . 'kiriminaja_payments';

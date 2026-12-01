@@ -15,7 +15,7 @@ export type PaymentRow = {
   fees: string;
   orders: number;
   method: string;
-  status: 'paid' | 'unpaid' | 'pending' | 'refunded';
+  status: 'paid' | 'unpaid' | 'pending' | 'refunded' | 'cancelled';
   actions: PaymentAction[];
 };
 export type PaymentsBootstrap = {

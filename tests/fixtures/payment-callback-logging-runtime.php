@@ -6,6 +6,7 @@ namespace KiriminAjaOfficial\Repositories {
         public function pickupRequestPayloadJson(): string { return '{}'; }
     }
     class PaymentRepository {
+        public function reconcileCancelledPayments( string $pickup_number = '' ): bool { return true; }
         public $payment;
         public function __construct() { $this->payment = (object) ['status' => 'unpaid', 'method' => 'qris']; }
         public function getPaymentByPaymentId($id) { return $this->payment; }
@@ -46,6 +47,7 @@ namespace {
     require ABSPATH . 'inc/Services/CheckoutPhoneValidation.php';
     require ABSPATH . 'inc/Services/TransactionPhoneIssue.php';
     require ABSPATH . 'inc/Services/PackageTypeService.php';
+    require ABSPATH . 'inc/Services/PaymentCancellationService.php';
     require ABSPATH . 'inc/Services/ShippingProcessServices/GetShippingProcessPayment.php';
     require ABSPATH . 'inc/Services/TransactionProcessServices/SendRequestPickupTransactionService.php';
     $logs = $debug = $writes = [];

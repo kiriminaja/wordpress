@@ -4,16 +4,17 @@
   import { IconAlertCircle, IconLoader2 } from '@tabler/icons-svelte';
   import * as Alert from '$lib/components/ui/alert';
   import KiriofDialog from '$lib/ui/KiriofDialog.svelte';
-  import { postWordPressAction } from '$lib/wordpress/ajax';
+  import { CancelledPaymentError, requestPayment } from './payment-request';
   import { createPaymentSession, type PaymentData, type PaymentState } from './scan-to-pay';
 
-  let { open = $bindable(false), pickupNumber, ajaxUrl, nonce, i18n, onComplete }: {
+  let { open = $bindable(false), pickupNumber, ajaxUrl, nonce, i18n, onComplete, onCancelled }: {
     open?: boolean;
     pickupNumber: string;
     ajaxUrl: string;
     nonce: string;
     i18n: Record<string, string>;
     onComplete?: () => void;
+    onCancelled?: () => void;
   } = $props();
 
   let state = $state<PaymentState>({ phase: 'loading', payment: null, error: '', checking: false });
@@ -34,10 +35,15 @@
       state = { phase: 'loading', payment: null, error: '', checking: false };
       return createPaymentSession({
         request: async (signal) => {
-          const result = await postWordPressAction<PaymentData>('kiriof_get_payment_form', { payment_id: activePickup }, { ...config, signal });
-          return result.data ?? {};
+          return (await requestPayment<PaymentData>(config.ajaxUrl, { action: 'kiriof_get_payment_form', 'data[payment_id]': activePickup, 'data[nonce]': config.nonce }, i18n.error ?? 'Unable to load payment QR.', i18n.paymentCancelled ?? 'This payment has been cancelled. You can no longer pay or reschedule it.', signal)) ?? {};
         },
         onUpdate: (next) => { state = next; },
+        onError: (cause) => {
+          if (!(cause instanceof CancelledPaymentError)) return false;
+          open = false;
+          onCancelled?.();
+          return true;
+        },
         onPaid: () => { open = false; onComplete?.(); },
         errorMessage: i18n.error ?? 'Unable to load payment QR.',
         expiredMessage: i18n.paymentExpired ?? 'This payment QR is no longer available. Refresh to check for a new QR.',
