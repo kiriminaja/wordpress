@@ -353,7 +353,7 @@ class SetupMigration {
             $sql = "CREATE TABLE `" . $table_name . "`(
             id mediumint(9) NOT NULL AUTO_INCREMENT,
             `pickup_number` varchar(100) DEFAULT NULL,
-            `status` enum('paid','unpaid') DEFAULT NULL,
+            `status` enum('paid','unpaid','cancelled') DEFAULT NULL,
             `method` varchar(50) DEFAULT NULL,
             `order_amt` int(11) DEFAULT 1,
             `pickup_schedule` timestamp NULL DEFAULT NULL,
@@ -363,7 +363,14 @@ class SetupMigration {
             require_once(ABSPATH . '/wp-admin/includes/upgrade.php');
             dbDelta($sql);
         }
-        /** Alters*/
+        // Existing installs must admit cancellation before page-load reconciliation.
+        // Inspect on each migration run so a failed schema change is retried.
+        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- Table identity is internal and sanitized above.
+        $status_column = $wpdb->get_row( $wpdb->prepare( "SHOW COLUMNS FROM `$table_name` LIKE %s", 'status' ) );
+        if ( $status_column && empty( $wpdb->last_error ) && false === strpos( (string) $status_column->Type, "'cancelled'" ) ) {
+            // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.DirectDatabaseQuery.SchemaChange, WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- Fixed enum definition; table identity is internal and sanitized above.
+            $wpdb->query( "ALTER TABLE `$table_name` MODIFY COLUMN `status` enum('paid','unpaid','cancelled') DEFAULT NULL" );
+        }
     }
 
     private function regionCacheTables(){

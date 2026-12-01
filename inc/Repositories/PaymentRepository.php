@@ -31,7 +31,7 @@ class PaymentRepository{
                     HAVING COUNT(*) > 0 AND SUM(CASE WHEN LOWER(COALESCE(status, '')) IN ('canceled', 'cancelled') THEN 0 ELSE 1 END) = 0
                 ) AS cancelled_pickups ON cancelled_pickups.pickup_number = p.pickup_number
                 SET p.status = 'cancelled'
-                WHERE p.status = 'unpaid' AND ( %s = '' OR p.pickup_number = %s )",
+                WHERE p.status IN ('unpaid', '') AND ( %s = '' OR p.pickup_number = %s )",
                 $this->table,
                 $wpdb->prefix . 'kiriminaja_transactions',
                 $pickup_number,

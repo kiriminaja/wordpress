@@ -29,7 +29,7 @@ final class PaymentCancellationRuntimeTest extends TestCase {
 				$this->assertStringContainsString( "WHERE pickup_number IS NOT NULL AND pickup_number != '' GROUP BY pickup_number", $sql );
 				$this->assertStringContainsString( "HAVING COUNT(*) > 0 AND SUM(CASE WHEN LOWER(COALESCE(status, '')) IN ('canceled', 'cancelled') THEN 0 ELSE 1 END) = 0", $sql );
 				$this->assertStringContainsString( 'ON cancelled_pickups.pickup_number = p.pickup_number', $sql );
-				$this->assertStringContainsString( "SET p.status = 'cancelled' WHERE p.status = 'unpaid' AND ( %s = '' OR p.pickup_number = %s )", $sql );
+				$this->assertStringContainsString( "SET p.status = 'cancelled' WHERE p.status IN ('unpaid', '') AND ( %s = '' OR p.pickup_number = %s )", $sql );
 				$this->assertStringNotContainsString( 'order_id', $sql );
 				$this->assertStringNotContainsString( 'LIMIT', $sql );
 				$this->assertSame( 'prepared-reconciliation', $wpdb->executed );
@@ -37,6 +37,19 @@ final class PaymentCancellationRuntimeTest extends TestCase {
 		} finally {
 			$wpdb = $previous;
 		}
+	}
+
+	#[Test]
+	public function invalid_legacy_enum_status_is_recovered_after_schema_upgrade(): void {
+		$output = array();
+		$status = 0;
+		exec( escapeshellarg( PHP_BINARY ) . ' ' . escapeshellarg( PLUGIN_DIR . '/tests/fixtures/payment-migration-runtime.php' ) . ' invalid_status 2>&1', $output, $status );
+		$this->assertSame( 0, $status, implode( "\n", $output ) );
+		$result = json_decode( implode( "\n", $output ), true );
+		$this->assertIsArray( $result, implode( "\n", $output ) );
+		$this->assertSame( array( true, true, true ), $result['reconciled'] );
+		$this->assertSame( array( 'cancelled', 'cancelled', 'cancelled' ), $result['payment_history'] );
+		$this->assertSame( array( 1, 1, 1 ), $result['alter_counts'] );
 	}
 
 	#[Test]
