@@ -6,30 +6,45 @@ export type PickupDate = {
 
 export const PICKUP_HOURS = [8, 11, 14, 17] as const;
 
+const HOUR_MS = 60 * 60 * 1000;
+const DAY_MS = 24 * HOUR_MS;
+const WIB_OFFSET_MS = 7 * HOUR_MS;
+
+/** Validate a canonical WIB wall-clock slot without using the browser's timezone. */
+export function isValidPickupSchedule(value: string, now = new Date()): boolean {
+  if (!/^\d{4}-\d{2}-\d{2} (?:[01]\d|2[0-3]):00:00$/.test(value)) return false;
+  const slot = new Date(`${value.replace(' ', 'T')}+07:00`).getTime();
+  if (!Number.isFinite(slot) || !Number.isFinite(now.getTime())) return false;
+  // Date parsing can normalize impossible dates (for example February 30).
+  if (new Date(slot + WIB_OFFSET_MS).toISOString().slice(0, 19).replace('T', ' ') !== value)
+    return false;
+  return slot >= now.getTime() + HOUR_MS && slot <= now.getTime() + 7 * DAY_MS;
+}
+
 export function createPickupDates(now = new Date()): PickupDate[] {
-  const earliest = new Date(now.getTime() + 60 * 60 * 1000);
-  const latest = new Date(now);
-  latest.setDate(latest.getDate() + 7);
+  const wib = new Date(now.getTime() + WIB_OFFSET_MS);
   const dates: PickupDate[] = [];
+  const midnight = Date.UTC(wib.getUTCFullYear(), wib.getUTCMonth(), wib.getUTCDate());
 
   for (let offset = 0; offset <= 7; offset += 1) {
-    const date = new Date(now.getFullYear(), now.getMonth(), now.getDate() + offset);
-    const times = PICKUP_HOURS.filter((hour) => {
-      const slot = new Date(date.getFullYear(), date.getMonth(), date.getDate(), hour);
-      return slot >= earliest && slot <= latest;
-    }).map((hour) => {
-      const value = `${String(hour).padStart(2, '0')}:00`;
-      return { value, label: value };
+    const date = new Date(midnight + offset * DAY_MS);
+    const value = date.toISOString().slice(0, 10);
+    const times = PICKUP_HOURS.filter((hour) =>
+      isValidPickupSchedule(`${value} ${String(hour).padStart(2, '0')}:00:00`, now),
+    ).map((hour) => {
+      const time = `${String(hour).padStart(2, '0')}:00`;
+      return { value: time, label: time };
     });
     if (!times.length) continue;
     dates.push({
-      value: `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`,
+      value,
       label: new Intl.DateTimeFormat(undefined, {
+        timeZone: 'Asia/Jakarta',
         weekday: 'long',
         day: 'numeric',
         month: 'long',
         year: 'numeric',
-      }).format(date),
+      }).format(new Date(date.getTime() - WIB_OFFSET_MS)),
       times,
     });
   }

@@ -188,10 +188,11 @@ class SendRequestPickupTransactionService extends BaseService
     private function validatePickupSchedule(): ?string
     {
         try {
-            $timezone = function_exists( 'wp_timezone' ) ? wp_timezone() : new \DateTimeZone( 'UTC' );
+            // Express schedules are WIB wall-clock values, not WordPress/site time.
+            $timezone = new \DateTimeZone( 'Asia/Jakarta' );
             $schedule = \DateTimeImmutable::createFromFormat( '!Y-m-d H:i:s', $this->schedule, $timezone );
             $errors = \DateTimeImmutable::getLastErrors();
-            if ( ! $schedule || ( is_array( $errors ) && ( $errors['warning_count'] > 0 || $errors['error_count'] > 0 ) ) ) {
+            if ( ! $schedule || $schedule->format( 'Y-m-d H:i:s' ) !== $this->schedule || ( is_array( $errors ) && ( $errors['warning_count'] > 0 || $errors['error_count'] > 0 ) ) ) {
                 return __( 'Please choose a valid pickup date and time.', 'kiriminaja-official' );
             }
 
@@ -207,7 +208,7 @@ class SendRequestPickupTransactionService extends BaseService
             if ( $schedule > $latest ) {
                 return __( 'Pickup must be scheduled within the next seven days.', 'kiriminaja-official' );
             }
-            if ( $minute !== 0 || $hour < 8 || $hour > 21 ) {
+            if ( $minute !== 0 || '00' !== $schedule->format( 's' ) || $hour < 8 || $hour > 21 ) {
                 return __( 'Please choose one of the available pickup time slots.', 'kiriminaja-official' );
             }
         } catch ( \Throwable $throwable ) {
@@ -310,6 +311,11 @@ class SendRequestPickupTransactionService extends BaseService
             $payload['pin'] = $this->pin;
         }
 
+        // Package/profile lookups can take time; never send a now-expired slot.
+        $scheduleError = $this->validatePickupSchedule();
+        if ( null !== $scheduleError ) {
+            return self::error( array(), $scheduleError );
+        }
         $pickupRequest = $this->apiRepository->sendPickupRequest($payload);
         if (empty($pickupRequest['status']) || empty($pickupRequest['data']->status)) {
             $apiData = $pickupRequest['data'] ?? null;

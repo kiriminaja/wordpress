@@ -1,0 +1,152 @@
+import { expect, setSystemTime, test } from 'bun:test';
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { join, resolve } from 'node:path';
+import { compile } from 'svelte/compiler';
+import { happy } from './helpers/ui-runtime';
+
+const root = resolve(import.meta.dir, '..');
+
+test('rescheduling filters expired API slots and rechecks full-hour API selections at submit', async () => {
+  const directory = mkdtempSync(join(root, 'node_modules', '.reschedule-runtime-'));
+  const window = new happy.Window({ url: 'https://fixture.test' });
+  const saved = new Map<string, PropertyDescriptor | undefined>();
+  const requests: URLSearchParams[] = [];
+  let runtime: any;
+  let host: any;
+  setSystemTime(new Date('2026-09-30T09:00:00+07:00'));
+  try {
+    const globals = {
+      window,
+      document: window.document,
+      navigator: window.navigator,
+      Node: window.Node,
+      Element: window.Element,
+      HTMLElement: window.HTMLElement,
+      HTMLButtonElement: window.HTMLButtonElement,
+      Text: window.Text,
+      Comment: window.Comment,
+      Event: window.Event,
+      fetch: async (_url: string, options: any) => {
+        requests.push(new URLSearchParams(options.body));
+        return {
+          ok: true,
+          json: async () => ({
+            success: true,
+            data: {
+              status: 200,
+              data: {
+                schedules: [
+                  '2026-09-30 08:00:00',
+                  '2026-09-30 10:00:00',
+                  '2026-09-30 21:00:00',
+                  '2026-10-08 10:00:00',
+                  '2026-09-30 11:30:00',
+                ].map((clock) => ({ clock, label: clock })),
+                transaction_summary: { order_id: '42' },
+              },
+            },
+          }),
+        };
+      },
+    };
+    for (const [key, value] of Object.entries(globals)) {
+      saved.set(key, Object.getOwnPropertyDescriptor(globalThis, key));
+      Object.defineProperty(globalThis, key, { configurable: true, writable: true, value });
+    }
+    const put = (name: string, source: string) => writeFileSync(join(directory, name), source);
+    put(
+      'Dialog.svelte',
+      `<script>let {children, open, onPrimary, primaryDisabled, primaryLabel} = $props();</script>{#if open}{@render children?.()}<button disabled={primaryDisabled} onclick={onPrimary}>{primaryLabel}</button>{/if}`,
+    );
+    put(
+      'Root.svelte',
+      `<script>let {children, value = $bindable('')} = $props();</script><div>{@render children?.()}</div>`,
+    );
+    put('Item.svelte', `<script>let {value} = $props();</script><input type="radio" {value} />`);
+    put(
+      'Button.svelte',
+      `<script>let {children, onclick} = $props();</script><button {onclick}>{@render children?.()}</button>`,
+    );
+    put(
+      'radio.ts',
+      `export {default as Root} from './Root.svelte'; export {default as Item} from './Item.svelte';`,
+    );
+    put('button.ts', `export {default as Button} from './Button.svelte';`);
+    let source = readFileSync(join(root, 'src/lib/payments/PaymentScheduleDialog.svelte'), 'utf8');
+    for (const [from, to] of Object.entries({
+      '$lib/ui/KiriofDialog.svelte': './Dialog.svelte',
+      '$lib/components/ui/button': './button.ts',
+      '$lib/components/ui/radio-group': './radio.ts',
+      '$lib/transactions/pickup-schedule': join(root, 'src/lib/transactions/pickup-schedule.ts'),
+      './payment-request': join(root, 'src/lib/payments/payment-request.ts'),
+    }))
+      source = source.replace(`'${from}'`, `'${to}'`);
+    put('Production.svelte', source);
+    put(
+      'entry.ts',
+      `export {mount, unmount, flushSync} from 'svelte'; export {default as Component} from './Production.svelte';`,
+    );
+    const result = await Bun.build({
+      entrypoints: [join(directory, 'entry.ts')],
+      outdir: directory,
+      naming: 'runtime.js',
+      target: 'browser',
+      conditions: ['browser'],
+      plugins: [
+        {
+          name: 'svelte',
+          setup(builder) {
+            builder.onResolve({ filter: /^svelte$/ }, () => ({
+              path: join(root, 'node_modules/svelte/src/index-client.js'),
+            }));
+            builder.onLoad({ filter: /\.svelte$/ }, ({ path }) => ({
+              contents: compile(readFileSync(path, 'utf8'), { filename: path, generate: 'client' })
+                .js.code,
+              loader: 'js',
+            }));
+          },
+        },
+      ],
+    });
+    if (!result.success) throw new Error(result.logs.join('\n'));
+    runtime = await import(join(directory, 'runtime.js'));
+    const target = window.document.createElement('main');
+    window.document.body.append(target);
+    host = runtime.mount(runtime.Component, {
+      target,
+      props: { open: true, pickupNumber: 'P1', ajaxUrl: '/ajax', nonce: 'nonce', i18n: {} },
+    });
+    async function settle() {
+      for (let i = 0; i < 20; i++) {
+        await Promise.resolve();
+        runtime.flushSync();
+      }
+    }
+    await settle();
+    expect([...target.querySelectorAll('input')].map((input) => input.value)).toEqual([
+      '2026-09-30 10:00:00',
+      '2026-09-30 21:00:00',
+    ]);
+    setSystemTime(new Date('2026-09-30T09:00:01+07:00'));
+    (Array.from(target.querySelectorAll('button')).at(-1) as HTMLButtonElement).click();
+    await settle();
+    expect(requests).toHaveLength(1);
+    expect(target.querySelector('[role="alert"]')?.textContent).toContain('no longer available');
+    expect([...target.querySelectorAll('input')].map((input) => input.value)).toEqual([
+      '2026-09-30 21:00:00',
+    ]);
+    (Array.from(target.querySelectorAll('button')).at(-1) as HTMLButtonElement).click();
+    await settle();
+    expect(requests).toHaveLength(2);
+    expect(requests[1].get('data[schedule]')).toBe('2026-09-30 21:00:00');
+  } finally {
+    if (host) await runtime.unmount(host);
+    window.happyDOM.abort();
+    for (const [key, descriptor] of saved) {
+      if (descriptor) Object.defineProperty(globalThis, key, descriptor);
+      else delete (globalThis as any)[key];
+    }
+    setSystemTime();
+    rmSync(directory, { recursive: true, force: true });
+  }
+});
