@@ -15,6 +15,9 @@ namespace KiriminAjaOfficial\Repositories {
     final class PaymentRepository {
         public function reconcileCancelledPayments( string $pickup_number = '' ): bool { return true; }
         public function getPaymentByPaymentId( $pickupNumber ) {
+            if ( ! empty( $GLOBALS['paymentReadError'] ) ) {
+                return false;
+            }
             if ( $pickupNumber !== $GLOBALS['paymentRefresh']['payment']->pickup_number ) {
                 throw new \RuntimeException( 'Unexpected payment lookup' );
             }
@@ -59,6 +62,7 @@ namespace {
     }
 
     $input = json_decode( $argv[1], true, 512, JSON_THROW_ON_ERROR );
+    $GLOBALS['paymentReadError'] = $input['paymentReadError'] ?? false;
     $GLOBALS['paymentRefresh'] = array(
         'remotePayment' => $input['remotePayment'],
         'payment' => (object) array(
@@ -92,12 +96,19 @@ namespace {
     require ABSPATH . 'inc/Services/PaymentCancellationService.php';
     require ABSPATH . 'inc/Services/ShippingProcessServices/GetShippingProcessPayment.php';
 
-    $response = ( new \KiriminAjaOfficial\Services\ShippingProcessServices\GetShippingProcessPayment(
+    try {
+        $response = ( new \KiriminAjaOfficial\Services\ShippingProcessServices\GetShippingProcessPayment(
         new \KiriminAjaOfficial\Repositories\KiriminajaApiRepository(),
         new \KiriminAjaOfficial\Repositories\PaymentRepository(),
         new \KiriminAjaOfficial\Repositories\TransactionRepository()
     ) )
         ->payment_id( 'PICKUP-TEST' )->call();
+    } catch ( \RuntimeException $exception ) {
+        if ( empty( $GLOBALS['paymentReadError'] ) ) {
+            throw $exception;
+        }
+        $response = array( 'error' => $exception->getMessage() );
+    }
     $state = $GLOBALS['paymentRefresh'];
     echo json_encode( array(
         'response' => $response,

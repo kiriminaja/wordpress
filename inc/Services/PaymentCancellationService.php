@@ -28,6 +28,9 @@ class PaymentCancellationService {
 			throw new \RuntimeException( 'Unable to verify payment cancellation status.' );
 		}
 		$payment = $repository->getPaymentByPaymentId( $pickup_number );
+		if ( false === $payment ) {
+			throw new \RuntimeException( 'Unable to verify payment cancellation status.' );
+		}
 		return $payment && 'cancelled' === ( $payment->status ?? '' );
 	}
 }

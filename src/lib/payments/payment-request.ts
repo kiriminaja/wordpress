@@ -23,7 +23,9 @@ export async function requestPayment<T>(
   });
   const payload = await response.json();
   const wrapped = typeof payload?.success === 'boolean';
-  const result = (wrapped ? payload.data : payload) as PaymentServiceResponse<T & { payment_status?: string }> | undefined;
+  const result = (wrapped ? payload.data : payload) as
+    | PaymentServiceResponse<T & { payment_status?: string }>
+    | undefined;
   if (result?.data?.payment_status === 'cancelled') {
     throw new CancelledPaymentError(cancelledMessage);
   }

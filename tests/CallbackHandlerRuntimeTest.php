@@ -67,6 +67,22 @@ require_once PLUGIN_DIR . '/inc/Base/BaseService.php';
 require_once PLUGIN_DIR . '/inc/Services/CallbackHandlerService.php';
 
 final class CallbackHandlerRuntimeTest extends TestCase {
+    #[Test]
+    public function concurrent_cancellation_cannot_be_overwritten_by_processed_callback(): void {
+        $transactions = new CallbackTransactionRepositoryFake( array( $this->transaction( 'ORDER-1', 'PICKUP-1' ) ) );
+        $payments = new CallbackPaymentRepositoryFake( array( 'PICKUP-1' => $this->payment( 'PICKUP-1', 'cod', 'unpaid' ) ) );
+        $payments->cancelBeforeUpdate = true;
+        $service = new CallbackHandlerService( $transactions, $payments, 'test-token' );
+        $body = (object) array( 'method' => 'processed_packages', 'packages' => array( (object) array( 'order_id' => 'ORDER-1', 'awb' => 'AWB-1' ) ) );
+        $response = $service->header( array( 'Authorization' => 'Bearer test-token' ) )->body( $body )->call();
+        $this->assertSame( 503, $response->status );
+        $this->assertSame( 'cancelled', $payments->payments['PICKUP-1']->status );
+        $this->assertSame( array(), $payments->updatedPickupNumbers );
+        $response = $service->header( array( 'Authorization' => 'Bearer test-token' ) )->body( $body )->call();
+        $this->assertSame( 200, $response->status );
+        $this->assertSame( 'cancelled', $payments->payments['PICKUP-1']->status );
+    }
+
     protected function setUp(): void {
         $GLOBALS['kiriof_callback_test_logs'] = array();
         $GLOBALS['kiriof_callback_test_hooks'] = array();
@@ -784,6 +800,7 @@ final class CallbackTransactionRepositoryFake {
 }
 
 final class CallbackPaymentRepositoryFake {
+    public bool $cancelBeforeUpdate = false;
     public array $reconciledPickupNumbers = array();
     public array $failedReconciliationPickupNumbers = array();
     public array $reconciliationSnapshots = array();
@@ -814,6 +831,13 @@ final class CallbackPaymentRepositoryFake {
 
     public function updatePaymentByCallbackVerified( $payload ) {
         $pickupNumber = $payload['condition']['pickup_number'];
+        if ( $this->cancelBeforeUpdate ) {
+            $this->payments[ $pickupNumber ]->status = 'cancelled';
+            $this->cancelBeforeUpdate = false;
+        }
+        if ( isset( $payload['condition']['status'] ) && $payload['condition']['status'] !== $this->payments[ $pickupNumber ]->status ) {
+            return false;
+        }
         if ( in_array( $pickupNumber, $this->failedPickupNumbers, true ) ) {
             return false;
         }

@@ -270,7 +270,7 @@ class CallbackHandlerService extends BaseService {
                 $paymentUpdated = $this->paymentRepository->updatePaymentByCallbackVerified(
                     array(
                         'changes'   => array( 'status' => 'paid' ),
-                        'condition' => array( 'pickup_number' => $pickupNumber ),
+                        'condition' => array( 'pickup_number' => $pickupNumber, 'status' => $paymentStatus ),
                     )
                 );
                 if ( ! $paymentUpdated ) {

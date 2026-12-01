@@ -14,6 +14,25 @@ require_once PLUGIN_DIR . '/inc/Repositories/PaymentRepository.php';
 require_once PLUGIN_DIR . '/inc/Services/PaymentCancellationService.php';
 
 final class PaymentCancellationRuntimeTest extends TestCase {
+    #[Test]
+    public function payment_read_error_prevents_remote_payment_requests(): void {
+        $input = json_encode( array( 'paymentReadError' => true, 'remotePayment' => array(), 'method' => 'qris', 'localStatus' => 'unpaid', 'hasAwb' => false ) );
+        $output = shell_exec( escapeshellarg( PHP_BINARY ) . ' ' . escapeshellarg( PLUGIN_DIR . '/tests/fixtures/payment-refresh-runtime.php' ) . ' ' . escapeshellarg( $input ) );
+        $result = json_decode( $output, true, 512, JSON_THROW_ON_ERROR );
+        $this->assertSame( 'Unable to verify payment cancellation status.', $result['response']['error'] );
+        $this->assertSame( array(), $result['apiRequests'] );
+        $this->assertSame( array(), $result['paymentWrites'] );
+    }
+
+	#[Test]
+	public function payable_guard_fails_closed_when_payment_read_fails(): void {
+		$repository = new PaymentCancellationRepositoryFake();
+		$repository->payment = false;
+		$this->expectException( RuntimeException::class );
+		$this->expectExceptionMessage( 'Unable to verify payment cancellation status.' );
+		PaymentCancellationService::is_cancelled( 'PICKUP-1', $repository );
+	}
+
 	#[Test]
 	public function reconciliation_prepares_complete_membership_guards_and_optional_scope(): void {
 		global $wpdb;
@@ -91,7 +110,7 @@ final class PaymentCancellationRuntimeTest extends TestCase {
 			'cancelled' => array( (object) array( 'status' => 'cancelled' ), true ),
 			'unpaid' => array( (object) array( 'status' => 'unpaid' ), false ),
 			'paid is not refunded' => array( (object) array( 'status' => 'paid' ), false ),
-			'missing payment' => array( false, false ),
+			'missing payment' => array( null, false ),
 			'missing status' => array( (object) array(), false ),
 		);
 	}
