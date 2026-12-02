@@ -1,5 +1,16 @@
 <script lang="ts">
-  import { IconBox, IconBuildingWarehouse, IconCash, IconDatabase, IconLink, IconMapPin, IconShieldCheck, IconTruckDelivery, IconUser, IconWorldWww } from '@tabler/icons-svelte';
+  import {
+    IconBox,
+    IconBuildingWarehouse,
+    IconCash,
+    IconDatabase,
+    IconLink,
+    IconMapPin,
+    IconShieldCheck,
+    IconTruckDelivery,
+    IconUser,
+    IconWorldWww,
+  } from '@tabler/icons-svelte';
   import type { SettingsIconName } from './types';
 
   let { name }: { name: SettingsIconName } = $props();

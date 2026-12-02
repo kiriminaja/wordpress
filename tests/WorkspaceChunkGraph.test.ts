@@ -152,7 +152,7 @@ describe('Settings production chunk graph', () => {
     expect(source).toMatch(/import\s*\{[^}]*\bButton\b[^}]*\}\s*from\s*['"]@yan-ad\/woopify['"]/);
     expect(source).toContain('<Button type="button" disabled={connecting} loading={connecting} onclick={connect} variant="primary">');
     expect(source).toContain('{connecting ? bootstrap.i18n.connecting : bootstrap.i18n.connect}');
-    expect(source).toContain('<Button variant="secondary" href={bootstrap.helpUrl} target="_blank" icon={IconExternalLink}>');
+    expect(source).toMatch(/<Button\s+variant="secondary"\s+href=\{bootstrap\.helpUrl\}\s+target="_blank"\s+icon=\{WoopifyExternalLink\}>/);
   });
 });
 

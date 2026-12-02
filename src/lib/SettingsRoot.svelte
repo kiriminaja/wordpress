@@ -1,12 +1,11 @@
 <script lang="ts">
   import { ExternalLink as WoopifyExternalLink } from '@lucide/svelte';
-  import { Button, ButtonGroup } from '@yan-ad/woopify';
+  import { Button, ButtonGroup, Switch } from '@yan-ad/woopify';
   import { IconChevronRight, IconLink } from '@tabler/icons-svelte';
   import SettingsIcon from './settings/SettingsIcon.svelte';
   import Toolbar from './ui/Toolbar.svelte';
   import type { SettingsBootstrap } from './settings/types';
   import { postWordPressAction } from './wordpress/ajax';
-  import SettingSwitch from './ui/SettingSwitch.svelte';
   import { isInternalSettingsUrl, navigateSettings } from './settings/navigation';
 
   let { bootstrap }: { bootstrap: SettingsBootstrap } = $props();
@@ -156,11 +155,10 @@
                   <strong>{item.label}</strong>
                   <span>{item.description}</span>
                 </span>
-                <SettingSwitch
-                  label={item.label}
-                  checked={item.toggle === 'insurance' ? insurance : cod}
+                <Switch
+                  accessibilityLabel={item.label}
+                  bind:checked={() => item.toggle === 'insurance' ? insurance : cod, (checked) => { void saveToggle(item.toggle!, checked); }}
                   disabled={saving === item.toggle}
-                  onCheckedChange={(checked) => saveToggle(item.toggle!, checked)}
                 />
               </div>
             {:else}

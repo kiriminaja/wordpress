@@ -4,7 +4,7 @@
   import { Button } from '@yan-ad/woopify';
   import * as InputGroup from '$lib/components/ui/input-group';
   import CourierLogo from '$lib/ui/CourierLogo.svelte';
-  import SettingSwitch from '$lib/ui/SettingSwitch.svelte';
+  import { Switch } from '@yan-ad/woopify';
   import {
     courierSelection,
     toggleCourier,
@@ -124,15 +124,14 @@
                 </p>
               </div>
             </div>
-            <SettingSwitch
+            <Switch
               id={`${prefix}-toggle-${index}`}
-              checked={status.checked}
-              disabled={disabled ||
-                (!courier.services.some((service) => !service.unavailable) && !status.checked)}
-              label={(i18n.enableCourier ?? 'Enable %s services').replace('%s', courier.name)}
-              onCheckedChange={(checked) => {
+              bind:checked={() => status.checked, (checked) => {
                 if (!disabled) onChange(toggleCourier(selectionState, courier, checked));
               }}
+              disabled={disabled ||
+                (!courier.services.some((service) => !service.unavailable) && !status.checked)}
+              accessibilityLabel={(i18n.enableCourier ?? 'Enable %s services').replace('%s', courier.name)}
             />
           </div>
           {#if courier.services.length === 0}
@@ -174,17 +173,15 @@
                       {i18n.unavailable ?? 'Unavailable'}
                     </Badge>{/if}
                 </label>
-                <SettingSwitch
+                <Switch
                   id={`${prefix}-service-${index}-${serviceIndex}`}
-                  checked={selected}
+                  bind:checked={() => selected, (checked) => {
+                    if (!disabled) onChange(toggleService(selectionState, courier, service.code, checked));
+                  }}
                   disabled={disabled || (service.unavailable && !selected)}
-                  label={(i18n.enableService ?? 'Enable %1$s for %2$s')
+                  accessibilityLabel={(i18n.enableService ?? 'Enable %1$s for %2$s')
                     .replace('%1$s', service.name)
                     .replace('%2$s', courier.name)}
-                  onCheckedChange={(checked) => {
-                    if (!disabled)
-                      onChange(toggleService(selectionState, courier, service.code, checked));
-                  }}
                 />
               </div>
             {/each}
