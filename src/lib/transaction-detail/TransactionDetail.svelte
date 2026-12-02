@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { CircleX, MapPin, User, Package, Truck, ClipboardList } from '@lucide/svelte';
+  import { CircleX, Store, UserRound, Package, Truck, ClipboardList } from '@lucide/svelte';
   import { Banner, AppRoot, Page, Section, Icon, Button as HeaderButton } from '@yan-ad/woopify';
   import { CircleCheck as BadgeCircleCheck, CircleX as BadgeCircleX, Clock as BadgeClock, Package as BadgePackage, Truck as BadgeTruck } from '@lucide/svelte';
   import { CircleAlert } from '@lucide/svelte';
@@ -12,9 +12,9 @@
   import { CreditCard as WoopifyCreditCard } from '@lucide/svelte';
   import { BanknoteArrowUp as WoopifyCashBanknoteEdit } from '@lucide/svelte';
   import { TriangleAlert as WoopifyAlertTriangle } from '@lucide/svelte';
-  import { Badge, Button, ButtonGroup, Tooltip } from '@yan-ad/woopify';
+  import { Badge, Button, ButtonGroup, Tooltip, Link } from '@yan-ad/woopify';
   import { onMount } from 'svelte';
-  import { IconBox, IconCheck, IconCircleCheck, IconExternalLink, IconPhone } from '@tabler/icons-svelte';
+  import { IconBox, IconCheck, IconCircleCheck, IconExternalLink } from '@tabler/icons-svelte';
   import { normalizeBadgeTone } from '$lib/admin-list/badge-tone';
   import DeferredDialog from '$lib/ui/DeferredDialog.svelte';
   import type { InstantOperationMode, InstantStatusPresentation } from '$lib/transactions/types';
@@ -360,7 +360,7 @@
 
       <section class="!grid gap-4 md:grid-cols-2" aria-label={i18n.senderRecipientDetails}>
         <Section heading={i18n.sender}>
-          {#snippet graphic()}<Icon type={MapPin} />{/snippet}
+          {#snippet graphic()}<Icon type={Store} />{/snippet}
           {#snippet secondaryActions()}
             {#if transaction.actions.changeOrigin}
                 <Button
@@ -376,24 +376,21 @@
                 </Button>
             {/if}
           {/snippet}
-          <div
-            class="!grid gap-2 text-sm leading-relaxed text-muted-foreground"
-          >
-            <strong class="text-sm font-semibold text-foreground">
-              {transaction.sender.name}
-            </strong>
-            {#if transaction.sender.phone}<a
-                class="!inline-flex !items-center gap-1.5 text-primary no-underline"
-                href={`tel:${transaction.sender.phone}`}
-              >
-                <IconPhone />{formatPhone(transaction.sender.phone)}
-              </a>{/if}
-            {#each transaction.sender.address as line}<span>{line}</span>{/each}
+          <div class="grid gap-3">
+            <div class="flex flex-wrap items-baseline gap-x-3 gap-y-1">
+              <strong>{transaction.sender.name}</strong>
+            </div>
+            {#if transaction.sender.phone}
+              <div><Link href={`tel:${transaction.sender.phone}`}>{formatPhone(transaction.sender.phone)}</Link></div>
+            {/if}
+            {#if transaction.sender.address.length}
+              <p class="m-0 break-words">{transaction.sender.address.filter(Boolean).join(', ')}</p>
+            {/if}
           </div>
         </Section>
 
         <Section heading={i18n.recipient}>
-          {#snippet graphic()}<Icon type={User} />{/snippet}
+          {#snippet graphic()}<Icon type={UserRound} />{/snippet}
           {#snippet primaryAction()}
             {#if transaction.recipient.phone}
                 <Button href={`tel:${transaction.recipient.phone}`} variant="primary" icon={MessageCircle}>
@@ -401,21 +398,17 @@
                 </Button>
             {/if}
           {/snippet}
-          <div
-            class="!grid gap-2 text-sm leading-relaxed text-muted-foreground"
-          >
-            <strong class="text-sm font-semibold text-foreground">
-              {transaction.recipient.name}
-            </strong>
-            {#if transaction.recipient.phone}<a
-                class="!inline-flex !items-center gap-1.5 text-primary no-underline"
-                href={`tel:${transaction.recipient.phone}`}
-              >
-                <IconPhone />{formatPhone(transaction.recipient.phone)}
-              </a>{/if}
-            {#each transaction.recipient.address as line}<span>
-                {line}
-              </span>{/each}
+          <div class="grid gap-3">
+            <div class="flex flex-wrap items-baseline gap-x-3 gap-y-1">
+              <strong>{transaction.recipient.name}</strong>
+              {#if transaction.recipient.email}<Link href={`mailto:${transaction.recipient.email}`}>{transaction.recipient.email}</Link>{/if}
+            </div>
+            {#if transaction.recipient.phone}
+              <div><Link href={`tel:${transaction.recipient.phone}`}>{formatPhone(transaction.recipient.phone)}</Link></div>
+            {/if}
+            {#if transaction.recipient.address.length}
+              <p class="m-0 break-words">{transaction.recipient.address.filter(Boolean).join(', ')}</p>
+            {/if}
           </div>
         </Section>
       </section>

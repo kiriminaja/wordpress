@@ -200,6 +200,7 @@ class TransactionDetailPageData
                             (string) $recipient["last_name"],
                     ),
                     "phone" => (string) $recipient["phone"],
+                    "email" => $wc_order && method_exists( $wc_order, 'get_billing_email' ) ? sanitize_email( (string) $wc_order->get_billing_email() ) : "",
                     "address" => array_values(
                         array_filter([
                             (string) $recipient["address_1"],

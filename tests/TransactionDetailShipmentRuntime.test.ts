@@ -40,7 +40,7 @@ function readdirIsDirectory(path: string): boolean {
 }
 
 
-async function fixture(options: { deliveryType?: string; vehicle?: string | null; costs?: Record<string, number>; payment?: Record<string, string>; fallback?: boolean; cancel?: boolean; cancelDeficit?: boolean } = {}) {
+async function fixture(options: { deliveryType?: string; vehicle?: string | null; costs?: Record<string, number>; payment?: Record<string, string>; fallback?: boolean; cancel?: boolean; cancelDeficit?: boolean; contacts?: boolean } = {}) {
   const directory = mkdtempSync(join(root, 'node_modules', '.transaction-detail-runtime-'));
   const window = new happy.Window({ url: 'https://fixture.test/wp-admin/' });
   installNativeDialog(window);
@@ -56,7 +56,7 @@ async function fixture(options: { deliveryType?: string; vehicle?: string | null
       deliveryType: options.deliveryType ?? 'express', vehicle: options.vehicle === undefined ? 'motor' : options.vehicle,
       id: 42, orderId: '42', orderNumber: '#42', orderUrl: '', createdAt: '', paymentLabel: 'COD', isCod: false,
       supportsLiveTracking: false, pickupNumber: '', status: { label: 'Processed', tone: 'neutral' }, steps: [],
-      sender: { name: 'Sender', phone: '', address: [] }, recipient: { name: 'Recipient', phone: '', address: [] },
+      sender: { name: 'Sender', phone: options.contacts ? '0812345' : '', address: options.contacts ? ['Warehouse road', 'Jakarta 11560'] : [] }, recipient: { name: 'Recipient', phone: options.contacts ? '0812346' : '', email: options.contacts ? 'recipient@example.test' : '', address: options.contacts ? ['Delivery road', 'Jakarta 12910'] : [] },
       package: { weight: 100, length: 1, width: 2, height: 3 }, items: [], notes: [],
       shipment: {
         courier: { code: 'jne', service: 'REG' }, awb: '', printUrl: options.cancel || options.cancelDeficit ? '/print/42' : '', trackingOrder: '', liveTrackingUrl: '', codValue: 0,
@@ -66,7 +66,7 @@ async function fixture(options: { deliveryType?: string; vehicle?: string | null
       actions: { track: false, changeOrigin: false, adjustDeficit: false, cancelDeficit: options.cancelDeficit ?? false, cancel: options.cancel ?? false, data: {} },
     },
     ajax: { url: '/ajax', nonce: 'test', printPreviewNonce: 'print' }, shipmentLocations: [], locationsUrl: '',
-    i18n: { printLabel: 'Print Label', cancel: 'Cancel', shipment: 'Shipment', orderId: 'Order ID', orderSubtotal: 'Order Subtotal', totalShipping: 'Total Shipping', actualShipping: 'Actual Shipping', shipping: 'Shipping', shippingDiscount: 'Shipping Discount', insurance: 'Insurance', codFee: 'COD Fee', adminFee: 'Admin Fee', total: 'Total', paymentMethod: 'Payment Method', paymentStatus: 'Payment Status', paymentId: 'Payment ID', pickup: 'Pickup', unpaid: 'Unpaid', vehicle: 'Vehicle', vehicleUnavailable: 'Vehicle unavailable', motor: 'Translated Motor', mobil: 'Translated Mobil' },
+    i18n: { sender: 'Sender', recipient: 'Recipient', contactRecipient: 'Contact Recipient', printLabel: 'Print Label', cancel: 'Cancel', shipment: 'Shipment', orderId: 'Order ID', orderSubtotal: 'Order Subtotal', totalShipping: 'Total Shipping', actualShipping: 'Actual Shipping', shipping: 'Shipping', shippingDiscount: 'Shipping Discount', insurance: 'Insurance', codFee: 'COD Fee', adminFee: 'Admin Fee', total: 'Total', paymentMethod: 'Payment Method', paymentStatus: 'Payment Status', paymentId: 'Payment ID', pickup: 'Pickup', unpaid: 'Unpaid', vehicle: 'Vehicle', vehicleUnavailable: 'Vehicle unavailable', motor: 'Translated Motor', mobil: 'Translated Mobil' },
   };
   async function cleanup() {
     if (app) await runtime.unmount(app);
@@ -90,6 +90,25 @@ async function fixture(options: { deliveryType?: string; vehicle?: string | null
 }
 
 describe('TransactionDetail shipment (compiled production Svelte)', () => {
+  test('contact Sections keep names/email inline, plain phone links and a compact address block', async () => {
+    const h = await fixture({ contacts: true });
+    try {
+      for (const title of ['Sender', 'Recipient']) {
+        const heading = [...h.target.querySelectorAll('section > header h2')].find(node => node.textContent?.trim() === title)!;
+        const section = heading.closest('section')!;
+        const phone = [...section.querySelectorAll('a[href^="tel:"]')].find(link => !link.closest('header'))!;
+        expect(phone).not.toBeNull();
+        expect(phone.querySelector('svg')).toBeNull();
+        expect(section.querySelector('p')?.textContent).toContain(title === 'Sender' ? 'Warehouse road, Jakarta 11560' : 'Delivery road, Jakarta 12910');
+        if (title === 'Recipient') {
+          const email = section.querySelector('a[href="mailto:recipient@example.test"]')!;
+          expect(email.parentElement?.querySelector('strong')?.textContent).toBe('Recipient');
+          expect(section.querySelector('header a')?.textContent?.trim()).toBe('Contact Recipient');
+        }
+      }
+    } finally { await h.cleanup(); }
+  });
+
   for (const deliveryType of ['express', 'instant']) test(`${deliveryType} cancellation is grouped beside secondary Print Label in the app header only`, async () => {
     const h = await fixture({ deliveryType, cancel: true });
     try {

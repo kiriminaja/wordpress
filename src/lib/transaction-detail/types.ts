@@ -34,7 +34,7 @@ export type TransactionDetailBootstrap = {
     status: InstantStatusPresentation;
     steps: Array<{ label: string; date: string; completed: boolean }>;
     sender: { name: string; phone: string; address: string[] };
-    recipient: { name: string; phone: string; address: string[] };
+    recipient: { name: string; phone: string; email?: string; address: string[] };
     package: { weight: number; length: number; width: number; height: number };
     items: Array<{ name: string; quantity: number; total: number; sku: string }>;
     notes: Array<{ label: string; content: string }>;
