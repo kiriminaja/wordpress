@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { CircleX } from '@lucide/svelte';
   import { Banner, AppRoot, Page, Button as HeaderButton } from '@yan-ad/woopify';
   import { CircleCheck as BadgeCircleCheck, CircleX as BadgeCircleX, Clock as BadgeClock, Package as BadgePackage, Truck as BadgeTruck } from '@lucide/svelte';
   import { CircleAlert } from '@lucide/svelte';
@@ -647,21 +648,21 @@
           {/if}
           {#if transaction.actions.cancelDeficit}
             <Button
-              variant="primary"
+              variant="secondary"
               tone="critical"
               onclick={() =>
                 (actionDialog = {
                   kind: 'cancel-deficit',
                   data: transaction.actions.data,
                 })}
-              icon={WoopifyX}
+              icon={CircleX}
             >
               {i18n.cancel}
             </Button>
           {/if}
           {#if transaction.actions.cancel}
             <Button
-              variant="primary"
+              variant="secondary"
               tone="critical"
               onclick={() => {
                 if (transaction.deliveryType === 'instant') instantOperation = 'cancel';
@@ -671,7 +672,7 @@
                     data: transaction.actions.data,
                   };
               }}
-              icon={WoopifyX}
+              icon={CircleX}
             >
               {i18n.cancel}
             </Button>

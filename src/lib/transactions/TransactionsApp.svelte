@@ -2,7 +2,6 @@
   const actionTooltipPrefix = $props.id();
   import { AppRoot, Page, Button as HeaderButton } from '@yan-ad/woopify';
   import { Truck as WoopifyTruck } from '@lucide/svelte';
-  import { Trash2 as WoopifyTrash } from '@lucide/svelte';
   import { ArrowLeftRight as WoopifySwitch2 } from '@lucide/svelte';
   import { RefreshCw as WoopifyRefresh } from '@lucide/svelte';
   import { QrCode as WoopifyQrcode } from '@lucide/svelte';
@@ -464,14 +463,14 @@
       {#if row.actions.cancel}
           <Button interestFor={`${actionTooltipPrefix}-${row.id}-4`}
             accessibilityLabel={bootstrap.i18n.instantCancel}
-            variant="tertiary"
+            variant="secondary"
             tone="critical"
             onclick={() =>
             (instantOperation = {
               mode: 'cancel',
               id: row.kaOrderId,
             })}
-            icon={WoopifyTrash}
+            icon={CircleX}
           />
         {/if}
       {#if row.actions.process}
@@ -522,14 +521,14 @@
         
             <Button interestFor={`${actionTooltipPrefix}-${row.id}-9`}
               accessibilityLabel={bootstrap.i18n.cancel}
-              variant="tertiary"
+              variant="secondary"
               tone="critical"
               onclick={() =>
                 (actionDialog = {
                   kind: 'cancel-deficit',
                   data: row.actionData,
                 })}
-              icon={WoopifyTrash}
+              icon={CircleX}
             />
           
       {:else}
@@ -544,14 +543,14 @@
         {#if row.actions.cancel}
           <Button interestFor={`${actionTooltipPrefix}-${row.id}-11`}
             accessibilityLabel={bootstrap.i18n.cancel}
-            variant="tertiary"
+            variant="secondary"
             tone="critical"
             onclick={() =>
               (actionDialog = {
                 kind: 'cancel',
                 data: row.actionData,
               })}
-            icon={WoopifyTrash}
+            icon={CircleX}
           />
         {/if}
       {/if}
