@@ -1,6 +1,6 @@
 # AGENTS.md
 
-This is the canonical local instruction file for agentic coding tools in this repository. Keep `AGENTS.md`, `CLAUDE.md`, and `.github/copilot-instructions.md` aligned when these project rules change.
+This is the single repository instruction file for all coding agents. Maintain shared project guidance here rather than in tool-specific instruction files or command hooks.
 
 ## Project Context
 
@@ -8,7 +8,6 @@ This repository is the KiriminAja Official WordPress plugin for WooCommerce. Kee
 
 ## Workflow
 
-- Use `rtk` before shell commands in this workspace.
 - Check `git status --short --branch` before edits and avoid touching unrelated user changes.
 - Prefer narrow fixes in the existing service/controller/template structure.
 - Follow the official WordPress Coding Standards for all plugin changes: https://developer.wordpress.org/coding-standards/wordpress-coding-standards/
@@ -39,3 +38,22 @@ This repository is the KiriminAja Official WordPress plugin for WooCommerce. Kee
 - Install with `composer install --prefer-dist --no-interaction --no-progress --no-scripts`; CI caches the Composer download directory and rejects lockfile changes. Do not use `composer update` in CI.
 - Keep tests explicit: use `composer run test` or `make test`; dependency installation, commits, and packaging must not run tests automatically.
 - Packaging uses a separate production install (`composer install --no-dev --no-scripts --prefer-dist --optimize-autoloader`) under `build/composer-vendor-cache`, not the development `vendor/` tree. Preserve cache inventory and runtime SDK autoload integrity checks.
+
+## Architecture and Conventions
+
+- PHP classes use the `KiriminAjaOfficial` namespace, autoloaded from `inc/` with Composer PSR-4. Global functions use `kiriof_`; constants use `KIRIOF_`; the text domain is `kiriminaja-official`.
+- Follow Controller → Service → Repository: controllers register hooks and validate requests, services contain business logic and return `ServiceResponse`, and repositories handle database or external API access.
+- Register new controllers in `Init::get_services()` in `inc/Init.php`. Services follow the existing `BaseService` and fluent-setter conventions.
+- Admin templates use `templates/<page>/index.php` for request handling and `templates/<page>/view/index.php` for rendering. Register admin pages through `Pages\Admin` and enqueue assets through `Base\Enqueue`.
+- Preserve both legacy WooCommerce order storage and HPOS compatibility.
+- Keep the plugin header version and `KIRIOF_VERSION` in `kiriminaja.php` aligned when changing versions.
+- Add new protected admin template controllers to `AccessControlTest::ADMIN_TEMPLATES`.
+
+## Security
+
+- Guard plugin PHP entry points with an `ABSPATH` check.
+- Verify nonces before processing requests and require `manage_woocommerce` for administrative actions. Follow existing endpoint-specific nonce conventions; nonces do not replace capability checks.
+- Unslash and sanitize request inputs before use, including nested arrays. Escape output for its context with WordPress helpers such as `esc_html()`, `esc_attr()`, and `esc_url()`.
+- Use `$wpdb->prepare()` with matching placeholders for dynamic database values.
+- Use WordPress HTTP APIs such as `wp_remote_get()` and `wp_remote_post()` rather than direct cURL calls.
+- Translate user-facing strings with the `kiriminaja-official` text domain. Give PHPCS suppressions explicit sniff names and a justification.
