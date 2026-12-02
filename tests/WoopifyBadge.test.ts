@@ -27,7 +27,7 @@ function visit(node: unknown, callback: (node: any) => void): void {
 
 describe('Woopify badge migration boundaries', () => {
   test('admin source and styles cannot restore legacy custom badge classes', () => {
-    const legacyBadge = /\bkiriof-(?:transaction-status|print-status|payment-type|linked-profile__badge|diagnostics?__badge)\b/;
+    const legacyBadge = /\bkiriof-(?:transaction-status|print-status|payment-type|linked-profile__badge|diagnostics?__badge|setting-item__status)\b/;
     for (const path of [...files('src/lib'), ...files('src/styles')]) {
       expect(read(path), path).not.toMatch(legacyBadge);
     }
@@ -66,6 +66,7 @@ describe('Woopify badge migration boundaries', () => {
     }
     expect(badges).toBeGreaterThan(15);
     expect([...consumers].sort()).toEqual([
+      'src/lib/SettingsRoot.svelte',
       'src/lib/couriers/CourierServicePicker.svelte',
       'src/lib/onboarding/OnboardingApp.svelte',
       'src/lib/pickup-detail/PickupDetail.svelte',

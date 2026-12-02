@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { Badge } from '@yan-ad/woopify';
   import { AppRoot, Page, Button as HeaderButton } from '@yan-ad/woopify';
   import { ExternalLink as WoopifyExternalLink } from '@lucide/svelte';
   import { CircleAlert, Package } from '@lucide/svelte';
@@ -191,11 +192,8 @@
                   <span>{item.description}</span>
                 </span>
                 {#if item.status}
-                  <span
-                    class:warning={item.statusTone === 'warning'}
-                    class="kiriof-setting-item__status"
-                  >
-                    {item.status}
+                  <span class="kiriof-setting-item__accessory">
+                    <Badge tone={item.statusTone === 'warning' ? 'warning' : 'success'}>{item.status}</Badge>
                   </span>
                 {/if}
                 <IconChevronRight

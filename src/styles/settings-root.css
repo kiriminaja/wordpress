@@ -355,13 +355,7 @@ a.kiriof-setting-item:focus-visible {
   @apply text-muted-foreground [line-height:1.45];
 }
 
-.kiriof-setting-item__status {
-  @apply [padding:4px_8px] rounded bg-success-background text-success-foreground text-xs font-semibold whitespace-nowrap;
-}
 
-.kiriof-setting-item__status.warning {
-  @apply bg-warning-background text-warning-foreground;
-}
 
 .kiriof-setting-item__chevron {
   @apply text-muted-foreground;
@@ -421,7 +415,7 @@ a.kiriof-setting-item:focus-visible {
     @apply [grid-template-columns:36px_minmax(0,1fr)_auto];
   }
 
-  .kiriof-setting-item__status {
+  .kiriof-setting-item__accessory {
     @apply [grid-column:2_/_-1] [justify-self:start];
   }
 
