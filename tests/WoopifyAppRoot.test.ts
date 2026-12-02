@@ -175,6 +175,81 @@ describe('Native AppRoot and Page shell (Happy DOM, not browser E2E)', () => {
     } finally { await h.cleanup(); }
   });
 
+  test('unconfigured SettingsRoot uses the native password visibility control and retries failed form connections', async () => {
+    const data = {
+      ...bootstrap(),
+      mode: 'unconfigured',
+      helpUrl: 'https://example.test/connect',
+      i18n: {
+        setupKey: 'Setup key', setupKeyPlaceholder: 'Enter your setup key',
+        enterSetupKey: 'Please enter a setup key', connect: 'Connect account',
+        connecting: 'Connecting account', connectionFailed: 'Unable to connect',
+        howToConnect: 'How to connect',
+      },
+    };
+    const h = await fixture({ mode: 'settings', bootstrap: data });
+    try {
+      const input = h.target.querySelector<HTMLInputElement>('#kiriof-setup-key')!;
+      const form = input.closest('form')!;
+      const action = form.querySelector<HTMLButtonElement>('button[type="submit"]')!;
+      const visibility = form.querySelector<HTMLButtonElement>('button[aria-label="Show password"]')!;
+      expect(input.type).toBe('password');
+      expect(form.querySelector(`label[for="${input.id}"]`)?.textContent).toContain(data.i18n.setupKey);
+      expect(input.placeholder).toBe(data.i18n.setupKeyPlaceholder);
+      expect(input.autocomplete).toBe('off');
+      expect(visibility.type).toBe('button');
+      expect(visibility.getAttribute('aria-controls')).toBe(input.id);
+      expect(visibility.querySelector('svg path')).not.toBeNull();
+
+      input.value = '  setup-key-secret  ';
+      input.dispatchEvent(new h.window.Event('input', { bubbles: true }));
+      await h.settle();
+      visibility.click();
+      await h.settle();
+      expect(input.type).toBe('text');
+      expect(visibility.getAttribute('aria-label')).toBe('Hide password');
+      expect(visibility.querySelector('svg path')).not.toBeNull();
+      visibility.click();
+      await h.settle();
+      expect(input.type).toBe('password');
+      expect(visibility.getAttribute('aria-label')).toBe('Show password');
+      expect(visibility.querySelector('svg path')).not.toBeNull();
+      expect(input.value).toBe('  setup-key-secret  ');
+      expect(h.runtime.requests).toHaveLength(0);
+
+      // Exercise the form-submit path used by Enter, not a click-only handler.
+      // Happy DOM does not emulate a browser's implicit keyboard submission.
+      form.requestSubmit();
+      await h.settle();
+      expect(h.runtime.requests).toHaveLength(1);
+      expect(h.runtime.requests[0].action).toBe('kiriof_store_integration_data');
+      expect(h.runtime.requests[0].data).toEqual({ setup_key: 'setup-key-secret' });
+      expect(action.disabled).toBe(true);
+      expect(action.textContent).toContain(data.i18n.connecting);
+      action.click();
+      await h.settle();
+      expect(h.runtime.requests).toHaveLength(1);
+
+      h.runtime.requests[0].reject(new Error('Setup key was rejected'));
+      await h.settle();
+      expect(form.querySelector('[role="alert"]')?.textContent).toBe('Setup key was rejected');
+      expect(action.disabled).toBe(false);
+      expect(action.textContent).toContain(data.i18n.connect);
+      expect(input.value).toBe('  setup-key-secret  ');
+      form.requestSubmit();
+      await h.settle();
+      expect(h.runtime.requests).toHaveLength(2);
+      expect(h.runtime.requests[1].action).toBe('kiriof_store_integration_data');
+      expect(h.runtime.requests[1].data).toEqual({ setup_key: 'setup-key-secret' });
+      expect(action.disabled).toBe(true);
+      expect(form.querySelector('[role="alert"]')).toBeNull();
+      h.runtime.requests[1].reject(new Error('Please try again later'));
+      await h.settle();
+      expect(action.disabled).toBe(false);
+      expect(form.querySelector('[role="alert"]')?.textContent).toBe('Please try again later');
+    } finally { await h.cleanup(); }
+  });
+
   test('an explicitly supplied empty menu omits the overflow control', async () => {
     const data = bootstrap();
     Object.assign(data.toolbar, { menu: { label: 'Resources', items: [] } });
