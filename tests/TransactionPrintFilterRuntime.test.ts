@@ -362,6 +362,7 @@ describe('TransactionsApp print filters (compiled production Svelte and native W
       }
       const group = actions.querySelector<HTMLElement>('[role="group"][aria-label="Actions #42"]')!;
       expect(group.hasAttribute('style')).toBe(false);
+      expect([...group.children].every(child => child.matches('button.woopify-button, a.woopify-button'))).toBe(true);
       for (const button of group.querySelectorAll('button, a')) {
         expect(button.classList.contains('woopify-button')).toBe(true);
         expect(button.hasAttribute('style')).toBe(false);

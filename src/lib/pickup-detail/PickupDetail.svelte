@@ -1,4 +1,5 @@
 <script lang="ts">
+  const actionTooltipPrefix = $props.id();
   import { Banknote, CircleAlert, CreditCard } from '@lucide/svelte';
   import { Banner, Badge } from '@yan-ad/woopify';
   import { AppRoot, Page, Button as HeaderButton } from '@yan-ad/woopify';
@@ -81,30 +82,29 @@
 {/snippet}
 {#snippet actionCell({ row }: { row: PickupDetailRow })}
   <ButtonGroup gap="none" accessibilityLabel={bootstrap.i18n.action}>
-                  {#if row.printUrl}<Tooltip content={bootstrap.i18n.print}>
-                {#snippet trigger()}
-                  <Button
+                  {#if row.printUrl}
+                  <Button interestFor={`${actionTooltipPrefix}-${row.orderId}-0`}
                     href={row.printUrl}
                     target="_blank"
                     variant="secondary"
                     accessibilityLabel={bootstrap.i18n.print}
                     icon={WoopifyPrinter}
                   />
-                {/snippet}
-              </Tooltip>{/if}
-                  <Tooltip content={bootstrap.i18n.detail}>
-                    {#snippet trigger()}
-                      <Button
+                {/if}
+                  
+                      <Button interestFor={`${actionTooltipPrefix}-${row.orderId}-1`}
                         href={row.orderUrl}
                         target="_blank"
                         variant="secondary"
                         accessibilityLabel={bootstrap.i18n.detail}
                         icon={WoopifyEye}
                       />
-                    {/snippet}
-                  </Tooltip>
+                    
 
   </ButtonGroup>
+<Tooltip id={`${actionTooltipPrefix}-${row.orderId}-0`} content={bootstrap.i18n.print} />
+<Tooltip id={`${actionTooltipPrefix}-${row.orderId}-1`} content={bootstrap.i18n.detail} />
+
 {/snippet}
 
 <AppRoot

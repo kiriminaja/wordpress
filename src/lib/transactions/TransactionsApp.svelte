@@ -1,4 +1,5 @@
 <script lang="ts">
+  const actionTooltipPrefix = $props.id();
   import { AppRoot, Page, Button as HeaderButton } from '@yan-ad/woopify';
   import { Truck as WoopifyTruck } from '@lucide/svelte';
   import { Trash2 as WoopifyTrash } from '@lucide/svelte';
@@ -416,31 +417,26 @@
 {#snippet actionsCell({ row }: { row: TransactionRow })}
   <ButtonGroup gap="none" accessibilityLabel={`${bootstrap.i18n.action} #${row.wcOrderId}`}>
     {#if row.actions.preview}
-      <Tooltip content={bootstrap.i18n.detail}>
-        {#snippet trigger()}
-          <Button
+      
+          <Button interestFor={`${actionTooltipPrefix}-${row.id}-0`}
             accessibilityLabel={bootstrap.i18n.detail}
             variant="secondary"
             href={row.detailUrl}
             icon={WoopifyEye}
           />
-        {/snippet}
-      </Tooltip>
+        
     {/if}
     {#if row.deliveryType === 'instant' && isInstant}
-      {#if row.actions.paymentUrl}<Tooltip content={bootstrap.i18n.scanToPay}>
-        {#snippet trigger()}
-          <Button
+      {#if row.actions.paymentUrl}
+          <Button interestFor={`${actionTooltipPrefix}-${row.id}-1`}
             accessibilityLabel={bootstrap.i18n.scanToPay}
             variant="secondary"
             href={row.actions.paymentUrl}
             icon={WoopifyQrcode}
           />
-        {/snippet}
-      </Tooltip>{/if}
-      {#if row.actions.reconcile}<Tooltip content={bootstrap.i18n.instantRecheck}>
-        {#snippet trigger()}
-          <Button
+        {/if}
+      {#if row.actions.reconcile}
+          <Button interestFor={`${actionTooltipPrefix}-${row.id}-2`}
             accessibilityLabel={bootstrap.i18n.instantRecheck}
             variant="secondary"
             onclick={() =>
@@ -450,12 +446,10 @@
             })}
             icon={WoopifyRefresh}
           />
-        {/snippet}
-      </Tooltip>{/if}
+        {/if}
       {#if row.actions.track}
-        <Tooltip content={bootstrap.i18n.liveTracking}>
-          {#snippet trigger()}
-            <Button
+        
+            <Button interestFor={`${actionTooltipPrefix}-${row.id}-3`}
               accessibilityLabel={bootstrap.i18n.liveTracking}
               variant="secondary"
               onclick={() =>
@@ -465,14 +459,12 @@
                 })}
               icon={WoopifyMapPin}
             />
-          {/snippet}
-        </Tooltip>
+          
       {/if}
-      {#if row.actions.cancel}<Tooltip content={bootstrap.i18n.instantCancel}>
-        {#snippet trigger()}
-          <Button
+      {#if row.actions.cancel}
+          <Button interestFor={`${actionTooltipPrefix}-${row.id}-4`}
             accessibilityLabel={bootstrap.i18n.instantCancel}
-            variant="primary"
+            variant="tertiary"
             tone="critical"
             onclick={() =>
             (instantOperation = {
@@ -481,34 +473,28 @@
             })}
             icon={WoopifyTrash}
           />
-        {/snippet}
-      </Tooltip>{/if}
-      {#if row.actions.process}<Tooltip content={bootstrap.i18n.processShipment}>
-        {#snippet trigger()}
-          <Button
+        {/if}
+      {#if row.actions.process}
+          <Button interestFor={`${actionTooltipPrefix}-${row.id}-5`}
             accessibilityLabel={bootstrap.i18n.processShipment}
             variant="secondary"
             onclick={() => openInstantDialog([row.kaOrderId])}
             icon={WoopifyTruck}
           />
-        {/snippet}
-      </Tooltip>{/if}
-      {#if row.actions.print}<Tooltip content={bootstrap.i18n.print}>
-        {#snippet trigger()}
-          <Button
+        {/if}
+      {#if row.actions.print}
+          <Button interestFor={`${actionTooltipPrefix}-${row.id}-6`}
             accessibilityLabel={bootstrap.i18n.print}
             variant="secondary"
             onclick={() => openPrintPreview([row.kaOrderId])}
             icon={WoopifyPrinter}
           />
-        {/snippet}
-      </Tooltip>{/if}
+        {/if}
     {/if}
     {#if row.deliveryType !== 'instant'}
       {#if row.actions.changeOrigin}
-        <Tooltip content={bootstrap.i18n.changeOrigin}>
-          {#snippet trigger()}
-            <Button
+        
+            <Button interestFor={`${actionTooltipPrefix}-${row.id}-7`}
               accessibilityLabel={bootstrap.i18n.changeOrigin}
               variant="secondary"
               onclick={() =>
@@ -518,13 +504,11 @@
                 })}
               icon={WoopifySwitch2}
             />
-          {/snippet}
-        </Tooltip>
+          
       {/if}
       {#if row.actions.adjustDeficit}
-        <Tooltip content={bootstrap.i18n.adjustDeficit}>
-          {#snippet trigger()}
-            <Button
+        
+            <Button interestFor={`${actionTooltipPrefix}-${row.id}-8`}
               accessibilityLabel={bootstrap.i18n.adjustDeficit}
               variant="secondary"
               onclick={() =>
@@ -534,13 +518,11 @@
                 })}
               icon={WoopifyCashBanknoteEdit}
             />
-          {/snippet}
-        </Tooltip>
-        <Tooltip content={bootstrap.i18n.cancel}>
-          {#snippet trigger()}
-            <Button
+          
+        
+            <Button interestFor={`${actionTooltipPrefix}-${row.id}-9`}
               accessibilityLabel={bootstrap.i18n.cancel}
-              variant="primary"
+              variant="tertiary"
               tone="critical"
               onclick={() =>
                 (actionDialog = {
@@ -549,24 +531,20 @@
                 })}
               icon={WoopifyTrash}
             />
-          {/snippet}
-        </Tooltip>
+          
       {:else}
-        {#if row.actions.print}<Tooltip content={bootstrap.i18n.print}>
-        {#snippet trigger()}
-          <Button
+        {#if row.actions.print}
+          <Button interestFor={`${actionTooltipPrefix}-${row.id}-10`}
             accessibilityLabel={bootstrap.i18n.print}
             variant="secondary"
             onclick={() => openPrintPreview([row.kaOrderId])}
             icon={WoopifyPrinter}
           />
-        {/snippet}
-      </Tooltip>{/if}
-        {#if row.actions.cancel}<Tooltip content={bootstrap.i18n.cancel}>
-        {#snippet trigger()}
-          <Button
+        {/if}
+        {#if row.actions.cancel}
+          <Button interestFor={`${actionTooltipPrefix}-${row.id}-11`}
             accessibilityLabel={bootstrap.i18n.cancel}
-            variant="primary"
+            variant="tertiary"
             tone="critical"
             onclick={() =>
               (actionDialog = {
@@ -575,11 +553,23 @@
               })}
             icon={WoopifyTrash}
           />
-        {/snippet}
-      </Tooltip>{/if}
+        {/if}
       {/if}
     {/if}
   </ButtonGroup>
+<Tooltip id={`${actionTooltipPrefix}-${row.id}-0`} content={bootstrap.i18n.detail} />
+<Tooltip id={`${actionTooltipPrefix}-${row.id}-1`} content={bootstrap.i18n.scanToPay} />
+<Tooltip id={`${actionTooltipPrefix}-${row.id}-2`} content={bootstrap.i18n.instantRecheck} />
+<Tooltip id={`${actionTooltipPrefix}-${row.id}-3`} content={bootstrap.i18n.liveTracking} />
+<Tooltip id={`${actionTooltipPrefix}-${row.id}-4`} content={bootstrap.i18n.instantCancel} />
+<Tooltip id={`${actionTooltipPrefix}-${row.id}-5`} content={bootstrap.i18n.processShipment} />
+<Tooltip id={`${actionTooltipPrefix}-${row.id}-6`} content={bootstrap.i18n.print} />
+<Tooltip id={`${actionTooltipPrefix}-${row.id}-7`} content={bootstrap.i18n.changeOrigin} />
+<Tooltip id={`${actionTooltipPrefix}-${row.id}-8`} content={bootstrap.i18n.adjustDeficit} />
+<Tooltip id={`${actionTooltipPrefix}-${row.id}-9`} content={bootstrap.i18n.cancel} />
+<Tooltip id={`${actionTooltipPrefix}-${row.id}-10`} content={bootstrap.i18n.print} />
+<Tooltip id={`${actionTooltipPrefix}-${row.id}-11`} content={bootstrap.i18n.cancel} />
+
 {/snippet}
 
 <AppRoot

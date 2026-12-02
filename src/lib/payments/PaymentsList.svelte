@@ -1,4 +1,5 @@
 <script lang="ts">
+  const actionTooltipPrefix = $props.id();
   import { AppRoot, Page, Button as HeaderButton } from '@yan-ad/woopify';
   import { CreditCard as PaymentIcon, CalendarClock as ScheduleIcon, Eye as ViewIcon } from '@lucide/svelte';
   import { X as WoopifyX } from '@lucide/svelte';
@@ -158,20 +159,17 @@
                     {#each row.actions as action}
                       {@const ActionIcon = actionIcon(action.type)}
                       {#if action.type === 'details'}
-                        <Tooltip content={action.label}>
-                          {#snippet trigger()}
-                            <Button
+                        
+                            <Button interestFor={`${actionTooltipPrefix}-${row.rowKey}-${action.type}`}
                               variant="secondary"
                               href={action.href}
                               accessibilityLabel={action.label}
                               icon={ActionIcon}
                             />
-                          {/snippet}
-                        </Tooltip>
+                          
                       {:else if row.status !== 'cancelled' && row.deliveryType === 'express' && action.type === 'reschedule'}
-                        <Tooltip content={action.label}>
-                          {#snippet trigger()}
-                            <Button
+                        
+                            <Button interestFor={`${actionTooltipPrefix}-${row.rowKey}-${action.type}`}
                               variant="secondary"
                               type="button"
                               onclick={() => {
@@ -181,23 +179,23 @@
                               accessibilityLabel={action.label}
                               icon={ActionIcon}
                             />
-                          {/snippet}
-                        </Tooltip>
+                          
                       {:else if row.status !== 'cancelled' && action.type === 'pay'}
-                        <Tooltip content={action.label}>
-                          {#snippet trigger()}
-                            <Button
+                        
+                            <Button interestFor={`${actionTooltipPrefix}-${row.rowKey}-${action.type}`}
                               variant="secondary"
                               type="button"
                               onclick={() => openPayment(row)}
                               accessibilityLabel={action.label}
                               icon={ActionIcon}
                             />
-                          {/snippet}
-                        </Tooltip>
+                          
                       {/if}
                     {/each}
       </ButtonGroup>
+{#each row.actions as action}
+<Tooltip id={`${actionTooltipPrefix}-${row.rowKey}-${action.type}`} content={action.label} />
+{/each}
     {/snippet}
 
 <AppRoot

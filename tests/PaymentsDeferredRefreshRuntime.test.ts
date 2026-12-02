@@ -361,6 +361,7 @@ describe('PaymentsList deferred dialogs pause the real AutoRefresh', () => {
       }
       const group = actions.querySelector<HTMLElement>('[role="group"][aria-label="Actions"]')!;
       expect(group.getAttribute('data-gap')).toBe('none');
+      expect([...group.children].every(child => child.matches('button.woopify-button, a.woopify-button'))).toBe(true);
       expect(group.hasAttribute('style')).toBe(false);
       const button = h.button(scenarios[0].name);
       expect(group.contains(button)).toBe(true);
