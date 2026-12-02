@@ -144,7 +144,6 @@
     { id: 'orders', header: bootstrap.i18n.orders, accessor: 'orders', sortable: false },
     { id: 'method', header: bootstrap.i18n.paymentMethod, accessor: 'method', sortable: false, badge: (value, row) => ({ label: String(value), tone: row.method === 'QRIS' ? 'info' : 'neutral', icon: row.method === 'QRIS' ? WoopifyQrcode : WoopifyBuildingBank }) },
     { id: 'status', header: bootstrap.i18n.paymentStatus, accessor: 'status', sortable: false, badge: (_, row) => ({ label: bootstrap.statusTabs.find((tab) => tab.value === row.status)?.label ?? row.status, tone: row.status === 'cancelled' ? 'critical' : row.status === 'paid' ? 'success' : 'warning', icon: row.status === 'cancelled' ? WoopifyX : row.status === 'paid' ? BadgeCircleCheck : BadgeClock }) },
-    { id: 'actions', header: bootstrap.i18n.action, sortable: false, cell: paymentActions, align: 'end' },
   ]);
 </script>
 
@@ -154,7 +153,7 @@
     {/each}
   {/snippet}
 
-    {#snippet paymentActions({ row }: { row: PaymentRow; value: unknown })}
+    {#snippet paymentActions({ row }: { row: PaymentRow })}
       <ButtonGroup gap="none" accessibilityLabel={bootstrap.i18n.action}>
                     {#each row.actions as action}
                       {@const ActionIcon = actionIcon(action.type)}
@@ -224,6 +223,9 @@
       />
     {/snippet}
     <DataTable
+    rowActionsCell={paymentActions}
+    rowActionsSize={200}
+    rowActionsLabel={bootstrap.i18n.action}
       data={bootstrap.rows}
       {columns}
       getRowId={(row) => row.rowKey}

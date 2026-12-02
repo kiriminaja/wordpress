@@ -25,9 +25,9 @@ function visit(node: unknown, callback: (node: any) => void): void {
 
 describe('Woopify admin migration boundaries', () => {
   test('pins the runtime package and removes obsolete control adapters', () => {
-    expect(JSON.parse(read('package.json')).dependencies['@yan-ad/woopify']).toBe('^0.1.2');
-    expect(read('bun.lock')).toContain('"@yan-ad/woopify": "^0.1.2"');
-    expect(read('bun.lock')).toContain('@yan-ad/woopify@0.1.2');
+    expect(JSON.parse(read('package.json')).dependencies['@yan-ad/woopify']).toBe('0.1.4');
+    expect(read('bun.lock')).toContain('"@yan-ad/woopify": "0.1.4"');
+    expect(read('bun.lock')).toContain('@yan-ad/woopify@0.1.4');
     for (const path of [
       'src/lib/components/ui/button', 'src/lib/components/ui/button-group',
       'src/lib/components/ui/tooltip', 'src/lib/components/ui/popover',
@@ -79,7 +79,7 @@ describe('Woopify admin migration boundaries', () => {
   });
 
   test('retains native loading, action labels, command popups and grouped refresh controls', () => {
-    expect(read('src/lib/ui/KiriofDialog.svelte')).toContain('loading={primaryLoading}');
+    expect(read('src/lib/transactions/InstantProcessDialog.svelte')).toContain('loading={busy}');
     for (const path of ['src/lib/payments/PaymentsList.svelte', 'src/lib/transactions/TransactionsApp.svelte']) {
       expect(read(path), path).toContain('loading={refreshing}');
     }
@@ -88,7 +88,7 @@ describe('Woopify admin migration boundaries', () => {
     expect(refresh).toContain('commandFor={popoverId}');
     expect(refresh).toContain('command="--toggle"');
     expect(refresh).toContain('<Tooltip content={hint}>');
-    expect(read('src/lib/transactions/TransactionsApp.svelte')).toContain('<ButtonGroup accessibilityLabel={`${bootstrap.i18n.action} #${row.wcOrderId}`}>');
+    expect(read('src/lib/transactions/TransactionsApp.svelte')).toContain('<ButtonGroup gap="none" accessibilityLabel={`${bootstrap.i18n.action} #${row.wcOrderId}`}>');
   });
 });
 

@@ -183,7 +183,7 @@ describe('TransactionsApp print filters (compiled production Svelte and native W
   test('native empty state spans every flat column and keeps mount navigation-free', async () => {
     const h = await fixture();
     try {
-      expect(h.target.querySelector('tbody td[colspan]')?.getAttribute('colspan')).toBe('27');
+      expect(h.target.querySelector('tbody td[colspan]')?.getAttribute('colspan')).toBe('26');
       expect(h.target.textContent).toContain('No transactions');
       expect(h.navigations).toEqual([]);
     } finally { await h.cleanup(); }
@@ -295,10 +295,14 @@ describe('TransactionsApp print filters (compiled production Svelte and native W
       expect(h.navigations).toEqual([]);
       const inputs = [...h.target.querySelectorAll<HTMLInputElement>('tbody input[type="checkbox"]')];
       expect(inputs.map(input => input.getAttribute('aria-label'))).toEqual(['Select row 1', 'Select row 2', 'Select row 3']);
-      // Native DataTable owns the controls; the binding rejects ineligible IDs.
-      // Assert accepted selection rather than the browser-toggled input property:
-      // the native checkbox can retain a visual check when its ID is rejected.
-      for (const input of inputs.slice(1)) { input.click(); await h.settle(); }
+      expect(inputs[0].disabled).toBe(false);
+      for (const input of inputs.slice(1)) {
+        expect(input.disabled).toBe(true);
+        expect(input.checked).toBe(false);
+        input.click(); await h.settle();
+        expect(input.disabled).toBe(true);
+        expect(input.checked).toBe(false);
+      }
       expect(h.target.querySelectorAll('tbody tr.selected')).toHaveLength(0);
       expect(h.target.querySelector<HTMLButtonElement>('#kj-print-btn')!.disabled).toBe(true);
       inputs[0].click(); await h.settle();
@@ -309,7 +313,7 @@ describe('TransactionsApp print filters (compiled production Svelte and native W
     } finally { await h.cleanup(); }
   });
 
-  test('native header selection includes every eligible row and bulk print rejects ineligible IDs', async () => {
+  test('native header selection checks only eligible rows and bulk print receives native selected IDs', async () => {
     const eligible = { ...transactionRow('express', ''), selection: { disabled: false, canPickup: true, canPrint: true, title: '' } };
     const second = { ...eligible, id: 4, kaOrderId: 'KA-4', wcOrderId: 45 };
     const disabled = { ...transactionRow('express', ''), id: 2, kaOrderId: 'KA-2' };
@@ -319,6 +323,11 @@ describe('TransactionsApp print filters (compiled production Svelte and native W
       const header = h.target.querySelector<HTMLInputElement>('thead input[aria-label="Select all rows on this page"]')!;
       expect(header).not.toBeNull();
       header.click(); await h.settle();
+      expect(header.checked).toBe(true);
+      expect(header.indeterminate).toBe(false);
+      const inputs = [...h.target.querySelectorAll<HTMLInputElement>('tbody input[type="checkbox"]')];
+      expect(inputs.map(input => input.disabled)).toEqual([false, true, true, false]);
+      expect(inputs.map(input => input.checked)).toEqual([true, false, false, true]);
       expect([...h.target.querySelectorAll('tbody tr')].map(row => row.classList.contains('selected'))).toEqual([true, false, false, true]);
       expect(h.target.querySelector('#kj-print-btn')?.textContent).toContain('2');
       expect(h.navigations).toEqual([]);
@@ -333,14 +342,30 @@ describe('TransactionsApp print filters (compiled production Svelte and native W
     const h = await fixture('instant', '', [row]);
     try {
       const cells = [...h.target.querySelectorAll('tbody tr:first-child > td')];
-      expect(cells.length).toBe(29);
+      expect(cells.length).toBe(28);
       expect(cells[2].textContent).toContain('Fixture buyer');
-      expect(cells[5].textContent).toBe('fixture');
-      expect(cells[6].textContent).toBe('Fixture courier');
-      expect(cells[14].textContent).toBe('Street');
-      expect(cells[15].textContent).toBe('District');
+      const headers = [...h.target.querySelectorAll('thead th')].map((header) => header.textContent?.trim());
+      expect(headers).toContain('Order');
+      expect(headers).not.toContain('Expedition & Service');
+      expect(cells[headers.indexOf('Service')].textContent).toBe('Fixture courier');
+      expect(cells[13].textContent).toBe('Street');
+      expect(cells[14].textContent).toBe('District');
       expect(h.target.querySelector('tbody img')).toBeNull();
       expect(h.target.querySelector('tbody [role="group"][aria-label="Actions #42"]')?.getAttribute('data-gap')).toBe('none');
+      const header = h.target.querySelector<HTMLElement>('thead th:last-child')!;
+      const actions = cells.at(-1) as HTMLElement;
+      expect(header.textContent?.trim()).toBe('Actions');
+      for (const cell of [header, actions]) {
+        expect(cell.classList.contains('pinned')).toBe(true);
+        expect(cell.style.getPropertyValue('position')).toBe('sticky');
+        expect(cell.style.getPropertyValue('inset-inline-end')).toBe('0px');
+      }
+      const group = actions.querySelector<HTMLElement>('[role="group"][aria-label="Actions #42"]')!;
+      expect(group.hasAttribute('style')).toBe(false);
+      for (const button of group.querySelectorAll('button, a')) {
+        expect(button.classList.contains('woopify-button')).toBe(true);
+        expect(button.hasAttribute('style')).toBe(false);
+      }
       expect(h.target.querySelector('header button[aria-label="Refresh transactions"]')).not.toBeNull();
     } finally { await h.cleanup(); }
   });

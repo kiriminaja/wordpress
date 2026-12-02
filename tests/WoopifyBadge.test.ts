@@ -68,7 +68,6 @@ describe('Woopify badge migration boundaries', () => {
     expect([...consumers].sort()).toEqual([
       'src/lib/couriers/CourierServicePicker.svelte',
       'src/lib/onboarding/OnboardingApp.svelte',
-      'src/lib/payments/PaymentsList.svelte',
       'src/lib/pickup-detail/PickupDetail.svelte',
       'src/lib/settings/AccountSection.svelte',
       'src/lib/settings/TechnicalSection.svelte',

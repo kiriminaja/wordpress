@@ -169,9 +169,9 @@
   }
 
   function changeSelection(ids: string[]): void {
-    const eligible = new Set(selectableRows.map((row) => String(row.id)));
+    const selectedIds = new Set(ids);
     selected = Object.fromEntries(bootstrap.rows
-      .filter((row) => ids.includes(String(row.id)) && eligible.has(String(row.id)))
+      .filter((row) => selectedIds.has(String(row.id)))
       .map((row) => [row.kaOrderId, true]));
   }
   function openPrintPreview(orderIds: string[]): void {
@@ -336,11 +336,10 @@
   }
   let configuredColumns = $state<FilterColumn[]>([]);
   const columns = $derived<DataTableColumn<TransactionRow>[]>([
-    { id: 'order', header: bootstrap.i18n.order, cell: orderCell },
+    { id: 'order', header: 'Order', cell: orderCell },
     { id: 'customer', header: 'Customer', accessor: (row: TransactionRow) => row.customer.name },
     { id: 'phone', header: 'Phone', cell: phoneCell },
     { id: 'created', header: 'Created', accessor: (row: TransactionRow) => row.createdAt },
-    { id: 'courier', header: bootstrap.i18n.expedition, accessor: (row: TransactionRow) => row.courier.code },
     { id: 'service', header: 'Service', accessor: (row: TransactionRow) => row.courier.service },
     { id: 'payment', header: bootstrap.i18n.allPayment, cell: paymentCell },
     { id: 'status', header: bootstrap.i18n.status, cell: statusCell },
@@ -356,12 +355,11 @@
     { id: 'shippingCoupon', header: 'Shipping coupon', accessor: (row: TransactionRow) => row.package.shippingCoupon || '—' },
     { id: 'itemCoupon', header: 'Item coupon', accessor: (row: TransactionRow) => row.package.itemCoupon || '—' },
     ...(isInstant ? [{ id: 'vehicle', header: bootstrap.i18n.vehicle, accessor: (row: TransactionRow) => row.vehicle || bootstrap.i18n.vehicleUnavailable }] : []),
-    { id: 'actions', header: bootstrap.i18n.action, cell: actionsCell },
   ].map((column) => ({
     ...column,
     sortable: false,
     size: ({ order: 140, customer: 160, phone: 160, created: 160,
-      courier: 110, service: 150, payment: 110, status: 150,
+      service: 150, payment: 110, status: 150,
       printed: 120, weight: 100, quantity: 100, actions: 200 } as Record<string, number>)[column.id] ?? 160,
   })));
 
@@ -415,7 +413,7 @@
 {#snippet kaOrderCell({ row }: { row: TransactionRow; value: unknown })}
   <CopyableValue label="" value={row.kaOrderId} copyLabel={bootstrap.i18n.copyKaOrderId} copiedLabel={bootstrap.i18n.copied} />
 {/snippet}
-{#snippet actionsCell({ row }: { row: TransactionRow; value: unknown })}
+{#snippet actionsCell({ row }: { row: TransactionRow })}
   <ButtonGroup gap="none" accessibilityLabel={`${bootstrap.i18n.action} #${row.wcOrderId}`}>
     {#if row.actions.preview}
       <Tooltip content={bootstrap.i18n.detail}>
@@ -656,11 +654,15 @@
 
   {#key visibleColumns.map((column) => column.id).join('|')}
   <DataTable
+    rowActionsCell={actionsCell}
+    rowActionsSize={240}
+    rowActionsLabel={bootstrap.i18n.action}
     data={bootstrap.rows}
     columns={visibleColumns}
     getRowId={(row) => String(row.id)}
     accessibilityLabel={bootstrap.toolbar.title}
     selectable={!readOnly}
+    rowSelectionDisabled={(row) => readOnly || row.selection.disabled || row.deliveryType !== (isInstant ? 'instant' : 'express')}
     bind:selectedIds={() => bootstrap.rows.filter((row) => selected[row.kaOrderId]).map((row) => String(row.id)), changeSelection}
     showFilterBar={false}
     manual

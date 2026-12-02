@@ -348,6 +348,27 @@ async function assertResumedRefresh(h: Awaited<ReturnType<typeof fixture>>) {
 }
 
 describe('PaymentsList deferred dialogs pause the real AutoRefresh', () => {
+  test('native actions column stays pinned and renders real gapless buttons without custom styles', async () => {
+    const h = await fixture(scenarios[0]);
+    try {
+      const header = h.target.querySelector<HTMLElement>('thead th:last-child')!;
+      const actions = h.target.querySelector<HTMLElement>('tbody tr:first-child td:last-child')!;
+      expect(header.textContent?.trim()).toBe('Actions');
+      for (const cell of [header, actions]) {
+        expect(cell.classList.contains('pinned')).toBe(true);
+        expect(cell.style.getPropertyValue('position')).toBe('sticky');
+        expect(cell.style.getPropertyValue('inset-inline-end')).toBe('0px');
+      }
+      const group = actions.querySelector<HTMLElement>('[role="group"][aria-label="Actions"]')!;
+      expect(group.getAttribute('data-gap')).toBe('none');
+      expect(group.hasAttribute('style')).toBe(false);
+      const button = h.button(scenarios[0].name);
+      expect(group.contains(button)).toBe(true);
+      expect(button.classList.contains('woopify-button')).toBe(true);
+      expect(button.hasAttribute('style')).toBe(false);
+      expect(h.navigations).toEqual([]);
+    } finally { await h.cleanup(); }
+  });
   test('native FilterBar commits search once and resets pagination without a second navigation', async () => {
     const h = await fixture(scenarios[0]);
     try {

@@ -16,7 +16,7 @@ function visit(node: any, callback: (node: any) => void): void {
 }
 
 describe('native Woopify table migration boundaries', () => {
-  for (const path of ['src/lib/transactions/TransactionsApp.svelte', 'src/lib/payments/PaymentsList.svelte']) {
+  for (const path of ['src/lib/transactions/TransactionsApp.svelte', 'src/lib/payments/PaymentsList.svelte', 'src/lib/pickup-detail/PickupDetail.svelte']) {
     test(`${path} uses the real DataTable without a custom selection column`, () => {
       const source = read(path);
       expect(source).toMatch(/import\s*\{[^}]*\bDataTable\b[^}]*\}\s*from\s*['"]@yan-ad\/woopify['"]/);
@@ -28,6 +28,12 @@ describe('native Woopify table migration boundaries', () => {
       });
       expect(components.filter(node => node.name === 'DataTable')).toHaveLength(1);
       expect(components.filter(node => node.name === 'Checkbox')).toHaveLength(0);
+      const table = components.find(node => node.name === 'DataTable');
+      for (const prop of ['rowActionsCell', 'rowActionsSize', 'rowActionsLabel']) {
+        expect(table.attributes.map((attribute: any) => attribute.name)).toContain(prop);
+      }
+      expect(source).not.toMatch(/id:\s*['"](?:actions|__actions)['"]/);
+      expect(source).not.toMatch(/<style\b/);
       const groups = components.filter(node => node.name === 'ButtonGroup' && node.attributes.some((attribute: any) => attribute.name === 'accessibilityLabel'));
       expect(groups.length).toBeGreaterThan(0);
       for (const group of groups) {
@@ -41,6 +47,10 @@ describe('native Woopify table migration boundaries', () => {
     expect(source).toContain('selectable={!readOnly}');
     expect(source).toContain('bind:selectedIds={');
     expect(source).toContain('changeSelection}');
+    expect(source).toContain("rowSelectionDisabled={(row) => readOnly || row.selection.disabled || row.deliveryType !== (isInstant ? 'instant' : 'express')}");
+    const selection = source.slice(source.indexOf('function changeSelection('), source.indexOf('function openPrintPreview('));
+    expect(selection).toContain('selectedIds.has(String(row.id))');
+    expect(selection).not.toMatch(/row\.selection|row\.deliveryType|readOnly/);
     expect(source).toContain('showFilterBar={false}');
     expect(source).toContain('{#snippet toolbar()}');
     expect(source).not.toContain('class="grid gap-3"');
@@ -79,10 +89,12 @@ async function buildBundle(): Promise<Buffer> {
   writeFileSync(join(directory, 'Host.svelte'), `<script>
     import { DataTable } from '@yan-ad/woopify';
     let selectedIds = $state([]);
-    const data = [{id: 'one', name: 'First'}, {id: 'two', name: 'Second'}];
+    let readOnly = $state(false);
+    export function lockSelection() { selectedIds = []; readOnly = true; }
+    const data = [{id: 'one', name: 'First'}, {id: 'two', name: 'Second'}, {id: 'disabled', name: 'Disabled'}];
     const columns = [{id: 'name', header: 'Name', sortable: false}];
   </script>
-  <DataTable {data} {columns} getRowId={row => row.id} bind:selectedIds accessibilityLabel="Native regression table" />
+  <DataTable {data} {columns} getRowId={row => row.id} rowSelectionDisabled={row => readOnly || row.id === 'disabled'} bind:selectedIds accessibilityLabel="Native regression table" />
   <output>{JSON.stringify(selectedIds)}</output>`);
   writeFileSync(join(directory, 'entry.ts'), "export {mount, unmount, flushSync} from 'svelte'; export {default as Host} from './Host.svelte';");
   const build = await Bun.build({
@@ -129,7 +141,7 @@ async function fixture() {
     host = runtime.mount(runtime.Host, { target });
     async function settle() { for (let i = 0; i < 20; i++) { await Promise.resolve(); runtime.flushSync(); } }
     await settle();
-    return { target, settle, cleanup };
+    return { target, settle, cleanup, lockSelection: async () => { host.lockSelection(); await settle(); } };
   } catch (error) { await cleanup(); throw error; }
 }
 
@@ -141,7 +153,11 @@ test('real DataTable and FilterBar support native header, partial and cleared se
     expect(h.target.querySelectorAll('thead th')).toHaveLength(2);
     const header = h.target.querySelector<HTMLInputElement>('thead input[aria-label="Select all rows on this page"]')!;
     const rows = [...h.target.querySelectorAll<HTMLInputElement>('tbody input[type="checkbox"]')];
-    expect(rows).toHaveLength(2);
+    expect(rows).toHaveLength(3);
+    expect(rows.map(row => row.disabled)).toEqual([false, false, true]);
+    rows[2].click(); await h.settle();
+    expect(rows[2].checked).toBe(false);
+    expect(JSON.parse(h.target.querySelector('output')!.textContent!)).toEqual([]);
     expect(header.checked).toBe(false);
     rows[0].click(); await h.settle();
     expect(header.indeterminate).toBe(true);
@@ -149,11 +165,19 @@ test('real DataTable and FilterBar support native header, partial and cleared se
     header.click(); await h.settle();
     expect(header.checked).toBe(true);
     expect(header.indeterminate).toBe(false);
-    expect(rows.every(row => row.checked)).toBe(true);
+    expect(rows.map(row => row.checked)).toEqual([true, true, false]);
     expect(JSON.parse(h.target.querySelector('output')!.textContent!)).toEqual(['one', 'two']);
     header.click(); await h.settle();
     expect(rows.every(row => !row.checked)).toBe(true);
     expect(header.checked).toBe(false);
+    expect(JSON.parse(h.target.querySelector('output')!.textContent!)).toEqual([]);
+    await h.lockSelection();
+    for (const row of rows) {
+      expect(row.disabled).toBe(true);
+      expect(row.checked).toBe(false);
+      row.click(); await h.settle();
+      expect(row.checked).toBe(false);
+    }
     expect(JSON.parse(h.target.querySelector('output')!.textContent!)).toEqual([]);
   } finally { await h.cleanup(); }
 });

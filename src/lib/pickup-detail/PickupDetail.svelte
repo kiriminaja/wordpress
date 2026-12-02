@@ -11,6 +11,7 @@
   import { DataTable, ButtonGroup } from '@yan-ad/woopify';
   import type { DataTableColumn, FilterField } from '@yan-ad/woopify';
   import type { PickupDetailBootstrap, PickupDetailRow } from './types';
+  import { normalizeBadgeTone } from '$lib/admin-list/badge-tone';
 
   let {
     bootstrap,
@@ -60,7 +61,6 @@
     { id: 'total', header: bootstrap.i18n.total, accessor: (row) => row.package.total, format: (value) => currency(Number(value)) },
     { id: 'codValue', header: bootstrap.i18n.codValue, accessor: (row) => row.package.codValue, format: (value) => currency(Number(value)) },
     { id: 'status', header: bootstrap.i18n.status, accessor: (row) => row.status.label, cell: statusCell },
-    { id: 'actions', header: bootstrap.i18n.action, sortable: false, cell: actionCell, align: 'end' },
   ]);
 </script>
 
@@ -77,9 +77,9 @@
   {#if row.customer.phone}<a href={`tel:${formatPhone(row.customer.phone)}`}>{formatPhone(row.customer.phone)}</a>{:else}—{/if}
 {/snippet}
 {#snippet statusCell({ row }: { row: PickupDetailRow; value: unknown })}
-  <Badge tone={row.status.tone} icon={row.status.tone === 'success' ? BadgeCircleCheck : row.status.tone === 'warning' ? BadgeClock : row.status.tone === 'teal' || row.status.tone === 'info' ? WoopifyTruck : BadgePackage}>{row.status.label}</Badge>
+  <Badge tone={normalizeBadgeTone(row.status.tone)} icon={row.status.tone === 'success' ? BadgeCircleCheck : row.status.tone === 'warning' ? BadgeClock : row.status.tone === 'teal' || row.status.tone === 'info' ? WoopifyTruck : BadgePackage}>{row.status.label}</Badge>
 {/snippet}
-{#snippet actionCell({ row }: { row: PickupDetailRow; value: unknown })}
+{#snippet actionCell({ row }: { row: PickupDetailRow })}
   <ButtonGroup gap="none" accessibilityLabel={bootstrap.i18n.action}>
                   {#if row.printUrl}<Tooltip content={bootstrap.i18n.print}>
                 {#snippet trigger()}
@@ -149,6 +149,9 @@
   </section>
 
   <DataTable
+    rowActionsCell={actionCell}
+    rowActionsSize={120}
+    rowActionsLabel={bootstrap.i18n.action}
     data={bootstrap.rows}
     {columns}
     {filters}
