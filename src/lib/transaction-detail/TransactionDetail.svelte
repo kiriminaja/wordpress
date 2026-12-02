@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { CircleX, Store, UserRound, Package, Truck, Inbox } from '@lucide/svelte';
+  import { CircleX, Store, UserRound, Package, Truck, Inbox, Weight, Ruler } from '@lucide/svelte';
   import { Banner, AppRoot, Page, Section, Icon, Button as HeaderButton } from '@yan-ad/woopify';
   import { CircleCheck as BadgeCircleCheck, CircleX as BadgeCircleX, Clock as BadgeClock, Package as BadgePackage, Truck as BadgeTruck } from '@lucide/svelte';
   import { CircleAlert } from '@lucide/svelte';
@@ -247,7 +247,9 @@
     <main class="!grid min-w-0 gap-4">
       <Section heading={`${i18n.detail || 'Detail'}: ${transaction.orderNumber}`} subheading={`${i18n.createdAt || 'Created at'}: ${transaction.createdAt}`}>
         {#snippet graphic()}<Icon type={Inbox} />{/snippet}
-        {#snippet accessory()}
+        {#snippet supplemental()}
+          <div class="flex flex-wrap items-center gap-3">
+            <span><strong>{i18n.paymentId}:</strong> {transaction.shipment.paymentId || '—'}</span>
             {#if transaction.deliveryType === 'instant'}
               {@const InstantIcon = instantBadgeIcon(transaction.status)}
               {#if !transaction.status.tooltip}
@@ -274,15 +276,9 @@
                 {/snippet}
               </Tooltip>{/if}
             {:else}
-              <Badge tone={normalizeBadgeTone(transaction.status.tone)}>{transaction.status.label}</Badge>
+              <Badge tone={normalizeBadgeTone(transaction.status.tone)} icon={instantBadgeIcon(transaction.status)}>{transaction.status.label}</Badge>
             {/if}
             {#if transaction.printed}<Badge tone="success" icon={WoopifyPrinter}>{i18n.printed || 'Printed'}</Badge>{/if}
-        {/snippet}
-        {#snippet supplemental()}
-          <div class="flex flex-wrap gap-x-3 gap-y-1 text-xs">
-            {#each [[i18n.paymentId, transaction.shipment.paymentId], [i18n.paymentMethod, transaction.shipment.paymentMethod], [i18n.paymentStatus, transaction.shipment.paymentStatus]] as [label, value]}
-              <span><strong>{label}:</strong> {value || '—'}</span>
-            {/each}
           </div>
         {/snippet}
         {#if transaction.deliveryType === 'express' && progressSteps.length}
@@ -355,11 +351,11 @@
 
       <Section heading={i18n.detailPackageProduct ?? 'Detail Package & Product'}>
         {#snippet graphic()}<Icon type={Package} />{/snippet}
-        {#snippet accessory()}
-            <Badge tone="info">
+        {#snippet supplemental()}
+            <Badge tone="info" icon={Weight}>
               {transaction.package.weight} g
             </Badge>
-            <Badge tone="warning">
+            <Badge tone="warning" icon={Ruler}>
               {transaction.package.length} × {transaction.package.width} × {transaction.package
                 .height} cm
             </Badge>

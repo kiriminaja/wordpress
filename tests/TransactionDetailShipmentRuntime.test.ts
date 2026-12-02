@@ -95,7 +95,7 @@ async function fixture(options: { deliveryType?: string; vehicle?: string | null
 }
 
 describe('TransactionDetail shipment (compiled production Svelte)', () => {
-  for (const deliveryType of ['express', 'instant']) test(`${deliveryType} detail uses native Section graphic, accessory badges and supplemental payment metadata`, async () => {
+  for (const deliveryType of ['express', 'instant']) test(`${deliveryType} detail uses native Section graphic and right-aligned payment/status badges`, async () => {
     const h = await fixture({ deliveryType, printed: true, createdAt: '02 Dec 2026, 10:30', status: { label: 'Delivered', tone: 'success' } });
     try {
       const header = h.detail.querySelector(':scope > header')!;
@@ -104,10 +104,13 @@ describe('TransactionDetail shipment (compiled production Svelte)', () => {
       expect(h.detail.getAttribute('aria-labelledby')).toBe(heading.id);
       expect(header.querySelector('p')?.textContent).toBe('Created at: 02 Dec 2026, 10:30');
       expect(header.querySelector('[aria-hidden="true"] svg.lucide-inbox')).not.toBeNull();
-      expect(header.querySelector('.title')?.textContent).toContain('Delivered');
-      expect(header.querySelector('.title')?.textContent).toContain('Printed');
-      expect(header.querySelector('.title svg.lucide-printer')).not.toBeNull();
-      expect(h.paymentRows()).toEqual([['Payment ID', 'PAY-42'], ['Payment Method', 'QRIS'], ['Payment Status', 'Paid']]);
+      expect(header.querySelector('.title')?.textContent).not.toContain('Delivered');
+      expect(header.querySelector('.actions')?.textContent).toContain('Delivered');
+      expect(header.querySelector('.actions')?.textContent).toContain('Printed');
+      expect(header.querySelector('.actions')?.textContent).not.toContain('Payment Method');
+      expect(header.querySelector('.actions')?.textContent).not.toContain('Payment Status');
+      expect(header.querySelector('.actions svg.lucide-printer')).not.toBeNull();
+      expect(h.paymentRows()).toEqual([['Payment ID', 'PAY-42']]);
       expect(header.querySelector('.actions dl')).toBeNull();
       expect(h.target.querySelector('.kiriof-detail-carrier-payment')).toBeNull();
     } finally { await h.cleanup(); }
@@ -217,7 +220,7 @@ describe('TransactionDetail shipment (compiled production Svelte)', () => {
       for (const payment of [{ paymentMethod: 'Wallet', paymentStatus: 'pending-provider', paymentId: 'INV/<42>' }, { paymentMethod: '', paymentStatus: '', paymentId: '' }]) {
         const h = await fixture({ deliveryType, payment });
         try {
-          expect(h.paymentRows()).toEqual([['Payment ID', payment.paymentId || '—'], ['Payment Method', payment.paymentMethod || '—'], ['Payment Status', payment.paymentStatus || '—']]);
+          expect(h.paymentRows()).toEqual([['Payment ID', payment.paymentId || '—']]);
         } finally { await h.cleanup(); }
       }
     });
