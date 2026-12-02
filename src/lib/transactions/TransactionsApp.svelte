@@ -1,7 +1,5 @@
 <script lang="ts">
   import { AppRoot, Page, Button as HeaderButton } from '@yan-ad/woopify';
-  import { SlidersHorizontal as WoopifyAdjustmentsHorizontal } from '@lucide/svelte';
-  import { X as WoopifyX } from '@lucide/svelte';
   import { Truck as WoopifyTruck } from '@lucide/svelte';
   import { Trash2 as WoopifyTrash } from '@lucide/svelte';
   import { ArrowLeftRight as WoopifySwitch2 } from '@lucide/svelte';
@@ -11,26 +9,17 @@
   import { MapPin as WoopifyMapPin } from '@lucide/svelte';
   import { Eye as WoopifyEye } from '@lucide/svelte';
   import { BanknoteArrowUp as WoopifyCashBanknoteEdit } from '@lucide/svelte';
-  import { Badge, Button, ButtonGroup, Tooltip, SearchField, Select } from '@yan-ad/woopify';
+  import { Badge, Button, ButtonGroup, Tooltip, DataTable, FilterBar, Checkbox } from '@yan-ad/woopify';
   import { TriangleAlert, Undo2, Banknote, CircleCheck, Clock, CreditCard, Package, CircleX } from '@lucide/svelte';
-  import { onDestroy } from 'svelte';
-  import { IconCircleCheck, IconPackage, IconSearch } from '@tabler/icons-svelte';
-  import KiriofCheckbox from '$lib/ui/KiriofCheckbox.svelte';
-  import * as Table from '$lib/components/ui/table';
-  import * as Empty from '$lib/components/ui/empty';
-  import WorkspaceTabs from '$lib/ui/WorkspaceTabs.svelte';
-  import KiriofCard from '$lib/ui/KiriofCard.svelte';
   import CopyableValue from '$lib/ui/CopyableValue.svelte';
   import DeferredDialog from '$lib/ui/DeferredDialog.svelte';
   import AutoRefresh, { AUTO_REFRESH_INTERVALS } from '$lib/ui/AutoRefresh.svelte';
-  import DateRangeFilter from '$lib/ui/DateRangeFilter.svelte';
-  import DataTableFooter from '../admin-list/DataTableFooter.svelte';
   import { normalizeBadgeTone } from '../admin-list/badge-tone';
-  import KiriofMultiFilter from '$lib/ui/KiriofMultiFilter.svelte';
-  import CourierLogo from '$lib/ui/CourierLogo.svelte';
   import type { TransactionActionDialog } from './TransactionActionDialogs.svelte';
   import type { InstantOperationMode, InstantStatusPresentation } from './types';
   import type { TransactionFilters, TransactionRow, TransactionsBootstrap } from './types';
+
+  import type { DataTableColumn, DataTablePagination, FilterField, FilterValues, FilterColumn } from '@yan-ad/woopify';
 
   const loadInstantProcessDialog = () => import('./InstantProcessDialog.svelte');
   const loadRequestPickupDialog = () => import('./RequestPickupDialog.svelte');
@@ -58,29 +47,13 @@
     void navigate({});
   }
 
-  function scheduleSearch(): void {
-    if (searchTimer) window.clearTimeout(searchTimer);
-    searchTimer = window.setTimeout(applyFilters, 350);
-  }
-
-  function applySelectFilter(): void {
-    if (!refreshing) applyFilters();
-  }
   let bootstrap = $state<TransactionsBootstrap>(initialWorkspace());
   function initialFilters(): TransactionFilters {
     return { ...bootstrap.filters };
   }
   let filters = $state<TransactionFilters>(initialFilters());
-  function initialPerPage(): string {
-    return String(initialBootstrap.pagination.perPage);
-  }
-  let perPage = $state(initialPerPage());
-  let committedPerPage = initialPerPage();
-  let committedCod = initialFilters().cod || 'all';
-  let committedPrintStatus = initialFilters().print_status || 'all';
   let selected = $state<Record<string, boolean>>({});
   let refreshing = $state(false);
-  let searchTimer: number | null = null;
   let instantDialogOpen = $state(false);
   let instantOrderIds = $state<string[]>([]);
   let instantOperation = $state<{
@@ -91,7 +64,6 @@
   let actionDialog = $state<TransactionActionDialog | null>(null);
   let printPreviewOpen = $state(false);
   let printPreviewOrderIds = $state<string[]>([]);
-  const emptyId = $props.id();
 
   const isOrderIssue = $derived(filters.status === 'order-issue');
   const isInstant = $derived(!isOrderIssue && filters.delivery_type === 'instant');
@@ -144,7 +116,8 @@
       (!isOrderIssue && filters.status && filters.status !== 'all') ||
       (!isInstant && filters.cod && filters.cod !== 'all') ||
       (filters.courier && filters.courier !== 'all') ||
-      (filters.print_status && filters.print_status !== 'all'),
+      (filters.print_status && filters.print_status !== 'all') ||
+        filters.date_from || filters.date_to || (filters.month && filters.month !== 'all'),
     ),
   );
   const scopeValue = $derived(isOrderIssue ? 'order-issue' : isInstant ? 'instant' : 'regular');
@@ -197,33 +170,6 @@
     } finally {
       refreshing = false;
     }
-  }
-
-  function applyFilters(): void {
-    void navigate({
-      key: filters.key,
-      month: filters.month === 'all' ? '' : filters.month,
-      status: filters.status,
-      cod: isInstant || filters.cod === 'all' ? '' : filters.cod,
-      courier: filters.courier === 'all' ? '' : filters.courier,
-      print_status: filters.print_status === 'all' ? '' : filters.print_status,
-      per_page: String(bootstrap.pagination.perPage),
-    });
-  }
-
-  function clearFilters(): void {
-    // Reset only the filter-row controls (search, payment, status, print,
-    // courier). The tab, date range and rows-per-page are view state owned
-    // by other controls, so they are preserved here.
-    void navigate({
-      key: '',
-      month: filters.month,
-      status: isOrderIssue ? 'order-issue' : 'all',
-      cod: '',
-      courier: '',
-      print_status: '',
-      per_page: String(bootstrap.pagination.perPage),
-    });
   }
 
   function toggleAll(checked: boolean): void {
@@ -327,9 +273,8 @@
   }
 
   function changeScope(value: string): void {
+    if (refreshing || value === scopeValue) return;
     if (value !== 'order-issue' && value !== 'regular' && value !== 'instant') return;
-    if (searchTimer) window.clearTimeout(searchTimer);
-    searchTimer = null;
     selected = {};
     pickupDialogOpen = false;
     actionDialog = null;
@@ -349,9 +294,85 @@
     });
   }
 
-  onDestroy(() => {
-    if (searchTimer) window.clearTimeout(searchTimer);
+  const filterFields = $derived<FilterField[]>([
+    { key: 'query', label: bootstrap.i18n.search, type: 'values', spaced: true },
+    ...(!isOrderIssue ? [{ key: 'status', label: bootstrap.i18n.status, type: 'options' as const, options: visibleStatusOptions, searchable: true }] : []),
+    ...(!isInstant ? [{ key: 'cod', label: bootstrap.i18n.allPayment, type: 'options' as const, options: [{ value: '1', label: bootstrap.i18n.cod }, { value: '0', label: bootstrap.i18n.nonCod }] }] : []),
+    { key: 'courier', label: bootstrap.i18n.allCouriers, type: 'options', options: courierOptions, searchable: true },
+    { key: 'print', label: bootstrap.i18n.allPrints, type: 'options', options: [{ value: '1', label: bootstrap.i18n.printed }, { value: '0', label: bootstrap.i18n.unprinted }] },
+    { key: 'date', label: bootstrap.i18n.allDates, type: 'dateRange' },
+  ]);
+  function optionValues(value: string): string[] {
+    return value && value !== 'all' ? value.split(',').filter(Boolean) : [];
+  }
+  function initialDateValues(): string[] {
+    if (filters.date_from || filters.date_to) return [filters.date_from || filters.date_to!, filters.date_to || filters.date_from!];
+    if (/^\d{4}-\d{2}$/.test(filters.month)) {
+      const [year, month] = filters.month.split('-').map(Number);
+      return [`${filters.month}-01`, `${filters.month}-${new Date(year, month, 0).getDate()}`];
+    }
+    return [];
+  }
+  const filterValues = $derived<FilterValues>({
+    query: filters.key ? [filters.key] : [],
+    status: isOrderIssue ? [] : optionValues(filters.status),
+    cod: isInstant ? [] : optionValues(filters.cod),
+    courier: optionValues(filters.courier),
+    print: optionValues(filters.print_status),
+    date: initialDateValues(),
   });
+  function changeFilters(values: FilterValues, changedKey: string | null): void {
+    if (refreshing) return;
+    filters.key = (values.query ?? []).join(' ');
+    filters.status = isOrderIssue ? 'order-issue' : (values.status ?? []).join(',') || 'all';
+    filters.cod = isInstant ? '' : (values.cod ?? []).at(-1) ?? '';
+    filters.courier = (values.courier ?? []).join(',');
+    filters.print_status = (values.print ?? []).at(-1) ?? '';
+    const dateChanged = changedKey === 'date' || changedKey === null;
+    if (dateChanged) {
+      filters.date_from = values.date?.[0] ?? '';
+      filters.date_to = values.date?.[1] ?? values.date?.[0] ?? '';
+      filters.month = '';
+    }
+    selected = {};
+    void navigate({
+      key: filters.key, status: filters.status, cod: filters.cod,
+      courier: filters.courier, print_status: filters.print_status,
+      ...(dateChanged ? { month: '', date_from: filters.date_from ?? '', date_to: filters.date_to ?? '', date_range_invalid: '' } : {}),
+    });
+  }
+  function changePagination(next: DataTablePagination): void {
+    if (refreshing || (next.pageIndex === bootstrap.pagination.page - 1 && next.pageSize === bootstrap.pagination.perPage)) return;
+    selected = {};
+    void navigate({ cpage: String(next.pageSize === bootstrap.pagination.perPage ? next.pageIndex + 1 : 1), per_page: String(next.pageSize) });
+  }
+  let configuredColumns = $state<FilterColumn[]>([]);
+  const columns = $derived<DataTableColumn<TransactionRow>[]>([
+    { id: 'selection', header: readOnly ? '#' : 'Selection', size: 64, cell: selectionCell },
+    { id: 'order', header: bootstrap.i18n.order, cell: orderCell },
+    { id: 'customer', header: 'Customer', accessor: (row: TransactionRow) => row.customer.name },
+    { id: 'phone', header: 'Phone', cell: phoneCell },
+    { id: 'created', header: 'Created', accessor: (row: TransactionRow) => row.createdAt },
+    { id: 'courier', header: bootstrap.i18n.expedition, accessor: (row: TransactionRow) => row.courier.code },
+    { id: 'service', header: 'Service', accessor: (row: TransactionRow) => row.courier.service },
+    { id: 'payment', header: bootstrap.i18n.allPayment, cell: paymentCell },
+    { id: 'status', header: bootstrap.i18n.status, cell: statusCell },
+    { id: 'printed', header: bootstrap.i18n.printed, cell: printedCell },
+    { id: 'awb', header: bootstrap.i18n.airwaybill, cell: awbCell },
+    { id: 'kaOrderId', header: bootstrap.i18n.kaOrderId, cell: kaOrderCell },
+    { id: 'origin', header: 'Origin', accessor: (row: TransactionRow) => row.route.origin },
+    { id: 'destination', header: 'Destination', accessor: (row: TransactionRow) => row.route.destination },
+    ...Array.from({ length: Math.max(0, ...bootstrap.rows.map((row) => row.route.addressLines.length)) }, (_, index) => ({ id: `address-${index}`, header: `Address ${index + 1}`, accessor: (row: TransactionRow) => row.route.addressLines[index] || '—' })),
+    { id: 'weight', header: bootstrap.i18n.weight, accessor: (row: TransactionRow) => `${row.package.weight} g` },
+    { id: 'quantity', header: bootstrap.i18n.packages, accessor: (row: TransactionRow) => row.package.quantity },
+    ...(['actualShipping', 'paidShipping', 'shippingDiscount', 'insurance', 'codFee', 'codValue', 'itemDiscount'] as const).map((key) => ({ id: key, header: bootstrap.i18n[key === 'paidShipping' ? 'shippingCost' : key === 'codValue' ? 'cod' : key] || key, accessor: (row: TransactionRow) => currency(row.package[key]) })),
+    { id: 'shippingCoupon', header: 'Shipping coupon', accessor: (row: TransactionRow) => row.package.shippingCoupon || '—' },
+    { id: 'itemCoupon', header: 'Item coupon', accessor: (row: TransactionRow) => row.package.itemCoupon || '—' },
+    ...(isInstant ? [{ id: 'vehicle', header: bootstrap.i18n.vehicle, accessor: (row: TransactionRow) => row.vehicle || bootstrap.i18n.vehicleUnavailable }] : []),
+    { id: 'actions', header: bootstrap.i18n.action, size: 280, cell: actionsCell },
+  ].map((column) => ({ ...column, sortable: false })));
+  const visibleColumns = $derived(columns.filter((column) => configuredColumns.find((item) => item.key === column.id)?.visible !== false));
+  const columnOptions = $derived(columns.map((column) => ({ key: column.id, label: column.header, visible: configuredColumns.find((item) => item.key === column.id)?.visible !== false, locked: column.id === 'selection' })));
 </script>
 
   {#snippet headerMenu()}
@@ -359,6 +380,218 @@
       <HeaderButton variant="tertiary" href={item.href} target="_blank">{item.label}</HeaderButton>
     {/each}
   {/snippet}
+
+{#snippet selectionControl(row: TransactionRow)}
+  <Checkbox
+    checked={!row.selection.disabled && row.deliveryType === (isInstant ? 'instant' : 'express') && Boolean(selected[row.kaOrderId])}
+    disabled={refreshing || row.selection.disabled || row.deliveryType !== (isInstant ? 'instant' : 'express')}
+    name="transaction_id[]" value={row.kaOrderId}
+    accessibilityLabel={`Select order ${row.wcOrderId}`}
+    onchange={(event) => toggleRow(row, (event.target as HTMLInputElement).checked)}
+  />
+{/snippet}
+{#snippet selectionCell({ row }: { row: TransactionRow; value: unknown })}
+  {#if readOnly}{(bootstrap.pagination.page - 1) * bootstrap.pagination.perPage + bootstrap.rows.indexOf(row) + 1}
+  {:else if row.selection.title}<Tooltip content={row.selection.title}>{#snippet trigger()}{@render selectionControl(row)}{/snippet}</Tooltip>
+  {:else}{@render selectionControl(row)}{/if}
+{/snippet}
+{#snippet orderCell({ row }: { row: TransactionRow; value: unknown })}
+  <a href={row.wcOrderUrl} target="_blank" rel="noreferrer">#{row.wcOrderId}</a>
+{/snippet}
+{#snippet phoneCell({ row }: { row: TransactionRow; value: unknown })}
+  {#if row.customer.phoneInvalid}
+    <Tooltip content={String(row.status.issue || 'Invalid phone number')}>{#snippet trigger()}<span>{row.customer.phone || '—'}</span>{/snippet}</Tooltip>
+  {:else if row.customer.phone}<a href={`tel:${formatPhone(row.customer.phone)}`}>{formatPhone(row.customer.phone)}</a>{:else}—{/if}
+{/snippet}
+{#snippet paymentCell({ row }: { row: TransactionRow; value: unknown })}
+  <Badge tone={normalizeBadgeTone(row.courier.paymentLabel === 'COD' ? 'warning' : 'neutral')} icon={row.courier.paymentLabel === 'COD' ? Banknote : CreditCard}>{row.courier.paymentLabel || '—'}</Badge>
+{/snippet}
+{#snippet shipmentBadge(row: TransactionRow)}
+  <Badge tone={normalizeBadgeTone(row.status.issue && row.deliveryType !== 'instant' ? 'warning' : row.status.tone)} icon={row.deliveryType === 'instant' ? instantStatusIcon(row.status) : statusIcon(row.status.tone, row.status.deficit, row.status)}>
+    {row.status.issue && row.deliveryType !== 'instant' ? bootstrap.i18n.orderIssue : row.status.label}
+  </Badge>
+{/snippet}
+{#snippet statusCell({ row }: { row: TransactionRow; value: unknown })}
+  {@const hint = row.status.tooltip || (row.status.issue ? String(row.status.issue) : row.status.deficit ? 'COD settlement requires action' : '')}
+  {#if hint}<Tooltip content={hint}>{#snippet trigger()}{@render shipmentBadge(row)}{/snippet}</Tooltip>{:else}{@render shipmentBadge(row)}{/if}
+{/snippet}
+{#snippet printedCell({ row }: { row: TransactionRow; value: unknown })}
+  <Badge tone={row.printStatus === 'printed' ? 'success' : 'neutral'} icon={WoopifyPrinter}>{row.printStatus === 'printed' ? bootstrap.i18n.printed : bootstrap.i18n.unprinted}</Badge>
+{/snippet}
+{#snippet awbCell({ row }: { row: TransactionRow; value: unknown })}
+  <CopyableValue label="" value={row.awb} copyLabel={bootstrap.i18n.copyAwb} copiedLabel={bootstrap.i18n.copied} />
+{/snippet}
+{#snippet kaOrderCell({ row }: { row: TransactionRow; value: unknown })}
+  <CopyableValue label="" value={row.kaOrderId} copyLabel={bootstrap.i18n.copyKaOrderId} copiedLabel={bootstrap.i18n.copied} />
+{/snippet}
+{#snippet actionsCell({ row }: { row: TransactionRow; value: unknown })}
+  <ButtonGroup gap="none" accessibilityLabel={`${bootstrap.i18n.action} #${row.wcOrderId}`}>
+    {#if row.actions.preview}
+      <Tooltip content={bootstrap.i18n.detail}>
+        {#snippet trigger()}
+          <Button
+            accessibilityLabel={bootstrap.i18n.detail}
+            variant="secondary"
+            href={row.detailUrl}
+            icon={WoopifyEye}
+          />
+        {/snippet}
+      </Tooltip>
+    {/if}
+    {#if row.deliveryType === 'instant' && isInstant}
+      {#if row.actions.paymentUrl}<Tooltip content={bootstrap.i18n.scanToPay}>
+        {#snippet trigger()}
+          <Button
+            accessibilityLabel={bootstrap.i18n.scanToPay}
+            variant="secondary"
+            href={row.actions.paymentUrl}
+            icon={WoopifyQrcode}
+          />
+        {/snippet}
+      </Tooltip>{/if}
+      {#if row.actions.reconcile}<Tooltip content={bootstrap.i18n.instantRecheck}>
+        {#snippet trigger()}
+          <Button
+            accessibilityLabel={bootstrap.i18n.instantRecheck}
+            variant="secondary"
+            onclick={() =>
+            (instantOperation = {
+              mode: 'reconcile',
+              id: row.kaOrderId,
+            })}
+            icon={WoopifyRefresh}
+          />
+        {/snippet}
+      </Tooltip>{/if}
+      {#if row.actions.track}
+        <Tooltip content={bootstrap.i18n.liveTracking}>
+          {#snippet trigger()}
+            <Button
+              accessibilityLabel={bootstrap.i18n.liveTracking}
+              variant="secondary"
+              onclick={() =>
+                (instantOperation = {
+                  mode: 'tracking',
+                  id: row.kaOrderId,
+                })}
+              icon={WoopifyMapPin}
+            />
+          {/snippet}
+        </Tooltip>
+      {/if}
+      {#if row.actions.cancel}<Tooltip content={bootstrap.i18n.instantCancel}>
+        {#snippet trigger()}
+          <Button
+            accessibilityLabel={bootstrap.i18n.instantCancel}
+            variant="primary"
+            tone="critical"
+            onclick={() =>
+            (instantOperation = {
+              mode: 'cancel',
+              id: row.kaOrderId,
+            })}
+            icon={WoopifyTrash}
+          />
+        {/snippet}
+      </Tooltip>{/if}
+      {#if row.actions.process}<Tooltip content={bootstrap.i18n.processShipment}>
+        {#snippet trigger()}
+          <Button
+            accessibilityLabel={bootstrap.i18n.processShipment}
+            variant="secondary"
+            onclick={() => openInstantDialog([row.kaOrderId])}
+            icon={WoopifyTruck}
+          />
+        {/snippet}
+      </Tooltip>{/if}
+      {#if row.actions.print}<Tooltip content={bootstrap.i18n.print}>
+        {#snippet trigger()}
+          <Button
+            accessibilityLabel={bootstrap.i18n.print}
+            variant="secondary"
+            onclick={() => openPrintPreview([row.kaOrderId])}
+            icon={WoopifyPrinter}
+          />
+        {/snippet}
+      </Tooltip>{/if}
+    {/if}
+    {#if row.deliveryType !== 'instant'}
+      {#if row.actions.changeOrigin}
+        <Tooltip content={bootstrap.i18n.changeOrigin}>
+          {#snippet trigger()}
+            <Button
+              accessibilityLabel={bootstrap.i18n.changeOrigin}
+              variant="secondary"
+              onclick={() =>
+                (actionDialog = {
+                  kind: 'origin',
+                  data: row.actionData,
+                })}
+              icon={WoopifySwitch2}
+            />
+          {/snippet}
+        </Tooltip>
+      {/if}
+      {#if row.actions.adjustDeficit}
+        <Tooltip content={bootstrap.i18n.adjustDeficit}>
+          {#snippet trigger()}
+            <Button
+              accessibilityLabel={bootstrap.i18n.adjustDeficit}
+              variant="secondary"
+              onclick={() =>
+                (actionDialog = {
+                  kind: 'adjust-deficit',
+                  data: row.actionData,
+                })}
+              icon={WoopifyCashBanknoteEdit}
+            />
+          {/snippet}
+        </Tooltip>
+        <Tooltip content={bootstrap.i18n.cancel}>
+          {#snippet trigger()}
+            <Button
+              accessibilityLabel={bootstrap.i18n.cancel}
+              variant="primary"
+              tone="critical"
+              onclick={() =>
+                (actionDialog = {
+                  kind: 'cancel-deficit',
+                  data: row.actionData,
+                })}
+              icon={WoopifyTrash}
+            />
+          {/snippet}
+        </Tooltip>
+      {:else}
+        {#if row.actions.print}<Tooltip content={bootstrap.i18n.print}>
+        {#snippet trigger()}
+          <Button
+            accessibilityLabel={bootstrap.i18n.print}
+            variant="secondary"
+            onclick={() => openPrintPreview([row.kaOrderId])}
+            icon={WoopifyPrinter}
+          />
+        {/snippet}
+      </Tooltip>{/if}
+        {#if row.actions.cancel}<Tooltip content={bootstrap.i18n.cancel}>
+        {#snippet trigger()}
+          <Button
+            accessibilityLabel={bootstrap.i18n.cancel}
+            variant="primary"
+            tone="critical"
+            onclick={() =>
+              (actionDialog = {
+                kind: 'cancel',
+                data: row.actionData,
+              })}
+            icon={WoopifyTrash}
+          />
+        {/snippet}
+      </Tooltip>{/if}
+      {/if}
+    {/if}
+  </ButtonGroup>
+{/snippet}
 
 <AppRoot
   title={bootstrap.toolbar.title}
@@ -373,6 +606,21 @@
   {/snippet}
   <Page heading={bootstrap.toolbar.title}>
     {#snippet secondaryActions()}
+          <AutoRefresh
+            storageKey="kiriof-transactions-refresh-interval"
+            loading={refreshing}
+            disabled={pickupDialogOpen ||
+              instantDialogOpen ||
+              printPreviewOpen ||
+              actionDialog !== null ||
+              instantOperation !== null}
+            hint={bootstrap.i18n.autoRefresh}
+            options={AUTO_REFRESH_INTERVALS.map((option) => ({
+              ...option,
+              label: bootstrap.i18n.refreshLabels[String(option.value)] ?? option.label,
+            }))}
+            onRefresh={refreshList}
+          />
 
       <ButtonGroup>
         <Button
@@ -416,664 +664,41 @@
 <div class="kiriof-shadcn kiriof-admin-list-app kiriof-transactions-app">
   
 
-  <KiriofCard class="kiriof-transactions-card">
-    <div class="kiriof-admin-list-filterbar kiriof-transactions-filterbar">
-      <nav
-        class="kiriof-admin-list-scopes kiriof-transactions-scopes"
-        aria-label={bootstrap.i18n.transactionScope}
-      >
-        <WorkspaceTabs value={scopeValue} tabs={scopeTabs} onChange={changeScope} />
-        <div class="kiriof-admin-list-tools kiriof-transactions-list-tools">
-          <DateRangeFilter
-            dateFrom={filters.date_from}
-            dateTo={filters.date_to}
-            month={filters.month}
-            disabled={refreshing}
-            label={bootstrap.i18n.allDates}
-            applyLabel={bootstrap.i18n.apply ?? 'Apply'}
-            clearLabel={bootstrap.i18n.clearFilters}
-            loadingLabel={bootstrap.i18n.loading}
-            errorLabel={bootstrap.i18n.actionError}
-            retryLabel={bootstrap.i18n.retry}
-            onChange={(range) => {
-              Object.assign(filters, range);
-              void navigate({ ...range, date_range_invalid: '' });
-            }}
-          />
-          <Select
-            accessibilityLabel={bootstrap.i18n.perPage ?? 'Rows per page'}
-            options={['10', '25', '50', '100'].map((value) => ({ value, label: value }))}
-            bind:value={perPage}
-            onchange={() => { if (perPage !== committedPerPage) { committedPerPage = perPage; void navigate({ per_page: perPage || '25' }); } }}
-            disabled={refreshing}
-          />
-          <AutoRefresh
-            storageKey="kiriof-transactions-refresh-interval"
-            loading={refreshing}
-            disabled={pickupDialogOpen ||
-              instantDialogOpen ||
-              printPreviewOpen ||
-              actionDialog !== null ||
-              instantOperation !== null}
-            hint={bootstrap.i18n.autoRefresh}
-            options={AUTO_REFRESH_INTERVALS.map((option) => ({
-              ...option,
-              label: bootstrap.i18n.refreshLabels[String(option.value)] ?? option.label,
-            }))}
-            onRefresh={refreshList}
-          />
-        </div>
-      </nav>
-      <form
-        class="kiriof-transactions-filterrow"
-        class:is-order-issue={isOrderIssue}
-        class:is-instant={isInstant}
-        onsubmit={(event) => {
-          event.preventDefault();
-          applyFilters();
-        }}
-      >
-        <div class="kiriof-admin-list-search kiriof-transactions-search">
-          <SearchField
-            bind:value={filters.key}
-            accessibilityLabel={bootstrap.i18n.search}
-            placeholder={bootstrap.i18n.search}
-            disabled={refreshing}
-            oninput={scheduleSearch}
-          />
-        </div>
-        {#if !isInstant}
-          <Select
-            accessibilityLabel={bootstrap.i18n.allPayment}
-            options={[
-              { value: 'all', label: bootstrap.i18n.allPayment },
-              { value: '1', label: bootstrap.i18n.cod },
-              { value: '0', label: bootstrap.i18n.nonCod },
-            ]}
-            bind:value={() => filters.cod || 'all', (value) => { filters.cod = value; }}
-            onchange={() => {
-              if ((filters.cod || 'all') !== committedCod) {
-                committedCod = filters.cod || 'all';
-                applySelectFilter();
-              }
-            }}
-            disabled={refreshing}
-          />
-        {/if}
-        {#if !isOrderIssue}
-          <KiriofMultiFilter
-            value={filters.status}
-            options={visibleStatusOptions}
-            allLabel={bootstrap.i18n.status}
-            allValue="all"
-            applyLabel={bootstrap.i18n.apply}
-            searchLabel={bootstrap.i18n.searchStatuses}
-            emptyLabel={bootstrap.i18n.noFilterOptions}
-            selectedLabel={bootstrap.i18n.selectedFilters}
-            disabled={refreshing}
-            onChange={(value) => {
-              filters.status = value;
-              applySelectFilter();
-            }}
-           prefix={WoopifyAdjustmentsHorizontal} />
-        {/if}
-        <Select
-          accessibilityLabel={bootstrap.i18n.allPrints}
-          options={[
-            { value: 'all', label: bootstrap.i18n.allPrints },
-            { value: '1', label: bootstrap.i18n.printed },
-            { value: '0', label: bootstrap.i18n.unprinted },
-          ]}
-          bind:value={() => filters.print_status || 'all', (value) => { filters.print_status = value; }}
-          onchange={() => {
-            if ((filters.print_status || 'all') !== committedPrintStatus) {
-              committedPrintStatus = filters.print_status || 'all';
-              applySelectFilter();
-            }
-          }}
-          disabled={refreshing}
-        />
-        <KiriofMultiFilter
-          value={filters.courier}
-          options={courierOptions}
-          allLabel={bootstrap.i18n.allCouriers}
-          applyLabel={bootstrap.i18n.apply}
-          searchLabel={bootstrap.i18n.searchCouriers}
-          emptyLabel={bootstrap.i18n.noFilterOptions}
-          selectedLabel={bootstrap.i18n.selectedFilters}
-          disabled={refreshing}
-          onChange={(value) => {
-            filters.courier = value;
-            applySelectFilter();
-          }}
-         prefix={WoopifyTruck} />
-        {#if hasActiveFilters}
-          {#if refreshing}
-            <Button
-              variant="secondary"
-              disabled={refreshing}
-              onclick={clearFilters}
-              accessibilityLabel={bootstrap.i18n.clear}
-              icon={WoopifyX}
-            />
-          {:else}
-            <Tooltip content={bootstrap.i18n.clear}>
-              {#snippet trigger()}
-                <Button
-                  variant="secondary"
-                  disabled={refreshing}
-                  onclick={clearFilters}
-                  accessibilityLabel={bootstrap.i18n.clear}
-                  icon={WoopifyX}
-                />
-              {/snippet}
-            </Tooltip>
-          {/if}
-        {/if}
-      </form>
-    </div>
-
-    <div class="kiriof-admin-list-tablewrap kiriof-transactions-tablewrap">
-      <Table.Root class="kiriof-admin-list-table kiriof-transactions-table">
-        <Table.Header>
-          {#if selectedCount > 0}
-            <Table.Row class="kiriof-selection-summary">
-              <Table.Head class="is-check">
-                <KiriofCheckbox
-                  checked={allSelected}
-                  indeterminate={someSelected}
-                  disabled={selectableRows.length === 0}
-                  aria-label={bootstrap.i18n.selectAll ?? 'Select all orders'}
-                  onCheckedChange={(checked) => toggleAll(Boolean(checked))}
-                />
-              </Table.Head>
-              <Table.Head colspan={6}>{selectedCount} selected</Table.Head>
-            </Table.Row>
-          {:else}
-            <Table.Row>
-              {#if readOnly}<Table.Head class="is-row-number">#</Table.Head>{:else}<Table.Head
-                  class="is-check"
-                >
-                  <KiriofCheckbox
-                    checked={allSelected}
-                    indeterminate={someSelected}
-                    disabled={selectableRows.length === 0}
-                    aria-label={bootstrap.i18n.selectAll ?? 'Select all orders'}
-                    onCheckedChange={(checked) => toggleAll(Boolean(checked))}
-                  />
-                </Table.Head>{/if}
-              <Table.Head>{bootstrap.i18n.order}</Table.Head>
-              <Table.Head>{bootstrap.i18n.expedition}</Table.Head>
-              <Table.Head>{bootstrap.i18n.airwaybill}</Table.Head>
-              <Table.Head>{bootstrap.i18n.route}</Table.Head>
-              <Table.Head>{bootstrap.i18n.packages}</Table.Head>
-              <Table.Head class="is-actions">
-                {bootstrap.i18n.action}
-              </Table.Head>
-            </Table.Row>
-          {/if}
-        </Table.Header>
-        <Table.Body>
-          {#if bootstrap.rows.length === 0}
-            <Table.Row>
-              <Table.Cell colspan={7} class="whitespace-normal">
-                <Empty.Root
-                  class="box-border py-10 md:py-12"
-                  role="region"
-                  aria-labelledby={`${emptyId}-title`}
-                  aria-describedby={`${emptyId}-description`}
-                >
-                  <Empty.Header>
-                    <Empty.Media variant="icon">
-                      {#if hasActiveFilters}<IconSearch
-                          aria-hidden="true"
-                        />{:else if isOrderIssue}<IconCircleCheck
-                          aria-hidden="true"
-                        />{:else}<IconPackage aria-hidden="true" />{/if}
-                    </Empty.Media>
-                    <Empty.Title id={`${emptyId}-title`}>
-                      {isOrderIssue && !hasActiveFilters
-                        ? bootstrap.i18n.emptyIssueTitle
-                        : bootstrap.i18n.notFound}
-                    </Empty.Title>
-                    <Empty.Description id={`${emptyId}-description`}>
-                      {hasActiveFilters
-                        ? bootstrap.i18n.emptyFilteredDescription
-                        : isOrderIssue
-                          ? bootstrap.i18n.emptyIssueDescription
-                          : bootstrap.i18n.emptyDescription}
-                    </Empty.Description>
-                  </Empty.Header>
-                  {#if hasActiveFilters}
-                    <Empty.Content>
-                      <Button variant="secondary" disabled={refreshing} onclick={clearFilters} icon={WoopifyX}>
-                        {bootstrap.i18n.clear}
-                      </Button>
-                    </Empty.Content>
-                  {/if}
-                </Empty.Root>
-              </Table.Cell>
-            </Table.Row>
-          {:else}
-            {#each bootstrap.rows as row, rowIndex (row.id)}
-              <Table.Row class={selected[row.kaOrderId] ? 'is-selected' : undefined}>
-                {#if readOnly}
-                  <Table.Cell class="is-row-number">
-                    {(bootstrap.pagination.page - 1) * bootstrap.pagination.perPage + rowIndex + 1}
-                  </Table.Cell>
-                {:else}
-                  <Table.Cell class="is-check">
-                    {#if !row.selection.title}
-                      <KiriofCheckbox
-                        checked={Boolean(selected[row.kaOrderId])}
-                        disabled={row.selection.disabled ||
-                          row.deliveryType !== (isInstant ? 'instant' : 'express')}
-                        name="transaction_id[]"
-                        value={row.kaOrderId}
-                        data-can-pickup={row.selection.canPickup ? '1' : '0'}
-                        data-can-print={row.selection.canPrint ? '1' : '0'}
-                        aria-label={`Select order ${row.wcOrderId}`}
-                        onCheckedChange={(checked) => toggleRow(row, Boolean(checked))}
-                      />
-                    {:else}
-                      <Tooltip content={row.selection.title}>
-                        {#snippet trigger()}
-                          <KiriofCheckbox
-                            checked={Boolean(selected[row.kaOrderId])}
-                            disabled={row.selection.disabled ||
-                              row.deliveryType !== (isInstant ? 'instant' : 'express')}
-                            name="transaction_id[]"
-                            value={row.kaOrderId}
-                            data-can-pickup={row.selection.canPickup ? '1' : '0'}
-                            data-can-print={row.selection.canPrint ? '1' : '0'}
-                            aria-label={`Select order ${row.wcOrderId}`}
-                            onCheckedChange={(checked) => toggleRow(row, Boolean(checked))}
-                          />
-                        {/snippet}
-                      </Tooltip>
-                    {/if}
-                  </Table.Cell>
-                {/if}
-                <Table.Cell>
-                  <a class="kiriof-order-link" href={row.wcOrderUrl} target="_blank">
-                    #{row.wcOrderId}
-                  </a>
-                  <strong class="kiriof-row-title">{row.customer.name}</strong>
-                  {#if row.customer.phoneInvalid}
-                    {#if !row.status.issue}
-                      <span class="kiriof-customer-phone !text-destructive">
-                        {row.customer.phone || '—'}
-                      </span>
-                    {:else}
-                    <Tooltip content={String(row.status.issue || '')}>
-                      {#snippet trigger()}
-                        <Button variant="tertiary" accessibilityLabel={String(row.status.issue || '')}>
-                          <span class="kiriof-customer-phone !text-destructive">
-                            {row.customer.phone || '—'}
-                          </span>
-                        </Button>
-                      {/snippet}
-                    </Tooltip>
-                    {/if}
-                  {:else if row.customer.phone}
-                    <a
-                      class="kiriof-customer-phone"
-                      href={`tel:${formatPhone(row.customer.phone)}`}
-                    >
-                      {formatPhone(row.customer.phone)}
-                    </a>
-                  {/if}
-                  <span class="kiriof-row-muted">{row.createdAt}</span>
-                </Table.Cell>
-                <Table.Cell>
-                  <div class="kiriof-courier-summary">
-                    <CourierLogo code={row.courier.code} service={row.courier.service} />
-                    <div class="kiriof-courier-summary__content">
-                      <strong class="kiriof-row-title">
-                        {row.courier.service}
-                      </strong>
-                      {#if row.deliveryType === 'instant'}
-                        <span class="kiriof-row-muted">
-                          {bootstrap.i18n.vehicle}: {row.vehicle ||
-                            bootstrap.i18n.vehicleUnavailable}
-                        </span>
-                      {:else}
-                        <Badge
-                          tone={normalizeBadgeTone(row.courier.paymentLabel === 'COD' ? 'warning' : 'neutral')}
-                          icon={row.courier.paymentLabel === 'COD' ? Banknote : CreditCard}
-                        >
-                          {row.courier.paymentLabel}
-                        </Badge>
-                      {/if}
-                    </div>
-                  </div>
-                  <div class="kiriof-shipment-states">
-                    {#if row.deliveryType === 'instant'}
-                      {@const InstantIcon = instantStatusIcon(row.status)}
-                      {#if !row.status.tooltip}
-                        <Badge tone={normalizeBadgeTone(row.status.tone)} icon={InstantIcon}>
-                          {row.status.label}
-                        </Badge>
-                      {:else}
-                        <Tooltip content={row.status.tooltip || ''}>
-                          {#snippet trigger()}
-                            <Badge tone={normalizeBadgeTone(row.status.tone)} icon={InstantIcon}>
-                              {row.status.label}
-                            </Badge>
-                          {/snippet}
-                        </Tooltip>
-                      {/if}
-                      {#if row.status.issue}<Tooltip content={String(row.status.issue)}>
-                {#snippet trigger()}
-                              <Badge tone={normalizeBadgeTone('warning')} icon={TriangleAlert}>
-                                {bootstrap.i18n.instantIssue}
-                              </Badge>
-                {/snippet}
-              </Tooltip>{/if}
-                    {:else if row.status.issue}
-                      <Tooltip content={String(row.status.issue)}>
-                        {#snippet trigger()}
-                          <Badge tone={normalizeBadgeTone('warning')} icon={TriangleAlert}>
-                            {bootstrap.i18n.orderIssue}
-                          </Badge>
-                        {/snippet}
-                      </Tooltip>
-                    {:else if row.status.deficit}
-                      {@const DeficitIcon = statusIcon(row.status.tone, true, row.status)}
-                      <Tooltip content="COD settlement requires action">
-                        {#snippet trigger()}
-                          <Badge
-                            tone={normalizeBadgeTone(row.status.tone)}
-                            color="strong"
-                            icon={DeficitIcon}
-                          >
-                            {row.status.label}
-                          </Badge>
-                        {/snippet}
-                      </Tooltip>
-                    {:else}
-                      {@const ShipmentIcon = statusIcon(row.status.tone, false, row.status)}
-                      <Badge tone={normalizeBadgeTone(row.status.tone)} icon={ShipmentIcon}>
-                        {row.status.label}
-                      </Badge>
-                    {/if}
-                    {#if row.deliveryType !== 'instant' && row.printStatus === 'unprinted'}
-                      <Tooltip content={bootstrap.i18n.unprintedLabel}>
-                        {#snippet trigger()}
-                          <Badge tone={normalizeBadgeTone('neutral')} icon={WoopifyPrinter}>
-                            {bootstrap.i18n.unprintedLabel}
-                          </Badge>
-                        {/snippet}
-                      </Tooltip>
-                    {/if}
-                  </div>
-                </Table.Cell>
-                <Table.Cell>
-                  <CopyableValue
-                    label={bootstrap.i18n.awb}
-                    value={row.awb}
-                    copyLabel={bootstrap.i18n.copyAwb}
-                    copiedLabel={bootstrap.i18n.copied}
-                  />
-                  <CopyableValue
-                    label={bootstrap.i18n.kaOrderId}
-                    value={row.kaOrderId}
-                    copyLabel={bootstrap.i18n.copyKaOrderId}
-                    copiedLabel={bootstrap.i18n.copied}
-                  />
-                </Table.Cell>
-                <Table.Cell>
-                  <strong class="kiriof-row-title">{row.route.origin}</strong>
-                  <span class="kiriof-route-arrow">↓ To</span>
-                  <strong class="kiriof-row-title">
-                    {row.route.destination}
-                  </strong>
-                  {#each row.route.addressLines as line}<span class="kiriof-row-muted">
-                      {line}
-                    </span>{/each}
-                </Table.Cell>
-                <Table.Cell>
-                  <div class="kiriof-package-fees">
-                    <div>
-                      <span>{bootstrap.i18n.weight}:</span><strong>
-                        {row.package.weight} g{row.package.quantity > 1
-                          ? ` × ${row.package.quantity}`
-                          : ''}
-                      </strong>
-                    </div>
-                    {#if Math.abs(row.package.actualShipping - row.package.paidShipping) > 0.01}
-                      <div>
-                        <span>{bootstrap.i18n.actualShipping}:</span><strong>
-                          {currency(row.package.actualShipping)}
-                        </strong>
-                      </div>
-                      {#if row.package.shippingDiscount > 0}<div class="is-discount">
-                          <span>
-                            {row.package.shippingCoupon || bootstrap.i18n.shippingDiscount}:
-                          </span><strong>
-                            −{currency(row.package.shippingDiscount)}
-                          </strong>
-                        </div>{/if}
-                      <div>
-                        <span>{bootstrap.i18n.shippingCost}:</span><strong>
-                          {currency(row.package.paidShipping)}
-                        </strong>
-                      </div>
-                    {:else}
-                      <div>
-                        <span>{bootstrap.i18n.shippingCost}:</span><strong>
-                          {currency(row.package.paidShipping)}
-                        </strong>
-                      </div>
-                    {/if}
-                    {#if row.package.insurance > 0}<div>
-                        <span>{bootstrap.i18n.insurance}:</span><strong>
-                          {currency(row.package.insurance)}
-                        </strong>
-                      </div>{/if}
-                    {#if row.package.codFee > 0}<div>
-                        <span>{bootstrap.i18n.codFee}:</span><strong>
-                          {currency(row.package.codFee)}
-                        </strong>
-                      </div>{/if}
-                    {#if row.package.codValue > 0}<div>
-                        <span>{bootstrap.i18n.cod}:</span><strong>
-                          {currency(row.package.codValue)}
-                        </strong>
-                      </div>{/if}
-                    {#if row.package.itemDiscount > 0}<div class="is-discount">
-                        <span>
-                          {row.package.itemCoupon || bootstrap.i18n.itemDiscount}:
-                        </span><strong>
-                          −{currency(row.package.itemDiscount)}
-                        </strong>
-                      </div>{/if}
-                  </div>
-                </Table.Cell>
-                <Table.Cell class="is-actions">
-                  <ButtonGroup accessibilityLabel={`${bootstrap.i18n.action} #${row.wcOrderId}`}>
-                    {#if row.actions.preview}
-                      <Tooltip content={bootstrap.i18n.detail}>
-                        {#snippet trigger()}
-                          <Button
-                            accessibilityLabel={bootstrap.i18n.detail}
-                            variant="secondary"
-                            href={row.detailUrl}
-                            icon={WoopifyEye}
-                          />
-                        {/snippet}
-                      </Tooltip>
-                    {/if}
-                    {#if row.deliveryType === 'instant' && isInstant}
-                      {#if row.actions.paymentUrl}<Tooltip content={bootstrap.i18n.scanToPay}>
-                        {#snippet trigger()}
-                          <Button
-                            accessibilityLabel={bootstrap.i18n.scanToPay}
-                            variant="secondary"
-                            href={row.actions.paymentUrl}
-                            icon={WoopifyQrcode}
-                          />
-                        {/snippet}
-                      </Tooltip>{/if}
-                      {#if row.actions.reconcile}<Tooltip content={bootstrap.i18n.instantRecheck}>
-                        {#snippet trigger()}
-                          <Button
-                            accessibilityLabel={bootstrap.i18n.instantRecheck}
-                            variant="secondary"
-                            onclick={() =>
-                            (instantOperation = {
-                              mode: 'reconcile',
-                              id: row.kaOrderId,
-                            })}
-                            icon={WoopifyRefresh}
-                          />
-                        {/snippet}
-                      </Tooltip>{/if}
-                      {#if row.actions.track}
-                        <Tooltip content={bootstrap.i18n.liveTracking}>
-                          {#snippet trigger()}
-                            <Button
-                              accessibilityLabel={bootstrap.i18n.liveTracking}
-                              variant="secondary"
-                              onclick={() =>
-                                (instantOperation = {
-                                  mode: 'tracking',
-                                  id: row.kaOrderId,
-                                })}
-                              icon={WoopifyMapPin}
-                            />
-                          {/snippet}
-                        </Tooltip>
-                      {/if}
-                      {#if row.actions.cancel}<Tooltip content={bootstrap.i18n.instantCancel}>
-                        {#snippet trigger()}
-                          <Button
-                            accessibilityLabel={bootstrap.i18n.instantCancel}
-                            variant="primary"
-                            tone="critical"
-                            onclick={() =>
-                            (instantOperation = {
-                              mode: 'cancel',
-                              id: row.kaOrderId,
-                            })}
-                            icon={WoopifyTrash}
-                          />
-                        {/snippet}
-                      </Tooltip>{/if}
-                      {#if row.actions.process}<Tooltip content={bootstrap.i18n.processShipment}>
-                        {#snippet trigger()}
-                          <Button
-                            accessibilityLabel={bootstrap.i18n.processShipment}
-                            variant="secondary"
-                            onclick={() => openInstantDialog([row.kaOrderId])}
-                            icon={WoopifyTruck}
-                          />
-                        {/snippet}
-                      </Tooltip>{/if}
-                      {#if row.actions.print}<Tooltip content={bootstrap.i18n.print}>
-                        {#snippet trigger()}
-                          <Button
-                            accessibilityLabel={bootstrap.i18n.print}
-                            variant="secondary"
-                            onclick={() => openPrintPreview([row.kaOrderId])}
-                            icon={WoopifyPrinter}
-                          />
-                        {/snippet}
-                      </Tooltip>{/if}
-                    {/if}
-                    {#if row.deliveryType !== 'instant'}
-                      {#if row.actions.changeOrigin}
-                        <Tooltip content={bootstrap.i18n.changeOrigin}>
-                          {#snippet trigger()}
-                            <Button
-                              accessibilityLabel={bootstrap.i18n.changeOrigin}
-                              variant="secondary"
-                              onclick={() =>
-                                (actionDialog = {
-                                  kind: 'origin',
-                                  data: row.actionData,
-                                })}
-                              icon={WoopifySwitch2}
-                            />
-                          {/snippet}
-                        </Tooltip>
-                      {/if}
-                      {#if row.actions.adjustDeficit}
-                        <Tooltip content={bootstrap.i18n.adjustDeficit}>
-                          {#snippet trigger()}
-                            <Button
-                              accessibilityLabel={bootstrap.i18n.adjustDeficit}
-                              variant="secondary"
-                              onclick={() =>
-                                (actionDialog = {
-                                  kind: 'adjust-deficit',
-                                  data: row.actionData,
-                                })}
-                              icon={WoopifyCashBanknoteEdit}
-                            />
-                          {/snippet}
-                        </Tooltip>
-                        <Tooltip content={bootstrap.i18n.cancel}>
-                          {#snippet trigger()}
-                            <Button
-                              accessibilityLabel={bootstrap.i18n.cancel}
-                              variant="primary"
-                              tone="critical"
-                              onclick={() =>
-                                (actionDialog = {
-                                  kind: 'cancel-deficit',
-                                  data: row.actionData,
-                                })}
-                              icon={WoopifyTrash}
-                            />
-                          {/snippet}
-                        </Tooltip>
-                      {:else}
-                        {#if row.actions.print}<Tooltip content={bootstrap.i18n.print}>
-                        {#snippet trigger()}
-                          <Button
-                            accessibilityLabel={bootstrap.i18n.print}
-                            variant="secondary"
-                            onclick={() => openPrintPreview([row.kaOrderId])}
-                            icon={WoopifyPrinter}
-                          />
-                        {/snippet}
-                      </Tooltip>{/if}
-                        {#if row.actions.cancel}<Tooltip content={bootstrap.i18n.cancel}>
-                        {#snippet trigger()}
-                          <Button
-                            accessibilityLabel={bootstrap.i18n.cancel}
-                            variant="primary"
-                            tone="critical"
-                            onclick={() =>
-                              (actionDialog = {
-                                kind: 'cancel',
-                                data: row.actionData,
-                              })}
-                            icon={WoopifyTrash}
-                          />
-                        {/snippet}
-                      </Tooltip>{/if}
-                      {/if}
-                    {/if}
-                  </ButtonGroup>
-                </Table.Cell>
-              </Table.Row>
-            {/each}
-          {/if}
-        </Table.Body>
-      </Table.Root>
-    </div>
-
-    <DataTableFooter
-      count={bootstrap.pagination.total}
-      countLabel={bootstrap.i18n.items}
-      page={bootstrap.pagination.page}
-      totalPages={bootstrap.pagination.totalPages}
-      pageLabel={bootstrap.i18n.pageOf}
-      onPageChange={(page) => void navigate({ cpage: String(page) })}
-    />
-  </KiriofCard>
+  <FilterBar
+    fields={filterFields}
+    values={filterValues}
+    onchange={changeFilters}
+    scopeOptions={scopeTabs}
+    scope={scopeValue}
+    scopeLabel={bootstrap.i18n.transactionScope}
+    onscopechange={changeScope}
+    columns={columnOptions}
+    oncolumnschange={(next) => (configuredColumns = next)}
+    viewOptions
+  />
+  <DataTable
+    data={bootstrap.rows}
+    columns={visibleColumns}
+    getRowId={(row) => String(row.id)}
+    accessibilityLabel={bootstrap.toolbar.title}
+    selectable={false}
+    showFilterBar={false}
+    manual
+    rowCount={bootstrap.pagination.total}
+    pagination={{ pageIndex: bootstrap.pagination.page - 1, pageSize: bootstrap.pagination.perPage }}
+    onpaginationchange={changePagination}
+    onfilterchange={(values) => changeFilters(values, null)}
+    loading={refreshing}
+    emptyHeading={isOrderIssue && !hasActiveFilters ? bootstrap.i18n.emptyIssueTitle : bootstrap.i18n.notFound}
+    emptyDescription={hasActiveFilters ? bootstrap.i18n.emptyFilteredDescription : isOrderIssue ? bootstrap.i18n.emptyIssueDescription : bootstrap.i18n.emptyDescription}
+    emptyActionLabel={bootstrap.i18n.clearFilters}
+  >
+    {#snippet toolbar()}
+      {#if !readOnly}
+        <Checkbox checked={allSelected} indeterminate={someSelected} disabled={refreshing || selectableRows.length === 0} label={`${bootstrap.i18n.selectAll || 'Select all orders'} (${selectedCount})`} onchange={(event) => toggleAll((event.target as HTMLInputElement).checked)} />
+      {/if}
+    {/snippet}
+  </DataTable>
   {#if !isInstant}
     <DeferredDialog
       active={pickupDialogOpen}

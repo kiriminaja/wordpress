@@ -2,10 +2,9 @@
   import { guardModalDismissal } from '$lib/ui/modal-dismissal';
   const guardedModalId = $props.id();
   guardModalDismissal(guardedModalId, () => loading);
-  import { Banner, TextArea, Modal, Button, MoneyField } from '@yan-ad/woopify';
+  import { Banner, Checkbox, TextArea, Modal, Button, MoneyField } from '@yan-ad/woopify';
   import { ArrowDown, ArrowUp, CircleAlert, Info, TriangleAlert } from '@lucide/svelte';
   import { IconExternalLink } from '@tabler/icons-svelte';
-  import KiriofCheckbox from '$lib/ui/KiriofCheckbox.svelte';
   import ShipmentLocationCombobox from './ShipmentLocationCombobox.svelte';
   import CourierOptionCombobox from './CourierOptionCombobox.svelte';
   export type ShipmentLocation = { id: number; name: string; address: string };
@@ -498,15 +497,12 @@
               </div>
             {/if}
             {#if requiresCourierConsent}
-              <label class="!flex items-start gap-2 text-sm text-muted-foreground">
-                <KiriofCheckbox
-                  checked={replacementConsent}
-                  onCheckedChange={(checked) => (replacementConsent = Boolean(checked))}
-                /><span>
-                  {i18n.courierConsent ??
-                    'I agree to replace the unavailable courier with the selected service.'}
-                </span>
-              </label>
+              <Checkbox
+                id={`${guardedModalId}-courier-consent`}
+                bind:checked={replacementConsent}
+                label={i18n.courierConsent ??
+                  'I agree to replace the unavailable courier with the selected service.'}
+              />
             {/if}
           {/if}
         </div>

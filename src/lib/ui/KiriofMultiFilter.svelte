@@ -1,8 +1,7 @@
 <script lang="ts">
   import { ChevronDown as WoopifyChevronDown } from '@lucide/svelte';
   import { tick, untrack } from 'svelte';
-  import { Button, type IconSource, Popover, SearchField } from '@yan-ad/woopify';
-  import KiriofCheckbox from '$lib/ui/KiriofCheckbox.svelte';
+  import { Button, Checkbox, type IconSource, Popover, SearchField } from '@yan-ad/woopify';
   import { Badge } from '@yan-ad/woopify';
   import {
     parseFilterSelection,
@@ -118,13 +117,10 @@
   </div>
   <div class="border-y border-border p-2">
     <div class="!flex items-center gap-2 rounded-md px-2 py-2 hover:bg-muted">
-      <KiriofCheckbox
+      <Checkbox
         id={`${id}-all`}
-        checked={allChecked}
+        bind:checked={() => allChecked, () => (draft = [])}
         {disabled}
-        onCheckedChange={() => {
-          draft = [];
-        }}
       />
       <label class="flex-1 cursor-pointer text-sm font-medium" for={`${id}-all`}>
         {allLabel}
@@ -134,11 +130,10 @@
   <div class="max-h-64 overflow-y-auto p-2" role="group" aria-label={allLabel}>
     {#each visibleOptions as option (option.value)}
       <div class="!flex items-center gap-2 rounded-md px-2 py-2 hover:bg-muted">
-        <KiriofCheckbox
+        <Checkbox
           id={`${id}-${option.value}`}
-          checked={draft.includes(option.value)}
+          bind:checked={() => draft.includes(option.value), (checked) => toggle(option, checked)}
           {disabled}
-          onCheckedChange={(checked) => toggle(option, checked)}
         />
         <label class="min-w-0 flex-1 cursor-pointer text-sm" for={`${id}-${option.value}`}>
           {option.label}

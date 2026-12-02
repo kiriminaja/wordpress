@@ -1,19 +1,14 @@
 <script lang="ts">
-  import { Banner, AppRoot, Page, Button as HeaderButton } from '@yan-ad/woopify';
-  import { CircleAlert, CreditCard as PaymentIcon, CalendarClock as ScheduleIcon, Eye as ViewIcon } from '@lucide/svelte';
+  import { AppRoot, Page, Button as HeaderButton } from '@yan-ad/woopify';
+  import { CreditCard as PaymentIcon, CalendarClock as ScheduleIcon, Eye as ViewIcon } from '@lucide/svelte';
   import { X as WoopifyX } from '@lucide/svelte';
   import { QrCode as WoopifyQrcode } from '@lucide/svelte';
   import { Landmark as WoopifyBuildingBank } from '@lucide/svelte';
-  import { Badge, Button, Tooltip } from '@yan-ad/woopify';
-  import { onDestroy } from 'svelte';
+  import { Button, Tooltip } from '@yan-ad/woopify';
   import { CircleCheck as BadgeCircleCheck, Clock as BadgeClock } from '@lucide/svelte';
-  import { SearchField } from '@yan-ad/woopify';
-  import * as Table from '$lib/components/ui/table';
-  import DataTableFooter from '../admin-list/DataTableFooter.svelte';
-  import KiriofCard from '$lib/ui/KiriofCard.svelte';
-  import WorkspaceTabs from '$lib/ui/WorkspaceTabs.svelte';
+  import { DataTable, ButtonGroup } from '@yan-ad/woopify';
+  import type { DataTableColumn, FilterField, FilterValues } from '@yan-ad/woopify';
   import AutoRefresh, { AUTO_REFRESH_INTERVALS } from '$lib/ui/AutoRefresh.svelte';
-  import DateRangeFilter from '$lib/ui/DateRangeFilter.svelte';
   import DeferredDialog from '$lib/ui/DeferredDialog.svelte';
   import { paymentDeepLink } from './payment-deep-link';
   import type { PaymentsBootstrap, PaymentRow } from './types';
@@ -33,16 +28,8 @@
     return structuredClone(initialBootstrap);
   }
   let bootstrap = $state<PaymentsBootstrap>(initialWorkspace());
-  let search = $state('');
-  let month = $state('all');
-
-  $effect(() => {
-    search = bootstrap.filters.key;
-    month = bootstrap.filters.month || 'all';
-  });
   let refreshing = $state(false);
   let actionError = $state('');
-  let searchTimer: number | null = null;
   let scheduleDialogOpen = $state(false);
   let schedulePickupNumber = $state('');
   let paymentDialogOpen = $state(false);
@@ -79,10 +66,32 @@
     if (row) openPayment(row);
   });
 
-  const currentStatus = $derived(bootstrap.filters.status || 'all');
-  const paymentTabs = $derived(
-    bootstrap.statusTabs.map((tab) => ({ ...tab, value: tab.value || 'all' })),
-  );
+  const filters = $derived<FilterField[]>([
+    { key: 'key', label: bootstrap.i18n.search, type: 'values', spaced: true },
+    { key: 'status', label: bootstrap.i18n.paymentStatus, type: 'options', options: bootstrap.statusTabs.filter((tab) => tab.value && tab.value !== 'all').map((tab) => ({ value: tab.value, label: tab.label })) },
+    { key: 'dates', label: bootstrap.i18n.requested, type: 'dateRange' },
+    { key: 'month', label: bootstrap.i18n.month ?? 'Month', type: 'options', options: Object.entries(bootstrap.monthOptions).filter(([value]) => value && value !== 'all').map(([value, label]) => ({ value, label })) },
+  ]);
+  const filterValues = $derived<FilterValues>({
+    key: bootstrap.filters.key ? [bootstrap.filters.key] : [],
+    status: bootstrap.filters.status && bootstrap.filters.status !== 'all' ? [bootstrap.filters.status] : [],
+    dates: bootstrap.filters.date_from && bootstrap.filters.date_to ? [bootstrap.filters.date_from, bootstrap.filters.date_to] : [],
+    month: bootstrap.filters.month && bootstrap.filters.month !== 'all' ? [bootstrap.filters.month] : [],
+  });
+  function changeFilters(values: FilterValues): void {
+    if (refreshing) return;
+    const dates = values.dates ?? [];
+    const datesChanged = dates.join() !== [bootstrap.filters.date_from, bootstrap.filters.date_to].filter(Boolean).join();
+    const monthChanged = (values.month?.at(-1) ?? '') !== (bootstrap.filters.month || '');
+    void navigate({
+      key: (values.key ?? []).join(' '),
+      status: values.status?.at(-1) ?? '',
+      month: datesChanged && dates.length ? '' : values.month?.at(-1) ?? '',
+      date_from: monthChanged && values.month?.length ? '' : dates[0] ?? '',
+      date_to: monthChanged && values.month?.length ? '' : dates[1] ?? dates[0] ?? '',
+      date_range_invalid: '',
+    });
+  }
 
   function buildUrl(values: Record<string, string>): URL {
     const url = new URL(window.location.href);
@@ -105,22 +114,9 @@
     }
   }
 
-  function applyFilters(): void {
-    void navigate({ key: search, month: month === 'all' ? '' : month });
-  }
-
-  function changeStatus(status: string): void {
-    if (!refreshing) void navigate({ status: status === 'all' ? '' : status });
-  }
-
-  function scheduleSearch(): void {
-    if (searchTimer) window.clearTimeout(searchTimer);
-    searchTimer = window.setTimeout(applyFilters, 350);
-  }
-
   /** Re-run the current list query, preserving every filter + pagination state. */
   function refreshList(): void {
-    void navigate({});
+    void navigate({ cpage: String(bootstrap.pagination.page) });
   }
 
   function paymentCancelled(): void {
@@ -138,9 +134,18 @@
     return ViewIcon;
   }
 
-  onDestroy(() => {
-    if (searchTimer) window.clearTimeout(searchTimer);
-  });
+  const columns = $derived<DataTableColumn<PaymentRow>[]>([
+    { id: 'number', header: bootstrap.i18n.no, accessor: 'number', sortable: false, size: 70 },
+    { id: 'identity', header: bootstrap.i18n.pickupNumber, accessor: 'identity', sortable: false },
+    { id: 'requestedAt', header: bootstrap.i18n.requested, accessor: 'requestedAt', sortable: false },
+    { id: 'schedule', header: bootstrap.i18n.schedule, accessor: 'schedule', sortable: false },
+    { id: 'deliveryType', header: bootstrap.i18n.deliveryType, accessor: (row) => row.deliveryType === 'instant' ? bootstrap.i18n.instant : bootstrap.i18n.regular, sortable: false },
+    { id: 'fees', header: bootstrap.i18n.fees, accessor: 'fees', sortable: false },
+    { id: 'orders', header: bootstrap.i18n.orders, accessor: 'orders', sortable: false },
+    { id: 'method', header: bootstrap.i18n.paymentMethod, accessor: 'method', sortable: false, badge: (value, row) => ({ label: String(value), tone: row.method === 'QRIS' ? 'info' : 'neutral', icon: row.method === 'QRIS' ? WoopifyQrcode : WoopifyBuildingBank }) },
+    { id: 'status', header: bootstrap.i18n.paymentStatus, accessor: 'status', sortable: false, badge: (_, row) => ({ label: bootstrap.statusTabs.find((tab) => tab.value === row.status)?.label ?? row.status, tone: row.status === 'cancelled' ? 'critical' : row.status === 'paid' ? 'success' : 'warning', icon: row.status === 'cancelled' ? WoopifyX : row.status === 'paid' ? BadgeCircleCheck : BadgeClock }) },
+    { id: 'actions', header: bootstrap.i18n.action, sortable: false, cell: paymentActions, align: 'end' },
+  ]);
 </script>
 
   {#snippet headerMenu()}
@@ -149,141 +154,8 @@
     {/each}
   {/snippet}
 
-<AppRoot
-  title={bootstrap.toolbar.title}
-  titleHref={bootstrap.toolbar.rootUrl}
-  logo={bootstrap.toolbar.logoUrl}
-  breadcrumbs={bootstrap.toolbar.title !== bootstrap.toolbar.rootLabel ? [{ label: bootstrap.toolbar.rootLabel, href: bootstrap.toolbar.rootUrl }] : []}
-  moreActions={bootstrap.toolbar.menu?.items.length ? headerMenu : undefined}
-  moreActionsLabel={bootstrap.toolbar.menu?.label}
->
-  {#snippet actions()}
-    {#if bootstrap.toolbar.update}{#await import('$lib/ui/PluginUpdateDialog.svelte') then dialog}<dialog.default update={bootstrap.toolbar.update} />{/await}{/if}
-  {/snippet}
-  <Page heading={bootstrap.toolbar.title}>
-<div class="kiriof-shadcn kiriof-admin-list-app kiriof-payments-app">
-  
-
-  <KiriofCard class="kiriof-payments-card">
-    <div class="kiriof-admin-list-filterbar kiriof-payments-filterbar">
-      <div class="kiriof-admin-list-scopes kiriof-payments-scopes">
-        <nav aria-label="Payment status">
-          <WorkspaceTabs value={currentStatus} tabs={paymentTabs} onChange={changeStatus} />
-        </nav>
-        <div class="kiriof-admin-list-tools">
-          <form
-            class="kiriof-payments-filterrow"
-            onsubmit={(event) => {
-              event.preventDefault();
-              applyFilters();
-            }}
-          >
-            <label class="sr-only" for="kiriof-svelte-payment-search">
-              {bootstrap.i18n.search}
-            </label>
-            <div class="kiriof-admin-list-search">
-              <SearchField
-                id="kiriof-svelte-payment-search"
-                bind:value={search}
-                placeholder={bootstrap.i18n.search}
-                disabled={refreshing}
-                oninput={scheduleSearch}
-              />
-            </div>
-          </form>
-          <DateRangeFilter
-            dateFrom={bootstrap.filters.date_from}
-            dateTo={bootstrap.filters.date_to}
-            month={bootstrap.filters.month}
-            disabled={refreshing}
-            label={bootstrap.i18n.allDates}
-            applyLabel={bootstrap.i18n.apply ?? 'Apply'}
-            clearLabel={bootstrap.i18n.allDates}
-            loadingLabel={bootstrap.i18n.loading}
-            errorLabel={bootstrap.i18n.actionError}
-            retryLabel={bootstrap.i18n.retry}
-            onChange={(range) => {
-              month = '';
-              void navigate({ ...range, date_range_invalid: '' });
-            }}
-          />
-          <AutoRefresh
-            storageKey="kiriof-payments-refresh-interval"
-            loading={refreshing}
-            disabled={scheduleDialogOpen || paymentDialogOpen || instantPaymentDialogOpen}
-            hint={bootstrap.i18n.autoRefresh}
-            options={AUTO_REFRESH_INTERVALS.map((option) => ({
-              ...option,
-              label: bootstrap.i18n.refreshLabels[String(option.value)] ?? option.label,
-            }))}
-            onRefresh={refreshList}
-          />
-        </div>
-      </div>
-    </div>
-
-    {#if actionError}<Banner heading={actionError} tone="critical" icon={CircleAlert} />{/if}
-
-    <div class="kiriof-admin-list-tablewrap kiriof-payments-table-wrap" aria-busy={refreshing}>
-      <Table.Root class="kiriof-admin-list-table kiriof-payments-table">
-        <Table.Header>
-          <Table.Row>
-            <Table.Head>{bootstrap.i18n.no}</Table.Head>
-            <Table.Head>{bootstrap.i18n.pickupNumber}</Table.Head>
-            <Table.Head>{bootstrap.i18n.schedule}</Table.Head>
-            <Table.Head>{bootstrap.i18n.deliveryType}</Table.Head>
-            <Table.Head>{bootstrap.i18n.fees}</Table.Head>
-            <Table.Head>{bootstrap.i18n.orders}</Table.Head>
-            <Table.Head>{bootstrap.i18n.paymentMethod}</Table.Head>
-            <Table.Head>{bootstrap.i18n.paymentStatus}</Table.Head>
-            <Table.Head class="text-right">{bootstrap.i18n.action}</Table.Head>
-          </Table.Row>
-        </Table.Header>
-        <Table.Body>
-          {#if bootstrap.rows.length === 0}
-            <Table.Row>
-              <Table.Cell colspan={9} class="kiriof-empty-cell">
-                {bootstrap.i18n.empty}
-              </Table.Cell>
-            </Table.Row>
-          {:else}
-            {#each bootstrap.rows as row (row.rowKey)}
-              <Table.Row>
-                <Table.Cell><strong>{row.number}</strong></Table.Cell>
-                <Table.Cell>
-                  <strong>{row.identity}</strong><small>
-                    {bootstrap.i18n.requested}: {row.requestedAt}
-                  </small>
-                </Table.Cell>
-                <Table.Cell>{row.schedule}</Table.Cell>
-                <Table.Cell>
-                  {row.deliveryType === 'instant' ? bootstrap.i18n.instant : bootstrap.i18n.regular}
-                </Table.Cell>
-                <Table.Cell><strong>{row.fees}</strong></Table.Cell>
-                <Table.Cell>{row.orders} {bootstrap.i18n.order}</Table.Cell>
-                <Table.Cell>
-                  <Badge
-                    tone={row.method === 'QRIS' ? 'info' : 'neutral'}
-                    icon={row.method === 'QRIS' ? WoopifyQrcode : WoopifyBuildingBank}
-                  >{row.method}</Badge>
-                </Table.Cell>
-                <Table.Cell>
-                  <Badge
-                    tone={row.status === 'cancelled'
-                      ? 'critical'
-                      : row.status === 'paid'
-                        ? 'success'
-                        : 'warning'}
-                    icon={row.status === 'cancelled'
-                      ? WoopifyX
-                      : row.status === 'paid'
-                        ? BadgeCircleCheck
-                        : BadgeClock}
-                  >{bootstrap.statusTabs.find((tab) => tab.value === row.status)?.label ??
-                      row.status}</Badge>
-                </Table.Cell>
-                <Table.Cell class="text-right">
-                  <div class="kiriof-row-actions">
+    {#snippet paymentActions({ row }: { row: PaymentRow; value: unknown })}
+      <ButtonGroup gap="none" accessibilityLabel={bootstrap.i18n.action}>
                     {#each row.actions as action}
                       {@const ActionIcon = actionIcon(action.type)}
                       {#if action.type === 'details'}
@@ -326,24 +198,58 @@
                         </Tooltip>
                       {/if}
                     {/each}
-                  </div>
-                </Table.Cell>
-              </Table.Row>
-            {/each}
-          {/if}
-        </Table.Body>
-      </Table.Root>
-    </div>
+      </ButtonGroup>
+    {/snippet}
 
-    <DataTableFooter
-      count={bootstrap.pagination.total}
-      countLabel={bootstrap.i18n.items}
-      page={bootstrap.pagination.page}
-      totalPages={bootstrap.pagination.totalPages}
-      pageLabel={bootstrap.i18n.pageOf}
-      onPageChange={(page) => void navigate({ cpage: String(page) })}
+<AppRoot
+  title={bootstrap.toolbar.title}
+  titleHref={bootstrap.toolbar.rootUrl}
+  logo={bootstrap.toolbar.logoUrl}
+  breadcrumbs={bootstrap.toolbar.title !== bootstrap.toolbar.rootLabel ? [{ label: bootstrap.toolbar.rootLabel, href: bootstrap.toolbar.rootUrl }] : []}
+  moreActions={bootstrap.toolbar.menu?.items.length ? headerMenu : undefined}
+  moreActionsLabel={bootstrap.toolbar.menu?.label}
+>
+  {#snippet actions()}
+    {#if bootstrap.toolbar.update}{#await import('$lib/ui/PluginUpdateDialog.svelte') then dialog}<dialog.default update={bootstrap.toolbar.update} />{/await}{/if}
+  {/snippet}
+  <Page heading={bootstrap.toolbar.title}>
+    {#snippet secondaryActions()}
+      <AutoRefresh
+        storageKey="kiriof-payments-refresh-interval"
+        loading={refreshing}
+        disabled={scheduleDialogOpen || paymentDialogOpen || instantPaymentDialogOpen}
+        hint={bootstrap.i18n.autoRefresh}
+        options={AUTO_REFRESH_INTERVALS.map((option) => ({ ...option, label: bootstrap.i18n.refreshLabels[String(option.value)] ?? option.label }))}
+        onRefresh={refreshList}
+      />
+    {/snippet}
+    <DataTable
+      data={bootstrap.rows}
+      {columns}
+      getRowId={(row) => row.rowKey}
+      accessibilityLabel={bootstrap.toolbar.title}
+      selectable={false}
+      manual
+      rowCount={bootstrap.pagination.total}
+      pagination={{ pageIndex: bootstrap.pagination.page - 1, pageSize: bootstrap.pagination.perPage }}
+      onpaginationchange={(pagination) => {
+        // FilterBar resets the page before emitting filters. Let that query win.
+        queueMicrotask(() => {
+          if (!refreshing && pagination.pageIndex + 1 !== bootstrap.pagination.page) {
+            void navigate({ cpage: String(pagination.pageIndex + 1) });
+          }
+        });
+      }}
+      {filters}
+      {filterValues}
+      onfilterchange={changeFilters}
+      viewOptions
+      loading={refreshing}
+      error={actionError || undefined}
+      emptyHeading={bootstrap.i18n.empty}
+      emptyDescription=""
+      emptyActionLabel={bootstrap.i18n.retry}
     />
-  </KiriofCard>
   <DeferredDialog
     active={scheduleDialogOpen}
     load={loadPaymentScheduleDialog}
@@ -398,7 +304,6 @@
       />
     {/snippet}
   </DeferredDialog>
-</div>
   </Page>
   {#if bootstrap.toolbar.announcement}{#await import('$lib/ui/RevampAnnouncementDialog.svelte') then dialog}<dialog.default announcement={bootstrap.toolbar.announcement} />{/await}{/if}
 </AppRoot>
