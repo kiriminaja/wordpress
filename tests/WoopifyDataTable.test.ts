@@ -67,15 +67,15 @@ describe('native Woopify table migration boundaries', () => {
     });
     const filterBar = components.find(node => node.name === 'FilterBar');
     const attributes = filterBar.attributes.map((attribute: any) => attribute.name);
-    for (const prop of ['viewOptions', 'columns', 'oncolumnschange', 'sortLabel', 'sortOptions', 'sortBy', 'onsortchange']) {
+    for (const prop of ['viewOptions', 'columns', 'oncolumnschange', 'rowsPerPageLabel', 'rowsPerPageOptions', 'rowsPerPage', 'onrowsperpagechange']) {
       expect(attributes).toContain(prop);
     }
     expect(attributes).not.toContain('actions');
     expect(filterBar.fragment.nodes.filter((node: any) => node.type === 'SnippetBlock')).toHaveLength(0);
     expect(components.filter(node => node.name === 'Select')).toHaveLength(0);
-    expect(source).toContain('sortOptions={[25, 50, 100]');
-    expect(source).toContain("sortLabel={bootstrap.i18n.rowsPerPage || 'Rows per page'}");
-    expect(source).toContain('sortBy={String(bootstrap.pagination.perPage)}');
+    expect(source).toContain('rowsPerPageOptions={[25, 50, 100, 200]');
+    expect(source).toContain("rowsPerPageLabel={bootstrap.i18n.rowsPerPage || 'Rows per page'}");
+    expect(source).toContain('rowsPerPage={bootstrap.pagination.perPage}');
     expect(source).toContain('columns={visibleColumns}');
     expect(source).toContain('visible: !column.hidden');
     expect(source).not.toMatch(/courier\.(?:logo|logoUrl)|<img\b|id:\s*['"](?:select|selection|__select)['"]/);

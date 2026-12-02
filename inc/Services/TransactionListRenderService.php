@@ -52,7 +52,7 @@ class TransactionListRenderService
         if ($kiriof_per_page < 1) {
             $kiriof_per_page = 25;
         }
-        $kiriof_per_page = min($kiriof_per_page, 100);
+        $kiriof_per_page = min($kiriof_per_page, 200);
 
         // phpcs:disable WordPress.Security.NonceVerification.Recommended -- Read-only list preference.
         $kiriof_per_page_get = isset( $_GET['per_page'] )
@@ -63,7 +63,7 @@ class TransactionListRenderService
             $kiriof_per_page_get > 0 &&
             $kiriof_per_page_get !== $kiriof_per_page
         ) {
-            $kiriof_per_page = min($kiriof_per_page_get, 100);
+            $kiriof_per_page = min($kiriof_per_page_get, 200);
             update_user_meta(
                 $user->ID,
                 "kiriof_transactions_per_page",

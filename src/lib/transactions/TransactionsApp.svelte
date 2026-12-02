@@ -756,14 +756,10 @@
     columns={columnOptions}
     oncolumnschange={(next) => (configuredColumns = next)}
     viewOptions
-    sortLabel={bootstrap.i18n.rowsPerPage || 'Rows per page'}
-    sortOptions={[25, 50, 100].map((value) => ({ value: String(value), label: String(value) }))}
-    sortBy={String(bootstrap.pagination.perPage)}
-    onsortchange={(value) => {
-      const pageSize = Number(value);
-      if ([25, 50, 100].includes(pageSize) && pageSize !== bootstrap.pagination.perPage)
-        changePagination({ pageIndex: 0, pageSize });
-    }}
+    rowsPerPageLabel={bootstrap.i18n.rowsPerPage || 'Rows per page'}
+    rowsPerPageOptions={[25, 50, 100, 200]}
+    rowsPerPage={bootstrap.pagination.perPage}
+    onrowsperpagechange={(pageSize) => changePagination({ pageIndex: 0, pageSize })}
   />
     {/snippet}
   </DataTable>

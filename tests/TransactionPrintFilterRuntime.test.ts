@@ -215,11 +215,10 @@ describe('TransactionsApp print filters (compiled production Svelte and native W
     try {
       expect(h.navigations).toEqual([]);
       const panel = await h.openViewOptions();
-      const pageSize = panel.querySelector<HTMLSelectElement>('select')!;
-      expect(panel.querySelector('button[aria-label="Rows per page"]')).not.toBeNull();
-      expect(pageSize.value).toBe('50');
-      expect([...pageSize.options].map(option => option.value)).toEqual(['25', '50', '100']);
-      expect(h.target.querySelectorAll('select')).toHaveLength(1);
+      const sizes = panel.querySelector('[role="group"][aria-label="Rows per page"]')!;
+      expect([...sizes.querySelectorAll('button')].map(button => button.textContent?.trim())).toEqual(['25', '50', '100', '200']);
+      expect(sizes.querySelector('[aria-pressed="true"]')?.textContent?.trim()).toBe('50');
+      expect(h.target.querySelectorAll('select')).toHaveLength(0);
       expect(h.target.querySelectorAll('input.woopify-filter-input')).toHaveLength(1);
       h.target.querySelector<HTMLButtonElement>('button[aria-label="Toggle view options"]')!.click();
       await h.settle();
@@ -242,15 +241,13 @@ describe('TransactionsApp print filters (compiled production Svelte and native W
     } finally { await h.cleanup(); }
   });
 
-  test('Rows per page uses native Select options and resets the page with one navigation', async () => {
-    for (const size of ['25', '100']) {
+  test('Rows per page uses native segmented options and resets the page with one navigation', async () => {
+    for (const size of ['25', '100', '200']) {
       const h = await fixture();
       try {
         const panel = await h.openViewOptions();
-        panel.querySelector<HTMLButtonElement>('button[aria-label="Rows per page"]')!.click();
-        await h.settle();
-        const option = [...h.window.document.querySelectorAll<HTMLElement>('[role="option"]')]
-          .find(option => option.textContent?.trim() === size)!;
+        const option = [...panel.querySelectorAll<HTMLButtonElement>('[role="group"][aria-label="Rows per page"] button')]
+          .find(button => button.textContent?.trim() === size)!;
         expect(option).toBeDefined();
         option.click(); await h.settle();
         const expected = new URL(h.initialUrl);
@@ -364,7 +361,7 @@ describe('TransactionsApp print filters (compiled production Svelte and native W
       expect(h.target.textContent).toContain('replacement');
       const options = await h.openViewOptions();
       expect(options.querySelector('button[aria-label="Show Customer Name column"]')).not.toBeNull();
-      expect(options.querySelector<HTMLSelectElement>('select')!.value).toBe('25');
+      expect(options.querySelector('[role="group"][aria-label="Rows per page"] [aria-pressed="true"]')?.textContent?.trim()).toBe('25');
     } finally { await h.cleanup(); }
   });
   test('native column settings hide production headers and cells and preserve other schema columns', async () => {
@@ -634,8 +631,8 @@ describe('TransactionsApp print filters (compiled production Svelte and native W
   });
   test('Instant native print tokens allow both values and preserve other query state', async () => {
     const h = await fixture(); try {
-       expect(h.target.querySelectorAll('select')).toHaveLength(1);
-       expect(h.target.querySelector('button[aria-label="Rows per page"]')).not.toBeNull();
+       expect(h.target.querySelectorAll('select')).toHaveLength(0);
+       expect(h.target.querySelector('[role="group"][aria-label="Rows per page"]')).not.toBeNull();
       expect(h.target.querySelector('button[aria-label^="Payment:"]')).not.toBeNull();
       let label = 'Print status';
       for (const [value, expectedValue] of [['1', '0,1'], ['0', '1'], ['all', 'all']]) {
@@ -680,8 +677,8 @@ describe('TransactionsApp print filters (compiled production Svelte and native W
 
   test('Express retains its payment selector/COD behavior and the same print filter transitions', async () => {
     const h = await fixture('express'); try {
-      expect(h.target.querySelectorAll('select')).toHaveLength(1);
-      expect(h.target.querySelector('button[aria-label="Rows per page"]')).not.toBeNull();
+      expect(h.target.querySelectorAll('select')).toHaveLength(0);
+      expect(h.target.querySelector('[role="group"][aria-label="Rows per page"]')).not.toBeNull();
       expect(h.trigger('Payment')).toBeDefined();
       let label = 'Print status';
       for (const [value, expectedValue] of [['1', '0,1'], ['0', '1'], ['all', 'all']]) {
