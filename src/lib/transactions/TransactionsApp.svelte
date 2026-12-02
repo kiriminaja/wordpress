@@ -365,31 +365,32 @@
   let configuredColumns = $state<FilterColumn[]>([]);
   const columns = $derived<DataTableColumn<TransactionRow>[]>([
     { id: 'order', header: 'Order', cell: orderCell },
-    { id: 'customer', header: 'Customer', accessor: (row: TransactionRow) => row.customer.name },
-    { id: 'phone', header: 'Phone', cell: phoneCell },
-    { id: 'created', header: 'Created', accessor: (row: TransactionRow) => row.createdAt },
-    { id: 'service', header: 'Service', accessor: (row: TransactionRow) => row.courier.service },
+    { id: 'created', header: 'Created At', accessor: (row: TransactionRow) => row.createdAt || '—' },
+    { id: 'pickupAt', header: 'Pickup At', hidden: true, accessor: (row: TransactionRow) => row.pickupAt || '—' },
+    { id: 'shippedAt', header: 'Shipped At', hidden: true, accessor: (row: TransactionRow) => row.shippedAt || '—' },
+    { id: 'finishedAt', header: 'Finished At', hidden: true, accessor: (row: TransactionRow) => row.finishedAt || '—' },
+    { id: 'customer', header: 'Customer Name', accessor: (row: TransactionRow) => row.customer.name },
+    { id: 'phone', header: 'Customer Phone', cell: phoneCell },
+    { id: 'service', header: 'Courier', accessor: (row: TransactionRow) => row.courier.service },
     { id: 'payment', header: bootstrap.i18n.paymentColumn || 'Payment', cell: paymentCell },
-    { id: 'status', header: bootstrap.i18n.statusColumn || 'Status', cell: statusCell },
-    { id: 'printed', header: bootstrap.i18n.printed, cell: printedCell },
-    { id: 'awb', header: bootstrap.i18n.airwaybill, cell: awbCell },
-    { id: 'kaOrderId', header: bootstrap.i18n.kaOrderId, cell: kaOrderCell },
-    { id: 'origin', header: 'Origin', accessor: (row: TransactionRow) => row.route.origin },
-    { id: 'destination', header: 'Destination', accessor: (row: TransactionRow) => row.route.destination },
-    ...Array.from({ length: Math.max(0, ...bootstrap.rows.map((row) => row.route.addressLines.length)) }, (_, index) => ({ id: `address-${index}`, header: `Address ${index + 1}`, accessor: (row: TransactionRow) => row.route.addressLines[index] || '—' })),
-    { id: 'weight', header: bootstrap.i18n.weight, accessor: (row: TransactionRow) => `${row.package.weight} g` },
-    { id: 'quantity', header: bootstrap.i18n.packages, accessor: (row: TransactionRow) => row.package.quantity },
-    ...(['actualShipping', 'paidShipping', 'shippingDiscount', 'insurance', 'codFee', 'codValue', 'itemDiscount'] as const).map((key) => ({ id: key, header: bootstrap.i18n[key === 'paidShipping' ? 'shippingCost' : key === 'codValue' ? 'cod' : key] || key, accessor: (row: TransactionRow) => currency(row.package[key]) })),
-    { id: 'shippingCoupon', header: 'Shipping coupon', accessor: (row: TransactionRow) => row.package.shippingCoupon || '—' },
-    { id: 'itemCoupon', header: 'Item coupon', accessor: (row: TransactionRow) => row.package.itemCoupon || '—' },
-    ...(isInstant ? [{ id: 'vehicle', header: bootstrap.i18n.vehicle, accessor: (row: TransactionRow) => row.vehicle || bootstrap.i18n.vehicleUnavailable }] : []),
+    { id: 'status', header: 'Shipment status', cell: statusCell },
+    { id: 'printed', header: 'Print status', cell: printedCell },
+    { id: 'awb', header: 'AWB', cell: awbCell },
+    { id: 'kaOrderId', header: bootstrap.i18n.kaOrderId || 'KA Order ID', cell: kaOrderCell },
+    { id: 'products', header: 'Products', accessor: (row: TransactionRow) => row.products || '—' },
+    { id: 'shipping', header: 'Shipping fee', accessor: (row: TransactionRow) => currency(row.package.paidShipping) },
+    { id: 'insurance', header: 'Insurance', accessor: (row: TransactionRow) => currency(row.package.insurance) },
+    { id: 'codFee', header: 'COD Fee', hidden: true, accessor: (row: TransactionRow) => currency(row.package.codFee) },
+    { id: 'codValue', header: 'COD Value', accessor: (row: TransactionRow) => currency(row.package.codValue) },
+    { id: 'itemPrice', header: 'Item Price', hidden: true, accessor: (row: TransactionRow) => row.package.itemPrice == null ? '—' : currency(row.package.itemPrice) },
+    { id: 'adminFee', header: 'Admin Fee', hidden: true, accessor: (row: TransactionRow) => row.package.adminFee == null ? '—' : currency(row.package.adminFee) },
   ].map((column) => ({
     ...column,
     sortable: false,
     cell: column.cell ?? plainTextCell,
-    size: ({ order: Math.max(80, ...bootstrap.rows.map((row) => (`#${row.wcOrderId}`.length * 8) + 32)), customer: 160, phone: 160, created: 160,
-      service: 150, payment: 110, status: 150,
-      printed: 120, weight: 100, quantity: 100, actions: 200 } as Record<string, number>)[column.id] ?? 160,
+    size: ({ order: Math.max(80, ...bootstrap.rows.map((row) => (`#${row.wcOrderId}`.length * 8) + 32)),
+      customer: 160, phone: 160, created: 160, service: 180, payment: 110,
+      status: 150, printed: 120, products: 220 } as Record<string, number>)[column.id] ?? 160,
   })));
 
   const columnOptions = $derived.by<FilterColumn[]>(() => {
@@ -399,7 +400,7 @@
     return [
       ...retained.map((setting) => ({ ...setting, label: available.get(setting.key)!.header })),
       ...columns.filter((column) => !configured.has(column.id))
-        .map((column) => ({ key: column.id, label: column.header, visible: true })),
+        .map((column) => ({ key: column.id, label: column.header, visible: !column.hidden })),
     ];
   });
   const visibleColumns = $derived(columnOptions

@@ -82,6 +82,10 @@ export type TransactionRow = {
   wcOrderUrl: string;
   detailUrl: string;
   createdAt: string;
+  pickupAt?: string;
+  shippedAt?: string;
+  finishedAt?: string;
+  products?: string;
   customer: { name: string; phone: string; phoneInvalid?: boolean };
   courier: { code: string; service: string; paymentLabel: string };
   status: InstantStatusPresentation & { deficit: boolean };
@@ -94,6 +98,8 @@ export type TransactionRow = {
     quantity: number;
     actualShipping: number;
     paidShipping: number;
+    itemPrice?: number;
+    adminFee?: number;
     insurance: number;
     codFee: number;
     codValue: number;

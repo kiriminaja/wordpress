@@ -149,14 +149,18 @@ class TransactionListViewModelFactory {
 			'instantPayment'  => array(
 				'method' => $is_express ? '' : (string) ( $row->instant_payment_method ?? '' ),
 				'status' => $is_express ? '' : (string) ( $row->instant_payment_status ?? '' ),
-			'cancelled'       => in_array( (string) $row->status, array( 'canceled', 'cancelled' ), true ) || in_array( $post_status, array( 'wc-cancelled', 'cancelled' ), true ),
-			'id'     => $is_express ? '' : (string) ( $row->instant_payment_id ?? '' ),
+				'id'     => $is_express ? '' : (string) ( $row->instant_payment_id ?? '' ),
 			),
+			'cancelled'       => in_array( (string) $row->status, array( 'canceled', 'cancelled' ), true ) || in_array( $post_status, array( 'wc-cancelled', 'cancelled' ), true ),
 			'id'              => (int) ( $row->id ?? $row->wc_order_id ),
 			'wcOrderId'       => (int) $row->wc_order_id,
 			'wcOrderUrl'      => admin_url( 'post.php?post=' . (int) $row->wc_order_id . '&action=edit' ),
 			'detailUrl'       => admin_url( 'admin.php?page=kiriminaja-transaction-detail&id=' . absint( $row->wc_order_id ?? $row->wp_wc_order_stat_order_id ?? 0 ) ),
-			'createdAt'       => wp_date( 'M d, Y H:i', strtotime( (string) $row->wc_date_created ), new DateTimeZone( 'UTC' ) ),
+			'createdAt'       => $this->formatDate( (string) ( $row->wc_date_created ?? '' ) ),
+			'pickupAt'        => $this->formatDate( (string) ( $row->request_pickup_at ?? '' ) ),
+			'shippedAt'       => $this->formatDate( (string) ( $row->shipped_at ?? '' ) ),
+			'finishedAt'      => $this->formatDate( (string) ( $row->finished_at ?? '' ) ),
+			'products'        => $this->productsSummary( $wc_order, $shipping_info, $row ),
 			'customer'        => array( 'name' => $billing_name, 'phone' => (string) $recipient['phone'], 'phoneInvalid' => $phone_issue ),
 			'courier'         => array(
 				'code'         => strtolower( (string) ( $row->service ?? '' ) ),
@@ -169,6 +173,8 @@ class TransactionListViewModelFactory {
 			'kaOrderId'       => $order_id,
 			'route'           => array( 'origin' => $origin_name, 'destination' => $recipient_name, 'addressLines' => $address_lines ),
 			'package'         => array(
+				'itemPrice'        => $wc_order ? $wc_subtotal : $transaction_value,
+				'adminFee'         => ShipmentDetailAmounts::adminFee( $wc_order, $row ),
 				'weight'           => (float) ( $row->weight ?? 0 ),
 				'quantity'         => isset( $row->quantity ) ? (int) $row->quantity : 1,
 				'actualShipping'   => $is_express ? $shipping_cost : $instant_shipping_total,
@@ -223,6 +229,60 @@ class TransactionListViewModelFactory {
 				'shippingCoupon'       => (string) ( $coupon_scopes['shipping'][0] ?? '' ),
 			),
 		);
+	}
+
+	/** Format valid dates using the list's existing UTC display convention. */
+	private function formatDate( string $value ): string {
+		$value = trim( $value );
+		if ( '' === $value ) {
+			return '';
+		}
+		$parsed = date_parse( $value );
+		if ( $parsed['error_count'] || $parsed['warning_count'] || empty( $parsed['year'] ) || empty( $parsed['month'] ) || empty( $parsed['day'] ) ) {
+			return '';
+		}
+		$timestamp = strtotime( $value );
+		return false === $timestamp ? '' : wp_date( 'M d, Y H:i', $timestamp, new DateTimeZone( 'UTC' ) );
+	}
+
+	/**
+	 * Prefer live WooCommerce line items, then the durable shipment snapshot.
+	 *
+	 * @param object|false $order WooCommerce order when available.
+	 * @param object|null  $shipping_info Decoded shipment snapshot.
+	 * @param object       $row Transaction row.
+	 * @return string Product names and quantities for the list column.
+	 */
+	private function productsSummary( $order, $shipping_info, object $row ): string {
+		$products = array();
+		if ( $order && method_exists( $order, 'get_items' ) ) {
+			foreach ( $order->get_items( 'line_item' ) as $item ) {
+				$name = trim( (string) $item->get_name() );
+				if ( '' !== $name ) {
+					$products[] = $name . ' × ' . (int) $item->get_quantity();
+				}
+			}
+		}
+		if ( ! empty( $products ) ) {
+			return implode( ', ', $products );
+		}
+		$items = $shipping_info->instant_items ?? $shipping_info->items ?? $shipping_info->products ?? array();
+		if ( is_array( $items ) ) {
+			foreach ( $items as $item ) {
+				$item = (array) $item;
+				$name = trim( (string) ( $item['name'] ?? $item['item_name'] ?? '' ) );
+				if ( '' !== $name ) {
+					$quantity   = $item['quantity'] ?? $item['qty'] ?? null;
+					$products[] = $name . ( is_numeric( $quantity ) ? ' × ' . (int) $quantity : '' );
+				}
+			}
+		}
+		if ( ! empty( $products ) ) {
+			return implode( ', ', $products );
+		}
+		$name     = trim( (string) ( $shipping_info->item_name ?? $row->item_name ?? '' ) );
+		$quantity = $shipping_info->quantity ?? $shipping_info->qty ?? $row->quantity ?? null;
+		return $name . ( '' !== $name && is_numeric( $quantity ) ? ' × ' . (int) $quantity : '' );
 	}
 
 	private function statusTone( bool $deficit, string $post_status, string $status ): string {
