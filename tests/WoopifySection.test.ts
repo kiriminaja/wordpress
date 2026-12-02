@@ -6,6 +6,7 @@ import { happy } from './helpers/ui-runtime';
 
 const root = resolve(import.meta.dir, '..');
 const consumers = [
+  'SettingsRoot.svelte',
   'settings/AccountSection.svelte', 'settings/GoogleMapsIntegration.svelte',
   'settings/TechnicalSection.svelte', 'settings/TrackingSection.svelte',
   'onboarding/OnboardingApp.svelte', 'pickup-detail/PickupDetail.svelte',
@@ -39,6 +40,12 @@ describe('Direct native Section migration boundaries', () => {
         for (const attribute of node.attributes) {
           expect(attribute.type, file).not.toBe('SpreadAttribute');
           expect(attribute.name ?? '', file).not.toMatch(/^(?:class|style)$/);
+          if (attribute.name === 'padding') {
+            expect(attribute.value?.[0]?.data, file).toBe('none');
+          }
+        }
+        if (file === 'SettingsRoot.svelte') {
+          expect(node.attributes.find((attribute: any) => attribute.name === 'padding')?.value?.[0]?.data).toBe('none');
         }
       });
       expect(sections, file).toBeGreaterThan(0);

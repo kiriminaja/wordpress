@@ -11,6 +11,37 @@ let buildDirectory: string | undefined;
 let bundlePromise: Promise<Buffer> | undefined;
 afterAll(() => { if (buildDirectory) rmSync(buildDirectory, { recursive: true, force: true }); });
 
+// Match the configured overview's complete group structure, not only its toggles.
+function overviewBootstrap() {
+  const href = (section: string) => `/wp-admin/admin.php?page=kiriminaja-setting&section=${section}`;
+  return {
+    ...bootstrap(),
+    groups: [
+      { label: 'Configuration', items: [
+        { key: 'account', label: 'Account Configuration', description: 'Manage your account connection.', icon: 'account', href: href('account') },
+      ] },
+      { label: 'Online Store', items: [
+        { key: 'tracking', label: 'Tracking Page', description: 'Configure customer tracking.', icon: 'tracking', href: href('tracking') },
+      ] },
+      { label: 'Shipping', items: [
+        { key: 'couriers', label: 'Courier List', description: 'Choose checkout couriers.', icon: 'courier', href: href('couriers'), status: '3 Enabled', statusTone: 'ready' },
+        { key: 'insurance', label: 'Shipping Insurance', description: 'Require shipping insurance.', icon: 'insurance', toggle: 'insurance' },
+        { key: 'cod', label: 'Cash on Delivery', description: 'Allow payment on receipt.', icon: 'cod', toggle: 'cod' },
+        { key: 'locations', label: 'Manage Locations', description: 'Manage pickup addresses.', icon: 'location', href: '/wp-admin/admin.php?page=wc-settings&tab=kiriminaja_warehouses', status: 'Add default address', statusTone: 'warning' },
+      ] },
+      { label: 'Others', items: [
+        { key: 'technical', label: 'Technical', description: 'Manage cache and diagnostic logs.', icon: 'technical', href: href('technical') },
+      ] },
+    ],
+    i18n: {
+      ...bootstrap().i18n,
+      internationalInsurance: 'International Insurance', domesticInsurance: 'Domestic Insurance',
+      comingSoon: 'Coming Soon', clearDataOnUninstall: 'Clear Data on Uninstall',
+      clearDataUnavailable: 'Automatic data cleanup on uninstall is not available yet.',
+    },
+  };
+}
+
 async function buildBundle(): Promise<Buffer> {
   const directory = buildDirectory = mkdtempSync(join(root, 'node_modules', '.woopify-app-root-build-'));
   const put = (name: string, source: string) => writeFileSync(join(directory, name), source);
@@ -112,6 +143,82 @@ async function fixture(props: Record<string, unknown>) {
 
 
 describe('Native AppRoot and Page shell (Happy DOM, not browser E2E)', () => {
+  test('configured overview uses native edge-to-edge Sections, navigation rows and separate non-destructive controls', async () => {
+    const data = overviewBootstrap();
+    const h = await fixture({ mode: 'settings', bootstrap: data });
+    try {
+      const sections = [...h.target.querySelectorAll('section[aria-labelledby]')];
+      expect(sections).toHaveLength(data.groups.length);
+      for (const [index, section] of sections.entries()) {
+        const group = data.groups[index];
+        const heading = section.querySelector(':scope > header h2')!;
+        expect(heading.textContent).toBe(group.label);
+        expect(section.getAttribute('aria-labelledby')).toBe(heading.id);
+        const body = section.querySelector(':scope > .body')!;
+        // Native Section versions expose padding via a data attribute or .padded.
+        expect(body.classList.contains('padded')).toBe(false);
+        if (body.hasAttribute('data-padding')) expect(body.getAttribute('data-padding')).toBe('none');
+        const links = [...body.querySelectorAll('a')];
+        const items = group.items.filter((item) => 'href' in item);
+        expect(links).toHaveLength(items.length);
+        for (const [linkIndex, link] of links.entries()) {
+          const item = items[linkIndex];
+          expect(link.getAttribute('href')).toBe(item.href!);
+          expect(link.getAttribute('data-fill')).toBe('true');
+          expect(link.textContent).toContain(item.label);
+          expect(link.textContent).toContain(item.description);
+          expect(link.querySelectorAll('svg')).toHaveLength(2);
+          expect(link.querySelector('[role="switch"], input, button')).toBeNull();
+          expect(link.getAttribute('class') ?? '').not.toContain('kiriof-setting');
+          expect(link.querySelector('[class*="kiriof-setting"], [class*="bg-"]')).toBeNull();
+        }
+        expect(body.querySelectorAll('[role="separator"][aria-orientation="horizontal"]')).toHaveLength(group.items.length - 1 + (group.label === 'Others' ? 1 : 0));
+      }
+      const shipping = sections[2];
+      const insurance = shipping.querySelector('[role="switch"][aria-label="Shipping Insurance"]')!;
+      const domestic = insurance.closest('div.border')!;
+      expect(domestic.textContent).toContain(data.i18n.domesticInsurance);
+      const international = domestic.previousElementSibling!;
+      expect(international.textContent).toContain(data.i18n.internationalInsurance);
+      expect(international.querySelector('.badge')?.textContent).toContain(data.i18n.comingSoon);
+      expect(international.querySelector('input, button, a, [role="switch"]')).toBeNull();
+      expect(domestic.parentElement?.textContent).not.toContain('Cash on Delivery');
+      expect(shipping.querySelectorAll('[role="switch"]')).toHaveLength(2);
+      const cleanup = sections[3].querySelector('.body')!.lastElementChild!;
+      expect(cleanup.textContent).toContain(data.i18n.clearDataOnUninstall);
+      expect(cleanup.textContent).toContain(data.i18n.clearDataUnavailable);
+      expect(cleanup.querySelector('.badge')?.textContent).toContain(data.i18n.comingSoon);
+      expect(cleanup.querySelector('input, button, a, [role="switch"]')).toBeNull();
+      cleanup.dispatchEvent(new h.window.MouseEvent('click', { bubbles: true, cancelable: true }));
+      await h.settle();
+      expect(h.runtime.requests).toHaveLength(0);
+      expect(h.target.querySelectorAll('[role="switch"]')).toHaveLength(2);
+    } finally { await h.cleanup(); }
+  });
+
+  test('overview preserves modified link clicks and dispatches ordinary internal navigation exactly once', async () => {
+    const h = await fixture({ mode: 'settings', bootstrap: overviewBootstrap() });
+    try {
+      // Internal routing compares the current WordPress pathname as well as origin.
+      h.window.history.replaceState(null, '', '/wp-admin/admin.php?page=kiriminaja-setting');
+      const link = h.target.querySelector<HTMLAnchorElement>('a[href$="section=account"]')!;
+      const navigations: string[] = [];
+      h.window.addEventListener('kiriof:settings-navigate', ((event: CustomEvent) => navigations.push(event.detail.href)) as any);
+      for (const modifiers of [{ ctrlKey: true }, { metaKey: true }, { shiftKey: true }, { altKey: true }, { button: 1 }]) {
+        const event = new h.window.MouseEvent('click', { bubbles: true, cancelable: true, ...modifiers });
+        link.dispatchEvent(event);
+        expect(event.defaultPrevented).toBe(false);
+      }
+      expect(navigations).toEqual([]);
+      const ordinary = new h.window.MouseEvent('click', { bubbles: true, cancelable: true, button: 0 });
+      link.dispatchEvent(ordinary);
+      await h.settle();
+      expect(ordinary.defaultPrevented).toBe(true);
+      expect(navigations).toEqual([link.getAttribute('href')!]);
+      expect(h.runtime.requests).toHaveLength(0);
+    } finally { await h.cleanup(); }
+  });
+
   test('hoists Page heading and secondary actions into the built-in header', async () => {
     const h = await fixture({ mode: 'direct' });
     try {
