@@ -87,7 +87,7 @@
           (row) =>
             row.deliveryType === (isInstant ? 'instant' : 'express') &&
             !row.selection.disabled &&
-            selected[row.kaOrderId],
+            selected[String(row.id)],
         ),
   );
   const selectableRows = $derived(
@@ -187,7 +187,7 @@
     const selectedIds = new Set(ids);
     selected = Object.fromEntries(bootstrap.rows
       .filter((row) => selectedIds.has(String(row.id)))
-      .map((row) => [row.kaOrderId, true]));
+      .map((row) => [String(row.id), true]));
   }
   function openPrintPreview(orderIds: string[]): void {
     if (readOnly || orderIds.length === 0) return;
@@ -258,20 +258,32 @@
     status: TransactionRow['status'],
   ) {
     if (deficit) return TriangleAlert;
-    if (status.label === 'Request Pickup') return Clock;
+    switch (status.key) {
+      case 'request_pickup':
+      case 'pending':
+      case 'wc-pending':
+      case 'wc-on-hold': return Clock;
+      case 'shipped': return WoopifyTruck;
+      case 'finished':
+      case 'wc-completed': return CircleCheck;
+      case 'return':
+      case 'returned': return Undo2;
+      case 'canceled':
+      case 'rejected':
+      case 'wc-cancelled':
+      case 'wc-failed':
+      case 'wc-refunded': return CircleX;
+      case 'invalid_recipient_phone': return TriangleAlert;
+      case 'new': return Package;
+    }
     switch (tone) {
-      case 'success':
-        return CircleCheck;
-      case 'primary':
-        return Package;
-      case 'teal':
-        return WoopifyTruck;
+      case 'success': return CircleCheck;
+      case 'teal': return WoopifyTruck;
       case 'warning':
-        return Undo2;
+      case 'caution': return Clock;
       case 'danger':
-        return CircleX;
-      default:
-        return Package;
+      case 'critical': return CircleX;
+      default: return Package;
     }
   }
 
@@ -733,7 +745,7 @@
     accessibilityLabel={bootstrap.toolbar.title}
     selectable={!readOnly}
     rowSelectionDisabled={(row) => readOnly || row.selection.disabled || row.deliveryType !== (isInstant ? 'instant' : 'express')}
-    bind:selectedIds={() => bootstrap.rows.filter((row) => selected[row.kaOrderId]).map((row) => String(row.id)), changeSelection}
+    bind:selectedIds={() => bootstrap.rows.filter((row) => selected[String(row.id)]).map((row) => String(row.id)), changeSelection}
     showFilterBar={false}
     manual
     rowCount={bootstrap.pagination.total}

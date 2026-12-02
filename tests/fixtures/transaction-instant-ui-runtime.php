@@ -94,7 +94,7 @@ namespace {
             $data = new \KiriminAjaOfficial\Services\TransactionDetailPageData();
             return ($payload['mode'] === 'fallback' ? $data->prepareFallback($row, 'Test fallback') : $data->prepare($row))['transaction'];
         }
-        return (new \KiriminAjaOfficial\Services\TransactionListViewModelFactory())->createRows([$row], 'all')[0];
+        return (new \KiriminAjaOfficial\Services\TransactionListViewModelFactory())->createRows([$row], $payload['status_filter'] ?? 'all')[0];
     }
 
     // Each render creates fresh services and resets the only mutable fixture

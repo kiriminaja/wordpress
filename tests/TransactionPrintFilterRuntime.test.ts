@@ -442,6 +442,33 @@ describe('TransactionsApp print filters (compiled production Svelte and native W
     } finally { await h.cleanup(); }
   });
 
+  test('Regular checkbox identity stays isolated when rows share empty KA order IDs', async () => {
+    const first = { ...transactionRow('express', ''), kaOrderId: '', selection: { disabled: false, canPickup: true, canPrint: false, title: '' } };
+    const second = { ...first, id: 2, wcOrderId: 43 };
+    const h = await fixture('express', '', [first, second]);
+    try {
+      const boxes = [...h.target.querySelectorAll<HTMLInputElement>('tbody input[type="checkbox"]')];
+      boxes[0].click(); await h.settle();
+      expect(boxes.map(box => box.checked)).toEqual([true, false]);
+      expect(h.target.querySelectorAll('tbody tr.selected')).toHaveLength(1);
+      expect(h.target.querySelector('#kj-request-pickup-btn')?.textContent).toContain('1 of 1');
+      boxes[0].click(); await h.settle();
+      expect(boxes.map(box => box.checked)).toEqual([false, false]);
+      expect(h.target.querySelector<HTMLButtonElement>('#kj-request-pickup-btn')?.disabled).toBe(true);
+    } finally { await h.cleanup(); }
+  });
+
+  test('Regular status icons use canonical keys rather than English labels', async () => {
+    const row = transactionRow('express', '');
+    row.status = { ...row.status, key: 'request_pickup', label: 'Permintaan penjemputan', tone: 'info' } as typeof row.status;
+    const h = await fixture('express', '', [row]);
+    try {
+      const badge = [...h.target.querySelectorAll('tbody .badge')].find(node => node.textContent?.trim() === row.status.label)!;
+      expect(badge.querySelector('svg.lucide-clock')).not.toBeNull();
+      expect(badge.getAttribute('data-tone')).toBe('info');
+    } finally { await h.cleanup(); }
+  });
+
   test('native selection excludes disabled and wrong-workspace rows and bulk print retains eligible IDs', async () => {
     const eligible = transactionRow('express', '');
     eligible.selection = { disabled: false, canPickup: true, canPrint: true, title: '' };

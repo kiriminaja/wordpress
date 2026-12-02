@@ -83,19 +83,19 @@ class TransactionListViewModelFactory {
 		$wc_subtotal           = $wc_order ? (float) $wc_order->get_subtotal() : 0.0;
 		$deficit_minimum       = $shipping_cost + $insurance_cost + $cod_fee;
 		$effective_payout      = $wc_total - max( 0.0, $shipping_cost - $shipping_discount ) - $insurance_cost - $cod_fee;
-		$post_status           = (string) ( $row->post_status ?? $row->wc_status ?? 'wc-processing' );
+		$post_status           = $this->effectiveWcStatus( $wc_order, $row );
 		$is_processable        = 'wc-processing' === $post_status && 'new' === (string) $row->status;
 		$awb                   = (string) ( $row->awb ?? '' );
 		$order_id              = (string) ( $row->order_id ?? '' );
 		$can_request_pickup    = $is_processable && ! $phone_issue && ( ! $is_deficit || $effective_payout >= 0 );
 		$print_capable_filter  = in_array( $status_filter, array( 'all', 'processed' ), true );
-		$can_print             = $is_express && $print_capable_filter && '' !== $awb && 'request_pickup' === (string) $row->status;
+		$can_print             = $is_express && '' !== $awb && 'request_pickup' === (string) $row->status;
 		$can_cancel            = $is_express ? ExpressCancellationEligibility::canCancel( $row ) : InstantShipmentState::canCancel( $row );
 		$can_remote_instant    = ! $is_express && 'new' !== (string) $row->status && in_array( strtolower( trim( (string) ( $row->service ?? '' ) ) ), array( 'gosend', 'grab_express' ), true );
 		$can_request_pickup    = $is_express && $can_request_pickup;
 		$can_process_instant   = ! $is_express && InstantShipmentContext::canProcess( $row ) && $wc_order
-			&& ! in_array( $wc_order->get_status(), array( 'cancelled', 'completed', 'refunded', 'failed', 'trash' ), true )
-			&& ( $wc_order->is_paid() || 'processing' === $wc_order->get_status() );
+			&& ! in_array( $post_status, array( 'wc-cancelled', 'wc-completed', 'wc-refunded', 'wc-failed', 'wc-trash' ), true )
+			&& ( $wc_order->is_paid() || 'wc-processing' === $post_status );
 		$can_print             = $is_express ? $can_print : InstantLabelService::canPrint( $row );
 		$instant_payment_id    = (string) ( $row->instant_payment_id ?? '' );
 		$can_pay_instant       = ! $is_express && 'qris' === ( $row->instant_payment_method ?? '' )
@@ -110,11 +110,19 @@ class TransactionListViewModelFactory {
 		$status_label          = $is_express && $is_deficit
 			? __( 'COD Deficit', 'kiriminaja-official' )
 			: ( $is_ka_order ? $helper->transactionStatusLabel( $row->status ) : $helper->wcStatusLabel( $post_status ) );
-		$status_tone           = $this->statusTone( $is_deficit, $post_status, (string) $row->status );
+		// Label, tone and icon key must describe the same source. Only Processing
+		// orders show the regular shipment enum, matching the existing precedence.
+		$status_key            = $is_ka_order ? (string) $row->status : $post_status;
+		$status_tone           = $is_ka_order ? $helper->packageStatusTone( (string) $row->status ) : $helper->wcStatusTone( $post_status );
+		if ( $is_express && $is_deficit ) {
+			$status_key  = 'cod_deficit';
+			$status_tone = 'critical';
+		}
 		$status_presentation   = $is_express
-			? array( 'label' => $status_label, 'tone' => $status_tone, 'deficit' => $is_deficit, 'tooltip' => '', 'issue' => false )
+			? array( 'key' => $status_key, 'label' => $status_label, 'tone' => $status_tone, 'deficit' => $is_deficit, 'tooltip' => '', 'issue' => false )
 			: array_merge( InstantDeliveryStatus::describe( $row ), array( 'deficit' => false ) );
 		if ( $phone_issue ) {
+			$status_presentation['key'] = 'invalid_recipient_phone';
 			$status_presentation['label'] = __( 'Invalid recipient phone', 'kiriminaja-official' );
 			$status_presentation['tone'] = 'warning';
 			$status_presentation['issue'] = TransactionPhoneIssue::message();
@@ -122,8 +130,7 @@ class TransactionListViewModelFactory {
 		}
 		// An Instant shipment state must not conceal WooCommerce's order hold.
 		// Prefer the live order over a potentially stale query status (legacy/HPOS).
-		$instant_wc_status = $wc_order ? (string) $wc_order->get_status() : preg_replace( '/^wc-/', '', $post_status );
-		if ( ! $is_express && 'on-hold' === $instant_wc_status ) {
+		if ( ! $is_express && 'wc-on-hold' === $post_status ) {
 			$status_presentation['key']   = 'wc-on-hold';
 			$status_presentation['label'] = __( 'On Hold', 'kiriminaja-official' );
 			$status_presentation['tone']  = 'warning';
@@ -285,26 +292,29 @@ class TransactionListViewModelFactory {
 		return $name . ( '' !== $name && is_numeric( $quantity ) ? ' × ' . (int) $quantity : '' );
 	}
 
-	private function statusTone( bool $deficit, string $post_status, string $status ): string {
-		if ( $deficit || in_array( $status, array( 'canceled', 'returned', 'return' ), true ) || 'wc-cancelled' === $post_status ) {
-			return 'danger';
+	/** Prefer the live CRUD order for both legacy and HPOS query snapshots. */
+	private function effectiveWcStatus( $order, object $row ): string {
+		$candidates = array(
+			$order && method_exists( $order, 'get_status' ) ? $order->get_status() : '',
+			$row->post_status ?? '',
+			$row->wc_status ?? '',
+		);
+		foreach ( $candidates as $candidate ) {
+			if ( ! is_string( $candidate ) ) {
+				continue;
+			}
+			$status = preg_replace( '/^wc-/', '', trim( $candidate ) );
+			if ( 1 === preg_match( '/\A[a-z0-9]+(?:-[a-z0-9]+)*\z/', $status ) ) {
+				return 'wc-' . $status;
+			}
 		}
-		if ( in_array( $post_status, array( 'wc-on-hold', 'wc-pending' ), true ) ) {
-			return 'warning';
-		}
-		if ( in_array( $status, array( 'finished' ), true ) ) {
-			return 'success';
-		}
-		if ( 'shipped' === $status ) {
-			return 'teal';
-		}
-		if ( 'new' === $status ) {
-			return 'info';
-		}
-		return 'info';
+		return 'wc-processing';
 	}
 
 	private function selectionTitle( bool $deficit, float $payout, bool $print_capable_filter, bool $can_print, bool $processable ): string {
+		if ( $can_print ) {
+			return '';
+		}
 		if ( $deficit && $payout < 0 ) {
 			return __( 'Resolve the COD deficit before proceeding.', 'kiriminaja-official' );
 		}
