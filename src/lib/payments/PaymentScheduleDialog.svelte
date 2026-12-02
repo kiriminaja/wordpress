@@ -1,7 +1,8 @@
 <script lang="ts">
   import { isValidPickupSchedule } from '$lib/transactions/pickup-schedule';
   import { untrack } from 'svelte';
-  import { Button } from '@yan-ad/woopify';
+  import { Banner, Button } from '@yan-ad/woopify';
+  import { CircleAlert } from '@lucide/svelte';
   import * as RadioGroup from '$lib/components/ui/radio-group';
   import KiriofDialog from '$lib/ui/KiriofDialog.svelte';
 
@@ -202,7 +203,7 @@
     </RadioGroup.Root>
   {/if}
   {#if error}<div class="!grid gap-2">
-      <p class="m-0 text-sm text-destructive" role="alert">{error}</p>
+      <Banner tone="critical" icon={CircleAlert}>{error}</Banner>
       <Button variant="secondary" onclick={() => void load(pickupNumber)}>
         {i18n.retry ?? 'Retry'}
       </Button>

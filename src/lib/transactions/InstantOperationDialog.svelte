@@ -1,10 +1,10 @@
 <script lang="ts">
-  import { ButtonGroup, Button } from '@yan-ad/woopify';
+  import { Banner, ButtonGroup, Button } from '@yan-ad/woopify';
+  import { CircleAlert, Info } from '@lucide/svelte';
   import { onMount, onDestroy } from 'svelte';
   import * as Dialog from '$lib/components/ui/dialog';
   import * as Empty from '$lib/components/ui/empty';
-  import * as Alert from '$lib/components/ui/alert';
-  import { IconMapPinOff, IconAlertCircle } from '@tabler/icons-svelte';
+  import { IconMapPinOff } from '@tabler/icons-svelte';
   import { postWordPressAction } from '$lib/wordpress/ajax';
   import {
     safeInstantTrackingUrl,
@@ -181,47 +181,38 @@
               </Empty.Description>
             </Empty.Header>
             <Empty.Content>
-              <Alert.Root
-                class="box-border"
-                variant={row.status === 'unknown' ? 'destructive' : 'default'}
-                role={row.status === 'unknown' ? 'alert' : 'status'}
+              <Banner
+                tone={row.status === 'unknown' ? 'critical' : 'info'}
+                icon={row.status === 'unknown' ? CircleAlert : Info}
               >
-                <IconAlertCircle aria-hidden="true" />
-                <Alert.Description>
-                  {row.status === 'unknown'
-                    ? i18n.instantTrackingError
-                    : row.status === 'tracking_pending'
-                      ? i18n.instantTrackingPending
-                      : unavailable
-                        ? i18n.instantTrackingUnavailable
-                        : row.message || i18n.instantTrackingUnavailable}
-                </Alert.Description>
-              </Alert.Root>
+                {row.status === 'unknown'
+                  ? i18n.instantTrackingError
+                  : row.status === 'tracking_pending'
+                    ? i18n.instantTrackingPending
+                    : unavailable
+                      ? i18n.instantTrackingUnavailable
+                      : row.message || i18n.instantTrackingUnavailable}
+              </Banner>
             </Empty.Content>
           </Empty.Root>
         {:else if mode !== 'tracking'}
           {@const failed = row.status === 'unknown' || row.status === 'cancel_rejected'}
-          <Alert.Root
-            variant={failed ? 'destructive' : 'default'}
-            role={failed ? 'alert' : 'status'}
+          <Banner
+            tone={failed ? 'critical' : 'info'}
+            icon={failed ? CircleAlert : Info}
+            heading={i18n[`instantResult_${row.status}`] ?? i18n.instantResult_unknown}
           >
-            <IconAlertCircle aria-hidden="true" />
-            <Alert.Title>
-              {i18n[`instantResult_${row.status}`] ?? i18n.instantResult_unknown}
-            </Alert.Title>
-            <Alert.Description>
-              {#if row.status === 'unknown'}
-                <p>{i18n.instantOperationUnknown}</p>
-              {:else if row.status === 'cancel_rejected'}
-                {#if typeof row.rejection_reason === 'string' && row.rejection_reason.trim()}<p>
-                    {row.rejection_reason}
-                  </p>{/if}
-                <p>{i18n.instantCancelRejected}</p>
-              {:else if row.message}
-                <p>{row.message}</p>
-              {/if}
-            </Alert.Description>
-          </Alert.Root>
+            {#if row.status === 'unknown'}
+              <p>{i18n.instantOperationUnknown}</p>
+            {:else if row.status === 'cancel_rejected'}
+              {#if typeof row.rejection_reason === 'string' && row.rejection_reason.trim()}<p>
+                  {row.rejection_reason}
+                </p>{/if}
+              <p>{i18n.instantCancelRejected}</p>
+            {:else if row.message}
+              <p>{row.message}</p>
+            {/if}
+          </Banner>
         {/if}
         {#if hasTracking}
           {#if embedUrl}<iframe

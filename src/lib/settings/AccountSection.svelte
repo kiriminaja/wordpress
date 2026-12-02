@@ -1,6 +1,7 @@
 <script lang="ts">
   import { AppRoot, Page, Button as HeaderButton } from '@yan-ad/woopify';
-  import { Link as WoopifyLink } from '@lucide/svelte';
+  import { CircleAlert, Link as WoopifyLink } from '@lucide/svelte';
+  import { Banner } from '@yan-ad/woopify';
   import { Badge, Button, ButtonGroup, PasswordField, Tooltip } from '@yan-ad/woopify';
   import { IconInfoCircle } from '@tabler/icons-svelte';
   import { courierImage } from '$lib/transactions/courier-images';
@@ -111,9 +112,9 @@
             <Badge tone="success" icon={WoopifyLink}>{bootstrap.i18n.linkedAccount}</Badge>
           </div>
         {:else if connected}
-          <p class="kiriof-settings-root__message is-error">
+          <Banner tone="critical" icon={CircleAlert}>
             {profileError ? bootstrap.i18n.accountUnavailable : bootstrap.i18n.connectedUnavailable}
-          </p>
+          </Banner>
         {/if}
 
         <PasswordField
@@ -142,9 +143,9 @@
           </div>
         </div>
 
-        {#if message}<p class="kiriof-section-message error" role="alert">
+        {#if message}<Banner tone="critical" icon={CircleAlert}>
             {message}
-          </p>{/if}
+          </Banner>{/if}
 
         <ButtonGroup gap="base">
           <Button disabled={busy || !setupKey.trim()} onclick={updateConnection} variant="primary" icon={WoopifyLink}>

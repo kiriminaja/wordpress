@@ -56,7 +56,7 @@ async function buildBundle(): Promise<Buffer> {
         loader: 'js',
       }));
       builder.onLoad({ filter: /\.svelte$/ }, ({ path }) => ({
-        contents: compile(path.endsWith('/woopify/dist/components/feedback/Spinner.svelte') ? '<span aria-hidden="true"></span>' : readFileSync(path, 'utf8'), { filename: path, generate: 'client' }).js.code,
+        contents: compile(readFileSync(path, 'utf8'), { filename: path, generate: 'client' }).js.code,
         loader: 'js',
       }));
     } }],
@@ -76,6 +76,12 @@ const bootstrap = (toggles = { insurance: false, cod: true }) => ({
 async function fixture(props: Record<string, unknown>) {
   const directory = mkdtempSync(join(root, 'node_modules', '.woopify-app-root-runtime-'));
   const window = new happy.Window({ url: 'https://fixture.test' });
+  // Happy DOM has no canvas renderer. Shim only its drawing API, keeping the
+  // real Spinner, loading status and component lifecycle in the compiled tree.
+  window.HTMLCanvasElement.prototype.getContext = (() => Object.fromEntries(
+    ['scale', 'clearRect', 'save', 'restore', 'beginPath', 'arc', 'fill', 'translate', 'rotate', 'moveTo', 'lineTo', 'closePath'].map(name => [name, () => {}]),
+  )) as any;
+
   const saved = new Map<string, PropertyDescriptor | undefined>();
   const globals = { HTMLAnchorElement: window.HTMLAnchorElement, window, document: window.document, navigator: window.navigator, Node: window.Node, Element: window.Element, HTMLElement: window.HTMLElement, HTMLInputElement: window.HTMLInputElement, HTMLButtonElement: window.HTMLButtonElement, HTMLMediaElement: window.HTMLMediaElement, SVGElement: window.SVGElement, DocumentFragment: window.DocumentFragment, Text: window.Text, Comment: window.Comment, Event: window.Event, CustomEvent: window.CustomEvent, MutationObserver: window.MutationObserver, ResizeObserver: window.ResizeObserver, getComputedStyle: window.getComputedStyle.bind(window), requestAnimationFrame: window.requestAnimationFrame.bind(window), cancelAnimationFrame: window.cancelAnimationFrame.bind(window) };
   for (const [key, value] of Object.entries(globals)) {
@@ -232,7 +238,7 @@ describe('Native AppRoot and Page shell (Happy DOM, not browser E2E)', () => {
 
       h.runtime.requests[0].reject(new Error('Setup key was rejected'));
       await h.settle();
-      expect(form.querySelector('[role="alert"]')?.textContent).toBe('Setup key was rejected');
+      expect(form.querySelector('.banner[role="alert"] .message')?.textContent?.trim()).toBe('Setup key was rejected');
       expect(action.disabled).toBe(false);
       expect(action.textContent).toContain(data.i18n.connect);
       expect(input.value).toBe('  setup-key-secret  ');
@@ -246,7 +252,7 @@ describe('Native AppRoot and Page shell (Happy DOM, not browser E2E)', () => {
       h.runtime.requests[1].reject(new Error('Please try again later'));
       await h.settle();
       expect(action.disabled).toBe(false);
-      expect(form.querySelector('[role="alert"]')?.textContent).toBe('Please try again later');
+      expect(form.querySelector('.banner[role="alert"] .message')?.textContent?.trim()).toBe('Please try again later');
     } finally { await h.cleanup(); }
   });
 

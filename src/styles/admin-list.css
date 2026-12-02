@@ -58,9 +58,6 @@
 .kiriof-instant-process-dialog [data-slot='collapsible-content'][data-state='closed'] {
   @apply !hidden;
 }
-.kiriof-transaction-dialog-content .kiriof-shipment-operation-progress[role='status'] {
-  @apply !text-foreground;
-}
 .kiriof-transaction-dialog-content [data-slot='skeleton'] {
   @apply !bg-muted motion-reduce:animate-none;
 }
@@ -461,30 +458,6 @@ body:has(.kiriof-transaction-dialog-content) [data-slot='select-content'] {
 }
 .kiriof-transaction-dialog-content .kiriof-payment-method-card__copy {
   @apply !min-w-0 !gap-1;
-}
-.kiriof-transaction-dialog-content .kiriof-credit-pin [data-pin-input-root] {
-  @apply !grid !grid-cols-6 !w-full !max-w-full !min-w-0 !gap-2 sm:!gap-3;
-}
-.kiriof-transaction-dialog-content .kiriof-credit-pin [data-slot='input-otp-slot'] {
-  @apply !box-border !relative !flex !w-full !min-w-0 !h-12 sm:!h-14 !items-center !justify-center !border !border-solid !border-muted-foreground !rounded-lg !bg-background !text-foreground !text-lg !shadow-xs;
-}
-.kiriof-transaction-dialog-content .kiriof-credit-pin [data-slot='input-otp-slot'][data-active] {
-  @apply !z-10 !border-ring !ring-3 !ring-ring/50;
-}
-.kiriof-transaction-dialog-content
-  .kiriof-credit-pin
-  [data-slot='input-otp-slot'][aria-invalid='true'] {
-  @apply !border-destructive;
-}
-.kiriof-transaction-dialog-content
-  .kiriof-credit-pin
-  [data-slot='input-otp-slot'][data-active][aria-invalid='true'] {
-  @apply !ring-destructive/20;
-}
-/* The accessible Bits UI input overlays the cells. Native WordPress input and
- * dialog form resets must not paint a second control over the masked slots. */
-.kiriof-transaction-dialog-content .kiriof-credit-pin input[data-pin-input-input] {
-  @apply !min-h-0 !m-0 !p-0 !border-0 !rounded-none !bg-transparent !text-transparent ![caret-color:transparent] ![-webkit-text-fill-color:transparent] !shadow-none !outline-none !appearance-none;
 }
 .kiriof-instant-process-dialog .kiriof-instant-order-trigger:hover,
 .kiriof-instant-process-dialog .kiriof-button[data-slot='collapsible-trigger']:hover {

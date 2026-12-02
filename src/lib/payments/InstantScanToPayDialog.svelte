@@ -1,7 +1,8 @@
 <script lang="ts">
   import { untrack } from 'svelte';
   import { qr } from '@svelte-put/qr/svg';
-  import * as Alert from '$lib/components/ui/alert';
+  import { Banner } from '@yan-ad/woopify';
+  import { CircleAlert } from '@lucide/svelte';
   import { Spinner } from '$lib/components/ui/spinner';
   import KiriofDialog from '$lib/ui/KiriofDialog.svelte';
   import { postWordPressAction } from '$lib/wordpress/ajax';
@@ -61,6 +62,6 @@
     </div>
   {/if}
   {#if phase === 'error' || phase === 'timeout' || phase === 'expired' || (payment && !qrContent && payment.status !== 'paid')}
-    <Alert.Root role="status"><Alert.Description>{i18n.paymentExpired ?? 'This payment QR is no longer available. Refresh to check for a new QR.'}</Alert.Description></Alert.Root>
+    <Banner tone={phase === 'error' ? 'critical' : 'warning'} icon={CircleAlert}>{i18n.paymentExpired ?? 'This payment QR is no longer available. Refresh to check for a new QR.'}</Banner>
   {/if}
 </KiriofDialog>

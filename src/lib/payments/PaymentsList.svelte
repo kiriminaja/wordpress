@@ -1,6 +1,6 @@
 <script lang="ts">
-  import { AppRoot, Page, Button as HeaderButton } from '@yan-ad/woopify';
-  import { CreditCard as PaymentIcon, CalendarClock as ScheduleIcon, Eye as ViewIcon } from '@lucide/svelte';
+  import { Banner, AppRoot, Page, Button as HeaderButton } from '@yan-ad/woopify';
+  import { CircleAlert, CreditCard as PaymentIcon, CalendarClock as ScheduleIcon, Eye as ViewIcon } from '@lucide/svelte';
   import { X as WoopifyX } from '@lucide/svelte';
   import { QrCode as WoopifyQrcode } from '@lucide/svelte';
   import { Landmark as WoopifyBuildingBank } from '@lucide/svelte';
@@ -222,9 +222,7 @@
       </div>
     </div>
 
-    {#if actionError}<p class="m-3 text-sm text-destructive" role="alert">
-        {actionError}
-      </p>{/if}
+    {#if actionError}<Banner heading={actionError} tone="critical" icon={CircleAlert} />{/if}
 
     <div class="kiriof-admin-list-tablewrap kiriof-payments-table-wrap" aria-busy={refreshing}>
       <Table.Root class="kiriof-admin-list-table kiriof-payments-table">

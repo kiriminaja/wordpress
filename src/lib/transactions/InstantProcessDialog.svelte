@@ -1,13 +1,11 @@
 <script lang="ts">
-  import { ChevronDown as WoopifyChevronDown } from '@lucide/svelte';
-  import { ButtonGroup, Button } from '@yan-ad/woopify';
+  import { CircleAlert, TriangleAlert, ChevronDown as WoopifyChevronDown } from '@lucide/svelte';
+  import { Banner, PinInput, ButtonGroup, Button } from '@yan-ad/woopify';
   import { onDestroy, untrack } from 'svelte';
-  import { IconAlertTriangle, IconArrowUp, IconArrowDown } from '@tabler/icons-svelte';
+  import { IconArrowUp, IconArrowDown } from '@tabler/icons-svelte';
   import { qr } from '@svelte-put/qr/svg';
   import * as Dialog from '$lib/components/ui/dialog';
-  import * as Alert from '$lib/components/ui/alert';
   import * as Collapsible from '$lib/components/ui/collapsible';
-  import CreditPinInput from '$lib/payments/CreditPinInput.svelte';
   import PaymentMethodSelector from '$lib/payments/PaymentMethodSelector.svelte';
   import ShipmentSummarySkeleton from '$lib/payments/ShipmentSummarySkeleton.svelte';
   import ShipmentOperationProgress from '$lib/payments/ShipmentOperationProgress.svelte';
@@ -466,21 +464,13 @@
               ? text('instantPinValidating')
               : text('instantRefreshingPrices')}
         />{/if}
-      {#if error}<p role="alert" class="m-0 text-sm text-destructive">
-          {error}
-        </p>{/if}
+      {#if error}<Banner tone="critical" icon={CircleAlert}>{error}</Banner>{/if}
       {#if quote && step === 'summary'}
-        <Alert.Root class="border-warning/30 bg-warning/10 text-foreground" role="note">
-          <IconAlertTriangle class="size-4 text-warning" aria-hidden="true" />
-          <Alert.Title>{text('instantRatesTitle')}</Alert.Title>
-          <Alert.Description class="text-xs">
-            <p class="m-0">{text('instantRatesNotice')}</p>
-          </Alert.Description>
-        </Alert.Root>
+        <Banner tone="warning" icon={TriangleAlert} heading={text('instantRatesTitle')}>
+          {text('instantRatesNotice')}
+        </Banner>
         {#each quote.rows.filter((row) => row.error) as row (row.id)}
-          <p role="alert" class="m-0 text-sm text-destructive">
-            {orderLabel(row.id)}: {row.error}
-          </p>
+          <Banner tone="critical" icon={CircleAlert} heading={orderLabel(row.id)}>{row.error}</Banner>
         {/each}
         <Collapsible.Root bind:open={orderInformationOpen} class="grid gap-2 rounded-xl border p-3">
           <Button variant="secondary" accessibilityLabel={text('instantOrderInformation')} onclick={() => { orderInformationOpen = !orderInformationOpen; }} icon={WoopifyChevronDown}>
@@ -610,13 +600,17 @@
         <p class="m-0">
           {text('instantTotalShipment')}: {money(summary?.after ?? null)}
         </p>
-        <CreditPinInput
+        <PinInput
+          length={6}
+          mode="pin"
+          masked
+          characterSet="numeric"
           id="instant-credit-pin"
           bind:value={pin}
           disabled={busy || expired}
-          invalid={Boolean(error)}
+          error={error ? (text('instantPinInvalid') || text('instantPinDescription') || 'Enter a valid 6-digit PIN.') : undefined}
           label={text('instantPin')}
-          description={text('instantPinDescription')}
+          details={text('instantPinDescription')}
         />
       {/if}
       {#if result}

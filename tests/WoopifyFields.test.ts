@@ -44,17 +44,20 @@ describe('native Woopify field migration boundaries', () => {
     expect(panel).toContain('bind:value={value.end}');
   });
 
-  test('credit PIN retains the six-cell password OTP boundary and masking behavior', () => {
-    const pin = source('payments/CreditPinInput.svelte');
-    expect(pin).toContain("import * as InputOTP from '$lib/components/ui/input-otp'");
-    expect(pin).toContain('maxlength={6}');
-    expect(pin).toContain('pattern={REGEXP_ONLY_DIGITS}');
-    expect(pin).toContain('type="password"');
-    expect(pin).toContain('inputmode="numeric"');
-    expect(pin).toContain('autocomplete="off"');
-    expect(pin).toContain('mask={!focused || disabled || revealedIndex !== index}');
-    expect(pin).toContain('onpaste=');
-    expect(pin).not.toContain('@yan-ad/woopify');
-    expect(existsSync(join(root, 'src/lib/components/ui/input-otp/index.ts'))).toBe(true);
+  test('credit PIN uses the native masked six-digit numeric field in both payment flows', () => {
+    expect(existsSync(join(root, 'src/lib/payments/CreditPinInput.svelte'))).toBe(false);
+    expect(existsSync(join(root, 'src/lib/components/ui/input-otp'))).toBe(false);
+    for (const path of ['transactions/RequestPickupDialog.svelte', 'transactions/InstantProcessDialog.svelte']) {
+      const pin = source(path);
+      expect(pin).toMatch(/import\s*\{[^}]*\bPinInput\b[^}]*\}\s*from ['"]@yan-ad\/woopify['"]/);
+      expect(pin).toContain('<PinInput');
+      expect(pin).toContain('length={6}');
+      expect(pin).toContain('mode="pin"');
+      expect(pin).toContain('masked');
+      expect(pin).toContain('characterSet="numeric"');
+      expect(pin).toContain('bind:value={pin}');
+      expect(pin).toContain('error={');
+      expect(pin).not.toMatch(/CreditPinInput|input-otp/);
+    }
   });
 });

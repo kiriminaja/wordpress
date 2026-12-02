@@ -1,8 +1,9 @@
 <script lang="ts">
   import { untrack } from 'svelte';
   import { qr } from '@svelte-put/qr/svg';
-  import { IconAlertCircle, IconLoader2 } from '@tabler/icons-svelte';
-  import * as Alert from '$lib/components/ui/alert';
+  import { IconLoader2 } from '@tabler/icons-svelte';
+  import { Banner } from '@yan-ad/woopify';
+  import { CircleAlert } from '@lucide/svelte';
   import KiriofDialog from '$lib/ui/KiriofDialog.svelte';
   import { CancelledPaymentError, requestPayment } from './payment-request';
   import { createPaymentSession, type PaymentData, type PaymentState } from './scan-to-pay';
@@ -93,9 +94,6 @@
     <p class="m-0 text-center text-sm text-muted-foreground" role="status">{i18n.waitingForPayment ?? 'Waiting for payment…'}</p>
   {/if}
   {#if state.error}
-    <Alert.Root variant="destructive">
-      <IconAlertCircle aria-hidden="true" />
-      <Alert.Description>{state.error}</Alert.Description>
-    </Alert.Root>
+    <Banner tone="critical" icon={CircleAlert}>{state.error}</Banner>
   {/if}
 </KiriofDialog>

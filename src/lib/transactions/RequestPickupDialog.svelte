@@ -1,8 +1,8 @@
 <script lang="ts">
-  import { ButtonGroup, Button, Select } from '@yan-ad/woopify';
+  import { Banner, PinInput, ButtonGroup, Button, Select } from '@yan-ad/woopify';
   import * as Dialog from '$lib/components/ui/dialog';
   import * as Field from '$lib/components/ui/field';
-  import CreditPinInput from '$lib/payments/CreditPinInput.svelte';
+  import { CircleAlert } from '@lucide/svelte';
   import PaymentMethodSelector from '$lib/payments/PaymentMethodSelector.svelte';
   import ShipmentSummarySkeleton from '$lib/payments/ShipmentSummarySkeleton.svelte';
   import ShipmentOperationProgress from '$lib/payments/ShipmentOperationProgress.svelte';
@@ -366,24 +366,26 @@
     {#if phase === 'loading'}
       <ShipmentSummarySkeleton variant="express" label={label('loading', 'Loading…')} />
     {:else if phase === 'error'}
-      <div class="flex flex-col gap-3" role="alert">
-        <p class="m-0 text-sm text-destructive">{errorMessage}</p>
+      <div class="flex flex-col gap-3">
+        <Banner tone="critical" icon={CircleAlert}>{errorMessage}</Banner>
         <Button variant="secondary" onclick={load}>
           {label('retry', 'Retry')}
         </Button>
       </div>
     {:else if phase === 'pin'}
-      <CreditPinInput
+      <PinInput
+        length={6}
+        mode="pin"
+        masked
+        characterSet="numeric"
         id="kiriof-pickup-pin"
         bind:value={pin}
         disabled={submitting}
-        invalid={Boolean(errorMessage)}
+        error={errorMessage ? label('pinDescription', 'Enter the 6-digit PIN configured on your profile.') : undefined}
         label={label('enterPin', 'Enter PIN')}
-        description={label('pinDescription', 'Enter the 6-digit PIN configured on your profile.')}
+        details={label('pinDescription', 'Enter the 6-digit PIN configured on your profile.')}
       />
-      {#if errorMessage}<p class="m-0 text-sm text-destructive" role="alert">
-          {errorMessage}
-        </p>{/if}
+      {#if errorMessage}<Banner tone="critical" icon={CircleAlert}>{errorMessage}</Banner>{/if}
     {:else}
       <Field.FieldGroup>
         <div class="kiriof-pickup-summary grid gap-2 rounded-lg border p-3 text-sm">
@@ -450,9 +452,7 @@
             </p>{/if}
         {/if}
       </Field.FieldGroup>
-      {#if errorMessage}<p class="m-0 text-sm text-destructive" role="alert">
-          {errorMessage}
-        </p>{/if}
+      {#if errorMessage}<Banner tone="critical" icon={CircleAlert}>{errorMessage}</Banner>{/if}
     {/if}
 
     <Dialog.Footer>

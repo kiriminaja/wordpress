@@ -10,55 +10,6 @@
   @apply block [padding:9px_11px] [overflow-wrap:anywhere] border rounded-md bg-muted text-foreground text-xs [line-height:1.5];
 }
 
-.kiriof-product-alert {
-  @apply box-border grid [grid-template-columns:38px_minmax(0,1fr)_auto_auto] items-center gap-3 [margin:0_0_22px] [padding:14px_16px] border border-success-border [border-radius:9px] bg-success-background text-foreground no-underline;
-}
-
-.kiriof-product-alert.warning {
-  @apply border-warning-border bg-warning-background;
-}
-
-.kiriof-product-alert:hover,
-.kiriof-product-alert:focus-visible {
-  @apply text-foreground no-underline [filter:brightness(0.985)];
-}
-
-.kiriof-product-alert:focus-visible {
-  @apply outline-3 outline-offset-2 outline-primary;
-}
-
-.kiriof-product-alert__icon {
-  @apply grid w-9 h-9 place-items-center rounded-lg bg-success-background text-success-foreground;
-}
-
-.kiriof-product-alert.warning .kiriof-product-alert__icon {
-  @apply bg-warning-background text-warning-foreground;
-}
-
-.kiriof-product-alert__copy {
-  @apply grid gap-1 min-w-0;
-}
-
-.kiriof-product-alert__copy strong {
-  @apply text-sm;
-}
-
-.kiriof-product-alert__copy span {
-  @apply text-muted-foreground [line-height:1.45];
-}
-
-.kiriof-product-alert__status {
-  @apply [padding:4px_8px] rounded bg-success-background text-success-foreground text-xs [font-weight:650] whitespace-nowrap;
-}
-
-.kiriof-product-alert.warning .kiriof-product-alert__status {
-  @apply bg-warning-background text-warning-foreground;
-}
-
-.kiriof-product-alert__chevron {
-  @apply text-muted-foreground;
-}
-
 @media (max-width: 960px) {
   .kiriof-connection-layout {
     @apply [grid-template-columns:1fr];
@@ -465,29 +416,6 @@ a.kiriof-setting-item:focus-visible {
 }
 
 @media (max-width: 600px) {
-  .kiriof-product-alert {
-    @apply [grid-template-columns:38px_minmax(0,1fr)_auto];
-  }
-
-  .kiriof-product-alert__status {
-    @apply [grid-column:2_/_-1] [justify-self:start];
-  }
-
-  .kiriof-product-alert__chevron {
-    @apply [grid-column:3] [grid-row:1];
-  }
-
-  .kiriof-product-alert {
-    @apply [grid-template-columns:38px_minmax(0,1fr)_auto];
-  }
-
-  .kiriof-product-alert__status {
-    @apply [grid-column:2_/_-1] [justify-self:start];
-  }
-
-  .kiriof-product-alert__chevron {
-    @apply [grid-column:3] [grid-row:1];
-  }
 
   .kiriof-setting-item {
     @apply [grid-template-columns:36px_minmax(0,1fr)_auto];

@@ -71,3 +71,33 @@ test('close aborts pending Instant payment lookup and stale response cannot show
 test('missing booking QR has safe unavailable state and mismatch is never shown',async()=>{
  const h=await fixture();try{await h.advance(6500);await h.reply({id:'WRONG',status:'unpaid',amount:1,qr_content:'wrong'});expect(h.target.querySelector('svg[data-qr]')).toBeNull();await h.advance(13000);(h.target.querySelector('button') as HTMLButtonElement).click();await h.settle();await h.advance(6500);await h.reply({id:'PAY-1',status:'unpaid',amount:null,qr_content:''});expect(h.target.textContent).toContain('no longer available');expect(h.target.querySelector('svg[data-qr]')).toBeNull();}finally{await h.cleanup();}
 });
+
+test('payment lookup failure uses a real critical Banner', async () => {
+ const h = await fixture(); try {
+  for (let attempt = 0; attempt < 3; attempt++) {
+   if (attempt > 0) {
+    (h.target.querySelector('button') as HTMLButtonElement).click();
+    await h.settle();
+   }
+   await h.advance(6500);
+   h.requests.at(-1).reject(new Error('Lookup unavailable'));
+   await h.settle();
+  }
+  const critical = h.target.querySelector('.banner[data-tone="critical"][role="alert"]');
+  expect(critical).not.toBeNull();
+  expect(critical?.textContent).toContain('This payment QR is no longer available');
+  expect(critical?.querySelector('[aria-hidden="true"] svg')).not.toBeNull();
+  expect(h.target.querySelector('[data-slot="alert"]')).toBeNull();
+ } finally { await h.cleanup(); }
+});
+test('missing payment QR uses a real warning Banner', async () => {
+ const h = await fixture(); try {
+  await h.advance(6500);
+  await h.reply({ id: 'PAY-1', status: 'unpaid', amount: null, qr_content: '' });
+  expect(h.target.querySelector('.banner[data-tone="critical"]')).toBeNull();
+  const warning = h.target.querySelector('.banner[data-tone="warning"][role="status"]');
+  expect(warning).not.toBeNull();
+  expect(warning?.textContent).toContain('Refresh to check for a new QR.');
+  expect(h.target.querySelector('svg[data-qr]')).toBeNull();
+ } finally { await h.cleanup(); }
+});

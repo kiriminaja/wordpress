@@ -1,8 +1,9 @@
 <script lang="ts">
+  import { CircleAlert, Info } from '@lucide/svelte';
   import { Printer as WoopifyPrinter } from '@lucide/svelte';
   import { ExternalLink as WoopifyExternalLink } from '@lucide/svelte';
   import { Download as WoopifyDownload } from '@lucide/svelte';
-  import { ButtonGroup, Button } from '@yan-ad/woopify';
+  import { Banner, ButtonGroup, Button } from '@yan-ad/woopify';
   import { untrack } from 'svelte';
   import { PrintPreviewSession } from './print-preview-session';
   
@@ -192,9 +193,7 @@
         </div>
       {:else if error}
         <div class="!grid place-items-center gap-3 p-6 text-center">
-          <p class="m-0 max-w-md text-sm text-destructive" role="alert">
-            {error}
-          </p>
+          <Banner heading={error} tone="critical" icon={CircleAlert} />
           <Button variant="secondary" onclick={() => void loadPreview()}>
             {i18n.retry ?? 'Retry'}
           </Button>
@@ -212,12 +211,9 @@
           ></iframe>
         {/key}
       {/if}
-      {#if fallbackNotice}<p
-          class="absolute left-4 right-12 top-4 z-10 m-0 rounded-md bg-background p-2 text-xs text-muted-foreground"
-          role="status"
-        >
-          {fallbackNotice}
-        </p>{/if}
+      {#if fallbackNotice}<div class="absolute left-4 right-12 top-4 z-10">
+          <Banner heading={fallbackNotice} tone="info" icon={Info} />
+        </div>{/if}
     </div>
 
     {#if pdfUrl}

@@ -9,8 +9,19 @@ export function normalizeBadgeTone(tone: string): BadgeTone {
     case 'danger':
       return 'critical';
     case 'primary':
+    case 'purple':
+    case 'violet':
+    case 'indigo':
+    case 'blue':
+    case 'cyan':
     case 'teal':
-      return 'info';
+    case 'green':
+    case 'lime':
+    case 'yellow':
+    case 'orange':
+    case 'red':
+    case 'pink':
+    case 'gray':
     case 'auto':
     case 'neutral':
     case 'info':

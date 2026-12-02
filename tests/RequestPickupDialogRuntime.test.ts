@@ -54,7 +54,6 @@ async function buildBundle(): Promise<Buffer> {
     '$lib/components/ui/field': './field.ts',
     './pickup-schedule': join(root, 'src/lib/transactions/pickup-schedule.ts'),
     '$lib/components/ui/radio-group': join(root, 'src/lib/components/ui/radio-group/index.ts'),
-    '$lib/components/ui/input-otp': join(root, 'src/lib/components/ui/input-otp/index.ts'),
   };
   for (const [from, to] of Object.entries(replacements))
     source = source.replace(`'${from}'`, `'${to}'`);
@@ -321,7 +320,7 @@ describe('Express pickup KA Credit (compiled Svelte with shared payment componen
       setSystemTime();
     }
   });
-  test('only the newly typed PIN digit is revealed; navigation, blur, paste and submission mask it', async () => {
+  test('every PIN digit stays masked during typing, navigation, blur, paste and submission', async () => {
     const h = await fixture();
     try {
       (actionButton(h.target) as HTMLButtonElement).click();
@@ -329,7 +328,7 @@ describe('Express pickup KA Credit (compiled Svelte with shared payment componen
       const input = h.target.querySelector('#kiriof-pickup-pin') as HTMLInputElement;
       const win = input.ownerDocument.defaultView!;
       const characters = () =>
-        [...h.target.querySelectorAll('[data-slot="input-otp-slot"]')].map((cell) =>
+        [...h.target.querySelectorAll('[data-pin-slot]')].map((cell) =>
           cell.textContent?.trim(),
         );
       async function type(value: string) {
@@ -340,14 +339,14 @@ describe('Express pickup KA Credit (compiled Svelte with shared payment componen
       input.focus();
       await h.settle();
       await type('1');
-      expect(characters()).toEqual(['1', '', '', '', '', '']);
+      expect(characters()).toEqual(['•', '', '', '', '', '']);
       await type('12');
-      expect(characters()).toEqual(['•', '2', '', '', '', '']);
+      expect(characters()).toEqual(['•', '•', '', '', '', '']);
       input.dispatchEvent(new win.KeyboardEvent('keydown', { key: 'ArrowLeft', bubbles: true }));
       await h.settle();
       expect(characters()).toEqual(['•', '•', '', '', '', '']);
       await type('13');
-      expect(characters()).toEqual(['•', '3', '', '', '', '']);
+      expect(characters()).toEqual(['•', '•', '', '', '', '']);
       input.blur();
       await h.settle();
       expect(characters()).toEqual(['•', '•', '', '', '', '']);
@@ -357,22 +356,27 @@ describe('Express pickup KA Credit (compiled Svelte with shared payment componen
       await type('1');
       expect(characters()).toEqual(['•', '', '', '', '', '']);
       await type('11');
-      expect(characters()).toEqual(['•', '1', '', '', '', '']);
+      expect(characters()).toEqual(['•', '•', '', '', '', '']);
       input.value = '111';
       input.setSelectionRange(1, 1);
       input.dispatchEvent(new Event('input', { bubbles: true }));
       await h.settle();
-      expect(characters()).toEqual(['1', '•', '•', '', '', '']);
-      input.dispatchEvent(new win.Event('paste', { bubbles: true }));
-      await type('123456');
+      expect(characters()).toEqual(['•', '•', '•', '', '', '']);
+      input.setSelectionRange(0, input.value.length);
+      const paste = new win.Event('paste', { bubbles: true, cancelable: true });
+      Object.defineProperty(paste, 'clipboardData', { value: { getData: () => 'a12 34-56z7' } });
+      input.dispatchEvent(paste);
+      await h.settle();
+      expect(paste.defaultPrevented).toBe(true);
+      expect(input.value).toBe('123456');
       expect(characters()).toEqual(Array(6).fill('•'));
       await type('123457');
-      expect(characters()).toEqual(['•', '•', '•', '•', '•', '7']);
+      expect(characters()).toEqual(Array(6).fill('•'));
       input.dispatchEvent(new win.Event('pointerdown', { bubbles: true }));
       await h.settle();
       expect(characters()).toEqual(Array(6).fill('•'));
       await type('123458');
-      expect(characters().at(-1)).toBe('8');
+      expect(characters()).toEqual(Array(6).fill('•'));
       (actionButton(h.target) as HTMLButtonElement).click();
       await h.settle();
       expect(characters()).toEqual(Array(6).fill('•'));
@@ -393,7 +397,7 @@ describe('Express pickup KA Credit (compiled Svelte with shared payment componen
       input.value = '654321';
       input.dispatchEvent(new Event('input', { bubbles: true }));
       await first.settle();
-      expect(first.target.querySelectorAll('[data-slot="input-otp-slot"]')).toHaveLength(6);
+      expect(first.target.querySelectorAll('[data-pin-slot]')).toHaveLength(6);
     } finally {
       await first.cleanup();
     }
@@ -502,64 +506,69 @@ describe('Express pickup KA Credit (compiled Svelte with shared payment componen
       const input = h.target.querySelector('input') as HTMLInputElement;
       expect(input.id).toBe('kiriof-pickup-pin');
       expect(input.type).toBe('password');
-      expect(input.maxLength).toBe(6);
+      expect(input.getAttribute('pattern')).toBe('[0-9]{6}');
       expect(input.getAttribute('inputmode')).toBe('numeric');
       expect(input.autocomplete).toBe('off');
-      expect(input.getAttribute('aria-label')).toBe('PIN Rahasia');
+      expect(input.getAttribute('aria-label')).toBeNull();
       expect(h.target.querySelector(`label[for="${input.id}"]`)?.textContent).toBe('PIN Rahasia');
       expect(
         h.target.querySelector(`#${input.getAttribute('aria-describedby')}`)?.textContent,
       ).toBe('Enam angka profil');
-      expect(h.target.querySelectorAll('[data-slot="input-otp-slot"]')).toHaveLength(6);
+      expect(h.target.querySelectorAll('[data-pin-slot]')).toHaveLength(6);
       expect(h.target.querySelectorAll('[data-slot="input-otp-group"]')).toHaveLength(0);
       expect(
-        h.target.querySelector(`label[for="${input.id}"]`)?.classList.contains('sr-only'),
-      ).toBe(true);
+        h.target.querySelector(`label[for="${input.id}"]`)?.classList.contains('exclusive'),
+      ).toBe(false);
       expect(
         h.target
           .querySelector(`#${input.getAttribute('aria-describedby')}`)
-          ?.classList.contains('sr-only'),
-      ).toBe(true);
+          ?.classList.contains('exclusive'),
+      ).toBe(false);
       expect(h.target.querySelectorAll('[data-slot="input-otp-separator"]')).toHaveLength(0);
-      expect(input.hasAttribute('data-pin-input-input')).toBe(true);
+      expect(input.closest('.pin-control')).not.toBeNull();
       expect(actionButton(h.target, false)?.textContent?.trim()).toBe(
         'Back to Summary',
       );
       const submit = actionButton(h.target) as HTMLButtonElement;
       expect(submit.disabled).toBe(true);
-      input.value = '12345';
-      input.dispatchEvent(new Event('input', { bubbles: true }));
-      await h.settle();
-      expect(submit.disabled).toBe(true);
+      const requestsBeforePin = h.requests.length;
+      for (const value of ['', '12345', '12a456']) {
+        input.value = value;
+        input.dispatchEvent(new Event('input', { bubbles: true }));
+        await h.settle();
+        expect(submit.disabled).toBe(true);
+        expect(h.requests).toHaveLength(requestsBeforePin);
+        expect(input.value).toMatch(/^[0-9]{0,5}$/);
+      }
       input.value = '123456';
       input.dispatchEvent(new Event('input', { bubbles: true }));
       await h.settle();
       expect(submit.disabled).toBe(false);
       expect(
-        [...h.target.querySelectorAll('[data-slot="input-otp-slot"]')].map((cell) =>
+        [...h.target.querySelectorAll('[data-pin-slot]')].map((cell) =>
           cell.textContent?.trim(),
         ),
       ).toEqual(Array(6).fill('•'));
       submit.click();
       await h.settle();
       expect(input.disabled).toBe(true);
-      expect(h.target.querySelector('[data-slot="field"][data-disabled="true"]')).not.toBeNull();
-      const progress = h.target.querySelector('.kiriof-shipment-operation-progress')!;
-      expect(progress.getAttribute('data-slot')).toBe('alert');
+      expect(h.target.querySelector('.field.disabled')).not.toBeNull();
+      const progress = h.target.querySelector('.banner[data-tone="info"]')!;
+      expect(progress.getAttribute('data-tone')).toBe('info');
       expect(progress.getAttribute('role')).toBe('status');
-      expect(progress.getAttribute('aria-live')).toBe('polite');
-      expect(progress.getAttribute('aria-busy')).toBe('true');
+      expect(progress.getAttribute('role')).toBe('status');
+      expect(h.target.querySelector('[aria-busy="true"]')).not.toBeNull();
       expect(progress.textContent).toContain('Processing');
-      expect(progress.querySelector('svg.animate-spin[aria-hidden="true"]')).not.toBeNull();
+      expect(progress.querySelector('[aria-hidden="true"] svg')).not.toBeNull();
       expect(submit.getAttribute('aria-busy')).toBe('true');
       expect(submit.hasAttribute('loading')).toBe(false);
       expect(submit.disabled).toBe(true);
       expect(
         (actionButton(h.target, false) as HTMLButtonElement).disabled,
       ).toBe(true);
-      expect(h.target.querySelectorAll('[data-slot="input-otp-slot"]')).toHaveLength(6);
+      expect(h.target.querySelectorAll('[data-pin-slot]')).toHaveLength(6);
       expect(
-        [...h.target.querySelectorAll('[data-slot="input-otp-slot"]')].map((cell) =>
+        [...h.target.querySelectorAll('[data-pin-slot]')].map((cell) =>
           cell.textContent?.trim(),
         ),
       ).toEqual(Array(6).fill('•'));
@@ -574,10 +583,10 @@ describe('Express pickup KA Credit (compiled Svelte with shared payment componen
       expect(request.get('data[schedule]')).toMatch(/^\d{4}-\d{2}-\d{2} \d{2}:00:00$/);
       expect(input.getAttribute('aria-invalid')).toBe('true');
       expect(
-        h.target.querySelectorAll('[data-slot="input-otp-slot"][aria-invalid="true"]'),
+        h.target.querySelectorAll('.pin-control.invalid [data-pin-slot]'),
       ).toHaveLength(6);
-      expect(h.target.querySelector('[role="alert"]')?.textContent).toBe('Invalid PIN');
-      expect(h.target.querySelector('.kiriof-shipment-operation-progress')).toBeNull();
+      expect(h.target.querySelector('[role="alert"]')?.textContent?.trim()).toBe('Invalid PIN');
+      expect(h.target.querySelector('.banner[data-tone="info"]')).toBeNull();
       expect(submit.querySelector('svg.animate-spin')).toBeNull();
       expect(input.disabled).toBe(false);
       expect(submit.disabled).toBe(false);

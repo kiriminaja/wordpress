@@ -1,8 +1,8 @@
 <script lang="ts">
-  import { Calendar as WoopifyCalendar } from '@lucide/svelte';
+  import { CircleAlert, Calendar as WoopifyCalendar } from '@lucide/svelte';
   import { tick, untrack } from 'svelte';
   
-  import { Button, Popover } from '@yan-ad/woopify';
+  import { Banner, Button, Popover } from '@yan-ad/woopify';
 
   let {
     dateFrom = '',
@@ -80,7 +80,7 @@
       />
     {:catch}
       <div class="p-3">
-        <p role="alert">{errorLabel}</p>
+        <Banner heading={errorLabel} tone="critical" icon={CircleAlert} />
         <Button variant="secondary" onclick={load}>{retryLabel}</Button>
       </div>
     {/await}

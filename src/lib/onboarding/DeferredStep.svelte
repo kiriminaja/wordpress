@@ -1,5 +1,6 @@
 <script lang="ts" generics="T">
-  import { Button } from '@yan-ad/woopify';
+  import { Banner, Button } from '@yan-ad/woopify';
+  import { CircleAlert } from '@lucide/svelte';
   import { onDestroy, onMount, tick, untrack, type Snippet } from 'svelte';
 
   let {
@@ -70,16 +71,12 @@
       {i18n.loading || 'Loading…'}
     </div>
   {:else if failed}
-    <div
-      class="flex flex-col items-center justify-center gap-3 text-sm text-muted-foreground {compact
-        ? 'min-h-9'
-        : 'min-h-40'}"
-      role="alert"
-    >
-      <span>{i18n.actionError || 'Unable to load this section.'}</span>
-      <Button variant="secondary" type="button" onclick={request}>
-        {i18n.retry || 'Retry'}
-      </Button>
-    </div>
+    <Banner tone="critical" heading={i18n.actionError || 'Unable to load this section.'} icon={CircleAlert}>
+      {#snippet secondaryActions()}
+        <Button variant="secondary" type="button" onclick={request}>
+          {i18n.retry || 'Retry'}
+        </Button>
+      {/snippet}
+    </Banner>
   {/if}
 </div>

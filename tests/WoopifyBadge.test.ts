@@ -91,8 +91,8 @@ describe('Woopify badge migration boundaries', () => {
 
 describe('normalizeBadgeTone', () => {
   for (const [input, expected] of [
-    ['danger', 'critical'], ['primary', 'info'], ['teal', 'info'],
-    ...['auto', 'neutral', 'info', 'success', 'caution', 'warning', 'critical'].map((tone) => [tone, tone]),
+    ['danger', 'critical'],
+    ...['primary', 'purple', 'violet', 'indigo', 'blue', 'cyan', 'teal', 'green', 'lime', 'yellow', 'orange', 'red', 'pink', 'gray', 'auto', 'neutral', 'info', 'success', 'caution', 'warning', 'critical'].map((tone) => [tone, tone]),
     ...['', 'unknown', 'WARNING', ' danger ', '<script>', 'constructor', '__proto__'].map((tone) => [tone, 'neutral']),
   ]) test(`${JSON.stringify(input)} becomes ${expected}`, () => {
     expect(normalizeBadgeTone(input)).toBe(expected);
@@ -114,6 +114,9 @@ async function buildBundle(): Promise<Buffer> {
   </script>
   <Badge id="default">{label}</Badge>
   <Badge id="warning" tone="warning" icon={Package}>{label}</Badge>
+  <Badge id="teal" tone="teal" icon={Package}>Teal</Badge>
+  <Badge id="purple" tone="purple">Purple</Badge>
+  <Badge id="primary" tone="primary">Primary</Badge>
   <Badge id="strong" tone="critical" color="strong">Critical</Badge>`);
   put('entry.ts', "export {mount, unmount, flushSync} from 'svelte'; export {default as Host} from './Host.svelte';");
   const build = await Bun.build({
@@ -180,6 +183,9 @@ describe('Real Woopify Badge runtime (Happy DOM, not browser E2E)', () => {
       expect(h.target.querySelector('img, script, [onerror]')).toBeNull();
       expect(badge.querySelector('svg, .badge-icon')).toBeNull();
       expect(badge.classList.contains('has-icon')).toBe(false);
+      for (const tone of ['primary', 'teal', 'purple']) {
+        expect(h.target.querySelector(`#${tone}`)?.getAttribute('data-tone')).toBe(tone);
+      }
       const strong = h.target.querySelector('#strong')!;
       expect(strong.getAttribute('data-tone')).toBe('critical');
       expect(strong.getAttribute('data-color')).toBe('strong');

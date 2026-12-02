@@ -1,11 +1,11 @@
 <script lang="ts">
-  import { RefreshCw as WoopifyRefresh } from '@lucide/svelte';
+  import { CircleAlert, CircleCheck, RefreshCw as WoopifyRefresh } from '@lucide/svelte';
   import { onMount } from 'svelte';
   import { IconCheck } from '@tabler/icons-svelte';
   import { Button, ButtonGroup, PasswordField } from '@yan-ad/woopify';
   import { Spinner } from '$lib/components/ui/spinner';
   import * as Field from '$lib/components/ui/field';
-  import * as Alert from '$lib/components/ui/alert';
+  import { Banner } from '@yan-ad/woopify';
   import { postWordPressAction } from '../wordpress/ajax';
   import { mapsCheckResult, mapsCheckUrl, type MapsCheckCode } from './google-maps-check';
   import type { GoogleMapsBootstrap, GoogleMapsSummary } from './types';
@@ -186,13 +186,13 @@
         </div>
         {#if message}
           {#if failed}
-            <Alert.Root variant="destructive" role="alert" id="kiriof-google-maps-save-message">
-              <Alert.Description>{message}</Alert.Description>
-            </Alert.Root>
-          {:else}
-            <p class="m-0!" role="status" id="kiriof-google-maps-save-message">
+            <Banner tone="critical" icon={CircleAlert} id="kiriof-google-maps-save-message">
               {message}
-            </p>
+            </Banner>
+          {:else}
+            <Banner tone="success" icon={CircleCheck} id="kiriof-google-maps-save-message">
+              {message}
+            </Banner>
           {/if}
         {/if}
       </Field.FieldGroup>
@@ -201,14 +201,14 @@
       <div
         class="min-w-0 basis-full sm:basis-64 sm:flex-1"
         data-kiriof-google-maps-check
-        role={checkState === 'error' ? 'alert' : 'status'}
-        aria-live="polite"
+        role={checkState === 'error' ? undefined : 'status'}
+        aria-live={checkState === 'error' ? undefined : 'polite'}
         aria-busy={checkState === 'checking'}
       >
         {#if checkState === 'error'}
-          <Alert.Root variant="destructive" role="presentation">
-            <Alert.Description>{checkMessage}</Alert.Description>
-          </Alert.Root>
+          <Banner tone="critical" icon={CircleAlert}>
+            {checkMessage}
+          </Banner>
         {:else}
           <p class="m-0! flex items-center gap-2">
             {#if checkState === 'checking'}<Spinner

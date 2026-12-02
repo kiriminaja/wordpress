@@ -236,7 +236,7 @@ describe('TransactionsApp print filters (compiled production Svelte and native W
     try {
       const transaction = h.target.querySelector('tbody tr')!;
       const badges = [...transaction.querySelectorAll('.badge[data-tone]')];
-      for (const [label, tone] of [['Request Pickup', 'info'], ['Not Printed', 'neutral'], ['NON COD', 'neutral']]) {
+      for (const [label, tone] of [['Request Pickup', 'primary'], ['Not Printed', 'neutral'], ['NON COD', 'neutral']]) {
         const matches = badges.filter((badge) => badge.querySelector('.badge-content')?.textContent?.trim() === label);
         expect(matches).toHaveLength(1);
         const badge = matches[0];

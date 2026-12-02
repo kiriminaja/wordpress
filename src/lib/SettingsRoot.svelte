@@ -1,6 +1,8 @@
 <script lang="ts">
   import { AppRoot, Page, Button as HeaderButton } from '@yan-ad/woopify';
   import { ExternalLink as WoopifyExternalLink } from '@lucide/svelte';
+  import { CircleAlert, Package } from '@lucide/svelte';
+  import { Banner } from '@yan-ad/woopify';
   import { Button, ButtonGroup, PasswordField, Switch } from '@yan-ad/woopify';
   import { IconChevronRight, IconLink } from '@tabler/icons-svelte';
   import SettingsIcon from './settings/SettingsIcon.svelte';
@@ -116,7 +118,7 @@
         autocomplete="off"
       />
       {#if error}
-        <p class="kiriof-settings-root__message is-error" role="alert">{error}</p>
+        <Banner tone="critical" icon={CircleAlert}>{error}</Banner>
       {/if}
       <ButtonGroup>
         <Button type="submit" disabled={connecting} loading={connecting} variant="primary">
@@ -131,31 +133,20 @@
 {:else}
   <div class="kiriof-shadcn kiriof-settings-root kiriof-settings-content">
     {#if error}
-      <p class="kiriof-settings-root__message is-error" role="alert">{error}</p>
+      <Banner tone="critical" icon={CircleAlert}>{error}</Banner>
     {/if}
     {#if bootstrap.productAlert}
-      <a
-        class:warning={bootstrap.productAlert.tone === 'warning'}
-        class="kiriof-product-alert"
-        href={bootstrap.productAlert.href}
+      {@const productAlert = bootstrap.productAlert}
+      <Banner
+        tone={productAlert.tone === 'warning' ? 'warning' : 'info'}
+        heading={productAlert.title}
+        icon={Package}
       >
-        <span class="kiriof-product-alert__icon">
-          <SettingsIcon name="product" />
-        </span>
-        <span class="kiriof-product-alert__copy">
-          <strong>{bootstrap.productAlert.title}</strong>
-          <span>{bootstrap.productAlert.description}</span>
-        </span>
-        <span class="kiriof-product-alert__status">
-          {bootstrap.productAlert.status}
-        </span>
-        <IconChevronRight
-          class="kiriof-product-alert__chevron"
-          size={18}
-          stroke={2}
-          aria-hidden="true"
-        />
-      </a>
+        {productAlert.description}
+        {#snippet secondaryActions()}
+          <a href={productAlert.href}>{productAlert.status}</a>
+        {/snippet}
+      </Banner>
     {/if}
     {#each bootstrap.groups ?? [] as group, groupIndex}
       <section class="kiriof-settings-group" aria-labelledby={`kiriof-group-${groupIndex}`}>

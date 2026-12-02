@@ -77,7 +77,7 @@ async function buildBundle(): Promise<Buffer> {
     target: 'browser', conditions: ['browser'],
     plugins: [{ name: 'woopify-switch-runtime', setup(builder) {
       builder.onResolve({ filter: /^svelte$/ }, () => ({ path: join(root, 'node_modules/svelte/src/index-client.js') }));
-      builder.onResolve({ filter: /^(?:@tabler\/icons-svelte|@lucide\/svelte)$/ }, () => ({ path: join(directory, 'icons.ts') }));
+      builder.onResolve({ filter: /^@tabler\/icons-svelte$/ }, () => ({ path: join(directory, 'icons.ts') }));
       builder.onResolve({ filter: /(?:^|\/)(?:SettingsIcon|CourierLogo)\.svelte$/ }, () => ({ path: join(directory, 'Decoration.svelte') }));
       builder.onResolve({ filter: /wordpress\/ajax$/ }, () => ({ path: join(directory, 'ajax.ts') }));
       builder.onResolve({ filter: /^\$lib\// }, ({ path }) => {
@@ -90,7 +90,7 @@ async function buildBundle(): Promise<Buffer> {
         loader: 'js',
       }));
       builder.onLoad({ filter: /\.svelte$/ }, ({ path }) => ({
-        contents: compile(path.endsWith('/woopify/dist/components/feedback/Spinner.svelte') ? '<span aria-hidden="true"></span>' : readFileSync(path, 'utf8'), { filename: path, generate: 'client' }).js.code,
+        contents: compile(readFileSync(path, 'utf8'), { filename: path, generate: 'client' }).js.code,
         loader: 'js',
       }));
     } }],
@@ -119,6 +119,12 @@ const couriers = [
 async function fixture(props: Record<string, unknown>) {
   const directory = mkdtempSync(join(root, 'node_modules', '.woopify-switch-runtime-'));
   const window = new happy.Window({ url: 'https://fixture.test' });
+  // Happy DOM has no canvas renderer. Shim only its drawing API, keeping the
+  // real Spinner, loading status and component lifecycle in the compiled tree.
+  window.HTMLCanvasElement.prototype.getContext = (() => Object.fromEntries(
+    ['scale', 'clearRect', 'save', 'restore', 'beginPath', 'arc', 'fill', 'translate', 'rotate', 'moveTo', 'lineTo', 'closePath'].map(name => [name, () => {}]),
+  )) as any;
+
   const saved = new Map<string, PropertyDescriptor | undefined>();
   const globals = { HTMLAnchorElement: window.HTMLAnchorElement, window, document: window.document, navigator: window.navigator, Node: window.Node, Element: window.Element, HTMLElement: window.HTMLElement, HTMLInputElement: window.HTMLInputElement, HTMLButtonElement: window.HTMLButtonElement, HTMLMediaElement: window.HTMLMediaElement, SVGElement: window.SVGElement, DocumentFragment: window.DocumentFragment, Text: window.Text, Comment: window.Comment, Event: window.Event, CustomEvent: window.CustomEvent, MutationObserver: window.MutationObserver, ResizeObserver: window.ResizeObserver, getComputedStyle: window.getComputedStyle.bind(window), requestAnimationFrame: window.requestAnimationFrame.bind(window), cancelAnimationFrame: window.cancelAnimationFrame.bind(window) };
   for (const [key, value] of Object.entries(globals)) {
@@ -203,7 +209,10 @@ describe('Compiled production Woopify Switch consumers (Happy DOM, not browser E
         expect(h.control(label)).toBe(input);
         expect(input.checked).toBe(initial);
         expect(input.disabled).toBe(false);
-        expect(h.target.querySelector('[role="alert"]')?.textContent).toBe(message);
+        const error = h.target.querySelector('.banner[role="alert"]')!;
+        expect(error.getAttribute('data-tone')).toBe('critical');
+        expect(error.querySelector('.icon[aria-hidden="true"] svg')).not.toBeNull();
+        expect(error.querySelector('.message')?.textContent?.trim()).toBe(message);
         input.click(); await h.settle();
         expect(input.checked).toBe(!initial);
         expect(h.target.querySelector('[role="alert"]')).toBeNull();

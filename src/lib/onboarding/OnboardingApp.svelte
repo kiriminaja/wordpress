@@ -12,7 +12,8 @@
   import { preloadedLeaflet } from '../transaction-detail/instant-route-map';
   import { resolveMapConfig } from '../../buyer/map/config';
   import type { MapSession } from '../../buyer/map/types';
-  import { Alert, AlertDescription, AlertTitle } from '$lib/components/ui/alert';
+  import { Banner } from '@yan-ad/woopify';
+  import { CircleAlert, CircleCheck } from '@lucide/svelte';
   import { Badge } from '@yan-ad/woopify';
   import {
     Card,
@@ -41,7 +42,7 @@
   } from '$lib/couriers/selection';
   import DeferredStep from './DeferredStep.svelte';
 
-  import { IconAlertCircle, IconCheck, IconExternalLink, IconLoader2, IconPlugConnected } from '@tabler/icons-svelte';
+  import { IconCheck, IconExternalLink, IconLoader2, IconPlugConnected } from '@tabler/icons-svelte';
   import type { OnboardingBootstrap, OnboardingCourier, OnboardingStep } from './types';
 
   type Step = OnboardingStep;
@@ -688,18 +689,16 @@
       <!-- Feedback Alerts -->
       {#if error && !(current === 'couriers' && courierLoadError)}
         <div class="shrink-0 px-6 pb-2">
-          <Alert variant="destructive">
-            <AlertTitle>Unable to continue</AlertTitle>
-            <AlertDescription>{error}</AlertDescription>
-          </Alert>
+          <Banner tone="critical" heading="Unable to continue" icon={CircleAlert}>
+            {error}
+          </Banner>
         </div>
       {/if}
       {#if success}
         <div class="shrink-0 px-6 pb-2">
-          <Alert>
-            <AlertTitle>Saved</AlertTitle>
-            <AlertDescription>{success}</AlertDescription>
-          </Alert>
+          <Banner tone="success" heading="Saved" icon={CircleCheck}>
+            {success}
+          </Banner>
         </div>
       {/if}
 
@@ -907,13 +906,14 @@
               </span>
             </div>
           {:else if courierLoadError}
-            <Alert variant="destructive">
-              <IconAlertCircle aria-hidden="true" />
-              <AlertDescription>{courierLoadError}</AlertDescription>
-              <Button variant="secondary" onclick={loadCouriers} disabled={busy} icon={WoopifyRefresh}>
-                {bootstrap.couriers.i18n.retry || 'Retry'}
-              </Button>
-            </Alert>
+            <Banner tone="critical" icon={CircleAlert}>
+              {courierLoadError}
+              {#snippet secondaryActions()}
+                <Button variant="secondary" onclick={loadCouriers} disabled={busy} icon={WoopifyRefresh}>
+                  {bootstrap.couriers.i18n.retry || 'Retry'}
+                </Button>
+              {/snippet}
+            </Banner>
           {:else if couriers.length === 0}
             <div class="py-8 text-center text-sm text-muted-foreground">
               <p>

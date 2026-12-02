@@ -5,8 +5,9 @@
   import { Check as WoopifyCheck } from '@lucide/svelte';
   import { ButtonGroup, Button, SearchField } from '@yan-ad/woopify';
   import { onDestroy, onMount } from 'svelte';
-  import { Alert, AlertDescription, AlertTitle } from '$lib/components/ui/alert';
-  import { IconAlertCircle, IconCheck, IconLoader2 } from '@tabler/icons-svelte';
+  import { Banner } from '@yan-ad/woopify';
+  import { CircleAlert, CircleCheck } from '@lucide/svelte';
+  import { IconLoader2 } from '@tabler/icons-svelte';
   import CourierServicePicker from '$lib/couriers/CourierServicePicker.svelte';
   import {
     initializeSelection,
@@ -187,14 +188,14 @@
       <span>{bootstrap.i18n.loading}</span>
     </div>
   {:else if !loaded}
-    <Alert variant="destructive">
-      <IconAlertCircle aria-hidden="true" />
-      <AlertTitle>{bootstrap.i18n.loadFailed}</AlertTitle>
-      <AlertDescription>{error}</AlertDescription>
-      <Button variant="secondary" onclick={loadCouriers} icon={WoopifyRefresh}>
-        {bootstrap.i18n.retry ?? 'Retry'}
-      </Button>
-    </Alert>
+    <Banner tone="critical" heading={bootstrap.i18n.loadFailed} icon={CircleAlert}>
+      {error}
+      {#snippet secondaryActions()}
+        <Button variant="secondary" onclick={loadCouriers} icon={WoopifyRefresh}>
+          {bootstrap.i18n.retry ?? 'Retry'}
+        </Button>
+      {/snippet}
+    </Banner>
   {:else if couriers.length === 0}
     <p class="py-8 text-center text-sm text-muted-foreground">
       {bootstrap.i18n.noCouriers}
@@ -213,30 +214,28 @@
     />
   {/if}
   {#if error && loaded}
-    <Alert variant="destructive">
-      <IconAlertCircle aria-hidden="true" />
-      <AlertTitle>{bootstrap.i18n.saveFailed}</AlertTitle>
-      <AlertDescription>{error}</AlertDescription>
-      <Button
-        variant="secondary"
-        disabled={saving || !failedSelection}
-        onclick={() => failedSelection && persist(failedSelection)}
-        icon={WoopifyRefresh}
-      >
-        {bootstrap.i18n.retry ?? 'Retry'}
-      </Button>
-    </Alert>
+    <Banner tone="critical" heading={bootstrap.i18n.saveFailed} icon={CircleAlert}>
+      {error}
+      {#snippet secondaryActions()}
+        <Button
+          variant="secondary"
+          disabled={saving || !failedSelection}
+          onclick={() => failedSelection && persist(failedSelection)}
+          icon={WoopifyRefresh}
+        >
+          {bootstrap.i18n.retry ?? 'Retry'}
+        </Button>
+      {/snippet}
+    </Banner>
   {/if}
   <div class="flex items-center gap-2 text-xs text-muted-foreground" aria-live="polite">
     {#if saveState === 'saving'}
       <IconLoader2 class="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
       <span>{bootstrap.i18n.saving ?? 'Saving…'}</span>
     {:else if saveState === 'saved'}
-      <IconCheck class="h-3.5 w-3.5 text-primary" aria-hidden="true" />
-      <span>{bootstrap.i18n.saved ?? 'Saved'}</span>
+      <Banner tone="success" heading={bootstrap.i18n.saved ?? 'Saved'} icon={CircleCheck} />
     {:else if saveState === 'error'}
-      <IconAlertCircle class="h-3.5 w-3.5 text-destructive" aria-hidden="true" />
-      <span class="text-destructive">{bootstrap.i18n.saveFailed}</span>
+      <Banner tone="critical" heading={bootstrap.i18n.saveFailed} icon={CircleAlert} />
     {/if}
     <span>{bootstrap.i18n.autoSave ?? 'Changes are saved automatically.'}</span>
   </div>

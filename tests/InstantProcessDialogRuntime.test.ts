@@ -39,10 +39,8 @@ async function buildBundle(): Promise<Buffer> {
     '$lib/components/ui/dialog': './dialog.ts', '$lib/components/ui/field': join(root, 'src/lib/components/ui/field/index.ts'),
     '$lib/components/ui/radio-group': join(root, 'src/lib/components/ui/radio-group/index.ts'),
     '$lib/utils': join(root, 'src/lib/utils.ts'),
-    '$lib/payments/CreditPinInput.svelte': join(root, 'src/lib/payments/CreditPinInput.svelte'),
     '$lib/payments/PaymentMethodSelector.svelte': join(root, 'src/lib/payments/PaymentMethodSelector.svelte'),
     '$lib/wordpress/ajax': './ajax.ts',
-    '$lib/components/ui/alert': join(root, 'src/lib/components/ui/alert/index.ts'),
     '$lib/components/ui/collapsible': join(root, 'src/lib/components/ui/collapsible/index.ts'),
     '$lib/components/ui/spinner': join(root, 'src/lib/components/ui/spinner/index.ts'),
     '$lib/payments/ShipmentSummarySkeleton.svelte': join(root, 'src/lib/payments/ShipmentSummarySkeleton.svelte'),
@@ -307,7 +305,7 @@ describe('InstantProcessDialog compiled Svelte 5 lifecycle (real DOM)', () => {
       expect(h.query('#instant-credit-pin')).toBeNull();
       await h.click(h.button('instantContinuePayment'));
       expect(h.query('#instant-credit-pin').value).toBe('');
-      expect(h.query('.kiriof-shipment-operation-progress')).toBeNull();
+      expect(h.query('.banner[data-tone="info"]')).toBeNull();
       expect(h.requests).toHaveLength(1);
     } finally { await h.cleanup(); }
     for (const balance of [null, 0, 5999, '4000724100', -1, Infinity]) {
@@ -325,17 +323,17 @@ describe('InstantProcessDialog compiled Svelte 5 lifecycle (real DOM)', () => {
       await h.reply(h.quote('pin-retry', ['credit'])); await h.click(h.button('instantContinuePayment'));
       await h.change('#instant-credit-pin','123456'); await h.click(h.button('instantValidatePin'));
       expect(h.requests).toHaveLength(2); expect(h.button('instantBackSummary').disabled).toBe(true);
-      expect(h.query('.kiriof-shipment-operation-progress').getAttribute('role')).toBe('status');
-      expect(h.query('.kiriof-shipment-operation-progress').textContent).toContain('instantPinValidating');
-      expect(h.query('.kiriof-shipment-operation-progress svg')).toBeTruthy();
+      expect(h.query('.banner[data-tone="info"]').getAttribute('role')).toBe('status');
+      expect(h.query('.banner[data-tone="info"]').textContent).toContain('instantPinValidating');
+      expect(h.query('.banner[data-tone="info"] svg')).toBeTruthy();
       expect(h.query('[data-loading-layout]')).toBeNull();
-      expect(h.target.querySelectorAll('[data-slot="input-otp-slot"]')).toHaveLength(6);
+      expect(h.target.querySelectorAll('[data-pin-slot]')).toHaveLength(6);
       expect(h.button('instantPinValidating').getAttribute('aria-busy')).toBe('true');
       expect(h.button('instantPinValidating').querySelector('[data-test-spinner]')).not.toBeNull();
       h.requests[1].reject(new Error('PIN validation failed')); await h.settle();
       expect(h.query('#instant-credit-pin').value).toBe('');
       expect(h.target.textContent).toContain('PIN validation failed');
-      expect(h.query('[data-slot="input-otp-slot"]').getAttribute('aria-invalid')).toBe('true');
+      expect(h.query('#instant-credit-pin').getAttribute('aria-invalid')).toBe('true');
       expect(h.requests.every((request)=>request.action !== 'kiriof_instant_dispatch')).toBe(true);
       await h.change('#instant-credit-pin','654321'); await h.click(h.button('instantValidatePin'));
       expect(h.requests).toHaveLength(3);
@@ -350,7 +348,7 @@ describe('InstantProcessDialog compiled Svelte 5 lifecycle (real DOM)', () => {
       expect(h.query('#instant-payment-method')).toBeNull(); expect(h.query('#instant-pin')).toBeNull();
       expect(h.target.querySelectorAll('input[type="checkbox"]')).toHaveLength(0);
       expect(h.target.querySelectorAll('details')).toHaveLength(0);
-      expect(h.query('[data-slot="alert"]')).not.toBeNull();
+      expect(h.query('.banner')).not.toBeNull();
       expect(h.query('[data-slot="collapsible"]').getAttribute('data-state')).toBe('closed');
       const trigger = h.query('button[aria-label="instantOrderInformation"]');
       expect(trigger.tagName).toBe('BUTTON');
@@ -438,7 +436,7 @@ describe('InstantProcessDialog compiled Svelte 5 lifecycle (real DOM)', () => {
       if (invalid === 'unexpected row') q.rows[0].id = '99';
       if (invalid === 'duplicate row') q.rows[1].id = '1';
       await h.reply(q);
-      expect(h.query('[role="alert"]').textContent).toBe('instantQuoteRefreshFailed');
+      expect(h.query('[role="alert"]').textContent.trim()).toBe('instantQuoteRefreshFailed');
       expect(h.button('instantContinuePayment').disabled).toBe(true);
       expect(h.requests).toHaveLength(1);
     } finally { await h.cleanup(); }
@@ -475,7 +473,7 @@ describe('InstantProcessDialog compiled Svelte 5 lifecycle (real DOM)', () => {
       if (invalid === 'expired') response.expires_at -= 120;
       if (invalid === 'same token') response.token = 'quote-a';
       await h.reply(response, 1);
-      expect(h.query('[role="alert"]').textContent).toBe('instantQuoteRefreshFailed');
+      expect(h.query('[role="alert"]').textContent.trim()).toBe('instantQuoteRefreshFailed');
       expect(h.target.querySelectorAll('details')).toHaveLength(0);
       expect(h.button('instantReview').disabled).toBe(false);
       expect(h.button('instantContinuePayment').disabled).toBe(true);
@@ -513,7 +511,7 @@ describe('InstantProcessDialog compiled Svelte 5 lifecycle (real DOM)', () => {
       expect(h.query('[data-order-id="1"]')).toBeNull();
       expect(h.target.textContent).toContain('NEW-7');
       expect(h.query('[role="alert"]')).toBeNull();
-      expect(h.query('[role="status"]')).toBeNull();
+      expect(h.query('.banner[data-tone="info"]')).toBeNull();
       await h.advance(119000); expect(h.requests).toHaveLength(2);
       await h.advance(1000); expect(h.requests).toHaveLength(3);
       expect(h.requests[2].values).toEqual({ order_ids: '["7"]' });
@@ -542,7 +540,7 @@ describe('InstantProcessDialog compiled Svelte 5 lifecycle (real DOM)', () => {
     const h = await fixture(); try {
       await h.reply(h.quote()); await h.advance(120000);
       h.requests[1].reject(new Error('Refresh unavailable')); await h.settle();
-      expect(h.query('[role="alert"]').textContent).toBe('Refresh unavailable');
+      expect(h.query('[role="alert"]').textContent.trim()).toBe('Refresh unavailable');
       await h.advance(600000); expect(h.requests).toHaveLength(2); expect(h.timers.size).toBe(0);
       await h.click(h.button('instantReview')); expect(h.requests).toHaveLength(3);
       await h.reply(h.quote('recovered')); expect(h.query('[role="alert"]')).toBeNull();
@@ -560,18 +558,19 @@ describe('InstantProcessDialog compiled Svelte 5 lifecycle (real DOM)', () => {
       await h.reply(h.quote('credit-token', ['credit']));
       expect(h.query('select')).toBeNull(); expect(h.query('#instant-credit-pin')).toBeNull();
       await h.click(h.button('instantContinuePayment')); expect(h.requests).toHaveLength(1);
-      expect(h.target.querySelectorAll('[data-slot="input-otp-slot"]')).toHaveLength(6);
+      expect(h.target.querySelectorAll('[data-pin-slot]')).toHaveLength(6);
       expect(h.target.querySelectorAll('[data-slot="input-otp-group"]')).toHaveLength(0);
-      expect(h.query('label[for="instant-credit-pin"]').classList.contains('sr-only')).toBe(true);
-      expect(h.query('#instant-credit-pin-help').classList.contains('sr-only')).toBe(true);
+      expect(h.query('label[for="instant-credit-pin"]').textContent).toBe('instantPin');
+      expect(h.query('#instant-credit-pin-details').textContent).toBe('instantPinDescription');
       expect(h.target.querySelectorAll('[data-slot="input-otp-separator"]')).toHaveLength(0);
-      expect(h.query('#instant-credit-pin').hasAttribute('data-pin-input-input')).toBe(true);
+      expect(h.query('#instant-credit-pin').getAttribute('pattern')).toBe('[0-9]{6}');
       expect(h.query('[data-slot="dialog-footer"]').querySelectorAll('button')).toHaveLength(2);
       expect(h.button('instantClose')).toBeUndefined();
       expect(h.button('instantBackSummary')).toBeTruthy();
       for (const value of ['12345', '12a456']) { await h.change('#instant-credit-pin', value); expect(h.button('instantValidatePin').disabled).toBe(true); }
       await h.change('#instant-credit-pin', '123456'); expect(h.button('instantValidatePin').disabled).toBe(false);
       expect(h.query('#instant-credit-pin').type).toBe('password'); expect(h.target.textContent).not.toContain('123456');
+      expect([...h.target.querySelectorAll('[data-pin-slot]')].map(slot => slot.textContent.trim())).toEqual(Array(6).fill('•'));
       expect(h.query('#instant-credit-pin').autocomplete).toBe('off');
       expect(h.query(`#${h.query('#instant-credit-pin').getAttribute('aria-describedby')}`)).toBeTruthy();
       await h.click(h.button('instantValidatePin')); expect(h.requests).toHaveLength(2);
@@ -601,7 +600,7 @@ describe('InstantProcessDialog compiled Svelte 5 lifecycle (real DOM)', () => {
     const h = await fixture(); try {
       await h.reply(h.quote()); await h.click(h.button('confirmProcess'));
       h.requests[1].reject(new Error('Connection lost')); await h.settle();
-      expect(h.query('[role="alert"]').textContent).toBe('Connection lost');
+      expect(h.query('[role="alert"]').textContent.trim()).toBe('Connection lost');
       expect(h.target.textContent).not.toContain('UNKNOWN'); expect(h.button('instantReview')).toBeUndefined();
       await h.advance(600000); expect(h.requests).toHaveLength(2); expect(h.timers.size).toBe(0);
     } finally { await h.cleanup(); }

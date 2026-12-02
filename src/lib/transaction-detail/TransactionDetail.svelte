@@ -1,6 +1,7 @@
 <script lang="ts">
-  import { AppRoot, Page, Button as HeaderButton } from '@yan-ad/woopify';
+  import { Banner, AppRoot, Page, Button as HeaderButton } from '@yan-ad/woopify';
   import { CircleCheck as BadgeCircleCheck, CircleX as BadgeCircleX, Clock as BadgeClock, Package as BadgePackage, Truck as BadgeTruck } from '@lucide/svelte';
+  import { CircleAlert } from '@lucide/svelte';
   import { X as WoopifyX } from '@lucide/svelte';
   import { ArrowLeftRight as WoopifySwitch2 } from '@lucide/svelte';
   import { Route as WoopifyRoute } from '@lucide/svelte';
@@ -197,12 +198,7 @@
   
 
   {#if bootstrap.bootstrapError}
-    <div
-      class="mb-4 rounded-lg border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-900"
-      role="alert"
-    >
-      {bootstrap.bootstrapError}
-    </div>
+    <Banner heading={bootstrap.bootstrapError} tone="critical" icon={CircleAlert} />
   {/if}
 
   <div class="!grid !items-start gap-4 xl:grid-cols-[minmax(0,1fr)_22.5rem]">
@@ -691,9 +687,7 @@
           <Card.Content class="!px-4 !py-3">
             {#if loadingTracking}<p class="text-sm text-muted-foreground">
                 {i18n.loadingTracking}
-              </p>{:else if trackingError}<p class="text-sm text-destructive" role="alert">
-                {trackingError}
-              </p>{:else if !tracking?.histories?.length}<p class="text-sm text-muted-foreground">
+              </p>{:else if trackingError}<Banner heading={trackingError} tone="critical" icon={CircleAlert} />{:else if !tracking?.histories?.length}<p class="text-sm text-muted-foreground">
                 {i18n.trackingEmpty}
               </p>{:else}<ol class="m-0 !grid list-none gap-0 p-0">
                 {#each tracking.histories as history}<li

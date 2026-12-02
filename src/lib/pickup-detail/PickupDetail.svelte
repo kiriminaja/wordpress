@@ -1,5 +1,6 @@
 <script lang="ts">
-  import { Banknote, CreditCard } from '@lucide/svelte';
+  import { Banknote, CircleAlert, CreditCard } from '@lucide/svelte';
+  import { Banner } from '@yan-ad/woopify';
   import { AppRoot, Page, Button as HeaderButton } from '@yan-ad/woopify';
   import { Truck as WoopifyTruck } from '@lucide/svelte';
   import { Printer as WoopifyPrinter } from '@lucide/svelte';
@@ -69,9 +70,9 @@
   
 
   {#if bootstrap.printError}
-    <div class="kiriof-pickup-detail-alert" role="alert">
+    <Banner tone="critical" icon={CircleAlert}>
       {bootstrap.printError}
-    </div>
+    </Banner>
   {/if}
 
   <section class="kiriof-summary-grid" aria-label="Pickup summary">

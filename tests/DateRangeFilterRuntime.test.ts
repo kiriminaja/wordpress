@@ -138,7 +138,7 @@ describe('DateRangeFilter with real native Woopify DateFields', () => {
   test('failed load offers explicit retry and restores the current range', async () => {
     const h = await fixture({ dateFrom: '2024-02-10', dateTo: '2024-02-14', errorLabel: 'Dates unavailable', retryLabel: 'Try dates again' }); try {
       const pending = h.delayPanel(); await h.toggle(); pending.reject(new Error('chunk unavailable')); await h.settle();
-      expect(h.target.querySelector('[role="alert"]')?.textContent).toBe('Dates unavailable');
+      expect(h.target.querySelector('[role="alert"]')?.textContent?.trim()).toBe('Dates unavailable');
       h.button('Try dates again').click(); await h.settle();
       expect(h.panelLoadCount()).toBe(2); expect(h.dates()).toEqual(['2024-02-10', '2024-02-14']);
       expect(h.changes).toEqual([]);

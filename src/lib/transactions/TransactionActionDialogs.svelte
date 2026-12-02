@@ -1,8 +1,8 @@
 <script lang="ts">
-  import { TextArea } from '@yan-ad/woopify';
-  import { IconAlertTriangle, IconArrowDown, IconArrowUp, IconExternalLink } from '@tabler/icons-svelte';
+  import { Banner, TextArea } from '@yan-ad/woopify';
+  import { ArrowDown, ArrowUp, CircleAlert, Info, TriangleAlert } from '@lucide/svelte';
+  import { IconExternalLink } from '@tabler/icons-svelte';
   import KiriofCheckbox from '$lib/ui/KiriofCheckbox.svelte';
-  import * as Alert from '$lib/components/ui/alert';
   import { MoneyField } from '@yan-ad/woopify';
   import KiriofDialog from '$lib/ui/KiriofDialog.svelte';
   import ShipmentLocationCombobox from './ShipmentLocationCombobox.svelte';
@@ -386,27 +386,21 @@
           {@const shippingIncreased =
             (originCheck.comparison.new_paid_shipping ?? 0) >
             (originCheck.comparison.previous_paid_shipping ?? 0)}
-          <Alert.Root
-            variant={shippingIncreased ? 'destructive' : 'default'}
-            class={shippingIncreased ? '' : 'border-emerald-200 bg-emerald-50 text-emerald-900'}
-          >
-            {#if shippingIncreased}<IconArrowUp />{:else}<IconArrowDown />{/if}
-            <Alert.Description class={shippingIncreased ? '' : 'text-emerald-800'}>
-              {originCheck.comparison.label}
-            </Alert.Description>
-          </Alert.Root>
+          <Banner
+            heading={originCheck.comparison.label}
+            tone={shippingIncreased ? 'warning' : 'success'}
+            icon={shippingIncreased ? ArrowUp : ArrowDown}
+          />
         {:else}
-          <Alert.Root>
-            <Alert.Description>
-              {originCheck.comparison.label}
-            </Alert.Description>
-          </Alert.Root>
+          <Banner heading={originCheck.comparison.label} tone="info" icon={Info} />
         {/if}
         {#if originCheck.comparison.is_total_blocked}
-          <p class="m-0 text-sm text-destructive">
-            {i18n.originChangeBlocked ??
+          <Banner
+            heading={i18n.originChangeBlocked ??
               'This change cannot be processed because the adjusted order total would be below zero.'}
-          </p>
+            tone="critical"
+            icon={CircleAlert}
+          />
         {:else}
           <CourierOptionCombobox
             value={selectedCourierKey}
@@ -511,7 +505,7 @@
         {/if}
       </div>
     {/if}
-    {#if error}<p class="text-sm text-destructive" role="alert">{error}</p>{/if}
+    {#if error}<Banner heading={error} tone="critical" icon={CircleAlert} />{/if}
   </KiriofDialog>
 {:else if action?.kind === 'adjust-deficit'}
   <KiriofDialog
@@ -619,10 +613,12 @@
         </dd>
       </div>
     </dl>
-    {#if codValue && !codIsValid}<p class="text-sm text-destructive" role="alert">
-        {i18n.invalidCodValue ?? 'Enter a COD value within the allowed range.'}
-      </p>{/if}
-    {#if error}<p class="text-sm text-destructive" role="alert">{error}</p>{/if}
+    {#if codValue && !codIsValid}<Banner
+        heading={i18n.invalidCodValue ?? 'Enter a COD value within the allowed range.'}
+        tone="critical"
+        icon={CircleAlert}
+      />{/if}
+    {#if error}<Banner heading={error} tone="critical" icon={CircleAlert} />{/if}
   </KiriofDialog>
 {:else if action?.kind === 'cancel-deficit'}
   <KiriofDialog
@@ -643,14 +639,12 @@
     onSecondary={close}
     onPrimary={() => void cancelDeficit()}
   >
-    <div
-      class="!flex items-start gap-3 rounded-lg border border-destructive/30 bg-destructive/5 p-3 text-sm text-foreground"
-    >
-      <IconAlertTriangle class="mt-0.5 shrink-0 text-destructive" /><span>
-        {i18n.cancelDeficitWarning ?? 'The shipment and its related order will be cancelled.'}
-      </span>
-    </div>
-    {#if error}<p class="text-sm text-destructive" role="alert">{error}</p>{/if}
+    <Banner
+      heading={i18n.cancelDeficitWarning ?? 'The shipment and its related order will be cancelled.'}
+      tone="critical"
+      icon={TriangleAlert}
+    />
+    {#if error}<Banner heading={error} tone="critical" icon={CircleAlert} />{/if}
   </KiriofDialog>
 {:else if action?.kind === 'cancel'}
   <KiriofDialog
@@ -682,12 +676,11 @@
     <p class="text-xs text-muted-foreground">
       {i18n.cancelReasonHint ?? 'Enter at least 4 characters.'}
     </p>
-    {#if cancelReason && cancelReason.trim().length < 4}<p
-        class="text-sm text-destructive"
-        role="alert"
-      >
-        {i18n.cancelReasonInvalid ?? 'Enter at least 4 characters.'}
-      </p>{/if}
-    {#if error}<p class="text-sm text-destructive" role="alert">{error}</p>{/if}
+    {#if cancelReason && cancelReason.trim().length < 4}<Banner
+        heading={i18n.cancelReasonInvalid ?? 'Enter at least 4 characters.'}
+        tone="critical"
+        icon={CircleAlert}
+      />{/if}
+    {#if error}<Banner heading={error} tone="critical" icon={CircleAlert} />{/if}
   </KiriofDialog>
 {/if}

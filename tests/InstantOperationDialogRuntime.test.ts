@@ -171,11 +171,11 @@ describe('InstantOperationDialog recheck compiled production Svelte (real DOM)',
       } else {
         await h.reply([{ id: '42', status: outcome, tracking_url: '', message: privateMessage }]);
       }
-      const alert = h.query('[data-slot="alert"][role="alert"]');
+      const alert = h.query('.banner[role="alert"]');
       expect(alert).not.toBeNull();
-      expect(alert.classList.contains('text-destructive')).toBe(true);
-      expect(alert.querySelector('[data-slot="alert-title"]')).not.toBeNull();
-      expect(alert.querySelector('[data-slot="alert-description"]')).not.toBeNull();
+      expect(alert.getAttribute('data-tone') === 'critical').toBe(true);
+      expect(alert.querySelector('h2')).not.toBeNull();
+      expect(alert.querySelector('.message')).not.toBeNull();
       const result = alert.textContent;
       if (outcome === 'cancel_rejected') {
         expect(result).toContain('Cancellation rejected');
@@ -199,14 +199,14 @@ describe('InstantOperationDialog recheck compiled production Svelte (real DOM)',
     } finally { await h.cleanup(); }
   });
 
-  test('rejection Alert shows the sanitized provider reason as escaped text', async () => {
+  test('rejection Banner shows the sanitized provider reason as escaped text', async () => {
     const h = await fixture(['42'], 'cancel');
     try {
       await h.click(h.button('Cancel'));
       await h.reply([{ id: '42', status: 'cancel_rejected', tracking_url: '', message: 'DO-NOT-RENDER-RAW', rejection_reason: 'cannot cancel gosend order <img src=x onerror=alert(1)>' }]);
-      const alert = h.query('[data-slot="alert"][role="alert"]');
-      expect(alert.querySelector('[data-slot="alert-title"]').textContent).toBe('Cancellation rejected');
-      expect(alert.querySelector('[data-slot="alert-description"]').textContent).toContain('cannot cancel gosend order <img src=x onerror=alert(1)>');
+      const alert = h.query('.banner[role="alert"]');
+      expect(alert.querySelector('h2').textContent).toBe('Cancellation rejected');
+      expect(alert.querySelector('.message').textContent).toContain('cannot cancel gosend order <img src=x onerror=alert(1)>');
       expect(alert.querySelector('img')).toBeNull();
       expect(alert.querySelector('svg')?.getAttribute('aria-hidden')).toBe('true');
       expect(h.target.textContent).not.toContain('DO-NOT-RENDER-RAW');
@@ -264,7 +264,7 @@ describe('InstantOperationDialog recheck compiled production Svelte (real DOM)',
       await h.reply([{ id: '42', status: 'tracking_unavailable', tracking_url: '', message: '' }]);
       expect(h.target.textContent).toContain('The courier has not provided a live tracking link');
       expect(h.query('[data-slot=empty]')).not.toBeNull();
-      expect(h.query('[data-slot=alert]').getAttribute('role')).toBe('status');
+      expect(h.query('.banner').getAttribute('role')).toBe('status');
       expect(h.query('iframe')).toBeNull(); await h.settle(); expect(h.requests).toHaveLength(1);
       await h.click(h.button('Refresh tracking')); expect(h.requests).toHaveLength(2);
       await h.reply([{ id: '42', status: 'tracked', tracking_url: 'https://courier.test/map', message: '' }]);
@@ -275,7 +275,7 @@ describe('InstantOperationDialog recheck compiled production Svelte (real DOM)',
   test('tracking cooldown stays informational and never renders an iframe or error title', async () => {
     const h = await fixture(['42'], 'tracking'); try {
       await h.reply([{ id: '42', status: 'tracking_pending', tracking_url: '', message: '' }]);
-      expect(h.query('[data-slot=alert]').getAttribute('role')).toBe('status');
+      expect(h.query('.banner').getAttribute('role')).toBe('status');
       expect(h.target.textContent).toContain('Please wait a moment before refreshing');
       expect(h.target.textContent).not.toContain('Live tracking could not be loaded');
       expect(h.query('iframe')).toBeNull(); expect(h.requests).toHaveLength(1);
@@ -311,7 +311,7 @@ describe('InstantOperationDialog recheck compiled production Svelte (real DOM)',
         expect(h.query('iframe')).toBeNull(); expect(h.query('a')).toBeNull();
         if (mode === 'tracking') {
           expect(h.query('[data-slot=empty]')).not.toBeNull();
-          expect(h.query('[data-slot=alert]').getAttribute('role')).toBe('alert');
+          expect(h.query('.banner').getAttribute('role')).toBe('alert');
           expect(h.target.textContent).toContain('Live tracking could not be loaded');
           expect(h.target.textContent).not.toContain('Unknown result');
         }
@@ -384,7 +384,7 @@ describe('InstantOperationDialog recheck compiled production Svelte (real DOM)',
     try {
       await h.click(h.button('Recheck'));
       await h.reply([{ id: '42', status, tracking_url: 'https://courier.test/track/42', message: 'No existing booking matched.' }]);
-      const result = h.query('[data-slot="alert"]').textContent;
+      const result = h.query('.banner').textContent;
       expect(result).toContain(status === 'not_found' ? 'Booking not found' : 'Unknown result');
       expect(result).toContain(status === 'not_found' ? 'No existing booking matched.' : 'Check again later; do not dispatch again.');
       expect(h.target.querySelectorAll('a')).toHaveLength(0);
@@ -403,7 +403,7 @@ describe('InstantOperationDialog recheck compiled production Svelte (real DOM)',
       await h.click(h.button('Recheck'));
       h.requests[0].reject(new Error('Connection lost'));
       await h.settle();
-      expect(h.query('[data-slot="alert"][role="alert"]').textContent).toContain('Unknown result');
+      expect(h.query('.banner[role="alert"]').textContent).toContain('Unknown result');
       expect(h.target.textContent).toContain('Check again later; do not dispatch again.');
       expect(h.button('Close').disabled).toBe(false);
       expectNoRetryOrDispatch(h);
