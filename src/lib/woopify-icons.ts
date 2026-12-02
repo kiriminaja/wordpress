@@ -5,7 +5,7 @@ import { ChevronLeft, ChevronRight, ChevronDown, ChevronsUpDown, Check, CircleAl
 configureIcons({
   'menu-horizontal': Ellipsis,
   'chevron-left': ChevronLeft,
-  'chevron-right': ChevronRight, ChevronRight,
+  'chevron-right': ChevronRight,
   'chevron-down': ChevronDown,
   select: ChevronsUpDown,
   check: Check,
@@ -18,7 +18,7 @@ configureIcons({
   x: X,
   'layout-columns3': Columns3,
   sort: ArrowUpDown,
-  drag: GripVertical, ArrowUpDown, GripVertical,
+  'drag-handle': GripVertical,
   'plus-circle': CirclePlus,
   search: Search,
   'x-circle': CircleX,

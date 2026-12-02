@@ -16,6 +16,12 @@ function visit(node: any, callback: (node: any) => void): void {
 }
 
 describe('native Woopify table migration boundaries', () => {
+  test('registers native column reorder and visibility icons', () => {
+    const icons = read('src/lib/woopify-icons.ts');
+    expect(icons).toContain("'drag-handle': GripVertical");
+    expect(icons).toContain('view: Eye');
+    expect(icons).toContain('hide: EyeOff');
+  });
   for (const path of ['src/lib/transactions/TransactionsApp.svelte', 'src/lib/payments/PaymentsList.svelte', 'src/lib/pickup-detail/PickupDetail.svelte']) {
     test(`${path} uses the real DataTable without a custom selection column`, () => {
       const source = read(path);
