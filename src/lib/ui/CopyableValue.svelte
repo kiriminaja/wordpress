@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { Button } from '$lib/components/ui/button';
   import { IconCheck, IconCopy } from '@tabler/icons-svelte';
   import ActionTooltip from '$lib/ui/ActionTooltip.svelte';
 
@@ -48,9 +49,14 @@
     <code>{value || '—'}</code>
     {#if copyable && value}
       <ActionTooltip label={copied ? copiedLabel : copyLabel}>
-        <button type="button" class="kiriof-copy-button" onclick={() => void copy()} aria-label={copied ? copiedLabel : copyLabel}>
+        <Button
+          variant="tertiary"
+          type="button"
+          onclick={() => void copy()}
+          accessibilityLabel={copied ? copiedLabel : copyLabel}
+        >
           {#if copied}<IconCheck />{:else}<IconCopy />{/if}
-        </button>
+        </Button>
       </ActionTooltip>
     {/if}
   </span>

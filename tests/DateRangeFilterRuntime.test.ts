@@ -18,22 +18,15 @@ async function buildBundle(): Promise<Buffer> {
   const directory = buildDirectory = mkdtempSync(join(root, 'node_modules', '.date-range-build-'));
   bundleBuildCount++;
   const put = (name: string, source: string) => writeFileSync(join(directory, name), source);
-  // Only boundary UI is replaced. The official shadcn RangeCalendar and all its
-  // bits-ui selection, navigation and date arithmetic are compiled unchanged.
-  put('PopoverRoot.svelte', `<script>import {setContext} from 'svelte'; let {children, open = $bindable(false), onOpenChange} = $props(); setContext('date-range-test-popover', {get open(){return open}, toggle(){open = !open; onOpenChange?.(open)}});</script>{@render children?.()}`);
-  put('PopoverTrigger.svelte', `<script>import {getContext} from 'svelte'; let {child} = $props(); const context = getContext('date-range-test-popover');</script>{@render child({props: {'aria-expanded': context.open, onclick: () => context.toggle()}})}`);
-  put('PopoverContent.svelte', `<script>import {getContext} from 'svelte'; let {children, align, ...rest} = $props(); const context = getContext('date-range-test-popover');</script>{#if context.open}<div {...rest} data-slot="popover-content">{@render children?.()}</div>{/if}`);
-  put('popover.ts', `export {default as Root} from './PopoverRoot.svelte'; export {default as Trigger} from './PopoverTrigger.svelte'; export {default as Content} from './PopoverContent.svelte';`);
-  put('Button.svelte', `<script>let {children, variant, size, ...rest} = $props();</script><button {...rest}>{@render children?.()}</button>`);
-  put('button.ts', `export {default as Button} from './Button.svelte'; export const buttonVariants = () => '';`);
+  // Only icon decoration and module transport are replaced. Production Woopify
+  // buttons/popovers and the shadcn RangeCalendar/bits-ui behavior run unchanged.
   put('Icon.svelte', `<script>let props = $props();</script><svg aria-hidden="true" {...props}></svg>`);
-  put('icons.ts', `export {default as IconCalendar, default as IconChevronDown, default as IconChevronLeft, default as IconChevronRight} from './Icon.svelte';`);
+  put('icons.ts', `export {default as IconCalendar, default as IconChevronDown, default as IconChevronLeft, default as IconChevronRight, default as IconLoader2} from './Icon.svelte';`);
   put('panel-load.ts', `let next; export let panelLoadCount = 0; export function delayPanel(){let resolve, reject; next = new Promise((yes, no) => {resolve = yes; reject = no}); return {resolve, reject};} export function loadPanel(loader){panelLoadCount++; const gate = next ?? Promise.resolve(); next = undefined; return gate.then(loader);}`);
   put('Host.svelte', `<script>import Production from '${join(root, 'src/lib/ui/DateRangeFilter.svelte')}'; let {props} = $props(); let current = $state(props); export function update(next){current = {...current, ...next};}</script><Production {...current} />`);
   put('entry.ts', `export {mount, unmount, flushSync} from 'svelte'; export {default as Host} from './Host.svelte'; export {delayPanel, panelLoadCount} from './panel-load.ts';`);
   const build = await Bun.build({ entrypoints: [join(directory, 'entry.ts')], outdir: directory, naming: 'runtime.js', target: 'browser', conditions: ['browser'], plugins: [{ name: 'date-range-svelte-runtime', setup(builder) {
-    builder.onResolve({ filter: /^\$lib\/components\/ui\/popover(?:\/index\.js)?$/ }, () => ({ path: join(directory, 'popover.ts') }));
-    builder.onResolve({ filter: /^\$lib\/components\/ui\/button(?:\/index\.js)?$/ }, () => ({ path: join(directory, 'button.ts') }));
+    builder.onResolve({ filter: /^\$lib\/components\/ui\/button(?:\/index\.js)?$/ }, () => ({ path: join(root, 'src/lib/components/ui/button/index.ts') }));
     builder.onResolve({ filter: /^@tabler\/icons-svelte$/ }, () => ({ path: join(directory, 'icons.ts') }));
     builder.onResolve({ filter: /^\$lib\/utils(?:\.js)?$/ }, () => ({ path: join(root, 'src/lib/utils.ts') }));
     builder.onResolve({ filter: /^\$lib\/components\/ui\/range-calendar$/ }, () => ({ path: join(root, 'src/lib/components/ui/range-calendar/index.ts') }));
@@ -57,7 +50,7 @@ async function fixture(props: Record<string, unknown> = {}) {
   const window = new happy.Window({ url: 'https://fixture.test' });
   const saved = new Map<string, PropertyDescriptor | undefined>();
   const changes: Range[] = [];
-  const globals = { window, document: window.document, navigator: window.navigator, Node: window.Node, Element: window.Element, HTMLElement: window.HTMLElement, HTMLButtonElement: window.HTMLButtonElement, SVGElement: window.SVGElement, DocumentFragment: window.DocumentFragment, HTMLInputElement: window.HTMLInputElement, HTMLSelectElement: window.HTMLSelectElement, Text: window.Text, Comment: window.Comment, Event: window.Event, CustomEvent: window.CustomEvent, MutationObserver: window.MutationObserver, ResizeObserver: window.ResizeObserver, getComputedStyle: window.getComputedStyle.bind(window), requestAnimationFrame: window.requestAnimationFrame.bind(window), cancelAnimationFrame: window.cancelAnimationFrame.bind(window) };
+  const globals = { window, document: window.document, navigator: window.navigator, Node: window.Node, Element: window.Element, HTMLElement: window.HTMLElement, HTMLButtonElement: window.HTMLButtonElement, SVGElement: window.SVGElement, DocumentFragment: window.DocumentFragment, HTMLInputElement: window.HTMLInputElement, HTMLSelectElement: window.HTMLSelectElement, HTMLMediaElement: window.HTMLMediaElement, Text: window.Text, Comment: window.Comment, Event: window.Event, CustomEvent: window.CustomEvent, MutationObserver: window.MutationObserver, ResizeObserver: window.ResizeObserver, getComputedStyle: window.getComputedStyle.bind(window), requestAnimationFrame: window.requestAnimationFrame.bind(window), cancelAnimationFrame: window.cancelAnimationFrame.bind(window) };
   for (const [key, value] of Object.entries(globals)) { saved.set(key, Object.getOwnPropertyDescriptor(globalThis, key)); Object.defineProperty(globalThis, key, { configurable: true, writable: true, value }); }
   let runtime: any;
   let host: any;
@@ -84,7 +77,7 @@ async function fixture(props: Record<string, unknown> = {}) {
       if (!found) throw new Error(`Missing calendar day: ${date}`);
       return found as HTMLElement;
     }
-    const trigger = () => target.querySelector('.kiriof-date-range-trigger') as HTMLButtonElement;
+    const trigger = () => target.querySelector('button[aria-label="Date range"]') as HTMLButtonElement;
     async function toggle() { trigger().click(); await settle(); }
     async function select(date: string) {
       // A real pointer hovers before clicking. bits-ui uses that highlighted
@@ -113,7 +106,7 @@ describe('DateRangeFilter (compiled official shadcn RangeCalendar / bits-ui)', (
   test('does not request the panel while closed and shows the loading label only after opening', async () => {
     const h = await fixture({ dateFrom: '2024-02-10', dateTo: '2024-02-14', loadingLabel: 'Loading dates' }); try {
       expect(h.panelLoadCount()).toBe(0);
-      expect(h.target.querySelector('[data-slot="popover-content"]')).toBeNull();
+      expect(h.target.querySelector('[popover="auto"][data-fallback="true"], [popover="auto"]:popover-open')).toBeNull();
       const pending = h.delayPanel();
       await h.toggle();
       expect(h.panelLoadCount()).toBe(1);
@@ -131,7 +124,7 @@ describe('DateRangeFilter (compiled official shadcn RangeCalendar / bits-ui)', (
       await h.toggle(); await h.toggle();
       await h.update({ dateFrom: '2024-03-04', dateTo: '2024-03-06' });
       pending.resolve(); await h.settle();
-      expect(h.target.querySelector('[data-slot="popover-content"]')).toBeNull();
+      expect(h.target.querySelector('[popover="auto"][data-fallback="true"], [popover="auto"]:popover-open')).toBeNull();
       await h.toggle();
       expect(h.day('2024-03-04').hasAttribute('data-range-start')).toBe(true);
       expect(h.day('2024-03-06').hasAttribute('data-range-end')).toBe(true);
@@ -161,7 +154,7 @@ describe('DateRangeFilter (compiled official shadcn RangeCalendar / bits-ui)', (
       expect(h.day('2024-03-06').hasAttribute('data-range-end')).toBe(true);
       expect(h.numberDays()).toBe(3);
       await h.toggle();
-      expect(h.target.querySelector('[data-slot="popover-content"]')).toBeNull();
+      expect(h.target.querySelector('[popover="auto"][data-fallback="true"], [popover="auto"]:popover-open')).toBeNull();
       expect(h.changes).toEqual([]);
     } finally { await h.cleanup(); }
   });
@@ -192,7 +185,7 @@ describe('DateRangeFilter (compiled official shadcn RangeCalendar / bits-ui)', (
 
   test('restores the initial applied range and submits inclusive plain dates, clearing legacy month', async () => {
     const h = await fixture({ dateFrom: '2024-02-10', dateTo: '2024-02-14', month: '2024-01' }); try {
-      expect(h.trigger().textContent).toBe('2024-02-10 – 2024-02-14');
+      expect(h.trigger().textContent?.trim()).toBe('2024-02-10 – 2024-02-14');
       expect(h.trigger().getAttribute('aria-label')).toBe('Date range');
       expect(h.target.querySelector('[data-range-calendar-root]')).toBeNull();
       await h.toggle();
@@ -203,7 +196,7 @@ describe('DateRangeFilter (compiled official shadcn RangeCalendar / bits-ui)', (
       expect(h.changes).toEqual([]);
       h.button('Apply').click(); await h.settle();
       expectRange(h.changes, '2024-02-10', '2024-02-14');
-      expect(h.target.querySelector('[data-slot="popover-content"]')).toBeNull();
+      expect(h.target.querySelector('[popover="auto"][data-fallback="true"], [popover="auto"]:popover-open')).toBeNull();
     } finally { await h.cleanup(); }
   });
 
@@ -239,7 +232,7 @@ describe('DateRangeFilter (compiled official shadcn RangeCalendar / bits-ui)', (
       expect(h.day('2024-03-02').hasAttribute('data-range-end')).toBe(true);
       expect(h.numberDays()).toBe(4);
       expect(h.changes).toEqual([]);
-      expect(h.trigger().textContent).toBe('2024-02-10 – 2024-02-14');
+      expect(h.trigger().textContent?.trim()).toBe('2024-02-10 – 2024-02-14');
       h.button('Apply').click(); await h.settle();
       expectRange(h.changes, '2024-02-28', '2024-03-02');
     } finally { await h.cleanup(); }
@@ -259,9 +252,9 @@ describe('DateRangeFilter (compiled official shadcn RangeCalendar / bits-ui)', (
       await h.toggle(); expect(h.button('Apply').disabled).toBe(true);
       h.button('All').click(); await h.settle();
       expect(h.changes).toEqual([{ date_from: '', date_to: '', month: '' }]);
-      expect(h.target.querySelector('[data-slot="popover-content"]')).toBeNull();
+      expect(h.target.querySelector('[popover="auto"][data-fallback="true"], [popover="auto"]:popover-open')).toBeNull();
       await h.update({ dateFrom: '', dateTo: '', month: '' });
-      expect(h.trigger().textContent).toBe('Date range');
+      expect(h.trigger().textContent?.trim()).toBe('Date range');
       await h.toggle(); expect(h.numberDays()).toBe(0); expect(h.button('Apply').disabled).toBe(true);
     } finally { await h.cleanup(); }
   });
@@ -277,7 +270,7 @@ describe('DateRangeFilter (compiled official shadcn RangeCalendar / bits-ui)', (
       await h.select('2024-02-22'); expect(h.button('Apply').disabled).toBe(true);
       await h.toggle();
       await h.update({ dateFrom: '2024-03-04', dateTo: '2024-03-06', month: '' });
-      expect(h.trigger().textContent).toBe('2024-03-04 – 2024-03-06');
+      expect(h.trigger().textContent?.trim()).toBe('2024-03-04 – 2024-03-06');
       await h.toggle();
       expect(h.day('2024-03-04').hasAttribute('data-range-start')).toBe(true);
       expect(h.day('2024-03-06').hasAttribute('data-range-end')).toBe(true);
@@ -287,8 +280,8 @@ describe('DateRangeFilter (compiled official shadcn RangeCalendar / bits-ui)', (
 
   test('disabled native trigger cannot open or emit a change; legacy month remains the closed label', async () => {
     const h = await fixture({ disabled: true, month: '2024-02' }); try {
-      expect(h.trigger().disabled).toBe(true); expect(h.trigger().textContent).toBe('2024-02');
-      await h.toggle(); expect(h.target.querySelector('[data-slot="popover-content"]')).toBeNull(); expect(h.changes).toEqual([]);
+      expect(h.trigger().disabled).toBe(true); expect(h.trigger().textContent?.trim()).toBe('2024-02');
+      await h.toggle(); expect(h.target.querySelector('[popover="auto"][data-fallback="true"], [popover="auto"]:popover-open')).toBeNull(); expect(h.changes).toEqual([]);
       await h.update({ disabled: false }); await h.toggle();
       expect(h.button('Apply').disabled).toBe(true); expect(h.numberDays()).toBe(0);
     } finally { await h.cleanup(); }

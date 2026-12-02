@@ -46,8 +46,9 @@
   const courierCount = $derived(rows.filter(({ status }) => status.checked).length);
   const serviceCount = $derived(rows.reduce((total, { status }) => total + status.count, 0));
   const hasUnavailable = $derived(
-    rows.some(({ courier }) =>
-      courier.unavailable || courier.services.some((service) => service.unavailable),
+    rows.some(
+      ({ courier }) =>
+        courier.unavailable || courier.services.some((service) => service.unavailable),
     ),
   );
 </script>
@@ -56,9 +57,9 @@
   {#if showSearch}
     <div class="!flex min-w-0 justify-end">
       <InputGroup.Root class="!h-9 !w-full !shrink-0 !bg-background sm:!w-72">
-        <InputGroup.Addon align="inline-start"
-          ><IconSearch class="size-4" aria-hidden="true" /></InputGroup.Addon
-        >
+        <InputGroup.Addon align="inline-start">
+          <IconSearch class="size-4" aria-hidden="true" />
+        </InputGroup.Addon>
         <InputGroup.Input
           id={`${prefix}-search`}
           type="search"
@@ -81,15 +82,9 @@
             .replace('%2$s', String(rows.length))}
         </p>
       </div>
-      <span
-        class="text-xs text-muted-foreground"
-        role="status"
-        aria-live="polite"
-        >{(i18n.selectedServices ?? '%s services enabled').replace(
-          '%s',
-          String(serviceCount),
-        )}</span
-      >
+      <span class="text-xs text-muted-foreground" role="status" aria-live="polite">
+        {(i18n.selectedServices ?? '%s services enabled').replace('%s', String(serviceCount))}
+      </span>
     </div>
     {#if courierCount === 0}
       <p
@@ -118,10 +113,9 @@
                   id={`${prefix}-courier-${index}`}
                   class="!m-0 break-words !text-sm font-semibold text-foreground"
                 >
-                  <label
-                    for={`${prefix}-toggle-${index}`}
-                    class="cursor-pointer">{courier.name}</label
-                  >
+                  <label for={`${prefix}-toggle-${index}`} class="cursor-pointer">
+                    {courier.name}
+                  </label>
                 </h3>
                 <p class="!m-0 mt-1 text-xs text-muted-foreground">
                   {(i18n.serviceCount ?? '%1$s of %2$s enabled')
@@ -133,14 +127,11 @@
             <SettingSwitch
               id={`${prefix}-toggle-${index}`}
               checked={status.checked}
-              disabled={disabled || (!courier.services.some((service) => !service.unavailable) && !status.checked)}
-              label={(i18n.enableCourier ?? 'Enable %s services').replace(
-                '%s',
-                courier.name,
-              )}
+              disabled={disabled ||
+                (!courier.services.some((service) => !service.unavailable) && !status.checked)}
+              label={(i18n.enableCourier ?? 'Enable %s services').replace('%s', courier.name)}
               onCheckedChange={(checked) => {
-                if (!disabled)
-                  onChange(toggleCourier(selectionState, courier, checked));
+                if (!disabled) onChange(toggleCourier(selectionState, courier, checked));
               }}
             />
           </div>
@@ -152,37 +143,36 @@
           {/if}
           {#if status.indeterminate || courier.unavailable}
             <div class="mt-2 !flex flex-wrap gap-1.5">
-              {#if status.indeterminate}<Badge variant="secondary"
-                  >{i18n.filterPartial ?? 'Partially enabled'}</Badge
-                >{/if}
-              {#if courier.unavailable}<Badge variant="outline"
-                  >{i18n.unavailable ?? 'Unavailable'}</Badge
-                >{/if}
+              {#if status.indeterminate}<Badge variant="secondary">
+                  {i18n.filterPartial ?? 'Partially enabled'}
+                </Badge>{/if}
+              {#if courier.unavailable}<Badge variant="outline">
+                  {i18n.unavailable ?? 'Unavailable'}
+                </Badge>{/if}
             </div>
           {/if}
           <div class="mt-4 !grid gap-3">
             {#each courier.services as service, serviceIndex (service.code)}
-              {@const selected = (
-                selectionState.selection[courier.code] ?? []
-              ).includes(service.code)}
+              {@const selected = (selectionState.selection[courier.code] ?? []).includes(
+                service.code,
+              )}
               <div class="!flex min-w-0 items-center justify-between gap-3">
                 <label
                   for={`${prefix}-service-${index}-${serviceIndex}`}
                   class="!flex min-w-0 flex-1 cursor-pointer flex-wrap items-center gap-x-2 gap-y-1 text-sm text-foreground"
                 >
-                  <span class="break-words"
-                    >{service.code === '*'
-                      ? (i18n.allServices ?? service.name)
-                      : service.name}</span
-                  >
+                  <span class="break-words">
+                    {service.code === '*' ? (i18n.allServices ?? service.name) : service.name}
+                  </span>
                   {#if service.code !== '*'}<Badge
                       variant="secondary"
                       class="!px-1.5 !py-0 !text-xs !font-normal"
-                      >{service.code}</Badge
-                    >{/if}
-                  {#if service.unavailable}<Badge variant="outline"
-                      >{i18n.unavailable ?? 'Unavailable'}</Badge
-                    >{/if}
+                    >
+                      {service.code}
+                    </Badge>{/if}
+                  {#if service.unavailable}<Badge variant="outline">
+                      {i18n.unavailable ?? 'Unavailable'}
+                    </Badge>{/if}
                 </label>
                 <SettingSwitch
                   id={`${prefix}-service-${index}-${serviceIndex}`}
@@ -193,14 +183,7 @@
                     .replace('%2$s', courier.name)}
                   onCheckedChange={(checked) => {
                     if (!disabled)
-                      onChange(
-                        toggleService(
-                          selectionState,
-                          courier,
-                          service.code,
-                          checked,
-                        ),
-                      );
+                      onChange(toggleService(selectionState, courier, service.code, checked));
                   }}
                 />
               </div>
@@ -221,12 +204,13 @@
           </p>
           {#if search}
             <Button
-              variant="outline"
-              size="sm"
+              variant="secondary"
               onclick={() => {
                 search = '';
-              }}>{i18n.resetCourierFilters ?? 'Reset filters'}</Button
+              }}
             >
+              {i18n.resetCourierFilters ?? 'Reset filters'}
+            </Button>
           {/if}
         </div>
       {/each}

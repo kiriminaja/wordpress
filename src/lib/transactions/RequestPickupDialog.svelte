@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { ButtonGroup } from '@yan-ad/woopify';
   import * as Dialog from '$lib/components/ui/dialog';
   import * as Field from '$lib/components/ui/field';
   import CreditPinInput from '$lib/payments/CreditPinInput.svelte';
@@ -8,12 +9,26 @@
   import { Spinner } from '$lib/components/ui/spinner';
   import type { PaymentMethodOption } from '$lib/payments/types';
   import { onDestroy, untrack } from 'svelte';
-  import { createPickupDates, isValidPickupSchedule, pickupFlag, requiresPickupPayment, type PickupDate } from './pickup-schedule';
+  import {
+    createPickupDates,
+    isValidPickupSchedule,
+    pickupFlag,
+    requiresPickupPayment,
+    type PickupDate,
+  } from './pickup-schedule';
   import KiriofSelect from '$lib/ui/KiriofSelect.svelte';
   import { Button } from '$lib/components/ui/button';
 
-  type Summary = { count_non_cod?: number | string; sum_fee_cod?: number | string; sum_fee_non_cod?: number | string };
-  type ApiResult = { status?: number; message?: string; data?: Record<string, any> };
+  type Summary = {
+    count_non_cod?: number | string;
+    sum_fee_cod?: number | string;
+    sum_fee_non_cod?: number | string;
+  };
+  type ApiResult = {
+    status?: number;
+    message?: string;
+    data?: Record<string, any>;
+  };
 
   let {
     open = $bindable(false),
@@ -48,11 +63,13 @@
   let submitting = $state(false);
   let loadId = 0;
 
-  const totalFee = $derived(Number(summary.sum_fee_cod ?? 0) + Number(summary.sum_fee_non_cod ?? 0));
+  const totalFee = $derived(
+    Number(summary.sum_fee_cod ?? 0) + Number(summary.sum_fee_non_cod ?? 0),
+  );
   const canContinue = $derived(
     phase === 'schedule' &&
       Boolean(selectedDate && selectedTime) &&
-      (!paymentRequired || Boolean(paymentMethod))
+      (!paymentRequired || Boolean(paymentMethod)),
   );
   const canSubmitPin = $derived(phase === 'pin' && /^\d{6}$/.test(pin));
   const paymentOptions = $derived<PaymentMethodOption[]>(
@@ -64,23 +81,33 @@
                   value: 'credit' as const,
                   title: 'KA Credit',
                   description: !hasPin
-                    ? label('creditNoPin', 'Set a PIN on your KiriminAja profile to pay with credit.')
+                    ? label(
+                        'creditNoPin',
+                        'Set a PIN on your KiriminAja profile to pay with credit.',
+                      )
                     : creditBalance === null
                       ? label('creditUnavailable', 'Unable to verify credit balance.')
                       : !creditAvailable
-                        ? label('creditInsufficient', 'Insufficient credit balance for this pickup.')
+                        ? label(
+                            'creditInsufficient',
+                            'Insufficient credit balance for this pickup.',
+                          )
                         : '',
                   balance: creditBalance,
                   disabled: !creditAvailable,
                 },
               ]
             : []),
-          { value: 'qris', title: 'QRIS', description: label('qrisDescription', 'Maximum Transaction Rp10.000.000'), disabled: qrisDisabled },
+          {
+            value: 'qris',
+            title: 'QRIS',
+            description: label('qrisDescription', 'Maximum Transaction Rp10.000.000'),
+            disabled: qrisDisabled,
+          },
         ]
       : [],
   );
   const selectableOptions = $derived(paymentOptions.filter((option) => !option.disabled));
-
 
   function label(key: string, fallback: string): string {
     return i18n[key] || fallback;
@@ -95,17 +122,21 @@
 
   const selectedDateOption = $derived(pickupDates.find((date) => date.value === selectedDate));
   const availableTimes = $derived(selectedDateOption?.times ?? []);
-  const selectedSchedule = $derived(selectedDate && selectedTime ? `${selectedDate} ${selectedTime}:00` : '');
+  const selectedSchedule = $derived(
+    selectedDate && selectedTime ? `${selectedDate} ${selectedTime}:00` : '',
+  );
 
   function selectDate(value: string): void {
     selectedDate = value;
     const nextTimes = pickupDates.find((date) => date.value === value)?.times ?? [];
-    if (!nextTimes.some((time) => time.value === selectedTime)) selectedTime = nextTimes[0]?.value ?? '';
+    if (!nextTimes.some((time) => time.value === selectedTime))
+      selectedTime = nextTimes[0]?.value ?? '';
   }
 
   function refreshSchedule(): void {
     pickupDates = createPickupDates();
-    if (!pickupDates.some((date) => date.value === selectedDate)) selectedDate = pickupDates[0]?.value ?? '';
+    if (!pickupDates.some((date) => date.value === selectedDate))
+      selectedDate = pickupDates[0]?.value ?? '';
     selectDate(selectedDate);
   }
 
@@ -113,7 +144,11 @@
     return `Rp${new Intl.NumberFormat('id-ID', { maximumFractionDigits: 0 }).format(Number(value) || 0)}`;
   }
 
-  async function call(action: string, data: Record<string, string | string[]> = {}, nested = true): Promise<ApiResult> {
+  async function call(
+    action: string,
+    data: Record<string, string | string[]> = {},
+    nested = true,
+  ): Promise<ApiResult> {
     const body = new URLSearchParams();
     body.set('action', action);
     for (const [key, value] of Object.entries(data)) {
@@ -128,16 +163,23 @@
     const response = await fetch(ajaxUrl, {
       method: 'POST',
       credentials: 'same-origin',
-      headers: { 'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8' },
+      headers: {
+        'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8',
+      },
       body,
     });
-    const payload = (await response.json()) as { success?: boolean; data?: ApiResult };
-    if (!response.ok || payload.success === false || !payload.data) throw new Error(label('genericError', 'An error occurred.'));
+    const payload = (await response.json()) as {
+      success?: boolean;
+      data?: ApiResult;
+    };
+    if (!response.ok || payload.success === false || !payload.data)
+      throw new Error(label('genericError', 'An error occurred.'));
     return payload.data;
   }
 
   function ensureSuccess(result: ApiResult): Record<string, any> {
-    if (Number(result.status) !== 200) throw new Error(result.message || label('genericError', 'An error occurred.'));
+    if (Number(result.status) !== 200)
+      throw new Error(result.message || label('genericError', 'An error occurred.'));
     return result.data || {};
   }
 
@@ -159,7 +201,10 @@
     pin = '';
 
     try {
-      const summaryResult = await call('kiriof_request_pickup_summary', { order_ids: orderIds, nonce });
+      const summaryResult = await call('kiriof_request_pickup_summary', {
+        order_ids: orderIds,
+        nonce,
+      });
       if (current !== loadId || !open) return;
       const summaryData = ensureSuccess(summaryResult);
       summary = summaryData.transaction_summary || {};
@@ -178,9 +223,10 @@
           // call() unwraps WordPress's data envelope; the service's data contains balance.
           const balanceResult = await call('kiriof_get_credit_balance', { nonce }, false);
           if (current !== loadId || !open) return;
-          creditBalance = Number(balanceResult.status) === 200
-            ? parseCreditBalance(balanceResult.data?.balance)
-            : null;
+          creditBalance =
+            Number(balanceResult.status) === 200
+              ? parseCreditBalance(balanceResult.data?.balance)
+              : null;
           creditAvailable = hasPin && creditBalance !== null && creditBalance >= totalFee;
         } catch {
           if (current !== loadId || !open) return;
@@ -192,16 +238,19 @@
 
       if (paymentRequired) {
         paymentMethod = creditEnabled && creditAvailable ? 'credit' : !qrisDisabled ? 'qris' : '';
-        if (!selectableOptions.some((option) => option.value === paymentMethod)) paymentMethod = selectableOptions[0]?.value ?? '';
+        if (!selectableOptions.some((option) => option.value === paymentMethod))
+          paymentMethod = selectableOptions[0]?.value ?? '';
       }
 
       refreshSchedule();
       phase = 'schedule';
-      if (!pickupDates.length) errorMessage = label('noSchedule', 'No pickup time is available in the next seven days.');
+      if (!pickupDates.length)
+        errorMessage = label('noSchedule', 'No pickup time is available in the next seven days.');
     } catch (error) {
       if (current !== loadId || !open) return;
       phase = 'error';
-      errorMessage = error instanceof Error ? error.message : label('genericError', 'An error occurred.');
+      errorMessage =
+        error instanceof Error ? error.message : label('genericError', 'An error occurred.');
     }
   }
 
@@ -211,11 +260,20 @@
       errorMessage = label('selectSchedule', 'Please select a pickup date and time.');
       return;
     }
-    if (!isValidPickupSchedule(selectedSchedule) || !createPickupDates().some((date) => date.value === selectedDate && date.times.some((time) => time.value === selectedTime))) {
+    if (
+      !isValidPickupSchedule(selectedSchedule) ||
+      !createPickupDates().some(
+        (date) =>
+          date.value === selectedDate && date.times.some((time) => time.value === selectedTime),
+      )
+    ) {
       refreshSchedule();
       pin = '';
       phase = 'schedule';
-      errorMessage = label('scheduleExpired', 'This pickup time is no longer available. Please select a new pickup time.');
+      errorMessage = label(
+        'scheduleExpired',
+        'This pickup time is no longer available. Please select a new pickup time.',
+      );
       return;
     }
     if (paymentRequired && !paymentMethod) {
@@ -244,12 +302,16 @@
       });
       const data = ensureSuccess(result);
       const pickupNumber = encodeURIComponent(String(data.pickup_number || ''));
-      const paymentSuffix = data.open_payment === true || data.open_payment === 1 || data.open_payment === '1' ? '&open_payment=1' : '';
+      const paymentSuffix =
+        data.open_payment === true || data.open_payment === 1 || data.open_payment === '1'
+          ? '&open_payment=1'
+          : '';
       open = false;
       window.location.href = `${pickupUrl}&pickup_number=${pickupNumber}${paymentSuffix}`;
     } catch (error) {
       phase = paymentMethod === 'credit' ? 'pin' : 'schedule';
-      errorMessage = error instanceof Error ? error.message : label('somethingWrong', 'Something went wrong.');
+      errorMessage =
+        error instanceof Error ? error.message : label('somethingWrong', 'Something went wrong.');
     } finally {
       submitting = false;
     }
@@ -269,17 +331,37 @@
   $effect(() => {
     const identity = open ? orderIds.join('|') : '';
     if (identity) untrack(() => void load());
-    return () => { loadId += 1; };
+    return () => {
+      loadId += 1;
+    };
   });
-  onDestroy(() => { loadId += 1; });
+  onDestroy(() => {
+    loadId += 1;
+  });
 </script>
 
-<Dialog.Root {open} onOpenChange={(nextOpen) => { if (!submitting) open = nextOpen; }}>
-  <Dialog.Content class="kiriof-shadcn kiriof-transaction-dialog-content max-w-xl" showCloseButton={!submitting} escapeKeydownBehavior={submitting ? 'ignore' : 'close'} interactOutsideBehavior={submitting ? 'ignore' : 'close'} aria-busy={submitting}>
+<Dialog.Root
+  {open}
+  onOpenChange={(nextOpen) => {
+    if (!submitting) open = nextOpen;
+  }}
+>
+  <Dialog.Content
+    class="kiriof-shadcn kiriof-transaction-dialog-content max-w-xl"
+    showCloseButton={!submitting}
+    escapeKeydownBehavior={submitting ? 'ignore' : 'close'}
+    interactOutsideBehavior={submitting ? 'ignore' : 'close'}
+    aria-busy={submitting}
+  >
     <Dialog.Header>
-      <Dialog.Title>{label('schedulePickupTitle', 'Schedule for Pickup')}</Dialog.Title>
+      <Dialog.Title>
+        {label('schedulePickupTitle', 'Schedule for Pickup')}
+      </Dialog.Title>
       <Dialog.Description class="m-0">
-        {label('schedulePickupDescription', 'Choose a pickup date and time for the selected transactions.')}
+        {label(
+          'schedulePickupDescription',
+          'Choose a pickup date and time for the selected transactions.',
+        )}
       </Dialog.Description>
     </Dialog.Header>
 
@@ -289,54 +371,132 @@
     {:else if phase === 'error'}
       <div class="flex flex-col gap-3" role="alert">
         <p class="m-0 text-sm text-destructive">{errorMessage}</p>
-        <Button class="kiriof-dialog-secondary" variant="outline" onclick={load}>{label('retry', 'Retry')}</Button>
+        <Button variant="secondary" onclick={load}>
+          {label('retry', 'Retry')}
+        </Button>
       </div>
     {:else if phase === 'pin'}
-      <CreditPinInput id="kiriof-pickup-pin" bind:value={pin} disabled={submitting} invalid={Boolean(errorMessage)} label={label('enterPin', 'Enter PIN')} description={label('pinDescription', 'Enter the 6-digit PIN configured on your profile.')} />
-      {#if errorMessage}<p class="m-0 text-sm text-destructive" role="alert">{errorMessage}</p>{/if}
+      <CreditPinInput
+        id="kiriof-pickup-pin"
+        bind:value={pin}
+        disabled={submitting}
+        invalid={Boolean(errorMessage)}
+        label={label('enterPin', 'Enter PIN')}
+        description={label('pinDescription', 'Enter the 6-digit PIN configured on your profile.')}
+      />
+      {#if errorMessage}<p class="m-0 text-sm text-destructive" role="alert">
+          {errorMessage}
+        </p>{/if}
     {:else}
       <Field.FieldGroup>
         <div class="kiriof-pickup-summary grid gap-2 rounded-lg border p-3 text-sm">
-          <div class="flex items-center justify-between gap-4"><span>{label('codCharges', 'COD Package Charges')}</span><strong>{money(summary.sum_fee_cod || 0)}</strong></div>
-          <div class="flex items-center justify-between gap-4"><span>{label('nonCodCharges', 'Non-COD Package Charges')}</span><strong>{money(summary.sum_fee_non_cod || 0)}</strong></div>
-          <div class="flex items-center justify-between gap-4 border-t pt-2 font-semibold"><span>{label('totalCharges', 'Total Charges')}</span><strong>{money(totalFee)}</strong></div>
+          <div class="flex items-center justify-between gap-4">
+            <span>{label('codCharges', 'COD Package Charges')}</span><strong>
+              {money(summary.sum_fee_cod || 0)}
+            </strong>
+          </div>
+          <div class="flex items-center justify-between gap-4">
+            <span>
+              {label('nonCodCharges', 'Non-COD Package Charges')}
+            </span><strong>{money(summary.sum_fee_non_cod || 0)}</strong>
+          </div>
+          <div class="flex items-center justify-between gap-4 border-t pt-2 font-semibold">
+            <span>{label('totalCharges', 'Total Charges')}</span><strong>
+              {money(totalFee)}
+            </strong>
+          </div>
         </div>
 
         <Field.FieldGroup class="kiriof-pickup-datetime">
           <Field.Field>
-            <Field.FieldLabel for="kiriof-pickup-date">{label('pickupDate', 'Pickup Date')}</Field.FieldLabel>
-            <KiriofSelect id="kiriof-pickup-date" value={selectedDate} options={pickupDates} placeholder={label('selectDatePlaceholder', 'Select a pickup date')} disabled={submitting} onChange={selectDate} />
+            <Field.FieldLabel for="kiriof-pickup-date">
+              {label('pickupDate', 'Pickup Date')}
+            </Field.FieldLabel>
+            <KiriofSelect
+              id="kiriof-pickup-date"
+              value={selectedDate}
+              options={pickupDates}
+              placeholder={label('selectDatePlaceholder', 'Select a pickup date')}
+              disabled={submitting}
+              onChange={selectDate}
+            />
           </Field.Field>
 
           <Field.Field>
-            <Field.FieldLabel for="kiriof-pickup-time">{label('pickupTime', 'Pickup Time')}</Field.FieldLabel>
-            <KiriofSelect id="kiriof-pickup-time" bind:value={selectedTime} options={availableTimes} placeholder={label('selectTimePlaceholder', 'Select a pickup time')} disabled={submitting} />
+            <Field.FieldLabel for="kiriof-pickup-time">
+              {label('pickupTime', 'Pickup Time')}
+            </Field.FieldLabel>
+            <KiriofSelect
+              id="kiriof-pickup-time"
+              bind:value={selectedTime}
+              options={availableTimes}
+              placeholder={label('selectTimePlaceholder', 'Select a pickup time')}
+              disabled={submitting}
+            />
           </Field.Field>
         </Field.FieldGroup>
 
         {#if paymentRequired && paymentOptions.length >= 1}
-          <PaymentMethodSelector idPrefix="pickup-method" bind:value={paymentMethod} options={paymentOptions} label={label('paymentMethod', 'Choose Payment Method')} balanceLabel={label('creditDescription', 'Remaining Credit')} disabled={submitting} required />
+          <PaymentMethodSelector
+            idPrefix="pickup-method"
+            bind:value={paymentMethod}
+            options={paymentOptions}
+            label={label('paymentMethod', 'Choose Payment Method')}
+            balanceLabel={label('creditDescription', 'Remaining Credit')}
+            disabled={submitting}
+            required
+          />
         {:else}
-          {#if !paymentRequired}<p class="m-0 rounded-md bg-muted px-3 py-2 text-sm text-muted-foreground">{label('noPaymentRequired', 'No payment method is required for this pickup.')}</p>{/if}
+          {#if !paymentRequired}<p
+              class="m-0 rounded-md bg-muted px-3 py-2 text-sm text-muted-foreground"
+            >
+              {label('noPaymentRequired', 'No payment method is required for this pickup.')}
+            </p>{/if}
         {/if}
       </Field.FieldGroup>
-      {#if errorMessage}<p class="m-0 text-sm text-destructive" role="alert">{errorMessage}</p>{/if}
+      {#if errorMessage}<p class="m-0 text-sm text-destructive" role="alert">
+          {errorMessage}
+        </p>{/if}
     {/if}
 
     <Dialog.Footer>
-      {#if phase === 'pin'}
-        <Button class="kiriof-dialog-secondary" variant="ghost" disabled={submitting} onclick={backToSummary}>{label('instantBackSummary', 'Back to Summary')}</Button>
-      {:else}
-        <Button class="kiriof-dialog-secondary" variant="ghost" disabled={submitting} onclick={close}>{label('close', 'Close')}</Button>
-      {/if}
-      {#if phase === 'pin'}
-        <Button class="kiriof-dialog-primary" onclick={submit} disabled={submitting || !canSubmitPin}>{#if submitting}<Spinner data-icon="inline-start" aria-hidden="true" role="presentation" />{/if}{submitting ? label('processing', 'Processing…') : label('confirmPickup', 'Confirm & Process')}</Button>
-      {:else if phase === 'schedule'}
-        <Button class="kiriof-dialog-primary" onclick={submit} disabled={submitting || !canContinue || !pickupDates.length}>
-          {#if submitting}<Spinner data-icon="inline-start" aria-hidden="true" role="presentation" />{/if}
-          {submitting ? label('processing', 'Processing…') : label('continueToPayment', 'Continue to Payment')}
-        </Button>
-      {/if}
+      <ButtonGroup>
+        {#if phase === 'pin'}
+          <Button variant="tertiary" disabled={submitting} onclick={backToSummary}>
+            {label('instantBackSummary', 'Back to Summary')}
+          </Button>
+        {:else}
+          <Button variant="tertiary" disabled={submitting} onclick={close}>
+            {label('close', 'Close')}
+          </Button>
+        {/if}
+        {#if phase === 'pin'}
+          <Button onclick={submit} disabled={submitting || !canSubmitPin} variant="primary">
+            {#if submitting}<Spinner
+                data-icon="inline-start"
+                aria-hidden="true"
+                role="presentation"
+              />{/if}{submitting
+              ? label('processing', 'Processing…')
+              : label('confirmPickup', 'Confirm & Process')}
+          </Button>
+        {:else if phase === 'schedule'}
+          <Button
+            onclick={submit}
+            disabled={submitting || !canContinue || !pickupDates.length}
+            variant="primary"
+          >
+            {#if submitting}<Spinner
+                data-icon="inline-start"
+                aria-hidden="true"
+                role="presentation"
+              />{/if}
+            {submitting
+              ? label('processing', 'Processing…')
+              : label('continueToPayment', 'Continue to Payment')}
+          </Button>
+        {/if}
+      </ButtonGroup>
     </Dialog.Footer>
   </Dialog.Content>
 </Dialog.Root>

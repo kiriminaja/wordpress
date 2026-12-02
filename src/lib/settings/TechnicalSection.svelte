@@ -1,6 +1,7 @@
 <script lang="ts">
   import { IconDownload, IconRefresh } from '@tabler/icons-svelte';
   import { Button } from '$lib/components/ui/button';
+  import { ButtonGroup } from '@yan-ad/woopify';
   import { getWordPressAction, postWordPressRawAction } from '../wordpress/ajax';
   import type { TechnicalBootstrap } from './types';
   import Toolbar from '$lib/ui/Toolbar.svelte';
@@ -74,7 +75,8 @@
       await pollRegionStatus();
     } catch (requestError) {
       regionError = true;
-      regionMessage = requestError instanceof Error ? requestError.message : bootstrap.i18n.refreshFailed;
+      regionMessage =
+        requestError instanceof Error ? requestError.message : bootstrap.i18n.refreshFailed;
     } finally {
       regionBusy = false;
     }
@@ -97,7 +99,8 @@
       courierMessage = `${bootstrap.i18n.cacheRefreshed} (${data.count} ${bootstrap.i18n.couriers})`;
     } catch (requestError) {
       courierError = true;
-      courierMessage = requestError instanceof Error ? requestError.message : bootstrap.i18n.flushFailed;
+      courierMessage =
+        requestError instanceof Error ? requestError.message : bootstrap.i18n.flushFailed;
     } finally {
       courierBusy = false;
     }
@@ -113,37 +116,98 @@
     <h2 id="kiriof-region-cache-title">{bootstrap.i18n.regionTitle}</h2>
     <p>{bootstrap.i18n.regionDescription}</p>
     <dl class="kiriof-diagnostics">
-      <div><dt>{bootstrap.i18n.status}</dt><dd><span class:warning={region.state !== 'ready'} class:error={region.state === 'error'} class="kiriof-diagnostics__badge">{region.state}</span></dd></div>
-      <div><dt>{bootstrap.i18n.provinces}</dt><dd>{region.provinceCount}</dd></div>
-      <div><dt>{bootstrap.i18n.cities}</dt><dd>{region.cityCount}</dd></div>
-      <div><dt>{bootstrap.i18n.lastUpdated}</dt><dd>{region.updated}</dd></div>
-      <div><dt>{bootstrap.i18n.validUntil}</dt><dd>{region.validUntil}</dd></div>
+      <div>
+        <dt>{bootstrap.i18n.status}</dt>
+        <dd>
+          <span
+            class:warning={region.state !== 'ready'}
+            class:error={region.state === 'error'}
+            class="kiriof-diagnostics__badge"
+          >
+            {region.state}
+          </span>
+        </dd>
+      </div>
+      <div>
+        <dt>{bootstrap.i18n.provinces}</dt>
+        <dd>{region.provinceCount}</dd>
+      </div>
+      <div>
+        <dt>{bootstrap.i18n.cities}</dt>
+        <dd>{region.cityCount}</dd>
+      </div>
+      <div>
+        <dt>{bootstrap.i18n.lastUpdated}</dt>
+        <dd>{region.updated}</dd>
+      </div>
+      <div>
+        <dt>{bootstrap.i18n.validUntil}</dt>
+        <dd>{region.validUntil}</dd>
+      </div>
     </dl>
-    <div class="kiriof-section-actions">
-      <Button class="kiriof-settings-action-button" disabled={regionBusy} onclick={refreshRegion}>
-        <IconRefresh class={`kiriof-settings-action-button__icon${regionBusy ? ' kiriof-settings-action-button__spin' : ''}`} aria-hidden="true" />
-        <span>{regionBusy ? bootstrap.i18n.refreshing : bootstrap.i18n.refreshRegion}</span>
+    <ButtonGroup gap="base">
+      <Button disabled={regionBusy} onclick={refreshRegion} variant="primary">
+        <IconRefresh
+          class={`kiriof-settings-action-button__icon${regionBusy ? ' kiriof-settings-action-button__spin' : ''}`}
+          aria-hidden="true"
+        />
+        <span>
+          {regionBusy ? bootstrap.i18n.refreshing : bootstrap.i18n.refreshRegion}
+        </span>
       </Button>
-      {#if regionMessage}<span class:error={regionError} class="kiriof-section-message" role={regionError ? 'alert' : 'status'}>{regionMessage}</span>{/if}
-    </div>
+      {#if regionMessage}<span
+          class:error={regionError}
+          class="kiriof-section-message"
+          role={regionError ? 'alert' : 'status'}
+        >
+          {regionMessage}
+        </span>{/if}
+    </ButtonGroup>
   </section>
 
   <section class="kiriof-section-card" aria-labelledby="kiriof-courier-cache-title">
     <h2 id="kiriof-courier-cache-title">{bootstrap.i18n.courierTitle}</h2>
     <p>{bootstrap.i18n.courierDescription}</p>
     <dl class="kiriof-diagnostics">
-      <div><dt>{bootstrap.i18n.status}</dt><dd><span class:warning={!couriers.cached} class="kiriof-diagnostics__badge">{couriers.cached ? bootstrap.i18n.cached : bootstrap.i18n.notCached}</span></dd></div>
-      <div><dt>{bootstrap.i18n.couriers}</dt><dd>{couriers.count}</dd></div>
-      <div><dt>{bootstrap.i18n.lastUpdated}</dt><dd>{couriers.updated}</dd></div>
-      <div><dt>{bootstrap.i18n.validUntil}</dt><dd>{couriers.validUntil}</dd></div>
+      <div>
+        <dt>{bootstrap.i18n.status}</dt>
+        <dd>
+          <span class:warning={!couriers.cached} class="kiriof-diagnostics__badge">
+            {couriers.cached ? bootstrap.i18n.cached : bootstrap.i18n.notCached}
+          </span>
+        </dd>
+      </div>
+      <div>
+        <dt>{bootstrap.i18n.couriers}</dt>
+        <dd>{couriers.count}</dd>
+      </div>
+      <div>
+        <dt>{bootstrap.i18n.lastUpdated}</dt>
+        <dd>{couriers.updated}</dd>
+      </div>
+      <div>
+        <dt>{bootstrap.i18n.validUntil}</dt>
+        <dd>{couriers.validUntil}</dd>
+      </div>
     </dl>
-    <div class="kiriof-section-actions">
-      <Button class="kiriof-settings-action-button" disabled={courierBusy} onclick={refreshCouriers}>
-        <IconRefresh class={`kiriof-settings-action-button__icon${courierBusy ? ' kiriof-settings-action-button__spin' : ''}`} aria-hidden="true" />
-        <span>{courierBusy ? bootstrap.i18n.flushing : bootstrap.i18n.flushCouriers}</span>
+    <ButtonGroup gap="base">
+      <Button disabled={courierBusy} onclick={refreshCouriers} variant="primary">
+        <IconRefresh
+          class={`kiriof-settings-action-button__icon${courierBusy ? ' kiriof-settings-action-button__spin' : ''}`}
+          aria-hidden="true"
+        />
+        <span>
+          {courierBusy ? bootstrap.i18n.flushing : bootstrap.i18n.flushCouriers}
+        </span>
       </Button>
-      {#if courierMessage}<span class:error={courierError} class="kiriof-section-message" role={courierError ? 'alert' : 'status'}>{courierMessage}</span>{/if}
-    </div>
+      {#if courierMessage}<span
+          class:error={courierError}
+          class="kiriof-section-message"
+          role={courierError ? 'alert' : 'status'}
+        >
+          {courierMessage}
+        </span>{/if}
+    </ButtonGroup>
   </section>
 
   <section class="kiriof-section-card" aria-labelledby="kiriof-callbacks-title">
@@ -164,7 +228,7 @@
     <h2 id="kiriof-logs-title">{bootstrap.i18n.logsTitle}</h2>
     <p>{bootstrap.i18n.logsDescription}</p>
     <p>{bootstrap.i18n.logsPrivacy}</p>
-    <Button class="kiriof-settings-action-button" href={bootstrap.downloadLogUrl}>
+    <Button href={bootstrap.downloadLogUrl} variant="primary">
       <IconDownload class="kiriof-settings-action-button__icon" aria-hidden="true" />
       <span>{bootstrap.i18n.downloadLog}</span>
     </Button>

@@ -1,8 +1,16 @@
 <script lang="ts">
+  import { ButtonGroup } from '@yan-ad/woopify';
   import { onDestroy, onMount } from 'svelte';
   import { Alert, AlertDescription, AlertTitle } from '$lib/components/ui/alert';
   import { Button } from '$lib/components/ui/button';
-  import { IconAlertCircle, IconCheck, IconLoader2, IconRefresh, IconSearch, IconX } from '@tabler/icons-svelte';
+  import {
+    IconAlertCircle,
+    IconCheck,
+    IconLoader2,
+    IconRefresh,
+    IconSearch,
+    IconX,
+  } from '@tabler/icons-svelte';
   import * as InputGroup from '$lib/components/ui/input-group';
   import CourierServicePicker from '$lib/couriers/CourierServicePicker.svelte';
   import {
@@ -22,7 +30,10 @@
   let couriers = $state<Courier[]>([]);
   const prefix = $props.id();
   let search = $state('');
-  let selectionState = $state<SelectionState>({ selection: {}, remembered: {} });
+  let selectionState = $state<SelectionState>({
+    selection: {},
+    remembered: {},
+  });
   let loading = $state(true);
   let loaded = $state(false);
   let saving = $state(false);
@@ -115,8 +126,12 @@
 
 <div class="kiriof-shadcn kiriof-couriers-toolbar contents">
   <Toolbar toolbar={bootstrap.toolbar} onNavigate={navigateSettings}>
-    <InputGroup.Root class="kiriof-couriers-search !h-[34px] !w-full !min-w-0 !bg-background sm:!w-64">
-      <InputGroup.Addon align="inline-start"><IconSearch class="size-4" aria-hidden="true" /></InputGroup.Addon>
+    <InputGroup.Root
+      class="kiriof-couriers-search !h-[34px] !w-full !min-w-0 !bg-background sm:!w-64"
+    >
+      <InputGroup.Addon align="inline-start">
+        <IconSearch class="size-4" aria-hidden="true" />
+      </InputGroup.Addon>
       <InputGroup.Input
         id={`${prefix}-search`}
         type="search"
@@ -125,31 +140,32 @@
         placeholder={bootstrap.i18n.searchCouriers ?? 'Search couriers or services'}
       />
     </InputGroup.Root>
-    <Button
-      class="kiriof-settings-action-button"
-      disabled={!loaded ||
-        loading ||
-        saving ||
-        couriers.length === 0 ||
-        sameSelection(setAllServices(selectionState, couriers, true), selectionState)}
-      onclick={() => setAll(true)}
-    >
-      <IconCheck class="kiriof-settings-action-button__icon" aria-hidden="true" />
-      <span>{bootstrap.i18n.enableAll}</span>
-    </Button>
-    <Button
-      class="kiriof-settings-action-button"
-      variant="outline"
-      disabled={!loaded ||
-        loading ||
-        saving ||
-        couriers.length === 0 ||
-        sameSelection(setAllServices(selectionState, couriers, false), selectionState)}
-      onclick={() => setAll(false)}
-    >
-      <IconX class="kiriof-settings-action-button__icon" aria-hidden="true" />
-      <span>{bootstrap.i18n.disableAll}</span>
-    </Button>
+    <ButtonGroup>
+      <Button
+        disabled={!loaded ||
+          loading ||
+          saving ||
+          couriers.length === 0 ||
+          sameSelection(setAllServices(selectionState, couriers, true), selectionState)}
+        onclick={() => setAll(true)}
+        variant="primary"
+      >
+        <IconCheck class="kiriof-settings-action-button__icon" aria-hidden="true" />
+        <span>{bootstrap.i18n.enableAll}</span>
+      </Button>
+      <Button
+        variant="secondary"
+        disabled={!loaded ||
+          loading ||
+          saving ||
+          couriers.length === 0 ||
+          sameSelection(setAllServices(selectionState, couriers, false), selectionState)}
+        onclick={() => setAll(false)}
+      >
+        <IconX class="kiriof-settings-action-button__icon" aria-hidden="true" />
+        <span>{bootstrap.i18n.disableAll}</span>
+      </Button>
+    </ButtonGroup>
   </Toolbar>
 </div>
 <div class="!grid w-full min-w-0 gap-4">
@@ -167,13 +183,15 @@
       <IconAlertCircle aria-hidden="true" />
       <AlertTitle>{bootstrap.i18n.loadFailed}</AlertTitle>
       <AlertDescription>{error}</AlertDescription>
-      <Button variant="outline" size="sm" class="mt-3" onclick={loadCouriers}>
+      <Button variant="secondary" onclick={loadCouriers}>
         <IconRefresh class="mr-1.5 h-4 w-4" aria-hidden="true" />
         {bootstrap.i18n.retry ?? 'Retry'}
       </Button>
     </Alert>
   {:else if couriers.length === 0}
-    <p class="py-8 text-center text-sm text-muted-foreground">{bootstrap.i18n.noCouriers}</p>
+    <p class="py-8 text-center text-sm text-muted-foreground">
+      {bootstrap.i18n.noCouriers}
+    </p>
   {:else}
     <CourierServicePicker
       {couriers}
@@ -193,9 +211,7 @@
       <AlertTitle>{bootstrap.i18n.saveFailed}</AlertTitle>
       <AlertDescription>{error}</AlertDescription>
       <Button
-        variant="outline"
-        size="sm"
-        class="mt-3"
+        variant="secondary"
         disabled={saving || !failedSelection}
         onclick={() => failedSelection && persist(failedSelection)}
       >

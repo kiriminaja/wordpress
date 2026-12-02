@@ -1,5 +1,7 @@
 <script lang="ts">
-  import { Button, type ButtonVariant } from '$lib/components/ui/button';
+  import { ButtonGroup } from '@yan-ad/woopify';
+  import { Button } from '$lib/components/ui/button';
+  import type { ButtonProps } from '@yan-ad/woopify';
   import * as Dialog from '$lib/components/ui/dialog';
 
   let {
@@ -7,7 +9,8 @@
     title,
     description,
     primaryLabel,
-    primaryVariant = 'default',
+    primaryVariant = 'primary',
+    primaryTone = 'auto',
     primaryDisabled = false,
     primaryLoading = false,
     secondaryLabel,
@@ -22,7 +25,8 @@
     title: string;
     description?: string;
     primaryLabel: string;
-    primaryVariant?: ButtonVariant;
+    primaryVariant?: ButtonProps['variant'];
+    primaryTone?: ButtonProps['tone'];
     primaryDisabled?: boolean;
     primaryLoading?: boolean;
     secondaryLabel?: string;
@@ -47,20 +51,44 @@
   }
 </script>
 
-<Dialog.Root {open} onOpenChange={(nextOpen) => { if (!nextOpen) close(); else onOpenChange?.(nextOpen); }}>
+<Dialog.Root
+  {open}
+  onOpenChange={(nextOpen) => {
+    if (!nextOpen) close();
+    else onOpenChange?.(nextOpen);
+  }}
+>
   <Dialog.Content class={`kiriof-shadcn kiriof-dialog ${className}`}>
     <Dialog.Header>
       <Dialog.Title>{title}</Dialog.Title>
-      {#if description}<Dialog.Description>{description}</Dialog.Description>{/if}
+      {#if description}<Dialog.Description>
+          {description}
+        </Dialog.Description>{/if}
     </Dialog.Header>
 
     {#if children}<div class="grid gap-3">{@render children()}</div>{/if}
 
     <Dialog.Footer>
-      {#if secondaryLabel}
-        <Button variant="ghost" onclick={secondary} disabled={secondaryDisabled}>{secondaryLabel}</Button>
-      {/if}
-      <Button variant={primaryVariant} onclick={() => void onPrimary()} disabled={primaryDisabled} loading={primaryLoading}>{primaryLabel}</Button>
+      <ButtonGroup>
+        {#snippet secondaryActions()}
+          {#if secondaryLabel}
+            <Button variant="tertiary" onclick={secondary} disabled={secondaryDisabled}>
+              {secondaryLabel}
+            </Button>
+          {/if}
+        {/snippet}
+        {#snippet primaryAction()}
+          <Button
+            tone={primaryTone}
+            variant={primaryVariant}
+            onclick={() => void onPrimary()}
+            disabled={primaryDisabled}
+            loading={primaryLoading}
+          >
+            {primaryLabel}
+          </Button>
+        {/snippet}
+      </ButtonGroup>
     </Dialog.Footer>
   </Dialog.Content>
 </Dialog.Root>

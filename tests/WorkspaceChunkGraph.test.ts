@@ -140,16 +140,21 @@ describe('Settings production chunk graph', () => {
       (total, file) => total + gzipSync(readFileSync(resolve(outputDirectory, file)), { level: 9 }).length,
       0,
     );
-    // Onboarding's deferred widgets extract shared helpers into two extra files.
-    expect(files.size).toBeLessThanOrEqual(16);
+    // Woopify extracts two more shared chunks (18 requests, 79,185 gzip bytes
+    // measured); keep the existing 81,500-byte transfer budget unchanged.
+    expect(files.size).toBeLessThanOrEqual(18);
     expect(bytes).toBeLessThan(81_500);
   });
 
-  test('uses native connection controls without the bits-ui button dependency', () => {
+  test('uses the shared Woopify connection button without the bits-ui button dependency', () => {
     const source = readFileSync(resolve(root, 'src/lib/SettingsRoot.svelte'), 'utf8');
+    const button = readFileSync(resolve(root, 'src/lib/components/ui/button/index.ts'), 'utf8');
     expect(source).not.toContain("from 'bits-ui'");
-    expect(source).toContain('<button type="button" class="button button-primary" disabled={connecting} onclick={connect}>');
-    expect(source).toContain('<a class="button" href={bootstrap.helpUrl} target="_blank" rel="noopener noreferrer">');
+    expect(source).toContain("import { Button } from '$lib/components/ui/button'");
+    expect(button).toContain("export { Button, Button as Root } from '@yan-ad/woopify'");
+    expect(source).toContain('<Button type="button" disabled={connecting} onclick={connect} variant="primary">');
+    expect(source).toContain('{connecting ? bootstrap.i18n.connecting : bootstrap.i18n.connect}');
+    expect(source).toContain('<Button variant="secondary" href={bootstrap.helpUrl} target="_blank">');
   });
 });
 

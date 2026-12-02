@@ -19,11 +19,10 @@
 </script>
 
 <script lang="ts">
-  import { onDestroy } from 'svelte';
+  import { onDestroy, tick } from 'svelte';
   import { IconChevronDown, IconRefresh } from '@tabler/icons-svelte';
   import { Button } from '$lib/components/ui/button';
-  import * as ButtonGroup from '$lib/components/ui/button-group';
-  import * as Popover from '$lib/components/ui/popover';
+  import { ButtonGroup, Popover } from '@yan-ad/woopify';
   import ActionTooltip from '$lib/ui/ActionTooltip.svelte';
 
   let {
@@ -46,7 +45,8 @@
     try {
       const raw = window.localStorage.getItem(storageKey);
       const parsed = raw ? Number.parseInt(raw, 10) : Number.NaN;
-      if (Number.isFinite(parsed) && options.some((option) => option.value === parsed)) return parsed;
+      if (Number.isFinite(parsed) && options.some((option) => option.value === parsed))
+        return parsed;
     } catch {
       // storage unavailable (private mode) — fall through to default.
     }
@@ -55,6 +55,9 @@
 
   let interval = $state(AUTO_REFRESH_DEFAULT);
   let countdown = $state(AUTO_REFRESH_DEFAULT);
+  const id = $props.id();
+  const triggerId = `${id}-trigger`;
+  const popoverId = `${id}-popover`;
   let popoverOpen = $state(false);
   let timer: number | null = null;
 
@@ -94,6 +97,7 @@
       // Non-fatal: countdown still works for this page view.
     }
     popoverOpen = false;
+    void tick().then(() => document.getElementById(triggerId)?.focus());
     start(seconds);
   }
 
@@ -114,40 +118,42 @@
 
   const minutes = $derived(Math.floor(countdown / 60));
   const seconds = $derived(countdown % 60);
-  const description = $derived(`${minutes ? `${minutes}m ` : ''}${seconds ? `${seconds}s` : ''}`.trim() || '0s');
+  const description = $derived(
+    `${minutes ? `${minutes}m ` : ''}${seconds ? `${seconds}s` : ''}`.trim() || '0s',
+  );
   const isActive = $derived(options.some((option) => option.value === interval));
 </script>
 
 <ActionTooltip label={hint} {disabled}>
-  <ButtonGroup.Root class="kiriof-auto-refresh">
+  <ButtonGroup gap="none" accessibilityLabel={hint}>
     <Button
-      variant="outline"
+      variant="secondary"
       onclick={onRefresh}
       disabled={loading || disabled}
-      aria-label={hint}
+      accessibilityLabel={hint}
     >
       <IconRefresh data-icon="inline-start" />
       <span>{description}</span>
     </Button>
-    <Popover.Root bind:open={popoverOpen}>
-      <Popover.Trigger aria-label={hint}>
-        {#snippet child({ props })}
-          <Button {...props} variant="outline" class="kiriof-auto-refresh__chevron" disabled={loading || disabled}>
-            <IconChevronDown />
-          </Button>
-        {/snippet}
-      </Popover.Trigger>
-      <Popover.Content class="kiriof-shadcn kiriof-auto-refresh__popover" align="end" sideOffset={4}>
-        {#each options as option (option.value)}
-          <Button
-            variant={option.value === interval && isActive ? 'secondary' : 'ghost'}
-            onclick={() => pick(option.value)}
-            aria-pressed={option.value === interval}
-          >
-            {option.label}
-          </Button>
-        {/each}
-      </Popover.Content>
-    </Popover.Root>
-  </ButtonGroup.Root>
+    <Button
+      id={triggerId}
+      commandFor={popoverId}
+      command="--toggle"
+      variant="secondary"
+      disabled={loading || disabled}
+      accessibilityLabel={hint}
+    >
+      <IconChevronDown />
+    </Button>
+  </ButtonGroup>
+  <Popover id={popoverId} anchor={triggerId} bind:open={popoverOpen} align="end">
+    {#each options as option (option.value)}
+      <Button
+        variant={option.value === interval && isActive ? 'secondary' : 'tertiary'}
+        onclick={() => pick(option.value)}
+      >
+        {option.label}
+      </Button>
+    {/each}
+  </Popover>
 </ActionTooltip>

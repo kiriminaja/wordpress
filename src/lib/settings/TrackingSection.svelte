@@ -1,6 +1,7 @@
 <script lang="ts">
   import { IconExternalLink, IconFileDescription } from '@tabler/icons-svelte';
-  import { Button } from 'bits-ui';
+  import { Button } from '$lib/components/ui/button';
+  import { ButtonGroup } from '@yan-ad/woopify';
   import type { TrackingBootstrap } from './types';
   import Toolbar from '$lib/ui/Toolbar.svelte';
   import { navigateSettings } from './navigation';
@@ -31,10 +32,14 @@
         {#each bootstrap.pages as page}
           <article>
             <div><strong>{page.title}</strong><span>{page.url}</span></div>
-            <div class="kiriof-section-actions">
-              <Button.Root class="button button-small" href={page.url} target="_blank" rel="noopener noreferrer">{bootstrap.i18n.view}<IconExternalLink size={14} /></Button.Root>
-              <Button.Root class="button button-small" href={page.editUrl}>{bootstrap.i18n.edit}</Button.Root>
-            </div>
+            <ButtonGroup gap="base">
+              <Button href={page.url} target="_blank" variant="primary">
+                {bootstrap.i18n.view}<IconExternalLink size={14} />
+              </Button>
+              <Button href={page.editUrl} variant="primary">
+                {bootstrap.i18n.edit}
+              </Button>
+            </ButtonGroup>
           </article>
         {/each}
       </div>

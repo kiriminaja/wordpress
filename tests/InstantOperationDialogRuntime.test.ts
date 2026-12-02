@@ -18,19 +18,17 @@ async function buildBundle(): Promise<Buffer> {
   const directory = buildDirectory = mkdtempSync(join(root, 'node_modules', '.instant-operation-build-'));
   bundleBuildCount++;
   const put = (name: string, source: string) => writeFileSync(join(directory, name), source);
-  // Only the dialog, button and HTTP boundaries are doubled. Production script,
+  // Only the dialog and HTTP boundaries are doubled. The real Woopify button,
   // markup, lifecycle and safeInstantTrackingUrl from types.ts remain unchanged.
   put('Container.svelte', `<script>let {children, ...rest} = $props();</script><div {...rest}>{@render children?.()}</div>`);
   put('Root.svelte', `<script>let {children, open, onOpenChange} = $props();</script>{#if open}<button data-dialog-dismiss onclick={() => onOpenChange(false)}>Dialog dismissal</button>{@render children?.()}{/if}`);
   put('Content.svelte', `<script>let {children, showCloseButton, escapeKeydownBehavior, interactOutsideBehavior, ...rest} = $props();</script><section data-dialog-content data-show-close={String(showCloseButton)} data-escape={escapeKeydownBehavior} data-outside={interactOutsideBehavior} {...rest}>{@render children?.()}</section>`);
-  put('Button.svelte', `<script>let {children, variant, href, ...rest} = $props();</script>{#if href}<a {href} {...rest}>{@render children?.()}</a>{:else}<button {...rest}>{@render children?.()}</button>{/if}`);
   put('dialog.ts', `export {default as Root} from './Root.svelte'; export {default as Content} from './Content.svelte'; export {default as Header, default as Title, default as Description, default as Footer} from './Container.svelte';`);
-  put('button.ts', `export {default as Button} from './Button.svelte';`);
   put('ajax.ts', `export function postWordPressAction(...args) {return globalThis.__instantOperationAjax(...args);}`);
   let source = readFileSync(join(root, 'src/lib/transactions/InstantOperationDialog.svelte'), 'utf8');
   for (const [from, to] of Object.entries({
     '$lib/components/ui/dialog': './dialog.ts',
-    '$lib/components/ui/button': './button.ts',
+    '$lib/components/ui/button': join(root, 'src/lib/components/ui/button/index.ts'),
     '$lib/wordpress/ajax': './ajax.ts',
     './types': join(root, 'src/lib/transactions/types.ts'),
   })) source = source.replace(`'${from}'`, `'${to}'`);
@@ -68,7 +66,7 @@ async function fixture(orderIds = ['42'], mode = 'reconcile', failSetup?: (stage
   const globals = {
     window, document: window.document, navigator: window.navigator,
     Node: window.Node, Element: window.Element, HTMLElement: window.HTMLElement,
-    HTMLButtonElement: window.HTMLButtonElement, SVGElement: window.SVGElement,
+    HTMLButtonElement: window.HTMLButtonElement, HTMLMediaElement: window.HTMLMediaElement, SVGElement: window.SVGElement,
     DocumentFragment: window.DocumentFragment, Text: window.Text, Comment: window.Comment,
     Event: window.Event, CustomEvent: window.CustomEvent, MutationObserver: window.MutationObserver,
     getComputedStyle: window.getComputedStyle.bind(window),
@@ -124,7 +122,7 @@ async function fixture(orderIds = ['42'], mode = 'reconcile', failSetup?: (stage
     await settle();
     failSetup?.('settled', directory);
     const query = (selector: string): any => target.querySelector(selector);
-    const button = (label: string): any => [...target.querySelectorAll('button')].find(node => node.textContent === label);
+    const button = (label: string): any => [...target.querySelectorAll('button')].find(node => node.textContent?.trim() === label);
     async function click(node: any) { expect(node).toBeTruthy(); node.click(); await settle(); }
     async function reply(rows: any[]) { requests[requests.length - 1].resolve({ data: { rows } }); await settle(); }
     return { target, query, button, click, reply, requests, closes, settle, cleanup, runtime, window };
@@ -152,7 +150,7 @@ test('fixture setup failures restore globals and remove temporary runtime paths'
     expect(existsSync(directory)).toBe(false);
     expect(Date.now).toBe(oldNow);
     const after = Object.getOwnPropertyDescriptors(globalThis);
-    for (const key of ['window', 'document', 'navigator', 'Node', 'Element', 'HTMLElement', 'HTMLButtonElement', 'SVGElement', 'DocumentFragment', 'HTMLInputElement', 'HTMLSelectElement', 'Text', 'Comment', 'Event', 'CustomEvent', 'MutationObserver', 'ResizeObserver', 'getComputedStyle', 'requestAnimationFrame', 'cancelAnimationFrame', 'setTimeout', 'clearTimeout', 'fetch', '__instantDialogAjax', '__instantOperationAjax']) {
+    for (const key of ['window', 'document', 'navigator', 'Node', 'Element', 'HTMLElement', 'HTMLButtonElement', 'HTMLMediaElement', 'SVGElement', 'DocumentFragment', 'HTMLInputElement', 'HTMLSelectElement', 'Text', 'Comment', 'Event', 'CustomEvent', 'MutationObserver', 'ResizeObserver', 'getComputedStyle', 'requestAnimationFrame', 'cancelAnimationFrame', 'setTimeout', 'clearTimeout', 'fetch', '__instantDialogAjax', '__instantOperationAjax']) {
       expect(after[key]).toEqual(before[key]);
     }
   }
@@ -234,7 +232,7 @@ describe('InstantOperationDialog recheck compiled production Svelte (real DOM)',
       expect(frame.getAttribute('sandbox')).toBe('allow-scripts');
       const link = h.query('a');
       expect([link.getAttribute('href'), link.getAttribute('target'), link.getAttribute('rel')]).toEqual([url, '_blank', 'noopener noreferrer']);
-      expect(link.textContent).toBe('Open in new tab');
+      expect(link.textContent?.trim()).toBe('Open in new tab');
       expect(h.target.textContent).toContain('If the courier page does not display here');
       await h.click(h.button('Close')); expect(h.closes).toEqual([true]);
       expect(h.requests).toHaveLength(1);

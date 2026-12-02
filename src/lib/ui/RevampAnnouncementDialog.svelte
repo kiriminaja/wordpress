@@ -27,7 +27,6 @@
     open = false;
     await persistDismissal();
   }
-
 </script>
 
 <Dialog.Root
@@ -63,20 +62,12 @@
       <Button
         href={announcement.feedbackUrl}
         target="_blank"
-        rel="noopener noreferrer"
-        size="lg"
-        class="min-h-11 w-full"
         onclick={() => void dismiss()}
+        variant="primary"
       >
         {announcement.feedbackLabel}
       </Button>
-      <Button
-        type="button"
-        variant="ghost"
-        size="lg"
-        class="min-h-11 w-full"
-        onclick={() => void dismiss()}
-      >
+      <Button type="button" variant="tertiary" onclick={() => void dismiss()}>
         {announcement.continueLabel}
       </Button>
     </Dialog.Footer>

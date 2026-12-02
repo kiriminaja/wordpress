@@ -221,20 +221,20 @@ describe('TransactionsApp print filters (compiled production Svelte and bits-ui)
       expect(phone.textContent).toBe(row.customer.phone);
       expect(phone.classList.contains('!text-destructive')).toBe(true);
       expect(phone.tagName).toBe('SPAN');
-      expect(phone.parentElement?.tagName).toBe('BUTTON');
-      expect(phone.parentElement?.getAttribute('type')).toBe('button');
+      expect(phone.closest('button')?.tagName).toBe('BUTTON');
+      expect(phone.closest('button')?.getAttribute('type')).toBe('button');
       expect(h.target.querySelector('a[href^="tel:"]')).toBeNull();
       expect(h.target.querySelector('[name="transaction_id[]"]')).toBeNull();
       expect(h.target.querySelector('tbody')?.textContent).toContain('Order issue');
       expect(h.target.querySelector('a[aria-label="Detail"]')).not.toBeNull();
       expect(h.target.textContent).not.toContain('Invalid recipient phone');
-      expect(h.target.textContent).not.toContain(reason);
-      const trigger = phone.parentElement!;
+      expect(h.window.document.querySelector('[role="tooltip"][data-open="true"]')).toBeNull();
+      const trigger = phone.closest('button')!;
       trigger.focus(); await h.settle();
-      for (let attempt = 0; attempt < 20 && !h.window.document.querySelector('[data-slot="tooltip-content"]'); attempt++) {
+      for (let attempt = 0; attempt < 20 && !h.window.document.querySelector('[role="tooltip"][data-open="true"]'); attempt++) {
         await new Promise((resolve) => setTimeout(resolve, 10)); await h.settle();
       }
-      expect(h.window.document.querySelector('[data-slot="tooltip-content"]')?.textContent).toContain(reason);
+      expect(h.window.document.querySelector('[role="tooltip"][data-open="true"]')?.textContent).toContain(reason);
       trigger.blur(); await h.settle();
       await new Promise((resolve) => setTimeout(resolve, 20)); await h.settle();
     } finally { await h.cleanup(); }
@@ -260,10 +260,10 @@ describe('TransactionsApp print filters (compiled production Svelte and bits-ui)
       expect(payment.getAttribute('href')).toBe(paymentUrl);
       expect(payment.closest('td')?.classList.contains('is-actions')).toBe(true);
       expect(row.children[2].querySelector('[aria-label="Scan to Pay"]')).toBeNull();
-      const group = row.querySelector('[data-slot="button-group"]')!;
+      const group = row.querySelector('[role="group"]')!;
       expect(group.getAttribute('role')).toBe('group');
       expect(group.getAttribute('aria-label')).toBe('Actions #42');
-      expect([...group.querySelectorAll('[data-slot="button"]')].map(button => button.getAttribute('aria-label'))).toEqual(['Detail', 'Scan to Pay', 'Print']);
+      expect([...group.querySelectorAll('a, button')].map(button => button.getAttribute('aria-label'))).toEqual(['Detail', 'Scan to Pay', 'Print']);
       expect(h.navigations).toEqual([]);
     } finally { await h.cleanup(); }
   });
@@ -271,7 +271,7 @@ describe('TransactionsApp print filters (compiled production Svelte and bits-ui)
     for (const [type, url] of [['instant', ''], ['express', '/must-not-render']]) {
       const h = await fixture(type, '0', [transactionRow(type, url)]); try {
         expect(h.target.querySelector('[aria-label="Scan to Pay"]')).toBeNull();
-        expect(h.target.querySelector('td.is-actions [data-slot="button-group"]')).not.toBeNull();
+        expect(h.target.querySelector('td.is-actions [role="group"]')).not.toBeNull();
       } finally { await h.cleanup(); }
     }
   });
@@ -332,18 +332,18 @@ describe('TransactionsApp print filters (compiled production Svelte and bits-ui)
       for (const key of ['key', 'courier', 'cod', 'print_status', 'search_by']) expected.searchParams.delete(key);
       expected.searchParams.set('status', 'all'); expected.searchParams.set('cpage', '1');
       expect(h.navigations).toEqual([expected.href]);
-      expect(clear!.disabled).toBe(true); await h.finish(); expect(clear!.disabled).toBe(false);
+      expect(h.target.querySelector<HTMLButtonElement>('button[aria-label="Clear filters"]')!.disabled).toBe(true); await h.finish(); expect(h.target.querySelector<HTMLButtonElement>('button[aria-label="Clear filters"]')!.disabled).toBe(false);
     } finally { await h.cleanup(); }
   });
 
   test('manual and timed refresh retain the current print filter and page without applying draft filters', async () => {
     const h = await fixture('instant', '1'); try {
       const expected = new URL(h.initialUrl); expected.searchParams.delete('search_by');
-      const refresh = h.target.querySelector<HTMLButtonElement>('.kiriof-auto-refresh button');
+      const refresh = h.target.querySelector<HTMLButtonElement>('button[aria-label="Refresh transactions"]:not([data-command-for])');
       expect(refresh).not.toBeNull(); refresh!.click(); await h.settle();
-      expect(h.navigations).toEqual([expected.href]); expect(refresh!.disabled).toBe(true);
+      expect(h.navigations).toEqual([expected.href]); expect(h.target.querySelector<HTMLButtonElement>('button[aria-label="Refresh transactions"]:not([data-command-for])')!.disabled).toBe(true);
       await h.tick(60); expect(h.navigations).toHaveLength(1); // no duplicate while awaiting navigation
-      await h.finish(); expect(refresh!.disabled).toBe(false);
+      await h.finish(); expect(h.target.querySelector<HTMLButtonElement>('button[aria-label="Refresh transactions"]:not([data-command-for])')!.disabled).toBe(false);
       await h.tick(59); expect(h.navigations).toHaveLength(1);
       await h.tick(1); expect(h.navigations).toEqual([expected.href, expected.href]);
       await h.finish();

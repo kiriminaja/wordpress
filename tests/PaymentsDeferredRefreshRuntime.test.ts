@@ -282,7 +282,7 @@ async function fixture(scenario: Scenario, deepLink = false) {
       return found;
     }
     const refreshButtons = () => [
-      ...target.querySelectorAll<HTMLButtonElement>('.kiriof-auto-refresh button'),
+      ...target.querySelectorAll<HTMLButtonElement>('button[aria-label="Refresh payments"]'),
     ];
     async function tick(seconds: number) {
       for (let i = 0; i < seconds; i++) {

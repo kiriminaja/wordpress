@@ -109,7 +109,7 @@ async function fixture(overrides: Partial<ToolbarUpdate> = {}) {
     Node: window.Node,
     Element: window.Element,
     HTMLElement: window.HTMLElement,
-    HTMLButtonElement: window.HTMLButtonElement,
+    HTMLButtonElement: window.HTMLButtonElement, HTMLMediaElement: window.HTMLMediaElement,
     HTMLInputElement: window.HTMLInputElement,
     SVGElement: window.SVGElement,
     DocumentFragment: window.DocumentFragment,
@@ -257,10 +257,10 @@ describe('Plugin update dialog (compiled production and real bits-ui)', () => {
         'Dismiss',
         'View Plugin Page',
       ]);
-      expect(footer.querySelectorAll('[data-slot="button"]')).toHaveLength(2);
+      expect(footer.querySelectorAll('a.woopify-button')).toHaveLength(2);
       expect(footer.querySelector('button')).toBeNull();
       expect(links[0].getAttribute('href')).toBe(update.dismissUrl);
-      expect(links[0].getAttribute('data-variant')).toBe('outline');
+      expect(links[0].getAttribute('data-variant')).toBe('secondary');
       expect(links[1].getAttribute('href')).toBe(update.primaryUrl);
       expect(links[1].getAttribute('target')).toBe('_blank');
       expect(links[1].getAttribute('rel')).toBe('noopener noreferrer');
@@ -306,7 +306,7 @@ describe('Plugin update dialog (compiled production and real bits-ui)', () => {
       const footer = dialog.querySelector('[data-slot="dialog-footer"]')!;
       const links = [...footer.querySelectorAll('a')];
       expect(links.map((link) => link.textContent?.trim())).toEqual(['Dismiss', 'Update Now']);
-      expect(footer.querySelectorAll('[data-slot="button"]')).toHaveLength(2);
+      expect(footer.querySelectorAll('a.woopify-button')).toHaveLength(2);
       expect(footer.querySelector('button')).toBeNull();
       expect(links[0].getAttribute('href')).toBe(update.dismissUrl);
       const primary = links[1];

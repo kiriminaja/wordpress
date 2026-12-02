@@ -1,9 +1,7 @@
 <script lang="ts">
-  import {
-    IconChevronRight,
-    IconExternalLink,
-    IconLink,
-  } from '@tabler/icons-svelte';
+  import { Button } from '$lib/components/ui/button';
+  import { ButtonGroup } from '@yan-ad/woopify';
+  import { IconChevronRight, IconExternalLink, IconLink } from '@tabler/icons-svelte';
   import SettingsIcon from './settings/SettingsIcon.svelte';
   import Toolbar from './ui/Toolbar.svelte';
   import type { SettingsBootstrap } from './settings/types';
@@ -33,10 +31,13 @@
     error = '';
 
     try {
-      await postWordPressAction('kiriof_store_integration_data', { setup_key: key });
+      await postWordPressAction('kiriof_store_integration_data', {
+        setup_key: key,
+      });
       window.location.reload();
     } catch (requestError) {
-      error = requestError instanceof Error ? requestError.message : bootstrap.i18n.connectionFailed;
+      error =
+        requestError instanceof Error ? requestError.message : bootstrap.i18n.connectionFailed;
       connecting = false;
     }
   }
@@ -74,14 +75,21 @@
 <Toolbar toolbar={bootstrap.toolbar} onNavigate={navigateSettings} />
 
 {#if bootstrap.mode === 'unconfigured'}
-  <section class="kiriof-shadcn kiriof-connect kiriof-settings-content" aria-labelledby="kiriof-connect-title">
+  <section
+    class="kiriof-shadcn kiriof-connect kiriof-settings-content"
+    aria-labelledby="kiriof-connect-title"
+  >
     <div class="kiriof-connect__identity" aria-hidden="true">
       <span>W</span>
-      <span class="kiriof-connect__link"><IconLink size={18} stroke={2} /></span>
+      <span class="kiriof-connect__link">
+        <IconLink size={18} stroke={2} />
+      </span>
       <span class="kiriof-connect__brand">K</span>
     </div>
     <h2 id="kiriof-connect-title">KiriminAja</h2>
-    <label class="kiriof-connect__label" for="kiriof-setup-key">{bootstrap.i18n.setupKey}</label>
+    <label class="kiriof-connect__label" for="kiriof-setup-key">
+      {bootstrap.i18n.setupKey}
+    </label>
     <input
       id="kiriof-setup-key"
       class="kiriof-connect__input"
@@ -94,15 +102,15 @@
     {#if error}
       <p class="kiriof-settings-root__message is-error" role="alert">{error}</p>
     {/if}
-    <div class="kiriof-connect__actions">
-      <button type="button" class="button button-primary" disabled={connecting} onclick={connect}>
+    <ButtonGroup>
+      <Button type="button" disabled={connecting} onclick={connect} variant="primary">
         {connecting ? bootstrap.i18n.connecting : bootstrap.i18n.connect}
-      </button>
-      <a class="button" href={bootstrap.helpUrl} target="_blank" rel="noopener noreferrer">
+      </Button>
+      <Button variant="secondary" href={bootstrap.helpUrl} target="_blank">
         {bootstrap.i18n.howToConnect}
         <IconExternalLink size={15} stroke={2} aria-hidden="true" />
-      </a>
-    </div>
+      </Button>
+    </ButtonGroup>
   </section>
 {:else}
   <div class="kiriof-shadcn kiriof-settings-root kiriof-settings-content">
@@ -110,24 +118,41 @@
       <p class="kiriof-settings-root__message is-error" role="alert">{error}</p>
     {/if}
     {#if bootstrap.productAlert}
-      <a class:warning={bootstrap.productAlert.tone === 'warning'} class="kiriof-product-alert" href={bootstrap.productAlert.href}>
-        <span class="kiriof-product-alert__icon"><SettingsIcon name="product" /></span>
+      <a
+        class:warning={bootstrap.productAlert.tone === 'warning'}
+        class="kiriof-product-alert"
+        href={bootstrap.productAlert.href}
+      >
+        <span class="kiriof-product-alert__icon">
+          <SettingsIcon name="product" />
+        </span>
         <span class="kiriof-product-alert__copy">
           <strong>{bootstrap.productAlert.title}</strong>
           <span>{bootstrap.productAlert.description}</span>
         </span>
-        <span class="kiriof-product-alert__status">{bootstrap.productAlert.status}</span>
-        <IconChevronRight class="kiriof-product-alert__chevron" size={18} stroke={2} aria-hidden="true" />
+        <span class="kiriof-product-alert__status">
+          {bootstrap.productAlert.status}
+        </span>
+        <IconChevronRight
+          class="kiriof-product-alert__chevron"
+          size={18}
+          stroke={2}
+          aria-hidden="true"
+        />
       </a>
     {/if}
     {#each bootstrap.groups ?? [] as group, groupIndex}
       <section class="kiriof-settings-group" aria-labelledby={`kiriof-group-${groupIndex}`}>
-        <h2 id={`kiriof-group-${groupIndex}`} class="kiriof-settings-group__title">{group.label}</h2>
+        <h2 id={`kiriof-group-${groupIndex}`} class="kiriof-settings-group__title">
+          {group.label}
+        </h2>
         <div class="kiriof-settings-group__items">
           {#each group.items as item}
             {#if item.toggle}
               <div class="kiriof-setting-item">
-                <span class="kiriof-setting-item__icon"><SettingsIcon name={item.icon} /></span>
+                <span class="kiriof-setting-item__icon">
+                  <SettingsIcon name={item.icon} />
+                </span>
                 <span class="kiriof-setting-item__copy">
                   <strong>{item.label}</strong>
                   <span>{item.description}</span>
@@ -152,17 +177,27 @@
                   }
                 }}
               >
-                <span class="kiriof-setting-item__icon"><SettingsIcon name={item.icon} /></span>
+                <span class="kiriof-setting-item__icon">
+                  <SettingsIcon name={item.icon} />
+                </span>
                 <span class="kiriof-setting-item__copy">
                   <strong>{item.label}</strong>
                   <span>{item.description}</span>
                 </span>
                 {#if item.status}
-                  <span class:warning={item.statusTone === 'warning'} class="kiriof-setting-item__status">
+                  <span
+                    class:warning={item.statusTone === 'warning'}
+                    class="kiriof-setting-item__status"
+                  >
                     {item.status}
                   </span>
                 {/if}
-                <IconChevronRight class="kiriof-setting-item__chevron" size={18} stroke={2} aria-hidden="true" />
+                <IconChevronRight
+                  class="kiriof-setting-item__chevron"
+                  size={18}
+                  stroke={2}
+                  aria-hidden="true"
+                />
               </a>
             {/if}
           {/each}

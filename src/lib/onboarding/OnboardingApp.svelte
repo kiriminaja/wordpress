@@ -175,7 +175,9 @@
       method: 'POST',
       signal,
       credentials: 'same-origin',
-      headers: { 'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8' },
+      headers: {
+        'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8',
+      },
       body,
     });
     const payload = (await response.json()) as {
@@ -317,10 +319,15 @@
         const response = await fetch(bootstrap.ajaxUrl, {
           method: 'POST',
           credentials: 'same-origin',
-          headers: { 'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8' },
+          headers: {
+            'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8',
+          },
           body,
         });
-        const payload = (await response.json()) as { success?: boolean; data?: Area[] };
+        const payload = (await response.json()) as {
+          success?: boolean;
+          data?: Area[];
+        };
         if (!response.ok || payload.success === false) {
           throw new Error(bootstrap.i18n.subdistrictSearchFailed);
         }
@@ -494,7 +501,10 @@
   }
 
   function locate(): void {
-    if (googleSession) { googleSession.locate(); return; }
+    if (googleSession) {
+      googleSession.locate();
+      return;
+    }
     if (!navigator.geolocation) {
       setMessage(bootstrap.i18n.currentLocationUnavailable);
       return;
@@ -503,14 +513,19 @@
     navigator.geolocation.getCurrentPosition(
       (position) => {
         if (generation !== mapGeneration || !map) return;
-        const point = { lat: position.coords.latitude, lng: position.coords.longitude };
+        const point = {
+          lat: position.coords.latitude,
+          lng: position.coords.longitude,
+        };
         marker?.setLatLng(point);
         map.setView(point, 16);
         address.origin_latitude = point.lat.toFixed(7);
         address.origin_longitude = point.lng.toFixed(7);
         address = { ...address };
       },
-      () => { if (generation === mapGeneration) setMessage(bootstrap.i18n.currentLocationFailed); },
+      () => {
+        if (generation === mapGeneration) setMessage(bootstrap.i18n.currentLocationFailed);
+      },
     );
   }
 
@@ -523,8 +538,15 @@
     const lngValue = Number(address.origin_longitude);
     const lat = address.origin_latitude && Number.isFinite(latValue) ? latValue : -6.2088;
     const lng = address.origin_longitude && Number.isFinite(lngValue) ? lngValue : 106.8456;
-    const savedPoint = address.origin_latitude && address.origin_longitude && Number.isFinite(latValue) && Number.isFinite(lngValue) && Math.abs(latValue) <= 90 && Math.abs(lngValue) <= 180
-      ? { latitude: latValue, longitude: lngValue } : null;
+    const savedPoint =
+      address.origin_latitude &&
+      address.origin_longitude &&
+      Number.isFinite(latValue) &&
+      Number.isFinite(lngValue) &&
+      Math.abs(latValue) <= 90 &&
+      Math.abs(lngValue) <= 180
+        ? { latitude: latValue, longitude: lngValue }
+        : null;
     try {
       if (bootstrap.map?.enabled === false) throw new Error('Map unavailable');
       const config = resolveMapConfig(bootstrap.map);
@@ -539,7 +561,9 @@
         if (generation !== mapGeneration || element !== mapElement || current !== 'address') return;
         const session = await createProviderMapSession({
           ...config,
-          google, node: element, defaultCenter: [lat, lng],
+          google,
+          node: element,
+          defaultCenter: [lat, lng],
           initial: savedPoint,
           geolocation: navigator.geolocation,
           onSelect: (point) => {
@@ -549,12 +573,20 @@
             address = { ...address };
           },
           onError: (code) => {
-            if (generation === mapGeneration) setMessage(code === 'permission'
-              ? bootstrap.i18n.currentLocationUnavailable
-              : code === 'location' ? bootstrap.i18n.currentLocationFailed : bootstrap.i18n.networkError);
+            if (generation === mapGeneration)
+              setMessage(
+                code === 'permission'
+                  ? bootstrap.i18n.currentLocationUnavailable
+                  : code === 'location'
+                    ? bootstrap.i18n.currentLocationFailed
+                    : bootstrap.i18n.networkError,
+              );
           },
         });
-        if (generation !== mapGeneration || element !== mapElement || current !== 'address') { session.dispose(); return; }
+        if (generation !== mapGeneration || element !== mapElement || current !== 'address') {
+          session.dispose();
+          return;
+        }
         googleSession = session;
         mapReady = session.isAvailable();
         return;
@@ -562,9 +594,15 @@
       const L = preloadedLeaflet();
       if (!L) throw new Error('Map unavailable');
       map = L.map(element).setView([lat, lng], 15);
-      L.tileLayer(config.tiles, { maxZoom: 19, attribution: config.attribution }).addTo(map);
+      L.tileLayer(config.tiles, {
+        maxZoom: 19,
+        attribution: config.attribution,
+      }).addTo(map);
       marker = L.circleMarker([lat, lng], {
-        radius: 8, color: 'var(--primary)', fillColor: 'var(--primary)', fillOpacity: 0.85,
+        radius: 8,
+        color: 'var(--primary)',
+        fillColor: 'var(--primary)',
+        fillOpacity: 0.85,
       }).addTo(map);
       map.on('click', (event) => {
         if (generation !== mapGeneration) return;
@@ -578,7 +616,9 @@
       address.origin_longitude = lng.toFixed(7);
       address = { ...address };
       mapReady = true;
-      setTimeout(() => { if (generation === mapGeneration) map?.invalidateSize(); }, 150);
+      setTimeout(() => {
+        if (generation === mapGeneration) map?.invalidateSize();
+      }, 150);
     } catch {
       if (generation === mapGeneration) setMessage(bootstrap.i18n.networkError);
     }
@@ -609,10 +649,9 @@
     {#if bootstrap.helpUrl}
       <ActionTooltip label="Need help?">
         <Button
-          variant="outline"
-          size="icon"
-          aria-label="Need help?"
+          variant="secondary"
           onclick={() => window.open(bootstrap.helpUrl, '_blank', 'noopener,noreferrer')}
+          accessibilityLabel="Need help?"
         >
           <IconHelp data-icon="inline-start" />
         </Button>
@@ -621,11 +660,10 @@
     {#if bootstrap.dashboardUrl}
       <ActionTooltip label="Close setup">
         <Button
-          variant="outline"
-          size="icon"
-          aria-label="Close setup"
+          variant="secondary"
           disabled={busy}
           onclick={() => window.location.assign(bootstrap.dashboardUrl || 'admin.php')}
+          accessibilityLabel="Close setup"
         >
           <IconX data-icon="inline-start" />
         </Button>
@@ -687,7 +725,9 @@
                 </div>
                 <div class="space-y-1">
                   <div class="flex items-center gap-2 text-sm font-semibold text-foreground">
-                    <span>{account.profile?.name || 'KiriminAja account connected'}</span>
+                    <span>
+                      {account.profile?.name || 'KiriminAja account connected'}
+                    </span>
                     <Badge class="bg-primary/10 text-primary hover:bg-primary/15">Connected</Badge>
                   </div>
                   <div class="text-xs leading-5 text-muted-foreground">
@@ -701,13 +741,7 @@
                   </div>
                 </div>
               </div>
-              <Button
-                variant="destructive"
-                size="sm"
-                onclick={disconnect}
-                disabled={busy}
-                class="shrink-0"
-              >
+              <Button variant="primary" tone="critical" onclick={disconnect} disabled={busy}>
                 {account.i18n.disconnect}
               </Button>
             </div>
@@ -742,17 +776,23 @@
             <FieldGroup class="space-y-2.5">
               <div class="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
                 <Field>
-                  <FieldLabel for="origin-name">{bootstrap.address.i18n.senderName}</FieldLabel>
+                  <FieldLabel for="origin-name">
+                    {bootstrap.address.i18n.senderName}
+                  </FieldLabel>
                   <Input id="origin-name" bind:value={address.origin_name} />
                 </Field>
                 <Field>
-                  <FieldLabel for="origin-phone">{bootstrap.address.i18n.senderPhone}</FieldLabel>
+                  <FieldLabel for="origin-phone">
+                    {bootstrap.address.i18n.senderPhone}
+                  </FieldLabel>
                   <Input id="origin-phone" bind:value={address.origin_phone} />
                 </Field>
               </div>
 
               <Field>
-                <FieldLabel for="origin-address">{bootstrap.address.i18n.address}</FieldLabel>
+                <FieldLabel for="origin-address">
+                  {bootstrap.address.i18n.address}
+                </FieldLabel>
                 <Textarea
                   id="origin-address"
                   bind:value={address.origin_address}
@@ -763,23 +803,29 @@
 
               <div class="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
                 <Field>
-                  <FieldLabel for="origin-zip">{bootstrap.address.i18n.zipcode}</FieldLabel>
+                  <FieldLabel for="origin-zip">
+                    {bootstrap.address.i18n.zipcode}
+                  </FieldLabel>
                   <Input id="origin-zip" bind:value={address.origin_zip_code} />
                 </Field>
                 <Field>
                   <FieldLabel>{bootstrap.address.i18n.subdistrict}</FieldLabel>
-                  <DeferredStep compact load={loadSubdistrictCombobox} i18n={bootstrap.address.i18n}>
+                  <DeferredStep
+                    compact
+                    load={loadSubdistrictCombobox}
+                    i18n={bootstrap.address.i18n}
+                  >
                     {#snippet children(loaded)}
                       <loaded.default
-                    value={subdistrictQuery || address.origin_sub_district_name || ''}
-                    areas={subdistricts}
-                    loading={subdistrictLoading}
-                    placeholder={bootstrap.address.i18n.searchSubdistrict}
-                    loadingText={bootstrap.i18n.subdistrictLoading}
-                    noResultsText={bootstrap.i18n.subdistrictNoResults}
-                    typeMoreText={bootstrap.i18n.subdistrictTypeMore}
-                    onSearch={searchSubdistrict}
-                    onSelect={selectSubdistrict}
+                        value={subdistrictQuery || address.origin_sub_district_name || ''}
+                        areas={subdistricts}
+                        loading={subdistrictLoading}
+                        placeholder={bootstrap.address.i18n.searchSubdistrict}
+                        loadingText={bootstrap.i18n.subdistrictLoading}
+                        noResultsText={bootstrap.i18n.subdistrictNoResults}
+                        typeMoreText={bootstrap.i18n.subdistrictTypeMore}
+                        onSearch={searchSubdistrict}
+                        onSelect={selectSubdistrict}
                       />
                     {/snippet}
                   </DeferredStep>
@@ -793,11 +839,32 @@
           <div class="space-y-1.5">
             <div class="relative isolate overflow-hidden rounded-lg border border-border">
               <!-- svelte-ignore a11y_no_noninteractive_tabindex (Map keyboard controls.) -->
-              <div bind:this={mapElement} class="kiriof-map h-40 sm:h-44 w-full" role="region" tabindex="0" aria-label={bootstrap.address.i18n.mapHelp}></div>
+              <div
+                bind:this={mapElement}
+                class="kiriof-map h-40 sm:h-44 w-full"
+                role="region"
+                tabindex="0"
+                aria-label={bootstrap.address.i18n.mapHelp}
+              ></div>
               {#if googleMap && mapReady}
-                <span class="pointer-events-none absolute left-1/2 top-1/2 z-10 -translate-x-1/2 -translate-y-1/2 text-2xl text-primary" aria-hidden="true">●</span>
+                <span
+                  class="pointer-events-none absolute left-1/2 top-1/2 z-10 -translate-x-1/2 -translate-y-1/2 text-2xl text-primary"
+                  aria-hidden="true"
+                >
+                  ●
+                </span>
               {/if}
-              <button type="button" class="absolute right-2 top-2 z-10 flex size-9 items-center justify-center rounded-md border border-border bg-background text-xl text-foreground shadow-sm" aria-label={bootstrap.i18n.currentLocation} disabled={!mapReady} onclick={locate}><span aria-hidden="true">⌖</span></button>
+              <div class="absolute right-2 top-2 z-10">
+                <Button
+                  variant="secondary"
+                  type="button"
+                  disabled={!mapReady}
+                  onclick={locate}
+                  accessibilityLabel={bootstrap.i18n.currentLocation}
+                >
+                  <span aria-hidden="true">⌖</span>
+                </Button>
+              </div>
             </div>
             <FieldDescription
               class="flex items-center justify-between text-xs text-muted-foreground"
@@ -813,18 +880,20 @@
         {:else if current === 'couriers'}
           <div class="mb-4 flex min-w-0 flex-wrap items-center gap-2">
             <InputGroup.Root class="!h-8 !w-full !min-w-0 !bg-background sm:!w-auto sm:!flex-1">
-              <InputGroup.Addon align="inline-start"><IconSearch class="size-4" aria-hidden="true" /></InputGroup.Addon>
+              <InputGroup.Addon align="inline-start">
+                <IconSearch class="size-4" aria-hidden="true" />
+              </InputGroup.Addon>
               <InputGroup.Input
                 id={`${prefix}-courier-search`}
                 type="search"
                 bind:value={courierSearch}
                 aria-label={bootstrap.couriers.i18n.searchCouriers ?? 'Search couriers or services'}
-                placeholder={bootstrap.couriers.i18n.searchCouriers ?? 'Search couriers or services'}
+                placeholder={bootstrap.couriers.i18n.searchCouriers ??
+                  'Search couriers or services'}
               />
             </InputGroup.Root>
             <Button
               variant="secondary"
-              size="sm"
               disabled={busy ||
                 couriersLoading ||
                 !courierLoaded ||
@@ -836,8 +905,7 @@
               {bootstrap.couriers.i18n.enableAll || 'Enable all'}
             </Button>
             <Button
-              variant="outline"
-              size="sm"
+              variant="secondary"
               disabled={busy ||
                 couriersLoading ||
                 !courierLoaded ||
@@ -856,38 +924,36 @@
               aria-live="polite"
             >
               <IconLoader2 class="h-6 w-6 animate-spin text-primary" aria-hidden="true" />
-              <span>{bootstrap.couriers.i18n.loading || 'Loading couriers…'}</span>
+              <span>
+                {bootstrap.couriers.i18n.loading || 'Loading couriers…'}
+              </span>
             </div>
           {:else if courierLoadError}
             <Alert variant="destructive">
               <IconAlertCircle aria-hidden="true" />
               <AlertDescription>{courierLoadError}</AlertDescription>
-              <Button
-                variant="outline"
-                size="sm"
-                class="mt-3"
-                onclick={loadCouriers}
-                disabled={busy}
-              >
+              <Button variant="secondary" onclick={loadCouriers} disabled={busy}>
                 <IconRefresh class="mr-1.5 h-4 w-4" aria-hidden="true" />
                 {bootstrap.couriers.i18n.retry || 'Retry'}
               </Button>
             </Alert>
           {:else if couriers.length === 0}
             <div class="py-8 text-center text-sm text-muted-foreground">
-              <p>{bootstrap.couriers.i18n.empty || 'No courier services are available.'}</p>
+              <p>
+                {bootstrap.couriers.i18n.empty || 'No courier services are available.'}
+              </p>
             </div>
           {:else}
             <DeferredStep load={loadCourierPicker} i18n={bootstrap.couriers.i18n}>
               {#snippet children(loaded)}
                 <loaded.default
-              {couriers}
-              compact
-              bind:search={courierSearch}
-              showSearch={false}
-              state={courierState}
-              i18n={bootstrap.couriers.i18n}
-              disabled={busy || couriersLoading || !courierLoaded}
+                  {couriers}
+                  compact
+                  bind:search={courierSearch}
+                  showSearch={false}
+                  state={courierState}
+                  i18n={bootstrap.couriers.i18n}
+                  disabled={busy || couriersLoading || !courierLoaded}
                   onChange={changeCourierSelection}
                 />
               {/snippet}
@@ -979,7 +1045,7 @@
       >
         <div>
           {#if currentIndex > 0 && current !== 'complete'}
-            <Button variant="outline" onclick={previous} disabled={busy}>
+            <Button variant="secondary" onclick={previous} disabled={busy}>
               <IconChevronLeft class="mr-1 h-4 w-4" />
               <span>{bootstrap.i18n.back || 'Back'}</span>
             </Button>
@@ -988,19 +1054,19 @@
 
         <div>
           {#if current === 'account'}
-            <Button onclick={saveAccount} disabled={busy || !canSubmitAccount}>
+            <Button onclick={saveAccount} disabled={busy || !canSubmitAccount} variant="primary">
               {#if busy}
                 <IconLoader2 class="mr-1.5 h-4 w-4 animate-spin" />
                 <span>Connecting…</span>
               {:else}
-                <span
-                  >{accountReady ? bootstrap.i18n.continue || 'Continue' : 'Connect account'}</span
-                >
+                <span>
+                  {accountReady ? bootstrap.i18n.continue || 'Continue' : 'Connect account'}
+                </span>
                 <IconChevronRight class="ml-1 h-4 w-4" />
               {/if}
             </Button>
           {:else if current === 'address'}
-            <Button onclick={saveAddress} disabled={busy}>
+            <Button onclick={saveAddress} disabled={busy} variant="primary">
               {#if busy}
                 <IconLoader2 class="mr-1.5 h-4 w-4 animate-spin" />
                 <span>Saving…</span>
@@ -1017,6 +1083,7 @@
                 !courierLoaded ||
                 Boolean(courierLoadError) ||
                 !hasSelection(courierState.selection)}
+              variant="primary"
             >
               {#if busy}
                 <IconLoader2 class="mr-1.5 h-4 w-4 animate-spin" />
@@ -1027,7 +1094,7 @@
               {/if}
             </Button>
           {:else if current === 'shipping'}
-            <Button onclick={enableShipping} disabled={busy}>
+            <Button onclick={enableShipping} disabled={busy} variant="primary">
               {#if busy}
                 <IconLoader2 class="mr-1.5 h-4 w-4 animate-spin" />
                 <span>Finishing…</span>
@@ -1039,7 +1106,7 @@
           {:else}
             <Button
               href={bootstrap.dashboardUrl || 'admin.php?page=kiriminaja-transaction'}
-              class="no-underline hover:no-underline focus:no-underline"
+              variant="primary"
             >
               Go to KiriminAja
             </Button>

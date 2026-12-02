@@ -28,7 +28,7 @@
   import { Button } from '$lib/components/ui/button';
   import KiriofCheckbox from '$lib/ui/KiriofCheckbox.svelte';
   import * as InputGroup from '$lib/components/ui/input-group';
-  import * as ButtonGroup from '$lib/components/ui/button-group';
+  import { ButtonGroup } from '@yan-ad/woopify';
   import TransactionRowAction from './TransactionRowAction.svelte';
   import * as Select from '$lib/components/ui/select';
   import * as Table from '$lib/components/ui/table';
@@ -92,7 +92,10 @@
   let searchTimer: number | null = null;
   let instantDialogOpen = $state(false);
   let instantOrderIds = $state<string[]>([]);
-  let instantOperation = $state<{ mode: InstantOperationMode; id: string } | null>(null);
+  let instantOperation = $state<{
+    mode: InstantOperationMode;
+    id: string;
+  } | null>(null);
   let pickupDialogOpen = $state(false);
   let actionDialog = $state<TransactionActionDialog | null>(null);
   let printPreviewOpen = $state(false);
@@ -102,47 +105,108 @@
   const isOrderIssue = $derived(filters.status === 'order-issue');
   const isInstant = $derived(!isOrderIssue && filters.delivery_type === 'instant');
   const readOnly = $derived(isOrderIssue);
-  const selectedRows = $derived(readOnly ? [] : bootstrap.rows.filter((row) => row.deliveryType === (isInstant ? 'instant' : 'express') && !row.selection.disabled && selected[row.kaOrderId]));
-  const selectableRows = $derived(readOnly ? [] : bootstrap.rows.filter((row) => row.deliveryType === (isInstant ? 'instant' : 'express') && !row.selection.disabled));
-  const allSelected = $derived(selectableRows.length > 0 && selectableRows.every((row) => selected[row.kaOrderId]));
+  const selectedRows = $derived(
+    readOnly
+      ? []
+      : bootstrap.rows.filter(
+          (row) =>
+            row.deliveryType === (isInstant ? 'instant' : 'express') &&
+            !row.selection.disabled &&
+            selected[row.kaOrderId],
+        ),
+  );
+  const selectableRows = $derived(
+    readOnly
+      ? []
+      : bootstrap.rows.filter(
+          (row) =>
+            row.deliveryType === (isInstant ? 'instant' : 'express') && !row.selection.disabled,
+        ),
+  );
+  const allSelected = $derived(
+    selectableRows.length > 0 && selectableRows.every((row) => selected[row.kaOrderId]),
+  );
   const someSelected = $derived(selectedRows.length > 0 && !allSelected);
-  const selectedPickupCount = $derived(selectedRows.filter((row) => row.selection.canPickup).length);
-  const selectedProcessCount = $derived(selectedRows.filter((row) => row.selection.canProcess).length);
-  const processOrderIds = $derived(selectedRows.filter((row) => row.selection.canProcess).map((row) => row.kaOrderId));
+  const selectedPickupCount = $derived(
+    selectedRows.filter((row) => row.selection.canPickup).length,
+  );
+  const selectedProcessCount = $derived(
+    selectedRows.filter((row) => row.selection.canProcess).length,
+  );
+  const processOrderIds = $derived(
+    selectedRows.filter((row) => row.selection.canProcess).map((row) => row.kaOrderId),
+  );
   const selectedPrintCount = $derived(selectedRows.filter((row) => row.selection.canPrint).length);
   const selectedCount = $derived(selectedRows.length);
-  const paymentLabel = $derived(filters.cod === '1' ? bootstrap.i18n.cod : filters.cod === '0' ? bootstrap.i18n.nonCod : bootstrap.i18n.allPayment);
-  const printLabel = $derived(filters.print_status === '1' ? bootstrap.i18n.printed : filters.print_status === '0' ? bootstrap.i18n.unprinted : bootstrap.i18n.allPrints);
+  const paymentLabel = $derived(
+    filters.cod === '1'
+      ? bootstrap.i18n.cod
+      : filters.cod === '0'
+        ? bootstrap.i18n.nonCod
+        : bootstrap.i18n.allPayment,
+  );
+  const printLabel = $derived(
+    filters.print_status === '1'
+      ? bootstrap.i18n.printed
+      : filters.print_status === '0'
+        ? bootstrap.i18n.unprinted
+        : bootstrap.i18n.allPrints,
+  );
   const courierOptions = $derived(bootstrap.couriers);
-  const visibleStatusOptions = $derived(bootstrap.statusOptions.filter((option) => option.value !== 'order-issue' && option.value !== 'all'));
-  const pickupOrderIds = $derived(selectedRows.filter((row) => row.selection.canPickup).map((row) => row.kaOrderId));
+  const visibleStatusOptions = $derived(
+    bootstrap.statusOptions.filter(
+      (option) => option.value !== 'order-issue' && option.value !== 'all',
+    ),
+  );
+  const pickupOrderIds = $derived(
+    selectedRows.filter((row) => row.selection.canPickup).map((row) => row.kaOrderId),
+  );
   const hasActiveFilters = $derived(
     Boolean(
       filters.key.trim() ||
-        (!isOrderIssue && filters.status && filters.status !== 'all') ||
-        (!isInstant && filters.cod && filters.cod !== 'all') ||
-        (filters.courier && filters.courier !== 'all') ||
-        (filters.print_status && filters.print_status !== 'all'),
+      (!isOrderIssue && filters.status && filters.status !== 'all') ||
+      (!isInstant && filters.cod && filters.cod !== 'all') ||
+      (filters.courier && filters.courier !== 'all') ||
+      (filters.print_status && filters.print_status !== 'all'),
     ),
   );
   const scopeValue = $derived(isOrderIssue ? 'order-issue' : isInstant ? 'instant' : 'regular');
   const scopeTabs = $derived([
-    { value: 'regular', label: bootstrap.i18n.regularDelivery, count: bootstrap.deliveryCounts?.regular ?? 0 },
-    { value: 'instant', label: bootstrap.i18n.instantDelivery, count: bootstrap.deliveryCounts?.instant ?? 0 },
+    {
+      value: 'regular',
+      label: bootstrap.i18n.regularDelivery,
+      count: bootstrap.deliveryCounts?.regular ?? 0,
+    },
+    {
+      value: 'instant',
+      label: bootstrap.i18n.instantDelivery,
+      count: bootstrap.deliveryCounts?.instant ?? 0,
+    },
     // Order Issue remains an Express-only local status workspace.
-    { value: 'order-issue', label: bootstrap.i18n.orderIssue, count: bootstrap.deliveryCounts?.issue ?? 0 },
+    {
+      value: 'order-issue',
+      label: bootstrap.i18n.orderIssue,
+      count: bootstrap.deliveryCounts?.issue ?? 0,
+    },
   ]);
 
   function buildUrl(values: Record<string, string>): URL {
     const url = new URL(window.location.href);
-    url.searchParams.set('delivery_type', values.delivery_type || (isInstant ? 'instant' : 'express'));
+    url.searchParams.set(
+      'delivery_type',
+      values.delivery_type || (isInstant ? 'instant' : 'express'),
+    );
     for (const [key, value] of Object.entries(values)) {
       if (value) url.searchParams.set(key, value);
       else url.searchParams.delete(key);
     }
     url.searchParams.delete('search_by');
     // Pagination resets to page 1 whenever a filter or workspace changes.
-    if (!('cpage' in values)) url.searchParams.set('cpage', Object.keys(values).length === 0 ? String(bootstrap.pagination.page) : '1');
+    if (!('cpage' in values))
+      url.searchParams.set(
+        'cpage',
+        Object.keys(values).length === 0 ? String(bootstrap.pagination.page) : '1',
+      );
     return url;
   }
 
@@ -190,7 +254,12 @@
   }
 
   function toggleRow(row: TransactionRow, checked: boolean): void {
-    if (readOnly || row.selection.disabled || row.deliveryType !== (isInstant ? 'instant' : 'express')) return;
+    if (
+      readOnly ||
+      row.selection.disabled ||
+      row.deliveryType !== (isInstant ? 'instant' : 'express')
+    )
+      return;
     selected = { ...selected, [row.kaOrderId]: checked };
   }
 
@@ -207,7 +276,9 @@
   }
 
   function printSelected(): void {
-    openPrintPreview(selectedRows.filter((row) => row.selection.canPrint).map((row) => row.kaOrderId));
+    openPrintPreview(
+      selectedRows.filter((row) => row.selection.canPrint).map((row) => row.kaOrderId),
+    );
   }
 
   function currency(amount: number): string {
@@ -226,7 +297,6 @@
     return `+${digits}`;
   }
 
-
   function toneClass(tone: TransactionRow['status']['tone']): string {
     return `is-${tone}`;
   }
@@ -237,7 +307,11 @@
    * New uses a package, In Transit a truck, terminal successes a check,
    * returns/warnings an arrow, danger an X.
    */
-  function statusIcon(tone: TransactionRow['status']['tone'], deficit: boolean, status: TransactionRow['status']) {
+  function statusIcon(
+    tone: TransactionRow['status']['tone'],
+    deficit: boolean,
+    status: TransactionRow['status'],
+  ) {
     if (deficit) return IconAlertTriangle;
     if (status.label === 'Request Pickup') return IconClock;
     switch (tone) {
@@ -287,40 +361,100 @@
 <div class="kiriof-shadcn kiriof-admin-list-app kiriof-transactions-app">
   <Toolbar toolbar={bootstrap.toolbar}>
     <div class="kiriof-transactions-toolbar__actions">
-      <Button id="kj-print-btn" variant="outline" disabled={refreshing || selectedPrintCount === 0} onclick={printSelected}>
-        <IconPrinter data-icon="inline-start" />
-        <span>{bootstrap.i18n.print} ({selectedPrintCount} of {selectedCount})</span>
-      </Button>
-      {#if isInstant}
-      <Button disabled={refreshing || selectedProcessCount === 0} onclick={() => openInstantDialog(processOrderIds)}>
-        <span>{bootstrap.i18n.processShipment} ({selectedProcessCount} {bootstrap.i18n.pageOf} {selectedCount})</span>
-      </Button>
-      {:else}
-      <Button id="kj-request-pickup-btn" disabled={refreshing || selectedPickupCount === 0} onclick={openPickupDialog}>
-        <span>{bootstrap.i18n.requestPickup} ({selectedPickupCount} of {selectedCount})</span>
-      </Button>
-      {/if}
+      <ButtonGroup>
+        <Button
+          id="kj-print-btn"
+          variant="secondary"
+          disabled={refreshing || selectedPrintCount === 0}
+          onclick={printSelected}
+        >
+          <IconPrinter data-icon="inline-start" />
+          <span>
+            {bootstrap.i18n.print} ({selectedPrintCount} of {selectedCount})
+          </span>
+        </Button>
+        {#if isInstant}
+          <Button
+            disabled={refreshing || selectedProcessCount === 0}
+            onclick={() => openInstantDialog(processOrderIds)}
+            variant="primary"
+          >
+            <span>
+              {bootstrap.i18n.processShipment} ({selectedProcessCount}
+              {bootstrap.i18n.pageOf}
+              {selectedCount})
+            </span>
+          </Button>
+        {:else}
+          <Button
+            id="kj-request-pickup-btn"
+            disabled={refreshing || selectedPickupCount === 0}
+            onclick={openPickupDialog}
+            variant="primary"
+          >
+            <span>
+              {bootstrap.i18n.requestPickup} ({selectedPickupCount} of {selectedCount})
+            </span>
+          </Button>
+        {/if}
+      </ButtonGroup>
     </div>
   </Toolbar>
 
   <KiriofCard class="kiriof-transactions-card">
     <div class="kiriof-admin-list-filterbar kiriof-transactions-filterbar">
-      <nav class="kiriof-admin-list-scopes kiriof-transactions-scopes" aria-label={bootstrap.i18n.transactionScope}>
+      <nav
+        class="kiriof-admin-list-scopes kiriof-transactions-scopes"
+        aria-label={bootstrap.i18n.transactionScope}
+      >
         <WorkspaceTabs value={scopeValue} tabs={scopeTabs} onChange={changeScope} />
         <div class="kiriof-admin-list-tools kiriof-transactions-list-tools">
-          <DateRangeFilter dateFrom={filters.date_from} dateTo={filters.date_to} month={filters.month} disabled={refreshing} label={bootstrap.i18n.allDates} applyLabel={bootstrap.i18n.apply ?? 'Apply'} clearLabel={bootstrap.i18n.clearFilters} loadingLabel={bootstrap.i18n.loading} errorLabel={bootstrap.i18n.actionError} retryLabel={bootstrap.i18n.retry} onChange={(range) => { Object.assign(filters, range); void navigate({ ...range, date_range_invalid: '' }); }} />
-          <Select.Root type="single" value={String(bootstrap.pagination.perPage)} disabled={refreshing} onValueChange={(value: string) => void navigate({ per_page: value || '25' })}>
-            <Select.Trigger hideIcon><IconListNumbers /><Select.Value>{bootstrap.pagination.perPage}</Select.Value><IconChevronDown class="kiriof-select-chevron" /></Select.Trigger>
+          <DateRangeFilter
+            dateFrom={filters.date_from}
+            dateTo={filters.date_to}
+            month={filters.month}
+            disabled={refreshing}
+            label={bootstrap.i18n.allDates}
+            applyLabel={bootstrap.i18n.apply ?? 'Apply'}
+            clearLabel={bootstrap.i18n.clearFilters}
+            loadingLabel={bootstrap.i18n.loading}
+            errorLabel={bootstrap.i18n.actionError}
+            retryLabel={bootstrap.i18n.retry}
+            onChange={(range) => {
+              Object.assign(filters, range);
+              void navigate({ ...range, date_range_invalid: '' });
+            }}
+          />
+          <Select.Root
+            type="single"
+            value={String(bootstrap.pagination.perPage)}
+            disabled={refreshing}
+            onValueChange={(value: string) => void navigate({ per_page: value || '25' })}
+          >
+            <Select.Trigger hideIcon>
+              <IconListNumbers /><Select.Value>
+                {bootstrap.pagination.perPage}
+              </Select.Value><IconChevronDown class="kiriof-select-chevron" />
+            </Select.Trigger>
             <Select.Content class="kiriof-shadcn">
-              {#each ['10', '25', '50', '100'] as size}<Select.Item value={size}>{size}</Select.Item>{/each}
+              {#each ['10', '25', '50', '100'] as size}<Select.Item value={size}>
+                  {size}
+                </Select.Item>{/each}
             </Select.Content>
           </Select.Root>
           <AutoRefresh
             storageKey="kiriof-transactions-refresh-interval"
             loading={refreshing}
-            disabled={pickupDialogOpen || instantDialogOpen || printPreviewOpen || actionDialog !== null || instantOperation !== null}
+            disabled={pickupDialogOpen ||
+              instantDialogOpen ||
+              printPreviewOpen ||
+              actionDialog !== null ||
+              instantOperation !== null}
             hint={bootstrap.i18n.autoRefresh}
-            options={AUTO_REFRESH_INTERVALS.map((option) => ({ ...option, label: bootstrap.i18n.refreshLabels[String(option.value)] ?? option.label }))}
+            options={AUTO_REFRESH_INTERVALS.map((option) => ({
+              ...option,
+              label: bootstrap.i18n.refreshLabels[String(option.value)] ?? option.label,
+            }))}
             onRefresh={refreshList}
           />
         </div>
@@ -334,19 +468,38 @@
           applyFilters();
         }}
       >
-        <InputGroup.Root class="kiriof-admin-list-search kiriof-transactions-search" data-disabled={refreshing ? 'true' : undefined}>
-          <InputGroup.Addon align="inline-start"><IconSearch /></InputGroup.Addon>
-          <InputGroup.Input bind:value={filters.key} placeholder={bootstrap.i18n.search} disabled={refreshing} oninput={scheduleSearch} />
+        <InputGroup.Root
+          class="kiriof-admin-list-search kiriof-transactions-search"
+          data-disabled={refreshing ? 'true' : undefined}
+        >
+          <InputGroup.Addon align="inline-start">
+            <IconSearch />
+          </InputGroup.Addon>
+          <InputGroup.Input
+            bind:value={filters.key}
+            placeholder={bootstrap.i18n.search}
+            disabled={refreshing}
+            oninput={scheduleSearch}
+          />
         </InputGroup.Root>
         {#if !isInstant}
-        <Select.Root type="single" bind:value={filters.cod} disabled={refreshing} onValueChange={applySelectFilter}>
-          <Select.Trigger hideIcon><IconCash /><Select.Value>{paymentLabel}</Select.Value><IconChevronDown class="kiriof-select-chevron" /></Select.Trigger>
-          <Select.Content class="kiriof-shadcn">
-            <Select.Item value="all">{bootstrap.i18n.allPayment}</Select.Item>
-            <Select.Item value="1">{bootstrap.i18n.cod}</Select.Item>
-            <Select.Item value="0">{bootstrap.i18n.nonCod}</Select.Item>
-          </Select.Content>
-        </Select.Root>
+          <Select.Root
+            type="single"
+            bind:value={filters.cod}
+            disabled={refreshing}
+            onValueChange={applySelectFilter}
+          >
+            <Select.Trigger hideIcon>
+              <IconCash /><Select.Value>
+                {paymentLabel}
+              </Select.Value><IconChevronDown class="kiriof-select-chevron" />
+            </Select.Trigger>
+            <Select.Content class="kiriof-shadcn">
+              <Select.Item value="all">{bootstrap.i18n.allPayment}</Select.Item>
+              <Select.Item value="1">{bootstrap.i18n.cod}</Select.Item>
+              <Select.Item value="0">{bootstrap.i18n.nonCod}</Select.Item>
+            </Select.Content>
+          </Select.Root>
         {/if}
         {#if !isOrderIssue}
           <KiriofMultiFilter
@@ -359,13 +512,27 @@
             emptyLabel={bootstrap.i18n.noFilterOptions}
             selectedLabel={bootstrap.i18n.selectedFilters}
             disabled={refreshing}
-            onChange={(value) => { filters.status = value; applySelectFilter(); }}
+            onChange={(value) => {
+              filters.status = value;
+              applySelectFilter();
+            }}
           >
-            {#snippet prefix()}<IconAdjustmentsHorizontal class="size-4 shrink-0 text-muted-foreground" />{/snippet}
+            {#snippet prefix()}<IconAdjustmentsHorizontal
+                class="size-4 shrink-0 text-muted-foreground"
+              />{/snippet}
           </KiriofMultiFilter>
         {/if}
-        <Select.Root type="single" bind:value={filters.print_status} disabled={refreshing} onValueChange={applySelectFilter}>
-          <Select.Trigger hideIcon><IconPrinter /><Select.Value>{printLabel}</Select.Value><IconChevronDown class="kiriof-select-chevron" /></Select.Trigger>
+        <Select.Root
+          type="single"
+          bind:value={filters.print_status}
+          disabled={refreshing}
+          onValueChange={applySelectFilter}
+        >
+          <Select.Trigger hideIcon>
+            <IconPrinter /><Select.Value>
+              {printLabel}
+            </Select.Value><IconChevronDown class="kiriof-select-chevron" />
+          </Select.Trigger>
           <Select.Content class="kiriof-shadcn">
             <Select.Item value="all">{bootstrap.i18n.allPrints}</Select.Item>
             <Select.Item value="1">{bootstrap.i18n.printed}</Select.Item>
@@ -381,12 +548,24 @@
           emptyLabel={bootstrap.i18n.noFilterOptions}
           selectedLabel={bootstrap.i18n.selectedFilters}
           disabled={refreshing}
-          onChange={(value) => { filters.courier = value; applySelectFilter(); }}
+          onChange={(value) => {
+            filters.courier = value;
+            applySelectFilter();
+          }}
         >
           {#snippet prefix()}<IconTruck class="size-4 shrink-0 text-muted-foreground" />{/snippet}
         </KiriofMultiFilter>
         {#if hasActiveFilters}
-          <ActionTooltip label={bootstrap.i18n.clear} disabled={refreshing}><Button class="kiriof-clear-filters" variant="outline" size="icon" disabled={refreshing} onclick={clearFilters} aria-label={bootstrap.i18n.clear}><IconX /></Button></ActionTooltip>
+          <ActionTooltip label={bootstrap.i18n.clear} disabled={refreshing}>
+            <Button
+              variant="secondary"
+              disabled={refreshing}
+              onclick={clearFilters}
+              accessibilityLabel={bootstrap.i18n.clear}
+            >
+              <IconX />
+            </Button>
+          </ActionTooltip>
         {/if}
       </form>
     </div>
@@ -396,18 +575,38 @@
         <Table.Header>
           {#if selectedCount > 0}
             <Table.Row class="kiriof-selection-summary">
-              <Table.Head class="is-check"><KiriofCheckbox checked={allSelected} indeterminate={someSelected} disabled={selectableRows.length === 0} aria-label={bootstrap.i18n.selectAll ?? 'Select all orders'} onCheckedChange={(checked) => toggleAll(Boolean(checked))} /></Table.Head>
+              <Table.Head class="is-check">
+                <KiriofCheckbox
+                  checked={allSelected}
+                  indeterminate={someSelected}
+                  disabled={selectableRows.length === 0}
+                  aria-label={bootstrap.i18n.selectAll ?? 'Select all orders'}
+                  onCheckedChange={(checked) => toggleAll(Boolean(checked))}
+                />
+              </Table.Head>
               <Table.Head colspan={6}>{selectedCount} selected</Table.Head>
             </Table.Row>
           {:else}
             <Table.Row>
-              {#if readOnly}<Table.Head class="is-row-number">#</Table.Head>{:else}<Table.Head class="is-check"><KiriofCheckbox checked={allSelected} indeterminate={someSelected} disabled={selectableRows.length === 0} aria-label={bootstrap.i18n.selectAll ?? 'Select all orders'} onCheckedChange={(checked) => toggleAll(Boolean(checked))} /></Table.Head>{/if}
+              {#if readOnly}<Table.Head class="is-row-number">#</Table.Head>{:else}<Table.Head
+                  class="is-check"
+                >
+                  <KiriofCheckbox
+                    checked={allSelected}
+                    indeterminate={someSelected}
+                    disabled={selectableRows.length === 0}
+                    aria-label={bootstrap.i18n.selectAll ?? 'Select all orders'}
+                    onCheckedChange={(checked) => toggleAll(Boolean(checked))}
+                  />
+                </Table.Head>{/if}
               <Table.Head>{bootstrap.i18n.order}</Table.Head>
               <Table.Head>{bootstrap.i18n.expedition}</Table.Head>
               <Table.Head>{bootstrap.i18n.airwaybill}</Table.Head>
               <Table.Head>{bootstrap.i18n.route}</Table.Head>
               <Table.Head>{bootstrap.i18n.packages}</Table.Head>
-              <Table.Head class="is-actions">{bootstrap.i18n.action}</Table.Head>
+              <Table.Head class="is-actions">
+                {bootstrap.i18n.action}
+              </Table.Head>
             </Table.Row>
           {/if}
         </Table.Header>
@@ -415,17 +614,36 @@
           {#if bootstrap.rows.length === 0}
             <Table.Row>
               <Table.Cell colspan={7} class="whitespace-normal">
-                <Empty.Root class="box-border py-10 md:py-12" role="region" aria-labelledby={`${emptyId}-title`} aria-describedby={`${emptyId}-description`}>
+                <Empty.Root
+                  class="box-border py-10 md:py-12"
+                  role="region"
+                  aria-labelledby={`${emptyId}-title`}
+                  aria-describedby={`${emptyId}-description`}
+                >
                   <Empty.Header>
                     <Empty.Media variant="icon">
-                      {#if hasActiveFilters}<IconSearch aria-hidden="true" />{:else if isOrderIssue}<IconCircleCheck aria-hidden="true" />{:else}<IconPackage aria-hidden="true" />{/if}
+                      {#if hasActiveFilters}<IconSearch
+                          aria-hidden="true"
+                        />{:else if isOrderIssue}<IconCircleCheck
+                          aria-hidden="true"
+                        />{:else}<IconPackage aria-hidden="true" />{/if}
                     </Empty.Media>
-                    <Empty.Title id={`${emptyId}-title`}>{isOrderIssue && !hasActiveFilters ? bootstrap.i18n.emptyIssueTitle : bootstrap.i18n.notFound}</Empty.Title>
-                    <Empty.Description id={`${emptyId}-description`}>{hasActiveFilters ? bootstrap.i18n.emptyFilteredDescription : isOrderIssue ? bootstrap.i18n.emptyIssueDescription : bootstrap.i18n.emptyDescription}</Empty.Description>
+                    <Empty.Title id={`${emptyId}-title`}>
+                      {isOrderIssue && !hasActiveFilters
+                        ? bootstrap.i18n.emptyIssueTitle
+                        : bootstrap.i18n.notFound}
+                    </Empty.Title>
+                    <Empty.Description id={`${emptyId}-description`}>
+                      {hasActiveFilters
+                        ? bootstrap.i18n.emptyFilteredDescription
+                        : isOrderIssue
+                          ? bootstrap.i18n.emptyIssueDescription
+                          : bootstrap.i18n.emptyDescription}
+                    </Empty.Description>
                   </Empty.Header>
                   {#if hasActiveFilters}
                     <Empty.Content>
-                      <Button variant="outline" disabled={refreshing} onclick={clearFilters}>
+                      <Button variant="secondary" disabled={refreshing} onclick={clearFilters}>
                         <IconX data-icon="inline-start" />
                         {bootstrap.i18n.clear}
                       </Button>
@@ -438,13 +656,16 @@
             {#each bootstrap.rows as row, rowIndex (row.id)}
               <Table.Row class={selected[row.kaOrderId] ? 'is-selected' : undefined}>
                 {#if readOnly}
-                  <Table.Cell class="is-row-number">{(bootstrap.pagination.page - 1) * bootstrap.pagination.perPage + rowIndex + 1}</Table.Cell>
+                  <Table.Cell class="is-row-number">
+                    {(bootstrap.pagination.page - 1) * bootstrap.pagination.perPage + rowIndex + 1}
+                  </Table.Cell>
                 {:else}
                   <Table.Cell class="is-check">
                     <ActionTooltip label={row.selection.title} disabled={!row.selection.title}>
                       <KiriofCheckbox
                         checked={Boolean(selected[row.kaOrderId])}
-                        disabled={row.selection.disabled || row.deliveryType !== (isInstant ? 'instant' : 'express')}
+                        disabled={row.selection.disabled ||
+                          row.deliveryType !== (isInstant ? 'instant' : 'express')}
                         name="transaction_id[]"
                         value={row.kaOrderId}
                         data-can-pickup={row.selection.canPickup ? '1' : '0'}
@@ -456,14 +677,23 @@
                   </Table.Cell>
                 {/if}
                 <Table.Cell>
-                  <a class="kiriof-order-link" href={row.wcOrderUrl} target="_blank">#{row.wcOrderId}</a>
+                  <a class="kiriof-order-link" href={row.wcOrderUrl} target="_blank">
+                    #{row.wcOrderId}
+                  </a>
                   <strong class="kiriof-row-title">{row.customer.name}</strong>
                   {#if row.customer.phoneInvalid}
                     <ActionTooltip label={String(row.status.issue || '')} focusable>
-                      <span class="kiriof-customer-phone !text-destructive">{row.customer.phone || '—'}</span>
+                      <span class="kiriof-customer-phone !text-destructive">
+                        {row.customer.phone || '—'}
+                      </span>
                     </ActionTooltip>
                   {:else if row.customer.phone}
-                    <a class="kiriof-customer-phone" href={`tel:${formatPhone(row.customer.phone)}`}>{formatPhone(row.customer.phone)}</a>
+                    <a
+                      class="kiriof-customer-phone"
+                      href={`tel:${formatPhone(row.customer.phone)}`}
+                    >
+                      {formatPhone(row.customer.phone)}
+                    </a>
                   {/if}
                   <span class="kiriof-row-muted">{row.createdAt}</span>
                 </Table.Cell>
@@ -471,94 +701,291 @@
                   <div class="kiriof-courier-summary">
                     <CourierLogo code={row.courier.code} service={row.courier.service} />
                     <div class="kiriof-courier-summary__content">
-                      <strong class="kiriof-row-title">{row.courier.service}</strong>
+                      <strong class="kiriof-row-title">
+                        {row.courier.service}
+                      </strong>
                       {#if row.deliveryType === 'instant'}
-                        <span class="kiriof-row-muted">{bootstrap.i18n.vehicle}: {row.vehicle || bootstrap.i18n.vehicleUnavailable}</span>
+                        <span class="kiriof-row-muted">
+                          {bootstrap.i18n.vehicle}: {row.vehicle ||
+                            bootstrap.i18n.vehicleUnavailable}
+                        </span>
                       {:else}
-                      <span class="kiriof-payment-type {row.courier.paymentLabel === 'COD' ? 'is-cod' : 'is-non-cod'}">
-                        {#if row.courier.paymentLabel === 'COD'}<IconCash />{:else}<IconCreditCard />{/if}
-                        {row.courier.paymentLabel}
-                      </span>
+                        <span
+                          class="kiriof-payment-type {row.courier.paymentLabel === 'COD'
+                            ? 'is-cod'
+                            : 'is-non-cod'}"
+                        >
+                          {#if row.courier.paymentLabel === 'COD'}<IconCash />{:else}<IconCreditCard
+                            />{/if}
+                          {row.courier.paymentLabel}
+                        </span>
                       {/if}
                     </div>
                   </div>
                   <div class="kiriof-shipment-states">
                     {#if row.deliveryType === 'instant'}
                       {@const InstantIcon = instantStatusIcon(row.status)}
-                      <ActionTooltip label={row.status.tooltip || ''} disabled={!row.status.tooltip}>
-                        <span class="kiriof-transaction-status {toneClass(row.status.tone)}"><InstantIcon />{row.status.label}</span>
+                      <ActionTooltip
+                        label={row.status.tooltip || ''}
+                        disabled={!row.status.tooltip}
+                      >
+                        <span class="kiriof-transaction-status {toneClass(row.status.tone)}">
+                          <InstantIcon />{row.status.label}
+                        </span>
                       </ActionTooltip>
-                      {#if row.status.issue}<ActionTooltip label={String(row.status.issue)}><span class="kiriof-transaction-status is-warning"><IconAlertTriangle />{bootstrap.i18n.instantIssue}</span></ActionTooltip>{/if}
+                      {#if row.status.issue}<ActionTooltip label={String(row.status.issue)}>
+                          <span class="kiriof-transaction-status is-warning">
+                            <IconAlertTriangle />{bootstrap.i18n.instantIssue}
+                          </span>
+                        </ActionTooltip>{/if}
                     {:else if row.status.issue}
-                      <ActionTooltip label={String(row.status.issue)}><span class="kiriof-transaction-status is-warning"><IconAlertTriangle />{bootstrap.i18n.orderIssue}</span></ActionTooltip>
+                      <ActionTooltip label={String(row.status.issue)}>
+                        <span class="kiriof-transaction-status is-warning">
+                          <IconAlertTriangle />{bootstrap.i18n.orderIssue}
+                        </span>
+                      </ActionTooltip>
                     {:else if row.status.deficit}
                       {@const DeficitIcon = statusIcon(row.status.tone, true, row.status)}
-                      <ActionTooltip label="COD settlement requires action"><span class="kiriof-transaction-status {toneClass(row.status.tone)} kiriof-badge--strong"><DeficitIcon />{row.status.label}</span></ActionTooltip>
+                      <ActionTooltip label="COD settlement requires action">
+                        <span
+                          class="kiriof-transaction-status {toneClass(
+                            row.status.tone,
+                          )} kiriof-badge--strong"
+                        >
+                          <DeficitIcon />{row.status.label}
+                        </span>
+                      </ActionTooltip>
                     {:else}
                       {@const ShipmentIcon = statusIcon(row.status.tone, false, row.status)}
-                      <span class="kiriof-transaction-status {toneClass(row.status.tone)}"><ShipmentIcon />{row.status.label}</span>
+                      <span class="kiriof-transaction-status {toneClass(row.status.tone)}">
+                        <ShipmentIcon />{row.status.label}
+                      </span>
                     {/if}
                     {#if row.deliveryType !== 'instant' && row.printStatus === 'unprinted'}
                       <ActionTooltip label={bootstrap.i18n.unprintedLabel}>
-                        <span class="kiriof-print-status {row.printStatus}" aria-label={bootstrap.i18n.unprintedLabel}><IconPrinter />{bootstrap.i18n.unprintedLabel}</span>
+                        <span
+                          class="kiriof-print-status {row.printStatus}"
+                          aria-label={bootstrap.i18n.unprintedLabel}
+                        >
+                          <IconPrinter />{bootstrap.i18n.unprintedLabel}
+                        </span>
                       </ActionTooltip>
                     {/if}
                   </div>
                 </Table.Cell>
                 <Table.Cell>
-                  <CopyableValue label={bootstrap.i18n.awb} value={row.awb} copyLabel={bootstrap.i18n.copyAwb} copiedLabel={bootstrap.i18n.copied} />
-                  <CopyableValue label={bootstrap.i18n.kaOrderId} value={row.kaOrderId} copyLabel={bootstrap.i18n.copyKaOrderId} copiedLabel={bootstrap.i18n.copied} />
+                  <CopyableValue
+                    label={bootstrap.i18n.awb}
+                    value={row.awb}
+                    copyLabel={bootstrap.i18n.copyAwb}
+                    copiedLabel={bootstrap.i18n.copied}
+                  />
+                  <CopyableValue
+                    label={bootstrap.i18n.kaOrderId}
+                    value={row.kaOrderId}
+                    copyLabel={bootstrap.i18n.copyKaOrderId}
+                    copiedLabel={bootstrap.i18n.copied}
+                  />
                 </Table.Cell>
                 <Table.Cell>
                   <strong class="kiriof-row-title">{row.route.origin}</strong>
                   <span class="kiriof-route-arrow">↓ To</span>
-                  <strong class="kiriof-row-title">{row.route.destination}</strong>
-                  {#each row.route.addressLines as line}<span class="kiriof-row-muted">{line}</span>{/each}
+                  <strong class="kiriof-row-title">
+                    {row.route.destination}
+                  </strong>
+                  {#each row.route.addressLines as line}<span class="kiriof-row-muted">
+                      {line}
+                    </span>{/each}
                 </Table.Cell>
                 <Table.Cell>
                   <div class="kiriof-package-fees">
-                    <div><span>{bootstrap.i18n.weight}:</span><strong>{row.package.weight} g{row.package.quantity > 1 ? ` × ${row.package.quantity}` : ''}</strong></div>
+                    <div>
+                      <span>{bootstrap.i18n.weight}:</span><strong>
+                        {row.package.weight} g{row.package.quantity > 1
+                          ? ` × ${row.package.quantity}`
+                          : ''}
+                      </strong>
+                    </div>
                     {#if Math.abs(row.package.actualShipping - row.package.paidShipping) > 0.01}
-                      <div><span>{bootstrap.i18n.actualShipping}:</span><strong>{currency(row.package.actualShipping)}</strong></div>
-                      {#if row.package.shippingDiscount > 0}<div class="is-discount"><span>{row.package.shippingCoupon || bootstrap.i18n.shippingDiscount}:</span><strong>−{currency(row.package.shippingDiscount)}</strong></div>{/if}
-                      <div><span>{bootstrap.i18n.shippingCost}:</span><strong>{currency(row.package.paidShipping)}</strong></div>
+                      <div>
+                        <span>{bootstrap.i18n.actualShipping}:</span><strong>
+                          {currency(row.package.actualShipping)}
+                        </strong>
+                      </div>
+                      {#if row.package.shippingDiscount > 0}<div class="is-discount">
+                          <span>
+                            {row.package.shippingCoupon || bootstrap.i18n.shippingDiscount}:
+                          </span><strong>
+                            −{currency(row.package.shippingDiscount)}
+                          </strong>
+                        </div>{/if}
+                      <div>
+                        <span>{bootstrap.i18n.shippingCost}:</span><strong>
+                          {currency(row.package.paidShipping)}
+                        </strong>
+                      </div>
                     {:else}
-                      <div><span>{bootstrap.i18n.shippingCost}:</span><strong>{currency(row.package.paidShipping)}</strong></div>
+                      <div>
+                        <span>{bootstrap.i18n.shippingCost}:</span><strong>
+                          {currency(row.package.paidShipping)}
+                        </strong>
+                      </div>
                     {/if}
-                    {#if row.package.insurance > 0}<div><span>{bootstrap.i18n.insurance}:</span><strong>{currency(row.package.insurance)}</strong></div>{/if}
-                    {#if row.package.codFee > 0}<div><span>{bootstrap.i18n.codFee}:</span><strong>{currency(row.package.codFee)}</strong></div>{/if}
-                    {#if row.package.codValue > 0}<div><span>{bootstrap.i18n.cod}:</span><strong>{currency(row.package.codValue)}</strong></div>{/if}
-                    {#if row.package.itemDiscount > 0}<div class="is-discount"><span>{row.package.itemCoupon || bootstrap.i18n.itemDiscount}:</span><strong>−{currency(row.package.itemDiscount)}</strong></div>{/if}
+                    {#if row.package.insurance > 0}<div>
+                        <span>{bootstrap.i18n.insurance}:</span><strong>
+                          {currency(row.package.insurance)}
+                        </strong>
+                      </div>{/if}
+                    {#if row.package.codFee > 0}<div>
+                        <span>{bootstrap.i18n.codFee}:</span><strong>
+                          {currency(row.package.codFee)}
+                        </strong>
+                      </div>{/if}
+                    {#if row.package.codValue > 0}<div>
+                        <span>{bootstrap.i18n.cod}:</span><strong>
+                          {currency(row.package.codValue)}
+                        </strong>
+                      </div>{/if}
+                    {#if row.package.itemDiscount > 0}<div class="is-discount">
+                        <span>
+                          {row.package.itemCoupon || bootstrap.i18n.itemDiscount}:
+                        </span><strong>
+                          −{currency(row.package.itemDiscount)}
+                        </strong>
+                      </div>{/if}
                   </div>
                 </Table.Cell>
                 <Table.Cell class="is-actions">
-                  <ButtonGroup.Root class="kiriof-row-actions" aria-label={`${bootstrap.i18n.action} #${row.wcOrderId}`}>
+                  <ButtonGroup accessibilityLabel={`${bootstrap.i18n.action} #${row.wcOrderId}`}>
                     {#if row.actions.preview}
-                      <TransactionRowAction label={bootstrap.i18n.detail} variant="outline" size="icon-sm" href={row.detailUrl}><IconEye /></TransactionRowAction>
+                      <TransactionRowAction
+                        label={bootstrap.i18n.detail}
+                        variant="secondary"
+                        href={row.detailUrl}
+                      >
+                        <IconEye />
+                      </TransactionRowAction>
                     {/if}
                     {#if row.deliveryType === 'instant' && isInstant}
-                      {#if row.actions.paymentUrl}<TransactionRowAction label={bootstrap.i18n.scanToPay} variant="outline" size="icon-sm" href={row.actions.paymentUrl}><IconQrcode /></TransactionRowAction>{/if}
-                      {#if row.actions.reconcile}<TransactionRowAction label={bootstrap.i18n.instantRecheck} variant="outline" size="icon-sm" onclick={() => (instantOperation = { mode: 'reconcile', id: row.kaOrderId })}><IconRefresh /></TransactionRowAction>{/if}
+                      {#if row.actions.paymentUrl}<TransactionRowAction
+                          label={bootstrap.i18n.scanToPay}
+                          variant="secondary"
+                          href={row.actions.paymentUrl}
+                        >
+                          <IconQrcode />
+                        </TransactionRowAction>{/if}
+                      {#if row.actions.reconcile}<TransactionRowAction
+                          label={bootstrap.i18n.instantRecheck}
+                          variant="secondary"
+                          onclick={() =>
+                            (instantOperation = {
+                              mode: 'reconcile',
+                              id: row.kaOrderId,
+                            })}
+                        >
+                          <IconRefresh />
+                        </TransactionRowAction>{/if}
                       {#if row.actions.track}
-                        <TransactionRowAction label={bootstrap.i18n.liveTracking} variant="outline" size="icon-sm" onclick={() => (instantOperation = { mode: 'tracking', id: row.kaOrderId })}><IconMapPin /></TransactionRowAction>
+                        <TransactionRowAction
+                          label={bootstrap.i18n.liveTracking}
+                          variant="secondary"
+                          onclick={() =>
+                            (instantOperation = {
+                              mode: 'tracking',
+                              id: row.kaOrderId,
+                            })}
+                        >
+                          <IconMapPin />
+                        </TransactionRowAction>
                       {/if}
-                      {#if row.actions.cancel}<TransactionRowAction label={bootstrap.i18n.instantCancel} variant="destructive" size="icon-sm" onclick={() => (instantOperation = { mode: 'cancel', id: row.kaOrderId })}><IconTrash /></TransactionRowAction>{/if}
-                      {#if row.actions.process}<TransactionRowAction label={bootstrap.i18n.processShipment} variant="outline" size="icon-sm" onclick={() => openInstantDialog([row.kaOrderId])}><IconTruck /></TransactionRowAction>{/if}
-                      {#if row.actions.print}<TransactionRowAction label={bootstrap.i18n.print} variant="outline" size="icon-sm" onclick={() => openPrintPreview([row.kaOrderId])}><IconPrinter /></TransactionRowAction>{/if}
+                      {#if row.actions.cancel}<TransactionRowAction
+                          label={bootstrap.i18n.instantCancel}
+                          variant="primary"
+                          tone="critical"
+                          onclick={() =>
+                            (instantOperation = {
+                              mode: 'cancel',
+                              id: row.kaOrderId,
+                            })}
+                        >
+                          <IconTrash />
+                        </TransactionRowAction>{/if}
+                      {#if row.actions.process}<TransactionRowAction
+                          label={bootstrap.i18n.processShipment}
+                          variant="secondary"
+                          onclick={() => openInstantDialog([row.kaOrderId])}
+                        >
+                          <IconTruck />
+                        </TransactionRowAction>{/if}
+                      {#if row.actions.print}<TransactionRowAction
+                          label={bootstrap.i18n.print}
+                          variant="secondary"
+                          onclick={() => openPrintPreview([row.kaOrderId])}
+                        >
+                          <IconPrinter />
+                        </TransactionRowAction>{/if}
                     {/if}
                     {#if row.deliveryType !== 'instant'}
-                    {#if row.actions.changeOrigin}
-                      <TransactionRowAction label={bootstrap.i18n.changeOrigin} variant="outline" size="icon-sm" onclick={() => (actionDialog = { kind: 'origin', data: row.actionData })}><IconSwitch2 /></TransactionRowAction>
+                      {#if row.actions.changeOrigin}
+                        <TransactionRowAction
+                          label={bootstrap.i18n.changeOrigin}
+                          variant="secondary"
+                          onclick={() =>
+                            (actionDialog = {
+                              kind: 'origin',
+                              data: row.actionData,
+                            })}
+                        >
+                          <IconSwitch2 />
+                        </TransactionRowAction>
+                      {/if}
+                      {#if row.actions.adjustDeficit}
+                        <TransactionRowAction
+                          label={bootstrap.i18n.adjustDeficit}
+                          variant="secondary"
+                          onclick={() =>
+                            (actionDialog = {
+                              kind: 'adjust-deficit',
+                              data: row.actionData,
+                            })}
+                        >
+                          <IconCashBanknoteEdit class="text-warning" />
+                        </TransactionRowAction>
+                        <TransactionRowAction
+                          label={bootstrap.i18n.cancel}
+                          variant="primary"
+                          tone="critical"
+                          onclick={() =>
+                            (actionDialog = {
+                              kind: 'cancel-deficit',
+                              data: row.actionData,
+                            })}
+                        >
+                          <IconTrash />
+                        </TransactionRowAction>
+                      {:else}
+                        {#if row.actions.print}<TransactionRowAction
+                            label={bootstrap.i18n.print}
+                            variant="secondary"
+                            onclick={() => openPrintPreview([row.kaOrderId])}
+                          >
+                            <IconPrinter />
+                          </TransactionRowAction>{/if}
+                        {#if row.actions.cancel}<TransactionRowAction
+                            label={bootstrap.i18n.cancel}
+                            variant="primary"
+                            tone="critical"
+                            onclick={() =>
+                              (actionDialog = {
+                                kind: 'cancel',
+                                data: row.actionData,
+                              })}
+                          >
+                            <IconTrash />
+                          </TransactionRowAction>{/if}
+                      {/if}
                     {/if}
-                    {#if row.actions.adjustDeficit}
-                      <TransactionRowAction label={bootstrap.i18n.adjustDeficit} variant="outline" size="icon-sm" onclick={() => (actionDialog = { kind: 'adjust-deficit', data: row.actionData })}><IconCashBanknoteEdit class="text-warning" /></TransactionRowAction>
-                      <TransactionRowAction label={bootstrap.i18n.cancel} variant="destructive" size="icon-sm" onclick={() => (actionDialog = { kind: 'cancel-deficit', data: row.actionData })}><IconTrash /></TransactionRowAction>
-                    {:else}
-                      {#if row.actions.print}<TransactionRowAction label={bootstrap.i18n.print} variant="outline" size="icon-sm" onclick={() => openPrintPreview([row.kaOrderId])}><IconPrinter /></TransactionRowAction>{/if}
-                      {#if row.actions.cancel}<TransactionRowAction label={bootstrap.i18n.cancel} variant="destructive" size="icon-sm" onclick={() => (actionDialog = { kind: 'cancel', data: row.actionData })}><IconTrash /></TransactionRowAction>{/if}
-                    {/if}
-                    {/if}
-                  </ButtonGroup.Root>
+                  </ButtonGroup>
                 </Table.Cell>
               </Table.Row>
             {/each}
@@ -577,39 +1004,95 @@
     />
   </KiriofCard>
   {#if !isInstant}
-  <DeferredDialog active={pickupDialogOpen} load={loadRequestPickupDialog} i18n={bootstrap.i18n} onClose={() => (pickupDialogOpen = false)}>
-    {#snippet children({ default: DialogComponent })}
-      <DialogComponent
-        bind:open={pickupDialogOpen}
-        orderIds={pickupOrderIds}
-        ajaxUrl={bootstrap.bulk.ajaxUrl}
-        nonce={bootstrap.bulk.nonce}
-        pickupUrl={bootstrap.bulk.pickupUrl}
-        i18n={bootstrap.i18n}
-      />
-    {/snippet}
-  </DeferredDialog>
-  <DeferredDialog active={actionDialog !== null} load={loadTransactionActionDialogs} i18n={bootstrap.i18n} onClose={() => (actionDialog = null)}>
-    {#snippet children({ default: DialogComponent })}
-      <DialogComponent bind:action={actionDialog} locations={bootstrap.shipmentLocations} locationsUrl={bootstrap.locationsUrl} ajaxUrl={bootstrap.bulk.ajaxUrl} i18n={bootstrap.i18n} onComplete={refreshList} />
-    {/snippet}
-  </DeferredDialog>
+    <DeferredDialog
+      active={pickupDialogOpen}
+      load={loadRequestPickupDialog}
+      i18n={bootstrap.i18n}
+      onClose={() => (pickupDialogOpen = false)}
+    >
+      {#snippet children({ default: DialogComponent })}
+        <DialogComponent
+          bind:open={pickupDialogOpen}
+          orderIds={pickupOrderIds}
+          ajaxUrl={bootstrap.bulk.ajaxUrl}
+          nonce={bootstrap.bulk.nonce}
+          pickupUrl={bootstrap.bulk.pickupUrl}
+          i18n={bootstrap.i18n}
+        />
+      {/snippet}
+    </DeferredDialog>
+    <DeferredDialog
+      active={actionDialog !== null}
+      load={loadTransactionActionDialogs}
+      i18n={bootstrap.i18n}
+      onClose={() => (actionDialog = null)}
+    >
+      {#snippet children({ default: DialogComponent })}
+        <DialogComponent
+          bind:action={actionDialog}
+          locations={bootstrap.shipmentLocations}
+          locationsUrl={bootstrap.locationsUrl}
+          ajaxUrl={bootstrap.bulk.ajaxUrl}
+          i18n={bootstrap.i18n}
+          onComplete={refreshList}
+        />
+      {/snippet}
+    </DeferredDialog>
   {/if}
-  <DeferredDialog active={instantOperation !== null} load={loadInstantOperationDialog} i18n={bootstrap.i18n} onClose={() => (instantOperation = null)}>
+  <DeferredDialog
+    active={instantOperation !== null}
+    load={loadInstantOperationDialog}
+    i18n={bootstrap.i18n}
+    onClose={() => (instantOperation = null)}
+  >
     {#snippet children({ default: DialogComponent })}
       {#if instantOperation}
-        <DialogComponent mode={instantOperation.mode} orderIds={[instantOperation.id]} ajaxUrl={bootstrap.bulk.ajaxUrl} nonce={bootstrap.bulk.nonce} i18n={bootstrap.i18n} onClose={(completed) => { instantOperation = null; if (completed) refreshList(); }} />
+        <DialogComponent
+          mode={instantOperation.mode}
+          orderIds={[instantOperation.id]}
+          ajaxUrl={bootstrap.bulk.ajaxUrl}
+          nonce={bootstrap.bulk.nonce}
+          i18n={bootstrap.i18n}
+          onClose={(completed) => {
+            instantOperation = null;
+            if (completed) refreshList();
+          }}
+        />
       {/if}
     {/snippet}
   </DeferredDialog>
-  <DeferredDialog active={instantDialogOpen} load={loadInstantProcessDialog} i18n={bootstrap.i18n} onClose={() => (instantDialogOpen = false)}>
+  <DeferredDialog
+    active={instantDialogOpen}
+    load={loadInstantProcessDialog}
+    i18n={bootstrap.i18n}
+    onClose={() => (instantDialogOpen = false)}
+  >
     {#snippet children({ default: DialogComponent })}
-      <DialogComponent bind:open={instantDialogOpen} orderIds={instantOrderIds} ajaxUrl={bootstrap.bulk.ajaxUrl} nonce={bootstrap.bulk.nonce} i18n={bootstrap.i18n} onComplete={refreshList} />
+      <DialogComponent
+        bind:open={instantDialogOpen}
+        orderIds={instantOrderIds}
+        ajaxUrl={bootstrap.bulk.ajaxUrl}
+        nonce={bootstrap.bulk.nonce}
+        i18n={bootstrap.i18n}
+        onComplete={refreshList}
+      />
     {/snippet}
   </DeferredDialog>
-  <DeferredDialog active={printPreviewOpen} load={loadPrintPreviewDialog} i18n={bootstrap.i18n} onClose={() => (printPreviewOpen = false)}>
+  <DeferredDialog
+    active={printPreviewOpen}
+    load={loadPrintPreviewDialog}
+    i18n={bootstrap.i18n}
+    onClose={() => (printPreviewOpen = false)}
+  >
     {#snippet children({ default: DialogComponent })}
-      <DialogComponent deliveryType={isInstant ? 'instant' : 'express'} bind:open={printPreviewOpen} orderIds={printPreviewOrderIds} ajaxUrl={bootstrap.bulk.ajaxUrl} nonce={isInstant ? bootstrap.bulk.nonce : bootstrap.bulk.printPreviewNonce} i18n={bootstrap.i18n} />
+      <DialogComponent
+        deliveryType={isInstant ? 'instant' : 'express'}
+        bind:open={printPreviewOpen}
+        orderIds={printPreviewOrderIds}
+        ajaxUrl={bootstrap.bulk.ajaxUrl}
+        nonce={isInstant ? bootstrap.bulk.nonce : bootstrap.bulk.printPreviewNonce}
+        i18n={bootstrap.i18n}
+      />
     {/snippet}
   </DeferredDialog>
 </div>

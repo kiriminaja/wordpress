@@ -4,6 +4,13 @@ import { join, resolve } from 'node:path';
 import { compile, compileModule } from 'svelte/compiler';
 import { happy } from './helpers/ui-runtime';
 
+function actionButton(target: Element, primary = true): HTMLButtonElement {
+  const labels = primary ? ['Continue to Payment', 'Confirm & Process', 'Processing…'] : ['Back to Summary', 'Close'];
+  const button = [...target.querySelectorAll('button')].find(node => labels.includes(node.textContent?.trim() ?? ''));
+  if (!button) throw new Error(`Missing pickup action: ${labels.join(', ')}`);
+  return button as HTMLButtonElement;
+}
+
 const root = resolve(import.meta.dir, '..');
 // Build once, but evaluate a fresh self-contained module for each Window. Svelte
 // caches native DOM getters at module scope: reusing the imported runtime would
@@ -145,7 +152,7 @@ async function fixture({
     Node: window.Node,
     Element: window.Element,
     HTMLElement: window.HTMLElement,
-    HTMLButtonElement: window.HTMLButtonElement,
+    HTMLButtonElement: window.HTMLButtonElement, HTMLMediaElement: window.HTMLMediaElement,
     SVGElement: window.SVGElement,
     DocumentFragment: window.DocumentFragment,
     HTMLInputElement: window.HTMLInputElement,
@@ -255,7 +262,7 @@ describe('Express pickup KA Credit (compiled Svelte with shared payment componen
           '08:00',
         );
         if (phase === 'pin') {
-          (h.target.querySelector('.kiriof-dialog-primary') as HTMLButtonElement).click();
+          (actionButton(h.target) as HTMLButtonElement).click();
           await h.settle();
           const input = h.target.querySelector('input') as HTMLInputElement;
           input.value = '123456';
@@ -263,7 +270,7 @@ describe('Express pickup KA Credit (compiled Svelte with shared payment componen
           await h.settle();
         }
         setSystemTime(new Date('2026-09-30T07:00:01+07:00'));
-        (h.target.querySelector('.kiriof-dialog-primary') as HTMLButtonElement).click();
+        (actionButton(h.target) as HTMLButtonElement).click();
         await h.settle();
         expect(
           h.requests.some(
@@ -278,7 +285,7 @@ describe('Express pickup KA Credit (compiled Svelte with shared payment componen
         expect(select.value).toBe('11:00');
         expect([...select.options].map((option) => option.value)).not.toContain('08:00');
         if (phase !== 'qris') {
-          (h.target.querySelector('.kiriof-dialog-primary') as HTMLButtonElement).click();
+          (actionButton(h.target) as HTMLButtonElement).click();
           await h.settle();
           expect((h.target.querySelector('input') as HTMLInputElement).value).toBe('');
         }
@@ -305,7 +312,7 @@ describe('Express pickup KA Credit (compiled Svelte with shared payment componen
   test('only the newly typed PIN digit is revealed; navigation, blur, paste and submission mask it', async () => {
     const h = await fixture();
     try {
-      (h.target.querySelector('.kiriof-dialog-primary') as HTMLButtonElement).click();
+      (actionButton(h.target) as HTMLButtonElement).click();
       await h.settle();
       const input = h.target.querySelector('#kiriof-pickup-pin') as HTMLInputElement;
       const win = input.ownerDocument.defaultView!;
@@ -354,7 +361,7 @@ describe('Express pickup KA Credit (compiled Svelte with shared payment componen
       expect(characters()).toEqual(Array(6).fill('•'));
       await type('123458');
       expect(characters().at(-1)).toBe('8');
-      (h.target.querySelector('.kiriof-dialog-primary') as HTMLButtonElement).click();
+      (actionButton(h.target) as HTMLButtonElement).click();
       await h.settle();
       expect(characters()).toEqual(Array(6).fill('•'));
       await h.reply();
@@ -368,7 +375,7 @@ describe('Express pickup KA Credit (compiled Svelte with shared payment componen
     try {
       firstDocument = first.target.ownerDocument;
       expect(first.target.textContent).toContain('Rp70.000');
-      (first.target.querySelector('.kiriof-dialog-primary') as HTMLButtonElement).click();
+      (actionButton(first.target) as HTMLButtonElement).click();
       await first.settle();
       const input = first.target.querySelector('input') as HTMLInputElement;
       input.value = '654321';
@@ -387,7 +394,7 @@ describe('Express pickup KA Credit (compiled Svelte with shared payment componen
       expect(second.target.textContent).not.toContain('Rp70.000');
       expect(second.requests).toHaveLength(3);
       expect(bundleBuildCount).toBe(1);
-      (second.target.querySelector('.kiriof-dialog-primary') as HTMLButtonElement).click();
+      (actionButton(second.target) as HTMLButtonElement).click();
       await second.settle();
       expect((second.target.querySelector('input') as HTMLInputElement).value).toBe('');
     } finally {
@@ -398,23 +405,23 @@ describe('Express pickup KA Credit (compiled Svelte with shared payment componen
     const h = await fixture();
     try {
       const before = h.requests.length;
-      (h.target.querySelector('.kiriof-dialog-primary') as HTMLButtonElement).click();
+      (actionButton(h.target) as HTMLButtonElement).click();
       await h.settle();
       const input = h.target.querySelector('#kiriof-pickup-pin') as HTMLInputElement;
       input.value = '123456';
       input.dispatchEvent(new Event('input', { bubbles: true }));
       await h.settle();
-      (h.target.querySelector('.kiriof-dialog-secondary') as HTMLButtonElement).click();
+      (actionButton(h.target, false) as HTMLButtonElement).click();
       await h.settle();
       expect(h.target.querySelector('#kiriof-pickup-pin')).toBeNull();
       expect(h.target.querySelector('.kiriof-pickup-summary')?.textContent).toContain('Rp50.000');
       expect(h.credit().getAttribute('aria-checked')).toBe('true');
-      expect(h.target.querySelector('.kiriof-dialog-secondary')?.textContent).toBe('Close');
+      expect(actionButton(h.target, false)?.textContent).toBe('Close');
       expect(h.requests).toHaveLength(before);
-      (h.target.querySelector('.kiriof-dialog-primary') as HTMLButtonElement).click();
+      (actionButton(h.target) as HTMLButtonElement).click();
       await h.settle();
       expect((h.target.querySelector('#kiriof-pickup-pin') as HTMLInputElement).value).toBe('');
-      expect((h.target.querySelector('.kiriof-dialog-primary') as HTMLButtonElement).disabled).toBe(
+      expect((actionButton(h.target) as HTMLButtonElement).disabled).toBe(
         true,
       );
     } finally {
@@ -447,7 +454,7 @@ describe('Express pickup KA Credit (compiled Svelte with shared payment componen
       expect(h.target.querySelector('[role="radiogroup"]')).toBeNull();
       expect(h.target.querySelector('select')).toBeNull();
       expect(h.target.textContent).not.toContain('Rp');
-      expect(h.target.querySelector('.kiriof-dialog-primary')).toBeNull();
+      expect([...h.target.querySelectorAll('button')].some(button => button.textContent?.trim() === 'Continue to Payment')).toBe(false);
       await h.reply();
       expect(h.target.querySelector('[data-loading-layout]')).toBeNull();
       expect(h.target.querySelectorAll('.kiriof-pickup-summary > div')).toHaveLength(3);
@@ -478,7 +485,7 @@ describe('Express pickup KA Credit (compiled Svelte with shared payment componen
       ).toContain('Metode pembayaran');
       expect(h.target.querySelector('label[for="pickup-method-credit"]')).not.toBeNull();
       expect(h.target.querySelector('label[for="pickup-method-qris"]')).not.toBeNull();
-      (h.target.querySelector('.kiriof-dialog-primary') as HTMLButtonElement).click();
+      (actionButton(h.target) as HTMLButtonElement).click();
       await h.settle();
       const input = h.target.querySelector('input') as HTMLInputElement;
       expect(input.id).toBe('kiriof-pickup-pin');
@@ -503,10 +510,10 @@ describe('Express pickup KA Credit (compiled Svelte with shared payment componen
       ).toBe(true);
       expect(h.target.querySelectorAll('[data-slot="input-otp-separator"]')).toHaveLength(0);
       expect(input.hasAttribute('data-pin-input-input')).toBe(true);
-      expect(h.target.querySelector('.kiriof-dialog-secondary')?.textContent).toBe(
+      expect(actionButton(h.target, false)?.textContent).toBe(
         'Back to Summary',
       );
-      const submit = h.target.querySelector('.kiriof-dialog-primary') as HTMLButtonElement;
+      const submit = actionButton(h.target) as HTMLButtonElement;
       expect(submit.disabled).toBe(true);
       input.value = '12345';
       input.dispatchEvent(new Event('input', { bubbles: true }));
@@ -536,7 +543,7 @@ describe('Express pickup KA Credit (compiled Svelte with shared payment componen
       expect(submit.hasAttribute('loading')).toBe(false);
       expect(submit.disabled).toBe(true);
       expect(
-        (h.target.querySelector('.kiriof-dialog-secondary') as HTMLButtonElement).disabled,
+        (actionButton(h.target, false) as HTMLButtonElement).disabled,
       ).toBe(true);
       expect(h.target.querySelectorAll('[data-slot="input-otp-slot"]')).toHaveLength(6);
       expect(
@@ -563,7 +570,7 @@ describe('Express pickup KA Credit (compiled Svelte with shared payment componen
       expect(input.disabled).toBe(false);
       expect(submit.disabled).toBe(false);
       expect(
-        (h.target.querySelector('.kiriof-dialog-secondary') as HTMLButtonElement).disabled,
+        (actionButton(h.target, false) as HTMLButtonElement).disabled,
       ).toBe(false);
     } finally {
       await h.cleanup();

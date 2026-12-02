@@ -87,7 +87,7 @@ async function fixture(failSetup?: (stage: string, directory: string) => void) {
   const timers = new Map<number, { callback: () => void; at: number }>();
   const requests: any[] = [];
   let completions = 0;
-  const globals = { window, document: window.document, navigator: window.navigator, Node: window.Node, Element: window.Element, HTMLElement: window.HTMLElement, HTMLButtonElement: window.HTMLButtonElement, SVGElement: window.SVGElement, DocumentFragment: window.DocumentFragment, HTMLInputElement: window.HTMLInputElement, HTMLSelectElement: window.HTMLSelectElement, Text: window.Text, Comment: window.Comment, Event: window.Event, CustomEvent: window.CustomEvent, MutationObserver: window.MutationObserver, ResizeObserver: window.ResizeObserver, getComputedStyle: window.getComputedStyle.bind(window),
+  const globals = { window, document: window.document, navigator: window.navigator, Node: window.Node, Element: window.Element, HTMLElement: window.HTMLElement, HTMLButtonElement: window.HTMLButtonElement, HTMLMediaElement: window.HTMLMediaElement, SVGElement: window.SVGElement, DocumentFragment: window.DocumentFragment, HTMLInputElement: window.HTMLInputElement, HTMLSelectElement: window.HTMLSelectElement, Text: window.Text, Comment: window.Comment, Event: window.Event, CustomEvent: window.CustomEvent, MutationObserver: window.MutationObserver, ResizeObserver: window.ResizeObserver, getComputedStyle: window.getComputedStyle.bind(window),
     requestAnimationFrame: window.requestAnimationFrame.bind(window), cancelAnimationFrame: window.cancelAnimationFrame.bind(window),
     setTimeout: (callback: () => void, delay = 0) => { timers.set(++timerId, { callback, at: now + delay }); return timerId; },
     clearTimeout: (id: number) => timers.delete(id),
@@ -151,7 +151,7 @@ test('fixture setup failures restore globals and remove temporary runtime paths'
     expect(existsSync(directory)).toBe(false);
     expect(Date.now).toBe(oldNow);
     const after = Object.getOwnPropertyDescriptors(globalThis);
-    for (const key of ['window', 'document', 'navigator', 'Node', 'Element', 'HTMLElement', 'HTMLButtonElement', 'SVGElement', 'DocumentFragment', 'HTMLInputElement', 'HTMLSelectElement', 'Text', 'Comment', 'Event', 'CustomEvent', 'MutationObserver', 'ResizeObserver', 'getComputedStyle', 'requestAnimationFrame', 'cancelAnimationFrame', 'setTimeout', 'clearTimeout', 'fetch', '__instantDialogAjax', '__instantOperationAjax']) {
+    for (const key of ['window', 'document', 'navigator', 'Node', 'Element', 'HTMLElement', 'HTMLButtonElement', 'HTMLMediaElement', 'SVGElement', 'DocumentFragment', 'HTMLInputElement', 'HTMLSelectElement', 'Text', 'Comment', 'Event', 'CustomEvent', 'MutationObserver', 'ResizeObserver', 'getComputedStyle', 'requestAnimationFrame', 'cancelAnimationFrame', 'setTimeout', 'clearTimeout', 'fetch', '__instantDialogAjax', '__instantOperationAjax']) {
       expect(after[key]).toEqual(before[key]);
     }
   }
@@ -281,11 +281,11 @@ describe('InstantProcessDialog compiled Svelte 5 lifecycle (real DOM)', () => {
       expect(h.target.querySelectorAll('[role="radio"]')).toHaveLength(0);
       expect(h.target.querySelectorAll('[data-order-id]')).toHaveLength(0);
       await h.reply(h.quote()); expect(h.query('[data-loading-layout]')).toBeNull();
-      await h.click(h.query('[data-slot="collapsible-trigger"]')); expect(h.target.querySelectorAll('[data-order-id]')).toHaveLength(6);
+      await h.click(h.query('button[aria-label="instantOrderInformation"]')); expect(h.target.querySelectorAll('[data-order-id]')).toHaveLength(6);
       await h.advance(120000); expect(h.query('[data-loading-layout="instant"]')).toBeTruthy();
       expect(h.target.querySelectorAll('[data-order-id]')).toHaveLength(0);
       await h.reply(h.quote('refresh')); expect(h.query('[data-loading-layout]')).toBeNull();
-      expect(h.query('[data-slot="collapsible-trigger"]').getAttribute('aria-expanded')).toBe('true');
+      expect(h.query('[data-slot="collapsible"]').getAttribute('data-state')).toBe('open');
       expect(h.target.querySelectorAll('[data-order-id]')).toHaveLength(6);
       await h.close(); expect(h.target.textContent).toBe('');
     } finally { await h.cleanup(); }
@@ -350,16 +350,15 @@ describe('InstantProcessDialog compiled Svelte 5 lifecycle (real DOM)', () => {
       expect(h.target.querySelectorAll('input[type="checkbox"]')).toHaveLength(0);
       expect(h.target.querySelectorAll('details')).toHaveLength(0);
       expect(h.query('[data-slot="alert"]')).not.toBeNull();
-      expect(h.query('[data-slot="collapsible-trigger"]').getAttribute('data-state')).toBe('closed');
-      const trigger = h.query('[data-slot="collapsible-trigger"]');
+      expect(h.query('[data-slot="collapsible"]').getAttribute('data-state')).toBe('closed');
+      const trigger = h.query('button[aria-label="instantOrderInformation"]');
       expect(trigger.tagName).toBe('BUTTON');
       expect(trigger.type).toBe('button');
-      expect(trigger.classList.contains('kiriof-button')).toBe(true);
-      expect(trigger.getAttribute('data-variant')).toBe('outline');
-      expect(trigger.getAttribute('aria-expanded')).toBe('false');
+      expect(trigger.getAttribute('aria-label')).toBe('instantOrderInformation');
+      expect(trigger.textContent).toContain('instantOrderInformation');
       expect(trigger.querySelector('button')).toBeNull();
       expect(trigger.querySelector('h3')).toBeNull();
-      expect(trigger.querySelector('svg').getAttribute('data-icon')).toBe('inline-end');
+      expect(trigger.querySelector('svg')).not.toBeNull();
       expect(trigger.querySelector('svg').classList.contains('size-4')).toBe(false);
       expect(h.query('[data-slot="collapsible-content"]').getAttribute('data-state')).toBe('closed');
       expect(h.query('[data-slot="collapsible-content"]').hidden).toBe(true);
@@ -370,14 +369,13 @@ describe('InstantProcessDialog compiled Svelte 5 lifecycle (real DOM)', () => {
       expect(h.target.textContent).not.toContain('instantPriceGap');
       expect(h.target.textContent).not.toContain('instantQuoteValidity');
       expect(h.button('confirmProcess').disabled).toBe(false);
-      await h.click(h.query('[data-slot="collapsible-trigger"]'));
-      expect(h.query('[data-slot="collapsible-trigger"]').getAttribute('data-state')).toBe('open');
-      expect(trigger.getAttribute('aria-expanded')).toBe('true');
-      expect(h.query(`#${trigger.getAttribute('aria-controls')}`)).toBe(h.query('[data-slot="collapsible-content"]'));
+      await h.click(h.query('button[aria-label="instantOrderInformation"]'));
+      expect(h.query('[data-slot="collapsible"]').getAttribute('data-state')).toBe('open');
+      expect(h.query('[data-slot="collapsible-content"]').hidden).toBe(false);
       expect(h.target.querySelectorAll('[data-order-id]')).toHaveLength(6);
       expect(h.target.textContent).not.toContain('→');
-      await h.click(h.query('[data-slot="collapsible-trigger"]'));
-      expect(h.query('[data-slot="collapsible-trigger"]').getAttribute('data-state')).toBe('closed');
+      await h.click(h.query('button[aria-label="instantOrderInformation"]'));
+      expect(h.query('[data-slot="collapsible"]').getAttribute('data-state')).toBe('closed');
       expect(h.target.querySelectorAll('[data-order-id]')).toHaveLength(0);
       expect(totals.textContent).toContain('Rp6.000');
       expect(h.requests).toHaveLength(1);
@@ -402,7 +400,7 @@ describe('InstantProcessDialog compiled Svelte 5 lifecycle (real DOM)', () => {
       expect(h.query('[aria-label="instantShippingInformation"]').textContent).toContain('Rp72.000');
       expect(h.target.textContent).not.toContain('instantOrdersChanged');
       expect(h.target.textContent).not.toContain('instantPriceGap');
-      await h.click(h.query('[data-slot="collapsible-trigger"]'));
+      await h.click(h.query('button[aria-label="instantOrderInformation"]'));
       expect(h.target.textContent).not.toContain('→');
       expect(h.target.textContent).toContain('Rp12.000');
     } finally { await h.cleanup(); }
@@ -415,7 +413,7 @@ describe('InstantProcessDialog compiled Svelte 5 lifecycle (real DOM)', () => {
       await h.reply(q);
       expect(h.query('[aria-label="instantShippingInformation"]').textContent).toContain('Rp72.500');
       expect(h.target.textContent).toContain('Rp500');
-      await h.click(h.query('[data-slot="collapsible-trigger"]'));
+      await h.click(h.query('button[aria-label="instantOrderInformation"]'));
       expect(h.target.textContent).toMatch(/Rp12\.000 →\s*Rp12\.500/);
     } finally { await h.cleanup(); }
   });
@@ -426,7 +424,7 @@ describe('InstantProcessDialog compiled Svelte 5 lifecycle (real DOM)', () => {
       expect(h.target.textContent).toContain('instantOrdersChanged');
       expect(h.target.textContent).toContain('instantPriceGap');
       expect(h.button('confirmProcess').disabled).toBe(false);
-      await h.click(h.query('[data-slot="collapsible-trigger"]'));
+      await h.click(h.query('button[aria-label="instantOrderInformation"]'));
       expect(h.target.textContent).toMatch(/Rp1\.000 →\s*Rp1\.200/);
       await h.click(h.button('confirmProcess'));
       expect(h.requests[1].values).toEqual({ token: 'quote-a', order_ids: '["1","2","3","4","5","6"]', method: 'top', pin: '', confirmed: 'yes' });
@@ -486,7 +484,7 @@ describe('InstantProcessDialog compiled Svelte 5 lifecycle (real DOM)', () => {
       expect(h.requests).toHaveLength(3);
       await h.reply(h.quote('recovered'));
       expect(h.query('[role="alert"]')).toBeNull();
-      expect(h.query('[data-slot="collapsible-trigger"]').getAttribute('data-state')).toBe('closed');
+      expect(h.query('[data-slot="collapsible"]').getAttribute('data-state')).toBe('closed');
     } finally { await h.cleanup(); }
   });
   for (const staleFirst of [true, false]) runtimeTest(`external orderIds change aborts pending quote, starts a new quote and ignores stale response ${staleFirst ? 'before' : 'after'} replacement`, async () => {
@@ -508,8 +506,8 @@ describe('InstantProcessDialog compiled Svelte 5 lifecycle (real DOM)', () => {
       }
       await h.reply(nextQuote, 1);
       if (!staleFirst) await h.reply(oldQuote, 0);
-      expect(h.query('[data-slot="collapsible-trigger"]').getAttribute('data-state')).toBe('closed');
-      await h.click(h.query('[data-slot="collapsible-trigger"]'));
+      expect(h.query('[data-slot="collapsible"]').getAttribute('data-state')).toBe('closed');
+      await h.click(h.query('button[aria-label="instantOrderInformation"]'));
       expect(h.query('[data-order-id="7"]')).not.toBeNull();
       expect(h.query('[data-order-id="1"]')).toBeNull();
       expect(h.target.textContent).toContain('NEW-7');
