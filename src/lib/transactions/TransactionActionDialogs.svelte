@@ -1,11 +1,5 @@
 <script lang="ts">
-  import {
-    IconAlertTriangle,
-    IconArrowDown,
-    IconArrowUp,
-    IconExternalLink,
-    IconMapPin,
-  } from '@tabler/icons-svelte';
+  import { IconAlertTriangle, IconArrowDown, IconArrowUp, IconExternalLink } from '@tabler/icons-svelte';
   import KiriofCheckbox from '$lib/ui/KiriofCheckbox.svelte';
   import * as Alert from '$lib/components/ui/alert';
   import KiriofInput from '$lib/ui/KiriofInput.svelte';

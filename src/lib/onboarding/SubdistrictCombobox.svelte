@@ -1,9 +1,9 @@
 <script lang="ts">
+  import { ChevronDown as WoopifyChevronDown } from '@lucide/svelte';
   import { tick } from 'svelte';
   import * as Command from '$lib/components/ui/command';
-  import { Popover } from '@yan-ad/woopify';
-  import { Button } from '$lib/components/ui/button';
-  import { IconCheck, IconChevronDown, IconLoader2 } from '@tabler/icons-svelte';
+  import { Popover, Button } from '@yan-ad/woopify';
+  import { IconCheck, IconLoader2 } from '@tabler/icons-svelte';
 
   type Area = { id: string | number; text?: string; label?: string };
 
@@ -54,12 +54,11 @@
   command="--toggle"
   variant="secondary"
   accessibilityLabel={placeholder}
-  inlineSize="fill"
+  icon={WoopifyChevronDown}
 >
   <span class="min-w-0 truncate {value ? 'text-foreground' : 'text-muted-foreground'}">
     {displayValue}
   </span>
-  <IconChevronDown class="size-4 shrink-0 opacity-50" />
 </Button>
 <Popover id={popoverId} anchor={triggerId} bind:open align="start">
   <Command.Root shouldFilter={false}>

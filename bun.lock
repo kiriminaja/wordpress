@@ -5,6 +5,7 @@
     "": {
       "name": "kiriminaja-wordpress-frontend",
       "dependencies": {
+        "@lucide/svelte": "1.85.0",
         "@svelte-put/qr": "^2.1.3",
         "@tabler/icons-svelte": "^3.47.0",
         "@yan-ad/woopify": "0.1.1",
@@ -56,6 +57,8 @@
     "@jridgewell/sourcemap-codec": ["@jridgewell/sourcemap-codec@1.6.0", "", {}, "sha512-T7jf+5zgsZHwNJ4lvQ7/aezbyk0nNX+zJVWpmHA7VYsEx7a7qr5Rg5IbtJFqkgze5Y2sruq1RUY8Q837Od7iFw=="],
 
     "@jridgewell/trace-mapping": ["@jridgewell/trace-mapping@0.3.31", "", { "dependencies": { "@jridgewell/resolve-uri": "^3.1.0", "@jridgewell/sourcemap-codec": "^1.4.14" } }, "sha512-zzNR+SdQSDJzc8joaeP8QQoCQr8NuYx2dIIytl1QeBEZHJ9uW6hebsrYgbz8hJwUQao3TWCMtmfV8Nu1twOLAw=="],
+
+    "@lucide/svelte": ["@lucide/svelte@1.85.0", "", { "peerDependencies": { "svelte": "^5" } }, "sha512-PgXHTZaQrr5rmcEkZ4mPGnpSipNa247JfpE1IUdzwVaulg03Sp+eH5CPwVzl6zbazVABSxkKAdUHdx4LsbWHHQ=="],
 
     "@oxc-project/types": ["@oxc-project/types@0.150.0", "", {}, "sha512-rDS5/31E9HfPl/CIzGrn0DOlvBbXFseQ5URJ9sYMfstbKLD/c6Gm9vmRzRGDdAXyOIL4zmO37lc9RIwYqVruZw=="],
 

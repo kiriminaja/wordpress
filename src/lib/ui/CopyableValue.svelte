@@ -1,7 +1,8 @@
 <script lang="ts">
-  import { Button } from '$lib/components/ui/button';
-  import { IconCheck, IconCopy } from '@tabler/icons-svelte';
-  import ActionTooltip from '$lib/ui/ActionTooltip.svelte';
+  import { Copy as WoopifyCopy } from '@lucide/svelte';
+  import { Check as WoopifyCheck } from '@lucide/svelte';
+  import { Button, Tooltip } from '@yan-ad/woopify';
+  
 
   let {
     label,
@@ -48,16 +49,17 @@
   <span class="kiriof-copy-field__value">
     <code>{value || '—'}</code>
     {#if copyable && value}
-      <ActionTooltip label={copied ? copiedLabel : copyLabel}>
-        <Button
-          variant="tertiary"
-          type="button"
-          onclick={() => void copy()}
-          accessibilityLabel={copied ? copiedLabel : copyLabel}
-        >
-          {#if copied}<IconCheck />{:else}<IconCopy />{/if}
-        </Button>
-      </ActionTooltip>
+      <Tooltip content={copied ? copiedLabel : copyLabel}>
+        {#snippet trigger()}
+          <Button
+            variant="tertiary"
+            type="button"
+            onclick={() => void copy()}
+            accessibilityLabel={copied ? copiedLabel : copyLabel}
+            icon={copied ? WoopifyCheck : WoopifyCopy}
+          />
+        {/snippet}
+      </Tooltip>
     {/if}
   </span>
 </div>

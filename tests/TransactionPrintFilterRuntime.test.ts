@@ -12,7 +12,7 @@ afterAll(() => { if (buildDirectory) rmSync(buildDirectory, { recursive: true, f
 // Like DateRangeFilterRuntime: compile production once, import unique bundle bytes
 // per Window so Svelte's cached native DOM getters never cross fixture boundaries.
 // TransactionsApp, Select/bits-ui, date/status/courier controls and AutoRefresh are
-// unchanged. Only unrelated heavyweight modal/toolbar/tooltip boundaries and SVG
+// unchanged. Only unrelated heavyweight modal/toolbar boundaries and SVG
 // artwork are substituted; no production filter or navigation code is extracted.
 async function buildBundle(): Promise<Buffer> {
   const directory = buildDirectory = mkdtempSync(join(root, 'node_modules', '.transaction-print-build-'));
@@ -40,7 +40,8 @@ async function buildBundle(): Promise<Buffer> {
     });
     builder.onResolve({ filter: /^svelte$/ }, () => ({ path: join(root, 'node_modules/svelte/src/index-client.js') }));
     builder.onLoad({ filter: /\.svelte\.[jt]s$/ }, ({ path }) => ({ contents: compileModule(path.endsWith('.ts') ? new Bun.Transpiler({ loader: 'ts' }).transformSync(readFileSync(path, 'utf8')) : readFileSync(path, 'utf8'), { filename: path, generate: 'client' }).js.code, loader: 'js' }));
-    builder.onLoad({ filter: /\.svelte$/ }, ({ path }) => ({ contents: compile(readFileSync(path, 'utf8'), { filename: path, generate: 'client' }).js.code, loader: 'js' }));
+    // Happy DOM has no canvas renderer; replace decorative Spinner only, not Button.
+    builder.onLoad({ filter: /\.svelte$/ }, ({ path }) => ({ contents: compile(path.endsWith('/woopify/dist/components/feedback/Spinner.svelte') ? '<span data-test-spinner aria-hidden="true"></span>' : readFileSync(path, 'utf8'), { filename: path, generate: 'client' }).js.code, loader: 'js' }));
   } }] });
   if (!build.success) throw new Error(build.logs.join('\n'));
   return readFileSync(join(directory, 'runtime.js'));
@@ -178,7 +179,7 @@ describe('TransactionsApp print filters (compiled production Svelte and bits-ui)
       const button = empty.querySelector<HTMLButtonElement>('button')!;
       expect(button.textContent?.trim()).toBe('Clear filters');
       expect(button.getAttribute('type')).toBe('button');
-      expect(button.querySelector('svg')?.getAttribute('data-icon')).toBe('inline-start');
+      expect(button.querySelector('.icon svg')).not.toBeNull();
       button.focus();
       expect(h.window.document.activeElement).toBe(button);
       button.click(); await h.settle();
@@ -260,7 +261,7 @@ describe('TransactionsApp print filters (compiled production Svelte and bits-ui)
       expect(payment.getAttribute('href')).toBe(paymentUrl);
       expect(payment.closest('td')?.classList.contains('is-actions')).toBe(true);
       expect(row.children[2].querySelector('[aria-label="Scan to Pay"]')).toBeNull();
-      const group = row.querySelector('[role="group"]')!;
+      const group = row.querySelector('[role="group"][aria-label="Actions #42"]')!;
       expect(group.getAttribute('role')).toBe('group');
       expect(group.getAttribute('aria-label')).toBe('Actions #42');
       expect([...group.querySelectorAll('a, button')].map(button => button.getAttribute('aria-label'))).toEqual(['Detail', 'Scan to Pay', 'Print']);

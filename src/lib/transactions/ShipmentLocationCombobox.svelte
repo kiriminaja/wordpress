@@ -1,9 +1,9 @@
 <script lang="ts">
+  import { MapPin as WoopifyMapPin } from '@lucide/svelte';
   import { tick } from 'svelte';
-  import { IconCheck, IconChevronDown, IconMapPin } from '@tabler/icons-svelte';
-  import { Button } from '$lib/components/ui/button';
+  import { IconCheck } from '@tabler/icons-svelte';
+  import { Button, Popover } from '@yan-ad/woopify';
   import * as Command from '$lib/components/ui/command';
-  import { Popover } from '@yan-ad/woopify';
 
   type Location = { id: number; name: string; address: string };
 
@@ -54,10 +54,9 @@
   variant="secondary"
   {disabled}
   accessibilityLabel={placeholder}
-  inlineSize="fill"
+  icon={WoopifyMapPin}
 >
   <span class="flex min-w-0 items-center gap-2">
-    <IconMapPin class="size-4 shrink-0 text-muted-foreground" />
     <span class="grid min-w-0 gap-0.5 text-left">
       <strong class="truncate text-sm font-medium">
         {selected?.name ?? placeholder}
@@ -66,7 +65,6 @@
         </small>{/if}
     </span>
   </span>
-  <IconChevronDown class="size-4 shrink-0 text-muted-foreground" />
 </Button>
 <Popover id={popoverId} anchor={triggerId} bind:open align="start">
   <Command.Root shouldFilter={false}>

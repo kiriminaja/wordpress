@@ -1,7 +1,7 @@
 <script lang="ts">
   import { IconSearch } from '@tabler/icons-svelte';
   import { Badge } from '$lib/components/ui/badge';
-  import { Button } from '$lib/components/ui/button';
+  import { Button } from '@yan-ad/woopify';
   import * as InputGroup from '$lib/components/ui/input-group';
   import CourierLogo from '$lib/ui/CourierLogo.svelte';
   import SettingSwitch from '$lib/ui/SettingSwitch.svelte';

@@ -1,11 +1,10 @@
 <script lang="ts">
-  import { ButtonGroup } from '@yan-ad/woopify';
+  import { ButtonGroup, Button } from '@yan-ad/woopify';
   import { onMount, onDestroy } from 'svelte';
   import * as Dialog from '$lib/components/ui/dialog';
   import * as Empty from '$lib/components/ui/empty';
   import * as Alert from '$lib/components/ui/alert';
   import { IconMapPinOff, IconAlertCircle } from '@tabler/icons-svelte';
-  import { Button } from '$lib/components/ui/button';
   import { postWordPressAction } from '$lib/wordpress/ajax';
   import {
     safeInstantTrackingUrl,

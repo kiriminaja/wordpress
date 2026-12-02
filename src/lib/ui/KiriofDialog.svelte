@@ -1,6 +1,5 @@
 <script lang="ts">
-  import { ButtonGroup } from '@yan-ad/woopify';
-  import { Button } from '$lib/components/ui/button';
+  import { ButtonGroup, Button } from '@yan-ad/woopify';
   import type { ButtonProps } from '@yan-ad/woopify';
   import * as Dialog from '$lib/components/ui/dialog';
 

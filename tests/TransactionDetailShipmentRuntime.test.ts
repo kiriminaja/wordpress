@@ -28,7 +28,7 @@ async function buildBundle(): Promise<Buffer> {
   put('entry.ts', `export {mount, unmount, flushSync} from 'svelte'; export {default as App} from '${join(root, 'src/lib/transaction-detail/TransactionDetail.svelte')}';`);
   const build = await Bun.build({ entrypoints: [join(directory, 'entry.ts')], outdir: directory, naming: 'runtime.js', target: 'browser', conditions: ['browser'], plugins: [{ name: 'transaction-detail-production-runtime', setup(builder) {
     builder.onResolve({ filter: /(?:PrintPreviewDialog|InstantProcessDialog|RequestPickupDialog|InstantRouteMap|TransactionActionDialogs|InstantOperationDialog)\.svelte$/ }, () => ({ path: join(directory, 'Empty.svelte') }));
-    builder.onResolve({ filter: /(?:Toolbar|ActionTooltip)\.svelte$/ }, () => ({ path: join(directory, 'Boundary.svelte') }));
+    builder.onResolve({ filter: /Toolbar\.svelte$/ }, () => ({ path: join(directory, 'Boundary.svelte') }));
     builder.onResolve({ filter: /^@tabler\/icons-svelte$/ }, () => ({ path: join(directory, 'icons.ts') }));
     builder.onResolve({ filter: /^\$lib\// }, ({ path }) => {
       const base = join(root, 'src/lib', path.slice(5));

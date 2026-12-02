@@ -19,11 +19,11 @@
 </script>
 
 <script lang="ts">
+  import { RefreshCw as WoopifyRefresh } from '@lucide/svelte';
+  import { ChevronDown as WoopifyChevronDown } from '@lucide/svelte';
+  import { Button, ButtonGroup, Popover, Tooltip } from '@yan-ad/woopify';
   import { onDestroy, tick } from 'svelte';
-  import { IconChevronDown, IconRefresh } from '@tabler/icons-svelte';
-  import { Button } from '$lib/components/ui/button';
-  import { ButtonGroup, Popover } from '@yan-ad/woopify';
-  import ActionTooltip from '$lib/ui/ActionTooltip.svelte';
+  
 
   let {
     storageKey,
@@ -124,15 +124,16 @@
   const isActive = $derived(options.some((option) => option.value === interval));
 </script>
 
-<ActionTooltip label={hint} {disabled}>
+{#if disabled}
   <ButtonGroup gap="none" accessibilityLabel={hint}>
     <Button
       variant="secondary"
       onclick={onRefresh}
+      {loading}
       disabled={loading || disabled}
       accessibilityLabel={hint}
+      icon={WoopifyRefresh}
     >
-      <IconRefresh data-icon="inline-start" />
       <span>{description}</span>
     </Button>
     <Button
@@ -142,9 +143,8 @@
       variant="secondary"
       disabled={loading || disabled}
       accessibilityLabel={hint}
-    >
-      <IconChevronDown />
-    </Button>
+      icon={WoopifyChevronDown}
+    />
   </ButtonGroup>
   <Popover id={popoverId} anchor={triggerId} bind:open={popoverOpen} align="end">
     {#each options as option (option.value)}
@@ -156,4 +156,40 @@
       </Button>
     {/each}
   </Popover>
-</ActionTooltip>
+{:else}
+  <Tooltip content={hint}>
+    {#snippet trigger()}
+      <ButtonGroup gap="none" accessibilityLabel={hint}>
+        <Button
+          variant="secondary"
+          onclick={onRefresh}
+          {loading}
+          disabled={loading || disabled}
+          accessibilityLabel={hint}
+          icon={WoopifyRefresh}
+        >
+          <span>{description}</span>
+        </Button>
+        <Button
+          id={triggerId}
+          commandFor={popoverId}
+          command="--toggle"
+          variant="secondary"
+          disabled={loading || disabled}
+          accessibilityLabel={hint}
+          icon={WoopifyChevronDown}
+        />
+      </ButtonGroup>
+      <Popover id={popoverId} anchor={triggerId} bind:open={popoverOpen} align="end">
+        {#each options as option (option.value)}
+          <Button
+            variant={option.value === interval && isActive ? 'secondary' : 'tertiary'}
+            onclick={() => pick(option.value)}
+          >
+            {option.label}
+          </Button>
+        {/each}
+      </Popover>
+    {/snippet}
+  </Tooltip>
+{/if}

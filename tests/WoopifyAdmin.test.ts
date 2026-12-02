@@ -1,5 +1,5 @@
 import { afterAll, describe, expect, test } from 'bun:test';
-import { mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { compile, compileModule, parse } from 'svelte/compiler';
 import { happy } from './helpers/ui-runtime';
@@ -24,28 +24,39 @@ function visit(node: unknown, callback: (node: any) => void): void {
 }
 
 describe('Woopify admin migration boundaries', () => {
-  test('pins the runtime package and exports the actual Button instead of a wrapper', () => {
+  test('pins the runtime package and removes obsolete control adapters', () => {
     expect(JSON.parse(read('package.json')).dependencies['@yan-ad/woopify']).toBe('0.1.1');
     expect(read('bun.lock')).toContain('"@yan-ad/woopify": "0.1.1"');
     expect(read('bun.lock')).toContain('@yan-ad/woopify@0.1.1');
-    expect(read('src/lib/components/ui/button/index.ts')).toContain(
-      "export { Button, Button as Root } from '@yan-ad/woopify';",
-    );
+    for (const path of [
+      'src/lib/components/ui/button', 'src/lib/components/ui/button-group',
+      'src/lib/components/ui/tooltip', 'src/lib/components/ui/popover',
+      'src/lib/ui/ActionTooltip.svelte', 'src/lib/transactions/TransactionRowAction.svelte',
+      'src/lib/components/ui/input-group/input-group-button.svelte',
+    ]) expect(existsSync(join(root, path)), path).toBe(false);
   });
 
   test('admin Buttons use supported props and all admin popovers use Woopify', () => {
     let buttons = 0;
     let popovers = 0;
-    for (const path of files('src/lib').filter((path) => path.endsWith('.svelte') && !path.includes('/components/ui/'))) {
+    for (const path of files('src/lib').filter((path) => path.endsWith('.svelte'))) {
       const source = read(path);
-      expect(source, path).not.toMatch(/from\s+['"][^'"]*(?:components\/ui\/popover|bits-ui[^'"]*popover)/);
+      expect(source, path).not.toMatch(/from\s+['"][^'"]*(?:components\/ui\/(?:button|button-group|tooltip|popover)|bits-ui[^'"]*popover)/);
       visit(parse(source, { modern: true }).fragment, (node) => {
         if (node.type !== 'Component') return;
         if (node.name === 'Button') {
           buttons++;
+          expect(source, path).toMatch(/import\s*\{[^}]*\bButton\b[^}]*\}\s*from\s*['"]@yan-ad\/woopify['"]/);
+          visit(node.fragment, (child) => {
+            if (child.type === 'Component') expect(child.name, path).not.toMatch(/^(?:Icon|.*Icon$)/);
+            if (child.type === 'RegularElement') expect(child.name, path).not.toBe('svg');
+          });
           for (const attribute of node.attributes) {
-            expect(attribute.name ?? '', path).not.toMatch(/^(?:class|size|aria-.+)$/);
+            expect(attribute.name ?? '', path).not.toMatch(/^(?:class|style|size|inlineSize|aria-.+)$/);
           }
+        }
+        if (node.name === 'Tooltip' || node.name === 'ButtonGroup') {
+          expect(source, path).toMatch(new RegExp(`import\\s*\\{[^}]*\\b${node.name}\\b[^}]*\\}\\s*from\\s*['"]@yan-ad/woopify['"]`));
         }
         if (node.name === 'Popover' || node.name?.startsWith('Popover.')) {
           popovers++;
@@ -68,11 +79,6 @@ describe('Woopify admin migration boundaries', () => {
   });
 
   test('retains native loading, action labels, command popups and grouped refresh controls', () => {
-    for (const path of ['src/lib/ui/ActionTooltip.svelte', 'src/lib/transactions/TransactionRowAction.svelte']) {
-      expect(read(path), path).toContain("from '@yan-ad/woopify'");
-      expect(read(path), path).toContain('<Tooltip content={label}>');
-      expect(read(path), path).toContain('accessibilityLabel={label}');
-    }
     expect(read('src/lib/ui/KiriofDialog.svelte')).toContain('loading={primaryLoading}');
     for (const path of ['src/lib/payments/PaymentsList.svelte', 'src/lib/transactions/TransactionsApp.svelte']) {
       expect(read(path), path).toContain('loading={refreshing}');
@@ -81,7 +87,7 @@ describe('Woopify admin migration boundaries', () => {
     expect(refresh).toContain('<ButtonGroup gap="none" accessibilityLabel={hint}>');
     expect(refresh).toContain('commandFor={popoverId}');
     expect(refresh).toContain('command="--toggle"');
-    expect(refresh).toContain('<ActionTooltip label={hint} {disabled}>');
+    expect(refresh).toContain('<Tooltip content={hint}>');
     expect(read('src/lib/transactions/TransactionsApp.svelte')).toContain('<ButtonGroup accessibilityLabel={`${bootstrap.i18n.action} #${row.wcOrderId}`}>');
   });
 });
@@ -93,21 +99,26 @@ afterAll(() => { if (buildDirectory) rmSync(buildDirectory, { recursive: true, f
 async function buildBundle(): Promise<Buffer> {
   const directory = buildDirectory = mkdtempSync(join(root, 'node_modules', '.woopify-admin-build-'));
   const put = (name: string, source: string) => writeFileSync(join(directory, name), source);
-  // Compile the production adapters and real pinned Woopify controls. Only
+  // Compile direct real pinned Woopify controls and the production toolbar. Only
   // decorative icons and canvas spinner are replaced; no Button, Tooltip or Popover is mocked.
   put('Icon.svelte', '<svg aria-hidden="true"></svg>');
   put('icons.ts', "export {default as IconDotsVertical, default as IconExternalLink} from './Icon.svelte';");
   put('Host.svelte', `<script>
-    import RowAction from '${join(root, 'src/lib/transactions/TransactionRowAction.svelte')}';
-    import ActionTooltip from '${join(root, 'src/lib/ui/ActionTooltip.svelte')}';
+    import { Button, Tooltip, Popover } from '@yan-ad/woopify';
+    import { IconDotsVertical } from '@tabler/icons-svelte';
     import ToolbarMenu from '${join(root, 'src/lib/ui/ToolbarMenu.svelte')}';
     let {onAction} = $props();
     let loading = $state(false);
     export function setLoading(value) { loading = value; }
   </script>
-  <RowAction label="Print shipment" {loading} onclick={onAction}>Print</RowAction>
-  <ActionTooltip label="Shipment help" focusable><span>Help</span></ActionTooltip>
-  <ActionTooltip label="Disabled hint" disabled><span>Plain text</span></ActionTooltip>
+  <Tooltip content="Print shipment">
+    {#snippet trigger()}<Button accessibilityLabel="Print shipment" icon={IconDotsVertical} {loading} onclick={onAction}>Print</Button>{/snippet}
+  </Tooltip>
+  <Tooltip content="Shipment help">
+    {#snippet trigger()}<Button accessibilityLabel="Shipment help">Help</Button>{/snippet}
+  </Tooltip>
+  <Button accessibilityLabel="Direct popup" commandFor="direct-popup" command="--toggle">Open</Button>
+  <Popover id="direct-popup" accessibilityLabel="Direct panel"><span>Popup content</span></Popover>
   <ToolbarMenu menu={{label: 'More actions', items: [{label: 'Documentation', href: 'https://example.test/docs'}]}} />`);
   put('entry.ts', "export {mount, unmount, flushSync} from 'svelte'; export {default as Host} from './Host.svelte';");
   const build = await Bun.build({
@@ -194,7 +205,7 @@ describe('Compiled production Woopify admin controls (Happy DOM, not browser E2E
     } finally { await h.cleanup(); }
   });
 
-  test('associates focused tooltips and bypasses disabled tooltip wrappers', async () => {
+  test('associates focused direct tooltips with native Buttons', async () => {
     const h = await fixture();
     try {
       for (const label of ['Print shipment', 'Shipment help']) {
@@ -209,15 +220,18 @@ describe('Compiled production Woopify admin controls (Happy DOM, not browser E2E
         await h.settle();
         expect(tooltip?.getAttribute('data-open')).toBe('false');
       }
-      expect(h.target.querySelector('[aria-label="Disabled hint"]')).toBeNull();
-      expect([...h.target.querySelectorAll('[role="tooltip"]')].some((node) => node.textContent === 'Disabled hint')).toBe(false);
-      expect([...h.target.querySelectorAll('span')].find((node) => node.textContent === 'Plain text')?.closest('[role="group"]')).toBeNull();
+
     } finally { await h.cleanup(); }
   });
 
   test('routes the toolbar toggle command to its real anchored popup', async () => {
     const h = await fixture();
     try {
+      const direct = h.button('Direct popup');
+      direct.click(); await h.settle();
+      expect(h.target.querySelector('#direct-popup')?.getAttribute('data-fallback')).toBe('true');
+      direct.click(); await h.settle();
+      expect(h.target.querySelector('#direct-popup')?.getAttribute('data-fallback')).toBe('false');
       const trigger = h.button('More actions');
       const panel = h.window.document.getElementById(trigger.getAttribute('data-command-for')!);
       expect(panel).not.toBeNull();

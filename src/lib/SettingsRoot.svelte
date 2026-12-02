@@ -1,7 +1,7 @@
 <script lang="ts">
-  import { Button } from '$lib/components/ui/button';
-  import { ButtonGroup } from '@yan-ad/woopify';
-  import { IconChevronRight, IconExternalLink, IconLink } from '@tabler/icons-svelte';
+  import { ExternalLink as WoopifyExternalLink } from '@lucide/svelte';
+  import { Button, ButtonGroup } from '@yan-ad/woopify';
+  import { IconChevronRight, IconLink } from '@tabler/icons-svelte';
   import SettingsIcon from './settings/SettingsIcon.svelte';
   import Toolbar from './ui/Toolbar.svelte';
   import type { SettingsBootstrap } from './settings/types';
@@ -103,12 +103,11 @@
       <p class="kiriof-settings-root__message is-error" role="alert">{error}</p>
     {/if}
     <ButtonGroup>
-      <Button type="button" disabled={connecting} onclick={connect} variant="primary">
+      <Button type="button" disabled={connecting} loading={connecting} onclick={connect} variant="primary">
         {connecting ? bootstrap.i18n.connecting : bootstrap.i18n.connect}
       </Button>
-      <Button variant="secondary" href={bootstrap.helpUrl} target="_blank">
+      <Button variant="secondary" href={bootstrap.helpUrl} target="_blank" icon={WoopifyExternalLink}>
         {bootstrap.i18n.howToConnect}
-        <IconExternalLink size={15} stroke={2} aria-hidden="true" />
       </Button>
     </ButtonGroup>
   </section>

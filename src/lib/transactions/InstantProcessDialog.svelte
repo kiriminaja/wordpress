@@ -1,22 +1,16 @@
 <script lang="ts">
-  import { ButtonGroup } from '@yan-ad/woopify';
+  import { ChevronDown as WoopifyChevronDown } from '@lucide/svelte';
+  import { ButtonGroup, Button } from '@yan-ad/woopify';
   import { onDestroy, untrack } from 'svelte';
-  import {
-    IconAlertTriangle,
-    IconChevronDown,
-    IconArrowUp,
-    IconArrowDown,
-  } from '@tabler/icons-svelte';
+  import { IconAlertTriangle, IconArrowUp, IconArrowDown } from '@tabler/icons-svelte';
   import { qr } from '@svelte-put/qr/svg';
   import * as Dialog from '$lib/components/ui/dialog';
   import * as Alert from '$lib/components/ui/alert';
   import * as Collapsible from '$lib/components/ui/collapsible';
-  import { Button } from '$lib/components/ui/button';
   import CreditPinInput from '$lib/payments/CreditPinInput.svelte';
   import PaymentMethodSelector from '$lib/payments/PaymentMethodSelector.svelte';
   import ShipmentSummarySkeleton from '$lib/payments/ShipmentSummarySkeleton.svelte';
   import ShipmentOperationProgress from '$lib/payments/ShipmentOperationProgress.svelte';
-  import { Spinner } from '$lib/components/ui/spinner';
   import type { PaymentMethodOption } from '$lib/payments/types';
   import { postWordPressAction } from '$lib/wordpress/ajax';
   import {
@@ -489,10 +483,9 @@
           </p>
         {/each}
         <Collapsible.Root bind:open={orderInformationOpen} class="grid gap-2 rounded-xl border p-3">
-          <Button variant="secondary" inlineSize="fill" accessibilityLabel={text('instantOrderInformation')} onclick={() => { orderInformationOpen = !orderInformationOpen; }}>
+          <Button variant="secondary" accessibilityLabel={text('instantOrderInformation')} onclick={() => { orderInformationOpen = !orderInformationOpen; }} icon={WoopifyChevronDown}>
             {text('instantOrderInformation')}
             {#if changedCount > 0}<span>{changedCount} / {quote?.rows.length ?? 0} {text('instantOrdersChanged')}</span>{/if}
-            <IconChevronDown aria-hidden="true" />
           </Button>
           <Collapsible.Content class="grid gap-2">
             {#if orderInformationOpen}
@@ -677,12 +670,9 @@
                 variant="secondary"
                 disabled={busy || checkingPayments || !paymentIds(payment).length}
                 onclick={() => refreshPayment(payment)}
+                loading={checkingPayments}
               >
-                {#if checkingPayments}<Spinner
-                    data-icon="inline-start"
-                    aria-hidden="true"
-                    role="presentation"
-                  />{/if}{text('instantRefreshPayment')}{result.payments.length > 1
+                {text('instantRefreshPayment')}{result.payments.length > 1
                   ? ` (${payment.id})`
                   : ''}
               </Button>
@@ -695,12 +685,9 @@
               disabled={!canDispatch}
               onclick={() => void validatePinAndDispatch()}
               variant="primary"
+              loading={busy}
             >
-              {#if busy}<Spinner
-                  data-icon="inline-start"
-                  aria-hidden="true"
-                  role="presentation"
-                />{/if}{busy ? text('instantPinValidating') : text('instantValidatePin')}{quote
+              {busy ? text('instantPinValidating') : text('instantValidatePin')}{quote
                 ? ` (${remaining}s)`
                 : ''}
             </Button>
@@ -712,12 +699,8 @@
               >
                 {text('instantReview')}
               </Button>{/if}
-            <Button disabled={!canContinue} onclick={continueSummary} variant="primary">
-              {#if busy}<Spinner
-                  data-icon="inline-start"
-                  aria-hidden="true"
-                  role="presentation"
-                />{/if}{dispatching
+            <Button disabled={!canContinue} onclick={continueSummary} variant="primary" loading={busy}>
+              {dispatching
                 ? text('processing')
                 : busy
                   ? text('instantRefreshingPrices')

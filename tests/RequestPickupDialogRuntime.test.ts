@@ -42,7 +42,7 @@ async function buildBundle(): Promise<Buffer> {
   );
   put(
     'Button.svelte',
-    `<script>let {children, variant, ...rest} = $props();</script><button {...rest}>{@render children?.()}</button>`,
+    `<script>let {children, variant, loading, icon, ...rest} = $props();</script><button {...rest} aria-busy={loading}>{@render children?.()}</button>`,
   );
   put(
     'Select.svelte',
@@ -56,12 +56,12 @@ async function buildBundle(): Promise<Buffer> {
     'field.ts',
     `export {default as Field, default as FieldGroup, default as FieldLabel, default as FieldDescription} from './Container.svelte';`,
   );
-  put('button.ts', `export {default as Button} from './Button.svelte';`);
+  put('button.ts', `export {default as Button} from './Button.svelte'; export {default as ButtonGroup} from './Container.svelte';`);
   let source = readFileSync(join(root, 'src/lib/transactions/RequestPickupDialog.svelte'), 'utf8');
   const replacements = {
     '$lib/components/ui/dialog': './dialog.ts',
     '$lib/components/ui/field': './field.ts',
-    '$lib/components/ui/button': './button.ts',
+    '@yan-ad/woopify': './button.ts',
     '$lib/ui/KiriofSelect.svelte': './Select.svelte',
     './pickup-schedule': join(root, 'src/lib/transactions/pickup-schedule.ts'),
     '$lib/components/ui/radio-group': join(root, 'src/lib/components/ui/radio-group/index.ts'),
@@ -539,7 +539,7 @@ describe('Express pickup KA Credit (compiled Svelte with shared payment componen
       expect(progress.getAttribute('aria-busy')).toBe('true');
       expect(progress.textContent).toContain('Processing');
       expect(progress.querySelector('svg.animate-spin[aria-hidden="true"]')).not.toBeNull();
-      expect(submit.querySelector('svg.animate-spin[data-icon="inline-start"]')).not.toBeNull();
+      expect(submit.getAttribute('aria-busy')).toBe('true');
       expect(submit.hasAttribute('loading')).toBe(false);
       expect(submit.disabled).toBe(true);
       expect(

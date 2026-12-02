@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { Button } from '$lib/components/ui/button';
+  import { Button } from '@yan-ad/woopify';
   import * as Dialog from '$lib/components/ui/dialog';
   import { postWordPressRawAction } from '$lib/wordpress/ajax';
   import type { ToolbarAnnouncement } from './toolbar';

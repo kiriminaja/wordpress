@@ -26,7 +26,6 @@ async function buildBundle(): Promise<Buffer> {
   put('Host.svelte', `<script>import Production from '${join(root, 'src/lib/ui/DateRangeFilter.svelte')}'; let {props} = $props(); let current = $state(props); export function update(next){current = {...current, ...next};}</script><Production {...current} />`);
   put('entry.ts', `export {mount, unmount, flushSync} from 'svelte'; export {default as Host} from './Host.svelte'; export {delayPanel, panelLoadCount} from './panel-load.ts';`);
   const build = await Bun.build({ entrypoints: [join(directory, 'entry.ts')], outdir: directory, naming: 'runtime.js', target: 'browser', conditions: ['browser'], plugins: [{ name: 'date-range-svelte-runtime', setup(builder) {
-    builder.onResolve({ filter: /^\$lib\/components\/ui\/button(?:\/index\.js)?$/ }, () => ({ path: join(root, 'src/lib/components/ui/button/index.ts') }));
     builder.onResolve({ filter: /^@tabler\/icons-svelte$/ }, () => ({ path: join(directory, 'icons.ts') }));
     builder.onResolve({ filter: /^\$lib\/utils(?:\.js)?$/ }, () => ({ path: join(root, 'src/lib/utils.ts') }));
     builder.onResolve({ filter: /^\$lib\/components\/ui\/range-calendar$/ }, () => ({ path: join(root, 'src/lib/components/ui/range-calendar/index.ts') }));

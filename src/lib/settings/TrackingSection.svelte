@@ -1,7 +1,7 @@
 <script lang="ts">
-  import { IconExternalLink, IconFileDescription } from '@tabler/icons-svelte';
-  import { Button } from '$lib/components/ui/button';
-  import { ButtonGroup } from '@yan-ad/woopify';
+  import { ExternalLink as WoopifyExternalLink } from '@lucide/svelte';
+  import { IconFileDescription } from '@tabler/icons-svelte';
+  import { Button, ButtonGroup } from '@yan-ad/woopify';
   import type { TrackingBootstrap } from './types';
   import Toolbar from '$lib/ui/Toolbar.svelte';
   import { navigateSettings } from './navigation';
@@ -33,8 +33,8 @@
           <article>
             <div><strong>{page.title}</strong><span>{page.url}</span></div>
             <ButtonGroup gap="base">
-              <Button href={page.url} target="_blank" variant="primary">
-                {bootstrap.i18n.view}<IconExternalLink size={14} />
+              <Button href={page.url} target="_blank" variant="primary" icon={WoopifyExternalLink}>
+                {bootstrap.i18n.view}
               </Button>
               <Button href={page.editUrl} variant="primary">
                 {bootstrap.i18n.edit}

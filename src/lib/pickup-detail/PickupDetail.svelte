@@ -1,22 +1,13 @@
 <script lang="ts">
-  import {
-    IconCash,
-    IconCircleCheck,
-    IconClock,
-    IconCreditCard,
-    IconEye,
-    IconMapPin,
-    IconPackage,
-    IconPrinter,
-    IconTruck,
-    IconXboxX,
-  } from '@tabler/icons-svelte';
-  import { Button } from '$lib/components/ui/button';
+  import { Truck as WoopifyTruck } from '@lucide/svelte';
+  import { Printer as WoopifyPrinter } from '@lucide/svelte';
+  import { Eye as WoopifyEye } from '@lucide/svelte';
+  import { Button, Tooltip } from '@yan-ad/woopify';
+  import { IconCash, IconCircleCheck, IconClock, IconCreditCard, IconMapPin, IconPackage } from '@tabler/icons-svelte';
   import * as Card from '$lib/components/ui/card';
   import * as Table from '$lib/components/ui/table';
   import Toolbar from '$lib/ui/Toolbar.svelte';
   import KiriofCard from '$lib/ui/KiriofCard.svelte';
-  import ActionTooltip from '$lib/ui/ActionTooltip.svelte';
   import StatusBadge from '../admin-list/StatusBadge.svelte';
   import { courierImage } from '../transactions/courier-images';
   import type { PickupDetailBootstrap } from './types';
@@ -48,8 +39,7 @@
 <div class="kiriof-shadcn kiriof-admin-list-app kiriof-pickup-detail-app">
   <Toolbar toolbar={bootstrap.toolbar} onNavigate={(href) => void onNavigate?.(href)}>
     {#if bootstrap.printAllUrl}
-      <Button href={bootstrap.printAllUrl} target="_blank" variant="primary">
-        <IconPrinter class="kiriof-pickup-detail-print-all__icon" aria-hidden="true" />
+      <Button href={bootstrap.printAllUrl} target="_blank" variant="primary" icon={WoopifyPrinter}>
         <span>{bootstrap.i18n.printAll}</span>
       </Button>
     {/if}
@@ -221,34 +211,36 @@
                       : row.status.tone === 'primary'
                         ? IconPackage
                         : row.status.tone === 'teal'
-                          ? IconTruck
+                          ? WoopifyTruck
                           : row.status.tone === 'info'
-                            ? IconTruck
+                            ? WoopifyTruck
                             : IconPackage}
                 />
               </Table.Cell>
               <Table.Cell class="is-actions">
                 <div class="kiriof-row-actions">
-                  {#if row.printUrl}<ActionTooltip label={bootstrap.i18n.print}>
+                  {#if row.printUrl}<Tooltip content={bootstrap.i18n.print}>
+                {#snippet trigger()}
+                  <Button
+                    href={row.printUrl}
+                    target="_blank"
+                    variant="secondary"
+                    accessibilityLabel={bootstrap.i18n.print}
+                    icon={WoopifyPrinter}
+                  />
+                {/snippet}
+              </Tooltip>{/if}
+                  <Tooltip content={bootstrap.i18n.detail}>
+                    {#snippet trigger()}
                       <Button
-                        href={row.printUrl}
+                        href={row.orderUrl}
                         target="_blank"
                         variant="secondary"
-                        accessibilityLabel={bootstrap.i18n.print}
-                      >
-                        <IconPrinter />
-                      </Button>
-                    </ActionTooltip>{/if}
-                  <ActionTooltip label={bootstrap.i18n.detail}>
-                    <Button
-                      href={row.orderUrl}
-                      target="_blank"
-                      variant="secondary"
-                      accessibilityLabel={bootstrap.i18n.detail}
-                    >
-                      <IconEye />
-                    </Button>
-                  </ActionTooltip>
+                        accessibilityLabel={bootstrap.i18n.detail}
+                        icon={WoopifyEye}
+                      />
+                    {/snippet}
+                  </Tooltip>
                 </div>
               </Table.Cell>
             </Table.Row>

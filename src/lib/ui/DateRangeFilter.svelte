@@ -1,8 +1,8 @@
 <script lang="ts">
+  import { Calendar as WoopifyCalendar } from '@lucide/svelte';
   import { tick, untrack } from 'svelte';
-  import { IconCalendar, IconChevronDown } from '@tabler/icons-svelte';
-  import { Button } from '$lib/components/ui/button';
-  import { Popover } from '@yan-ad/woopify';
+  
+  import { Button, Popover } from '@yan-ad/woopify';
 
   let {
     dateFrom = '',
@@ -57,8 +57,9 @@
   variant="secondary"
   {disabled}
   accessibilityLabel={label}
+  icon={WoopifyCalendar}
 >
-  <IconCalendar data-icon="inline-start" />{displayLabel}<IconChevronDown data-icon="inline-end" />
+  {displayLabel}
 </Button>
 <Popover id={popoverId} anchor={triggerId} bind:open align="end">
   {#if open && panelPromise}

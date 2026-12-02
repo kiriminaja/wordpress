@@ -1,8 +1,7 @@
 <script lang="ts">
-  import { ButtonGroup } from '@yan-ad/woopify';
+  import { ButtonGroup, Button } from '@yan-ad/woopify';
   import { untrack } from 'svelte';
   import { parseDate, type DateValue } from '@internationalized/date';
-  import { Button } from '$lib/components/ui/button';
   import { RangeCalendar } from '$lib/components/ui/range-calendar';
 
   let {

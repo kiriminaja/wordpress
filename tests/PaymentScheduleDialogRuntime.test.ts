@@ -75,7 +75,7 @@ test('rescheduling filters expired API slots and rechecks full-hour API selectio
     let source = readFileSync(join(root, 'src/lib/payments/PaymentScheduleDialog.svelte'), 'utf8');
     for (const [from, to] of Object.entries({
       '$lib/ui/KiriofDialog.svelte': './Dialog.svelte',
-      '$lib/components/ui/button': './button.ts',
+      '@yan-ad/woopify': './button.ts',
       '$lib/components/ui/radio-group': './radio.ts',
       '$lib/transactions/pickup-schedule': join(root, 'src/lib/transactions/pickup-schedule.ts'),
       './payment-request': join(root, 'src/lib/payments/payment-request.ts'),

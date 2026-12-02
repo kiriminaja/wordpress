@@ -1,9 +1,9 @@
 <script lang="ts">
+  import { Truck as WoopifyTruck } from '@lucide/svelte';
   import { tick } from 'svelte';
-  import { IconCheck, IconChevronDown, IconTruck } from '@tabler/icons-svelte';
-  import { Button } from '$lib/components/ui/button';
+  import { IconCheck } from '@tabler/icons-svelte';
+  import { Button, Popover } from '@yan-ad/woopify';
   import * as Command from '$lib/components/ui/command';
-  import { Popover } from '@yan-ad/woopify';
 
   export type CourierOption = {
     courier?: string;
@@ -60,17 +60,17 @@
   variant="secondary"
   {disabled}
   accessibilityLabel={placeholder}
-  inlineSize="fill"
+  icon={WoopifyTruck}
 >
   <span class="flex min-w-0 items-center gap-2">
-    <IconTruck class="size-4 shrink-0 text-muted-foreground" /><span class="truncate">
+    <span class="truncate">
       {selected ? selectedLabel(selected) : placeholder}
     </span>
   </span>
   <span class="flex shrink-0 items-center gap-2">
     {#if selected}<strong class="text-sm font-semibold text-foreground">
         {selected.price ?? `Rp${new Intl.NumberFormat('id-ID').format(selected.raw_price ?? 0)}`}
-      </strong>{/if}<IconChevronDown class="size-4 text-muted-foreground" />
+      </strong>{/if}
   </span>
 </Button>
 <Popover id={popoverId} anchor={triggerId} bind:open align="start">

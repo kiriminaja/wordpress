@@ -1,17 +1,14 @@
 <script lang="ts">
 	import { Pagination as PaginationPrimitive } from "bits-ui";
-	import { buttonVariants, type ButtonSize } from "$lib/components/ui/button/index.js";
 	import { cn } from "$lib/utils.js";
 	let {
 		ref = $bindable(null),
 		class: className,
-		size = "icon",
 		isActive,
 		page,
 		children,
 		...restProps
 	}: PaginationPrimitive.PageProps & {
-		size?: ButtonSize;
 		isActive: boolean;
 	} = $props();
 </script>
@@ -26,10 +23,9 @@
 	aria-current={isActive ? "page" : undefined}
 	data-slot="pagination-link"
 	data-active={isActive}
-	data-size={size}
 	class={cn(
-		buttonVariants({ size, variant: isActive ? "outline" : "ghost" }),
-		"",
+		"inline-flex size-8 shrink-0 items-center justify-center rounded-md border text-sm font-medium outline-none transition-colors hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50",
+		isActive ? "border-border bg-background text-foreground" : "border-transparent",
 		className
 	)}
 	{...restProps}

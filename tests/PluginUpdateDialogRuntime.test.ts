@@ -264,7 +264,7 @@ describe('Plugin update dialog (compiled production and real bits-ui)', () => {
       expect(links[1].getAttribute('href')).toBe(update.primaryUrl);
       expect(links[1].getAttribute('target')).toBe('_blank');
       expect(links[1].getAttribute('rel')).toBe('noopener noreferrer');
-      expect(links[1].querySelector('svg[data-icon="inline-end"]')).not.toBeNull();
+      expect(links[1].querySelector('.icon svg')).not.toBeNull();
       expect(h.dialog().textContent).not.toContain('Open Plugins');
       expect(h.dialog().textContent).not.toContain('Legacy detail');
       const clicks: boolean[] = [];

@@ -1,4 +1,12 @@
 <script lang="ts">
+  import { X as WoopifyX } from '@lucide/svelte';
+  import { RefreshCw as WoopifyRefresh } from '@lucide/svelte';
+  import { CircleHelp as WoopifyHelp } from '@lucide/svelte';
+  import { LocateFixed as WoopifyCurrentLocation } from '@lucide/svelte';
+  import { ChevronRight as WoopifyChevronRight } from '@lucide/svelte';
+  import { ChevronLeft as WoopifyChevronLeft } from '@lucide/svelte';
+  import { Check as WoopifyCheck } from '@lucide/svelte';
+  import { Button, Tooltip } from '@yan-ad/woopify';
   import { onDestroy, onMount } from 'svelte';
   import type * as L from 'leaflet';
   import { preloadedLeaflet } from '../transaction-detail/instant-route-map';
@@ -6,7 +14,6 @@
   import type { MapSession } from '../../buyer/map/types';
   import { Alert, AlertDescription, AlertTitle } from '$lib/components/ui/alert';
   import { Badge } from '$lib/components/ui/badge';
-  import { Button } from '$lib/components/ui/button';
   import {
     Card,
     CardContent,
@@ -37,21 +44,8 @@
   import { Textarea } from '$lib/components/ui/textarea';
   import DeferredStep from './DeferredStep.svelte';
 
-  import {
-    IconAlertCircle,
-    IconCheck,
-    IconChevronLeft,
-    IconChevronRight,
-    IconExternalLink,
-    IconHelp,
-    IconLoader2,
-    IconPlugConnected,
-    IconRefresh,
-    IconSearch,
-    IconX,
-  } from '@tabler/icons-svelte';
+  import { IconAlertCircle, IconCheck, IconExternalLink, IconLoader2, IconPlugConnected, IconSearch } from '@tabler/icons-svelte';
   import type { OnboardingBootstrap, OnboardingCourier, OnboardingStep } from './types';
-  import ActionTooltip from '$lib/ui/ActionTooltip.svelte';
 
   type Step = OnboardingStep;
   type Area = { id: string | number; text?: string; label?: string };
@@ -647,27 +641,29 @@
 
   <div class="absolute right-3 top-3 z-20 flex items-center gap-2 sm:right-4 sm:top-4">
     {#if bootstrap.helpUrl}
-      <ActionTooltip label="Need help?">
-        <Button
-          variant="secondary"
-          onclick={() => window.open(bootstrap.helpUrl, '_blank', 'noopener,noreferrer')}
-          accessibilityLabel="Need help?"
-        >
-          <IconHelp data-icon="inline-start" />
-        </Button>
-      </ActionTooltip>
+      <Tooltip content="Need help?">
+        {#snippet trigger()}
+          <Button
+            variant="secondary"
+            onclick={() => window.open(bootstrap.helpUrl, '_blank', 'noopener,noreferrer')}
+            accessibilityLabel="Need help?"
+            icon={WoopifyHelp}
+          />
+        {/snippet}
+      </Tooltip>
     {/if}
     {#if bootstrap.dashboardUrl}
-      <ActionTooltip label="Close setup">
-        <Button
-          variant="secondary"
-          disabled={busy}
-          onclick={() => window.location.assign(bootstrap.dashboardUrl || 'admin.php')}
-          accessibilityLabel="Close setup"
-        >
-          <IconX data-icon="inline-start" />
-        </Button>
-      </ActionTooltip>
+      <Tooltip content="Close setup">
+        {#snippet trigger()}
+          <Button
+            variant="secondary"
+            disabled={busy}
+            onclick={() => window.location.assign(bootstrap.dashboardUrl || 'admin.php')}
+            accessibilityLabel="Close setup"
+            icon={WoopifyX}
+          />
+        {/snippet}
+      </Tooltip>
     {/if}
   </div>
 
@@ -861,9 +857,8 @@
                   disabled={!mapReady}
                   onclick={locate}
                   accessibilityLabel={bootstrap.i18n.currentLocation}
-                >
-                  <span aria-hidden="true">⌖</span>
-                </Button>
+                  icon={WoopifyCurrentLocation}
+                />
               </div>
             </div>
             <FieldDescription
@@ -900,8 +895,8 @@
                 couriers.length === 0 ||
                 allCouriersEnabled}
               onclick={enableAllCouriers}
+              icon={WoopifyCheck}
             >
-              <IconCheck class="mr-1.5 h-4 w-4" aria-hidden="true" />
               {bootstrap.couriers.i18n.enableAll || 'Enable all'}
             </Button>
             <Button
@@ -911,8 +906,8 @@
                 !courierLoaded ||
                 !hasSelection(courierState.selection)}
               onclick={disableAllCouriers}
+              icon={WoopifyX}
             >
-              <IconX class="mr-1.5 h-4 w-4" aria-hidden="true" />
               {bootstrap.couriers.i18n.disableAll || 'Disable all'}
             </Button>
           </div>
@@ -932,8 +927,7 @@
             <Alert variant="destructive">
               <IconAlertCircle aria-hidden="true" />
               <AlertDescription>{courierLoadError}</AlertDescription>
-              <Button variant="secondary" onclick={loadCouriers} disabled={busy}>
-                <IconRefresh class="mr-1.5 h-4 w-4" aria-hidden="true" />
+              <Button variant="secondary" onclick={loadCouriers} disabled={busy} icon={WoopifyRefresh}>
                 {bootstrap.couriers.i18n.retry || 'Retry'}
               </Button>
             </Alert>
@@ -1045,8 +1039,7 @@
       >
         <div>
           {#if currentIndex > 0 && current !== 'complete'}
-            <Button variant="secondary" onclick={previous} disabled={busy}>
-              <IconChevronLeft class="mr-1 h-4 w-4" />
+            <Button variant="secondary" onclick={previous} disabled={busy} icon={WoopifyChevronLeft}>
               <span>{bootstrap.i18n.back || 'Back'}</span>
             </Button>
           {/if}
@@ -1054,25 +1047,21 @@
 
         <div>
           {#if current === 'account'}
-            <Button onclick={saveAccount} disabled={busy || !canSubmitAccount} variant="primary">
+            <Button onclick={saveAccount} disabled={busy || !canSubmitAccount} variant="primary" loading={busy} icon={WoopifyChevronRight}>
               {#if busy}
-                <IconLoader2 class="mr-1.5 h-4 w-4 animate-spin" />
                 <span>Connecting…</span>
               {:else}
                 <span>
                   {accountReady ? bootstrap.i18n.continue || 'Continue' : 'Connect account'}
                 </span>
-                <IconChevronRight class="ml-1 h-4 w-4" />
               {/if}
             </Button>
           {:else if current === 'address'}
-            <Button onclick={saveAddress} disabled={busy} variant="primary">
+            <Button onclick={saveAddress} disabled={busy} variant="primary" loading={busy} icon={WoopifyChevronRight}>
               {#if busy}
-                <IconLoader2 class="mr-1.5 h-4 w-4 animate-spin" />
                 <span>Saving…</span>
               {:else}
                 <span>{bootstrap.i18n.continue || 'Continue'}</span>
-                <IconChevronRight class="ml-1 h-4 w-4" />
               {/if}
             </Button>
           {:else if current === 'couriers'}
@@ -1084,23 +1073,21 @@
                 Boolean(courierLoadError) ||
                 !hasSelection(courierState.selection)}
               variant="primary"
+              loading={busy}
+              icon={WoopifyChevronRight}
             >
               {#if busy}
-                <IconLoader2 class="mr-1.5 h-4 w-4 animate-spin" />
                 <span>Saving…</span>
               {:else}
                 <span>{bootstrap.i18n.continue || 'Continue'}</span>
-                <IconChevronRight class="ml-1 h-4 w-4" />
               {/if}
             </Button>
           {:else if current === 'shipping'}
-            <Button onclick={enableShipping} disabled={busy} variant="primary">
+            <Button onclick={enableShipping} disabled={busy} variant="primary" loading={busy} icon={WoopifyChevronRight}>
               {#if busy}
-                <IconLoader2 class="mr-1.5 h-4 w-4 animate-spin" />
                 <span>Finishing…</span>
               {:else}
                 <span>{bootstrap.i18n.finish || 'Finish setup'}</span>
-                <IconChevronRight class="ml-1 h-4 w-4" />
               {/if}
             </Button>
           {:else}

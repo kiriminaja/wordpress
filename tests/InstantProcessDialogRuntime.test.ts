@@ -47,7 +47,6 @@ async function buildBundle(): Promise<Buffer> {
     '$lib/components/ui/spinner': join(root, 'src/lib/components/ui/spinner/index.ts'),
     '$lib/payments/ShipmentSummarySkeleton.svelte': join(root, 'src/lib/payments/ShipmentSummarySkeleton.svelte'),
     '$lib/payments/ShipmentOperationProgress.svelte': join(root, 'src/lib/payments/ShipmentOperationProgress.svelte'),
-    '$lib/components/ui/button': join(root, 'src/lib/components/ui/button/index.ts'),
     './instant-process-session': join(root, 'src/lib/transactions/instant-process-session.ts'),
     './instant-payment-poller': join(root, 'src/lib/transactions/instant-payment-poller.ts'),
   };
@@ -67,7 +66,8 @@ async function buildBundle(): Promise<Buffer> {
       const js = path.endsWith('.ts') ? new Bun.Transpiler({ loader: 'ts' }).transformSync(input) : input;
       return { contents: compileModule(js, { filename: path, generate: 'client' }).js.code, loader: 'js' };
     });
-    builder.onLoad({ filter: /\.svelte$/ }, async ({ path }) => ({ contents: compile(readFileSync(path, 'utf8'), { filename: path, generate: 'client' }).js.code, loader: 'js' }));
+    // Happy DOM has no canvas renderer; replace decorative Spinner only, not Button.
+    builder.onLoad({ filter: /\.svelte$/ }, async ({ path }) => ({ contents: compile(path.endsWith('/woopify/dist/components/feedback/Spinner.svelte') ? '<span data-test-spinner aria-hidden="true"></span>' : readFileSync(path, 'utf8'), { filename: path, generate: 'client' }).js.code, loader: 'js' }));
   } }] });
   if (!build.success) throw new Error(build.logs.join('\n'));
   return readFileSync(join(directory, 'runtime.js'));
@@ -330,7 +330,8 @@ describe('InstantProcessDialog compiled Svelte 5 lifecycle (real DOM)', () => {
       expect(h.query('.kiriof-shipment-operation-progress svg')).toBeTruthy();
       expect(h.query('[data-loading-layout]')).toBeNull();
       expect(h.target.querySelectorAll('[data-slot="input-otp-slot"]')).toHaveLength(6);
-      expect(h.button('instantPinValidating').querySelector('svg').getAttribute('data-icon')).toBe('inline-start');
+      expect(h.button('instantPinValidating').getAttribute('aria-busy')).toBe('true');
+      expect(h.button('instantPinValidating').querySelector('[data-test-spinner]')).not.toBeNull();
       h.requests[1].reject(new Error('PIN validation failed')); await h.settle();
       expect(h.query('#instant-credit-pin').value).toBe('');
       expect(h.target.textContent).toContain('PIN validation failed');

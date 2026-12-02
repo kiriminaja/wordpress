@@ -1,27 +1,18 @@
 <script lang="ts">
+  import { X as WoopifyX } from '@lucide/svelte';
+  import { ArrowLeftRight as WoopifySwitch2 } from '@lucide/svelte';
+  import { Route as WoopifyRoute } from '@lucide/svelte';
+  import { Printer as WoopifyPrinter } from '@lucide/svelte';
+  import { Phone as WoopifyPhone } from '@lucide/svelte';
+  import { ExternalLink as WoopifyExternalLink } from '@lucide/svelte';
+  import { CreditCard as WoopifyCreditCard } from '@lucide/svelte';
+  import { BanknoteArrowUp as WoopifyCashBanknoteEdit } from '@lucide/svelte';
+  import { TriangleAlert as WoopifyAlertTriangle } from '@lucide/svelte';
+  import { Button, Tooltip } from '@yan-ad/woopify';
   import { onMount } from 'svelte';
-  import {
-    IconAlertTriangle,
-    IconBox,
-    IconCashBanknoteEdit,
-    IconCheck,
-    IconCircleCheck,
-    IconCreditCard,
-    IconExternalLink,
-    IconMapPin,
-    IconPackage,
-    IconPhone,
-    IconPrinter,
-    IconRoute,
-    IconSwitch2,
-    IconTruck,
-    IconUser,
-    IconX,
-  } from '@tabler/icons-svelte';
-  import { Button } from '$lib/components/ui/button';
+  import { IconBox, IconCheck, IconCircleCheck, IconExternalLink, IconMapPin, IconPackage, IconPhone, IconRoute, IconTruck, IconUser } from '@tabler/icons-svelte';
   import * as Card from '$lib/components/ui/card';
   import StatusBadge from '$lib/admin-list/StatusBadge.svelte';
-  import ActionTooltip from '$lib/ui/ActionTooltip.svelte';
   import DeferredDialog from '$lib/ui/DeferredDialog.svelte';
   import { type InstantOperationMode, instantStatusIcon } from '$lib/transactions/types';
   import KiriofCard from '$lib/ui/KiriofCard.svelte';
@@ -137,22 +128,20 @@
 <div class="kiriof-shadcn w-full">
   <Toolbar toolbar={bootstrap.toolbar}>
     {#if transaction.shipment.printUrl}
-      <Button onclick={() => (printPreviewOpen = true)} variant="primary">
-        <IconPrinter data-icon="inline-start" />
+      <Button onclick={() => (printPreviewOpen = true)} variant="primary" icon={WoopifyPrinter}>
         {i18n.printLabel}
       </Button>
     {/if}
     {#if transaction.supportsLiveTracking}
-      <Button variant="secondary" onclick={() => void loadTracking()} disabled={loadingTracking}>
-        <IconRoute data-icon="inline-start" />
+      <Button variant="secondary" onclick={() => void loadTracking()} disabled={loadingTracking} icon={WoopifyRoute}>
         {i18n.liveTracking}
       </Button>
     {/if}
     {#if transaction.deliveryType === 'instant'}
       {#if transaction.actions.reconcile}<Button
-          variant="secondary"
-          onclick={() => (instantOperation = 'reconcile')}
-        >
+        variant="secondary"
+        onclick={() => (instantOperation = 'reconcile')}
+      >
           {i18n.instantRecheck}
         </Button>{/if}
       {#if transaction.actions.track}
@@ -179,10 +168,7 @@
           <Card.Title class="!flex !flex-wrap !items-center gap-2">
             {#if transaction.deliveryType === 'instant'}
               {@const InstantIcon = instantStatusIcon(transaction.status)}
-              <ActionTooltip
-                label={transaction.status.tooltip || ''}
-                disabled={!transaction.status.tooltip}
-              >
+              {#if !transaction.status.tooltip}
                 <span>
                   <StatusBadge
                     label={transaction.status.label}
@@ -190,16 +176,30 @@
                     icon={InstantIcon}
                   />
                 </span>
-              </ActionTooltip>
-              {#if transaction.status.issue}<ActionTooltip label={String(transaction.status.issue)}>
-                  <span>
-                    <StatusBadge
-                      label={i18n.instantIssue}
-                      tone="warning"
-                      icon={IconAlertTriangle}
-                    />
-                  </span>
-                </ActionTooltip>{/if}
+              {:else}
+                <Tooltip content={transaction.status.tooltip || ''}>
+                  {#snippet trigger()}
+                    <span>
+                      <StatusBadge
+                        label={transaction.status.label}
+                        tone={transaction.status.tone}
+                        icon={InstantIcon}
+                      />
+                    </span>
+                  {/snippet}
+                </Tooltip>
+              {/if}
+              {#if transaction.status.issue}<Tooltip content={String(transaction.status.issue)}>
+                {#snippet trigger()}
+                      <span>
+                        <StatusBadge
+                          label={i18n.instantIssue}
+                          tone="warning"
+                          icon={WoopifyAlertTriangle}
+                        />
+                      </span>
+                {/snippet}
+              </Tooltip>{/if}
             {:else}
               <StatusBadge label={transaction.status.label} tone={transaction.status.tone} />
             {/if}
@@ -216,7 +216,7 @@
                     : transaction.shipment.buyerPaymentStatus === i18n.unpaid
                       ? 'warning'
                       : 'neutral'}
-                  icon={IconCreditCard}
+                  icon={WoopifyCreditCard}
                 />
               </span>
             {/if}
@@ -315,8 +315,8 @@
                       kind: 'origin',
                       data: transaction.actions.data,
                     })}
+                  icon={WoopifySwitch2}
                 >
-                  <IconSwitch2 data-icon="inline-start" />
                   {i18n.changeOrigin}
                 </Button>
               </Card.Action>
@@ -343,8 +343,8 @@
             <Card.Title><IconUser />{i18n.recipient}</Card.Title>
             {#if transaction.recipient.phone}
               <Card.Action>
-                <Button href={`tel:${transaction.recipient.phone}`} variant="primary">
-                  <IconPhone data-icon="inline-start" />{i18n.contactCustomer}
+                <Button href={`tel:${transaction.recipient.phone}`} variant="primary" icon={WoopifyPhone}>
+                  {i18n.contactCustomer}
                 </Button>
               </Card.Action>
             {/if}
@@ -424,11 +424,12 @@
               </strong>
             </span>
             {#if transaction.orderUrl}<Button
-                variant="secondary"
-                href={transaction.orderUrl}
-                target="_blank"
-              >
-                <IconExternalLink data-icon="inline-start" />{i18n.orderDetail ?? 'Order Detail'}
+              variant="secondary"
+              href={transaction.orderUrl}
+              target="_blank"
+              icon={WoopifyExternalLink}
+            >
+                {i18n.orderDetail ?? 'Order Detail'}
               </Button>{/if}
           </div>
           {#if transaction.notes.length > 0}
@@ -606,11 +607,9 @@
                   kind: 'adjust-deficit',
                   data: transaction.actions.data,
                 })}
+              icon={WoopifyCashBanknoteEdit}
             >
-              <IconCashBanknoteEdit
-                data-icon="inline-start"
-                class="text-warning"
-              />{i18n.adjustDeficit}
+              {i18n.adjustDeficit}
             </Button>
           {/if}
           {#if transaction.actions.cancelDeficit}
@@ -622,8 +621,9 @@
                   kind: 'cancel-deficit',
                   data: transaction.actions.data,
                 })}
+              icon={WoopifyX}
             >
-              <IconX data-icon="inline-start" />{i18n.cancel}
+              {i18n.cancel}
             </Button>
           {/if}
           {#if transaction.actions.cancel}
@@ -638,8 +638,9 @@
                     data: transaction.actions.data,
                   };
               }}
+              icon={WoopifyX}
             >
-              <IconX data-icon="inline-start" />{i18n.cancel}
+              {i18n.cancel}
             </Button>
           {/if}
         </Card.Content>

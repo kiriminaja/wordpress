@@ -1,9 +1,9 @@
 <script lang="ts">
+  import { Truck as WoopifyTruck } from '@lucide/svelte';
   import { tick } from 'svelte';
   import * as Command from '$lib/components/ui/command';
-  import { Popover } from '@yan-ad/woopify';
-  import { Button } from '$lib/components/ui/button';
-  import { IconCheck, IconChevronDown, IconTruck } from '@tabler/icons-svelte';
+  import { Popover, Button } from '@yan-ad/woopify';
+  import { IconCheck } from '@tabler/icons-svelte';
 
   let {
     value,
@@ -45,14 +45,13 @@
   variant="secondary"
   {disabled}
   accessibilityLabel={placeholder}
-  inlineSize="fill"
+  icon={WoopifyTruck}
 >
   <span class="flex min-w-0 items-center gap-2">
-    <IconTruck class="size-4 shrink-0 text-muted-foreground" /><span class="truncate">
+    <span class="truncate">
       {selectedLabel}
     </span>
   </span>
-  <IconChevronDown class="size-4 shrink-0 text-muted-foreground" />
 </Button>
 <Popover id={popoverId} anchor={triggerId} bind:open align="start">
   <Command.Root shouldFilter={false}>

@@ -1,11 +1,11 @@
 <script lang="ts">
+  import { ChevronDown as WoopifyChevronDown } from '@lucide/svelte';
   import { tick, untrack } from 'svelte';
-  import { IconChevronDown, IconSearch } from '@tabler/icons-svelte';
-  import { Button } from '$lib/components/ui/button';
+  import { IconSearch } from '@tabler/icons-svelte';
+  import { Button, type IconSource, Popover } from '@yan-ad/woopify';
   import KiriofCheckbox from '$lib/ui/KiriofCheckbox.svelte';
   import { Badge } from '$lib/components/ui/badge';
   import * as InputGroup from '$lib/components/ui/input-group';
-  import { Popover } from '@yan-ad/woopify';
   import {
     parseFilterSelection,
     serializeFilterSelection,
@@ -35,7 +35,7 @@
     searchLabel: string;
     selectedLabel: string;
     disabled?: boolean;
-    prefix?: import('svelte').Snippet;
+    prefix?: IconSource;
     onChange: (value: string) => void;
   } = $props();
   const id = $props.id();
@@ -94,16 +94,14 @@
   variant="secondary"
   accessibilityLabel={allLabel}
   {disabled}
-  inlineSize="fill"
+  icon={prefix ?? WoopifyChevronDown}
 >
   <span class="!flex min-w-0 items-center gap-2">
-    {#if prefix}{@render prefix()}{/if}
     <span class="truncate">{selectedText}</span>
     {#if committed.length > 1}<Badge variant="secondary" class="!px-1.5 !py-0">
         {committed.length}
       </Badge>{/if}
   </span>
-  <IconChevronDown class="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
 </Button>
 <Popover
   id={popoverId}

@@ -1,9 +1,9 @@
 <script lang="ts">
+  import { ChevronDown as WoopifyChevronDown } from '@lucide/svelte';
   import { tick } from 'svelte';
-  import { IconCheck, IconChevronDown } from '@tabler/icons-svelte';
-  import { Button } from '$lib/components/ui/button';
+  import { IconCheck } from '@tabler/icons-svelte';
+  import { Button, type IconSource, Popover } from '@yan-ad/woopify';
   import * as Command from '$lib/components/ui/command';
-  import { Popover } from '@yan-ad/woopify';
 
   export type KiriofComboboxOption = {
     value: string;
@@ -24,8 +24,8 @@
     options: KiriofComboboxOption[];
     placeholder: string;
     disabled?: boolean;
-    prefix?: import('svelte').Snippet;
-    suffix?: import('svelte').Snippet;
+    prefix?: IconSource;
+    suffix?: IconSource;
     onChange?: (value: string) => void;
   } = $props();
 
@@ -58,17 +58,11 @@
   variant="secondary"
   {disabled}
   accessibilityLabel={placeholder}
-  inlineSize="fill"
+  icon={prefix ?? suffix ?? WoopifyChevronDown}
 >
   <span class="flex min-w-0 items-center gap-2">
-    {#if prefix}<span class="flex shrink-0 items-center text-muted-foreground">
-        {@render prefix()}
-      </span>{/if}
     <span class="truncate">{selected?.label ?? placeholder}</span>
   </span>
-  {#if suffix}{@render suffix()}{:else}<IconChevronDown
-      class="size-4 shrink-0 text-muted-foreground"
-    />{/if}
 </Button>
 <Popover id={popoverId} anchor={triggerId} bind:open align="start">
   <Command.Root shouldFilter={false}>

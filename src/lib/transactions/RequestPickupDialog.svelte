@@ -1,12 +1,11 @@
 <script lang="ts">
-  import { ButtonGroup } from '@yan-ad/woopify';
+  import { ButtonGroup, Button } from '@yan-ad/woopify';
   import * as Dialog from '$lib/components/ui/dialog';
   import * as Field from '$lib/components/ui/field';
   import CreditPinInput from '$lib/payments/CreditPinInput.svelte';
   import PaymentMethodSelector from '$lib/payments/PaymentMethodSelector.svelte';
   import ShipmentSummarySkeleton from '$lib/payments/ShipmentSummarySkeleton.svelte';
   import ShipmentOperationProgress from '$lib/payments/ShipmentOperationProgress.svelte';
-  import { Spinner } from '$lib/components/ui/spinner';
   import type { PaymentMethodOption } from '$lib/payments/types';
   import { onDestroy, untrack } from 'svelte';
   import {
@@ -17,7 +16,6 @@
     type PickupDate,
   } from './pickup-schedule';
   import KiriofSelect from '$lib/ui/KiriofSelect.svelte';
-  import { Button } from '$lib/components/ui/button';
 
   type Summary = {
     count_non_cod?: number | string;
@@ -471,12 +469,8 @@
           </Button>
         {/if}
         {#if phase === 'pin'}
-          <Button onclick={submit} disabled={submitting || !canSubmitPin} variant="primary">
-            {#if submitting}<Spinner
-                data-icon="inline-start"
-                aria-hidden="true"
-                role="presentation"
-              />{/if}{submitting
+          <Button onclick={submit} disabled={submitting || !canSubmitPin} variant="primary" loading={submitting}>
+            {submitting
               ? label('processing', 'Processing…')
               : label('confirmPickup', 'Confirm & Process')}
           </Button>
@@ -485,12 +479,8 @@
             onclick={submit}
             disabled={submitting || !canContinue || !pickupDates.length}
             variant="primary"
+            loading={submitting}
           >
-            {#if submitting}<Spinner
-                data-icon="inline-start"
-                aria-hidden="true"
-                role="presentation"
-              />{/if}
             {submitting
               ? label('processing', 'Processing…')
               : label('continueToPayment', 'Continue to Payment')}

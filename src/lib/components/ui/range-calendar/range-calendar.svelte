@@ -1,7 +1,6 @@
 <script lang="ts">
 	import { isEqualMonth, type DateValue } from "@internationalized/date";
 	import { RangeCalendar as RangeCalendarPrimitive } from "bits-ui";
-	import type { ButtonVariant } from "$lib/components/ui/button/index.js";
 	import { cn, type WithoutChildrenOrChild } from "$lib/utils.js";
 	import * as RangeCalendar from "./index.js";
 	import type { Snippet } from "svelte";
@@ -12,7 +11,6 @@
 		placeholder = $bindable(),
 		weekdayFormat = "short",
 		class: className,
-		buttonVariant = "ghost",
 		captionLayout = "label",
 		locale = "en-US",
 		months: monthsProp,
@@ -23,7 +21,6 @@
 		disableDaysOutsideMonth = false,
 		...restProps
 	}: WithoutChildrenOrChild<RangeCalendarPrimitive.RootProps> & {
-		buttonVariant?: ButtonVariant;
 		captionLayout?: "dropdown" | "dropdown-months" | "dropdown-years" | "label";
 		months?: RangeCalendarPrimitive.MonthSelectProps["months"];
 		years?: RangeCalendarPrimitive.YearSelectProps["years"];
@@ -57,8 +54,8 @@
 	{#snippet children({ months, weekdays })}
 		<RangeCalendar.Months>
 			<RangeCalendar.Nav>
-				<RangeCalendar.PrevButton variant={buttonVariant} />
-				<RangeCalendar.NextButton variant={buttonVariant} />
+				<RangeCalendar.PrevButton />
+				<RangeCalendar.NextButton />
 			</RangeCalendar.Nav>
 			{#each months as month, monthIndex (month)}
 				<RangeCalendar.Month>

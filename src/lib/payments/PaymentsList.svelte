@@ -1,17 +1,11 @@
 <script lang="ts">
+  import { CreditCard as PaymentIcon, CalendarClock as ScheduleIcon, Eye as ViewIcon } from '@lucide/svelte';
+  import { X as WoopifyX } from '@lucide/svelte';
+  import { QrCode as WoopifyQrcode } from '@lucide/svelte';
+  import { Landmark as WoopifyBuildingBank } from '@lucide/svelte';
+  import { Button, Tooltip } from '@yan-ad/woopify';
   import { onDestroy } from 'svelte';
-  import {
-    IconBuildingBank,
-    IconCalendarClock,
-    IconCircleCheck,
-    IconClock,
-    IconCreditCardPay,
-    IconEye,
-    IconQrcode,
-    IconSearch,
-    IconX,
-  } from '@tabler/icons-svelte';
-  import { Button } from '$lib/components/ui/button';
+  import { IconCircleCheck, IconClock, IconSearch } from '@tabler/icons-svelte';
   import * as InputGroup from '$lib/components/ui/input-group';
   import * as Table from '$lib/components/ui/table';
   import DataTableFooter from '../admin-list/DataTableFooter.svelte';
@@ -19,7 +13,6 @@
   import Toolbar from '$lib/ui/Toolbar.svelte';
   import KiriofCard from '$lib/ui/KiriofCard.svelte';
   import WorkspaceTabs from '$lib/ui/WorkspaceTabs.svelte';
-  import ActionTooltip from '$lib/ui/ActionTooltip.svelte';
   import AutoRefresh, { AUTO_REFRESH_INTERVALS } from '$lib/ui/AutoRefresh.svelte';
   import DateRangeFilter from '$lib/ui/DateRangeFilter.svelte';
   import DeferredDialog from '$lib/ui/DeferredDialog.svelte';
@@ -140,10 +133,10 @@
     refreshList();
   }
 
-  function actionIcon(type: PaymentRow['actions'][number]['type']): typeof IconEye {
-    if (type === 'pay') return IconCreditCardPay;
-    if (type === 'reschedule') return IconCalendarClock;
-    return IconEye;
+  function actionIcon(type: PaymentRow['actions'][number]['type']): typeof ViewIcon {
+    if (type === 'pay') return PaymentIcon;
+    if (type === 'reschedule') return ScheduleIcon;
+    return ViewIcon;
   }
 
   onDestroy(() => {
@@ -264,7 +257,7 @@
                   <StatusBadge
                     label={row.method}
                     tone={row.method === 'QRIS' ? 'info' : 'neutral'}
-                    icon={row.method === 'QRIS' ? IconQrcode : IconBuildingBank}
+                    icon={row.method === 'QRIS' ? WoopifyQrcode : WoopifyBuildingBank}
                   />
                 </Table.Cell>
                 <Table.Cell>
@@ -277,7 +270,7 @@
                         ? 'success'
                         : 'warning'}
                     icon={row.status === 'cancelled'
-                      ? IconX
+                      ? WoopifyX
                       : row.status === 'paid'
                         ? IconCircleCheck
                         : IconClock}
@@ -288,40 +281,43 @@
                     {#each row.actions as action}
                       {@const ActionIcon = actionIcon(action.type)}
                       {#if action.type === 'details'}
-                        <ActionTooltip label={action.label}>
-                          <Button
-                            variant="secondary"
-                            href={action.href}
-                            accessibilityLabel={action.label}
-                          >
-                            <ActionIcon />
-                          </Button>
-                        </ActionTooltip>
+                        <Tooltip content={action.label}>
+                          {#snippet trigger()}
+                            <Button
+                              variant="secondary"
+                              href={action.href}
+                              accessibilityLabel={action.label}
+                              icon={ActionIcon}
+                            />
+                          {/snippet}
+                        </Tooltip>
                       {:else if row.status !== 'cancelled' && row.deliveryType === 'express' && action.type === 'reschedule'}
-                        <ActionTooltip label={action.label}>
-                          <Button
-                            variant="secondary"
-                            type="button"
-                            onclick={() => {
-                              schedulePickupNumber = row.pickupNumber;
-                              scheduleDialogOpen = true;
-                            }}
-                            accessibilityLabel={action.label}
-                          >
-                            <ActionIcon />
-                          </Button>
-                        </ActionTooltip>
+                        <Tooltip content={action.label}>
+                          {#snippet trigger()}
+                            <Button
+                              variant="secondary"
+                              type="button"
+                              onclick={() => {
+                                schedulePickupNumber = row.pickupNumber;
+                                scheduleDialogOpen = true;
+                              }}
+                              accessibilityLabel={action.label}
+                              icon={ActionIcon}
+                            />
+                          {/snippet}
+                        </Tooltip>
                       {:else if row.status !== 'cancelled' && action.type === 'pay'}
-                        <ActionTooltip label={action.label}>
-                          <Button
-                            variant="secondary"
-                            type="button"
-                            onclick={() => openPayment(row)}
-                            accessibilityLabel={action.label}
-                          >
-                            <ActionIcon />
-                          </Button>
-                        </ActionTooltip>
+                        <Tooltip content={action.label}>
+                          {#snippet trigger()}
+                            <Button
+                              variant="secondary"
+                              type="button"
+                              onclick={() => openPayment(row)}
+                              accessibilityLabel={action.label}
+                              icon={ActionIcon}
+                            />
+                          {/snippet}
+                        </Tooltip>
                       {/if}
                     {/each}
                   </div>

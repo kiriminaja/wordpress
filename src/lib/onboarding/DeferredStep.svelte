@@ -1,5 +1,5 @@
 <script lang="ts" generics="T">
-  import { Button } from '$lib/components/ui/button';
+  import { Button } from '@yan-ad/woopify';
   import { onDestroy, onMount, tick, untrack, type Snippet } from 'svelte';
 
   let {

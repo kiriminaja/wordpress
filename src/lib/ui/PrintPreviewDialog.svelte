@@ -1,9 +1,11 @@
 <script lang="ts">
-  import { ButtonGroup } from '@yan-ad/woopify';
+  import { Printer as WoopifyPrinter } from '@lucide/svelte';
+  import { ExternalLink as WoopifyExternalLink } from '@lucide/svelte';
+  import { Download as WoopifyDownload } from '@lucide/svelte';
+  import { ButtonGroup, Button } from '@yan-ad/woopify';
   import { untrack } from 'svelte';
   import { PrintPreviewSession } from './print-preview-session';
-  import { IconDownload, IconExternalLink, IconPrinter } from '@tabler/icons-svelte';
-  import { Button } from '$lib/components/ui/button';
+  
   import * as Dialog from '$lib/components/ui/dialog';
   import { postWordPressAction } from '$lib/wordpress/ajax';
 
@@ -223,11 +225,11 @@
         class="kiriof-print-preview-actions absolute bottom-4 left-1/2 z-10 !flex -translate-x-1/2 !items-center !justify-center gap-2 rounded-lg border border-border bg-background p-2 shadow-lg"
       >
         <ButtonGroup>
-          <Button variant="secondary" onclick={print} disabled={!frameReady}>
-            <IconPrinter data-icon="inline-start" />{i18n.print ?? 'Print'}
+          <Button variant="secondary" onclick={print} disabled={!frameReady} icon={WoopifyPrinter}>
+            {i18n.print ?? 'Print'}
           </Button>
-          <Button variant="secondary" href={pdfUrl} target="_blank">
-            <IconExternalLink data-icon="inline-start" />{i18n.openInNewTab ?? 'Open in new tab'}
+          <Button variant="secondary" href={pdfUrl} target="_blank" icon={WoopifyExternalLink}>
+            {i18n.openInNewTab ?? 'Open in new tab'}
           </Button>
           {#if localUrl}<Button
               variant="secondary"
@@ -244,8 +246,9 @@
               target="_blank"
               download=""
               variant="primary"
+              icon={WoopifyDownload}
             >
-              <IconDownload data-icon="inline-start" />{i18n.download ?? 'Download'}
+              {i18n.download ?? 'Download'}
             </Button>{/if}
         </ButtonGroup>
       </div>

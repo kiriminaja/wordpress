@@ -1,8 +1,8 @@
 <script lang="ts">
-  import { ButtonGroup } from '@yan-ad/woopify';
-  import { IconExternalLink, IconPackage } from '@tabler/icons-svelte';
+  import { ExternalLink as WoopifyExternalLink } from '@lucide/svelte';
+  import { ButtonGroup, Button } from '@yan-ad/woopify';
+  import { IconPackage } from '@tabler/icons-svelte';
   import { badgeVariants } from '$lib/components/ui/badge';
-  import { Button } from '$lib/components/ui/button';
   import * as Dialog from '$lib/components/ui/dialog';
   import { cn } from '$lib/utils';
   import type { ToolbarUpdate } from './toolbar';
@@ -59,12 +59,10 @@
           href={update.primaryUrl}
           target={update.primaryExternal ? '_blank' : undefined}
           variant="primary"
+          icon={update.primaryExternal ? WoopifyExternalLink : undefined}
         >
           {update.primaryLabel}
-          {#if update.primaryExternal}<IconExternalLink
-              data-icon="inline-end"
-              aria-hidden="true"
-            />{/if}
+
         </Button>
       </ButtonGroup>
     </Dialog.Footer>

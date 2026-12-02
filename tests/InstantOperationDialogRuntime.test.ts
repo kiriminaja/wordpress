@@ -28,7 +28,6 @@ async function buildBundle(): Promise<Buffer> {
   let source = readFileSync(join(root, 'src/lib/transactions/InstantOperationDialog.svelte'), 'utf8');
   for (const [from, to] of Object.entries({
     '$lib/components/ui/dialog': './dialog.ts',
-    '$lib/components/ui/button': join(root, 'src/lib/components/ui/button/index.ts'),
     '$lib/wordpress/ajax': './ajax.ts',
     './types': join(root, 'src/lib/transactions/types.ts'),
   })) source = source.replace(`'${from}'`, `'${to}'`);

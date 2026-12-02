@@ -1,7 +1,8 @@
 <script lang="ts">
-  import { IconDownload, IconRefresh } from '@tabler/icons-svelte';
-  import { Button } from '$lib/components/ui/button';
-  import { ButtonGroup } from '@yan-ad/woopify';
+  import { RefreshCw as WoopifyRefresh } from '@lucide/svelte';
+  import { Download as WoopifyDownload } from '@lucide/svelte';
+  
+  import { Button, ButtonGroup } from '@yan-ad/woopify';
   import { getWordPressAction, postWordPressRawAction } from '../wordpress/ajax';
   import type { TechnicalBootstrap } from './types';
   import Toolbar from '$lib/ui/Toolbar.svelte';
@@ -146,11 +147,7 @@
       </div>
     </dl>
     <ButtonGroup gap="base">
-      <Button disabled={regionBusy} onclick={refreshRegion} variant="primary">
-        <IconRefresh
-          class={`kiriof-settings-action-button__icon${regionBusy ? ' kiriof-settings-action-button__spin' : ''}`}
-          aria-hidden="true"
-        />
+      <Button disabled={regionBusy} loading={regionBusy} onclick={refreshRegion} variant="primary" icon={WoopifyRefresh}>
         <span>
           {regionBusy ? bootstrap.i18n.refreshing : bootstrap.i18n.refreshRegion}
         </span>
@@ -191,11 +188,7 @@
       </div>
     </dl>
     <ButtonGroup gap="base">
-      <Button disabled={courierBusy} onclick={refreshCouriers} variant="primary">
-        <IconRefresh
-          class={`kiriof-settings-action-button__icon${courierBusy ? ' kiriof-settings-action-button__spin' : ''}`}
-          aria-hidden="true"
-        />
+      <Button disabled={courierBusy} loading={courierBusy} onclick={refreshCouriers} variant="primary" icon={WoopifyRefresh}>
         <span>
           {courierBusy ? bootstrap.i18n.flushing : bootstrap.i18n.flushCouriers}
         </span>
@@ -228,8 +221,7 @@
     <h2 id="kiriof-logs-title">{bootstrap.i18n.logsTitle}</h2>
     <p>{bootstrap.i18n.logsDescription}</p>
     <p>{bootstrap.i18n.logsPrivacy}</p>
-    <Button href={bootstrap.downloadLogUrl} variant="primary">
-      <IconDownload class="kiriof-settings-action-button__icon" aria-hidden="true" />
+    <Button href={bootstrap.downloadLogUrl} variant="primary" icon={WoopifyDownload}>
       <span>{bootstrap.i18n.downloadLog}</span>
     </Button>
   </section>

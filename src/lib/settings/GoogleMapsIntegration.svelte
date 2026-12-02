@@ -1,8 +1,10 @@
 <script lang="ts">
+  import { RefreshCw as WoopifyRefresh } from '@lucide/svelte';
+  import { EyeOff as WoopifyEyeOff } from '@lucide/svelte';
+  import { Eye as WoopifyEye } from '@lucide/svelte';
   import { onMount } from 'svelte';
-  import { IconEye, IconEyeOff, IconRefresh, IconCheck } from '@tabler/icons-svelte';
-  import { Button } from '$lib/components/ui/button';
-  import { ButtonGroup } from '@yan-ad/woopify';
+  import { IconCheck } from '@tabler/icons-svelte';
+  import { Button, ButtonGroup } from '@yan-ad/woopify';
   import { Spinner } from '$lib/components/ui/spinner';
   import * as Field from '$lib/components/ui/field';
   import * as InputGroup from '$lib/components/ui/input-group';
@@ -175,21 +177,20 @@
                 aria-describedby="kiriof-google-maps-key-hint"
               />
               <InputGroup.Addon align="inline-end">
-                <InputGroup.Button
+                <Button
                   type="button"
                   disabled={busy}
                   accessibilityLabel={reveal ? bootstrap.i18n.hideKey : bootstrap.i18n.showKey}
                   onclick={() => {
                     reveal = !reveal;
                   }}
-                >
-                  {#if reveal}<IconEyeOff />{:else}<IconEye />{/if}
-                </InputGroup.Button>
+                  icon={reveal ? WoopifyEyeOff : WoopifyEye}
+                />
               </InputGroup.Addon>
             </InputGroup.Root>
             <ButtonGroup gap="base">
-              <Button type="submit" disabled={busy} variant="primary">
-                {#if busy}<Spinner data-icon="inline-start" />{/if}{busy
+              <Button type="submit" disabled={busy} variant="primary" loading={busy}>
+                {busy
                   ? bootstrap.i18n.busy
                   : bootstrap.i18n.save}
               </Button>
@@ -249,9 +250,11 @@
         type="button"
         variant="tertiary"
         disabled={busy || !summary.configured}
+        loading={checkState === 'checking'}
         onclick={checkBrowser}
+        icon={WoopifyRefresh}
       >
-        <IconRefresh data-icon="inline-start" />{bootstrap.i18n.checkAgain}
+        {bootstrap.i18n.checkAgain}
       </Button>
     </div>
     <div class="flex min-w-0 flex-col gap-3">

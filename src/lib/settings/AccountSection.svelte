@@ -1,10 +1,11 @@
 <script lang="ts">
-  import { IconEye, IconEyeOff, IconInfoCircle, IconLink } from '@tabler/icons-svelte';
-  import { Button } from '$lib/components/ui/button';
-  import { ButtonGroup } from '@yan-ad/woopify';
+  import { Link as WoopifyLink } from '@lucide/svelte';
+  import { EyeOff as WoopifyEyeOff } from '@lucide/svelte';
+  import { Eye as WoopifyEye } from '@lucide/svelte';
+  import { Button, ButtonGroup, Tooltip } from '@yan-ad/woopify';
+  import { IconInfoCircle, IconLink } from '@tabler/icons-svelte';
   import { Input } from '$lib/components/ui/input';
   import Toolbar from '$lib/ui/Toolbar.svelte';
-  import ActionTooltip from '$lib/ui/ActionTooltip.svelte';
   import { courierImage } from '$lib/transactions/courier-images';
   import { postWordPressAction } from '../wordpress/ajax';
   import { navigateSettings } from './navigation';
@@ -60,17 +61,19 @@
     {#if bootstrap.couriers.length}
       <div class="kiriof-account-courier-grid">
         {#each bootstrap.couriers as courier (courier.code)}
-          <ActionTooltip label={courier.name}>
-            {#if courierImage(courier.code, courier.name)}
-              <img
-                src={courierImage(courier.code, courier.name)}
-                class="kiriof-courier-logo"
-                alt={courier.name}
-              />
-            {:else}
-              <span>{courier.name}</span>
-            {/if}
-          </ActionTooltip>
+          <Tooltip content={courier.name}>
+            {#snippet trigger()}
+              {#if courierImage(courier.code, courier.name)}
+                <img
+                  src={courierImage(courier.code, courier.name)}
+                  class="kiriof-courier-logo"
+                  alt={courier.name}
+                />
+              {:else}
+                <span>{courier.name}</span>
+              {/if}
+            {/snippet}
+          </Tooltip>
         {/each}
       </div>
     {:else}
@@ -121,9 +124,8 @@
             type="button"
             onclick={() => (revealSetupKey = !revealSetupKey)}
             accessibilityLabel={revealSetupKey ? 'Hide setup key' : 'Show setup key'}
-          >
-            {#if revealSetupKey}<IconEyeOff />{:else}<IconEye />{/if}
-          </Button>
+            icon={revealSetupKey ? WoopifyEyeOff : WoopifyEye}
+          />
         </div>
 
         <div class="kiriof-connection-consent">
@@ -148,8 +150,7 @@
           </p>{/if}
 
         <ButtonGroup gap="base">
-          <Button disabled={busy || !setupKey.trim()} onclick={updateConnection} variant="primary">
-            <IconLink class="kiriof-update-connection__icon" aria-hidden="true" />
+          <Button disabled={busy || !setupKey.trim()} onclick={updateConnection} variant="primary" icon={WoopifyLink}>
             <span>
               {busy
                 ? bootstrap.i18n.connecting

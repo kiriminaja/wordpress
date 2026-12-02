@@ -1,7 +1,6 @@
 <script lang="ts">
 	import { Pagination as PaginationPrimitive } from "bits-ui";
 	import { IconChevronLeft } from '@tabler/icons-svelte';
-	import { buttonVariants } from "$lib/components/ui/button/index.js";
 	import { cn } from "$lib/utils.js";
 
 	let {
@@ -15,8 +14,7 @@
 	bind:ref
 	aria-label="Go to previous page"
 	class={cn(
-		buttonVariants({ variant: "ghost", size: "default" }),
-		"p-0! flex items-center justify-center gap-0",
+		"inline-flex size-8 shrink-0 items-center justify-center rounded-md p-0 outline-none transition-colors hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50 [&_svg]:size-4",
 		className
 	)}
 	{...restProps}

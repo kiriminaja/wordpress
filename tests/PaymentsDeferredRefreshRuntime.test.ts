@@ -71,7 +71,7 @@ async function buildBundle(): Promise<Buffer> {
             },
             () => ({ path: join(directory, 'Empty.svelte') }),
           );
-          builder.onResolve({ filter: /(?:KiriofCard|ActionTooltip)\.svelte$/ }, () => ({
+          builder.onResolve({ filter: /(?:KiriofCard)\.svelte$/ }, () => ({
             path: join(directory, 'Boundary.svelte'),
           }));
           builder.onResolve({ filter: /^@tabler\/icons-svelte$/ }, () => ({
@@ -101,7 +101,9 @@ async function buildBundle(): Promise<Buffer> {
             loader: 'js',
           }));
           builder.onLoad({ filter: /\.svelte$/ }, ({ path }) => {
-            let source = readFileSync(path, 'utf8');
+            // Canvas decoration only; all native Woopify control behavior stays real.
+            let source = path.endsWith('/woopify/dist/components/feedback/Spinner.svelte')
+              ? '<span data-test-spinner aria-hidden="true"></span>' : readFileSync(path, 'utf8');
             // Only module transport is controlled. The page handlers, DeferredDialog,
             // loading KiriofDialog and AutoRefresh execute their production code.
             if (path === join(root, 'src/lib/payments/PaymentsList.svelte')) {

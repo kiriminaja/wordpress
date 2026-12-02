@@ -1,16 +1,11 @@
 <script lang="ts">
-  import { ButtonGroup } from '@yan-ad/woopify';
+  import { X as WoopifyX } from '@lucide/svelte';
+  import { RefreshCw as WoopifyRefresh } from '@lucide/svelte';
+  import { Check as WoopifyCheck } from '@lucide/svelte';
+  import { ButtonGroup, Button } from '@yan-ad/woopify';
   import { onDestroy, onMount } from 'svelte';
   import { Alert, AlertDescription, AlertTitle } from '$lib/components/ui/alert';
-  import { Button } from '$lib/components/ui/button';
-  import {
-    IconAlertCircle,
-    IconCheck,
-    IconLoader2,
-    IconRefresh,
-    IconSearch,
-    IconX,
-  } from '@tabler/icons-svelte';
+  import { IconAlertCircle, IconCheck, IconLoader2, IconSearch } from '@tabler/icons-svelte';
   import * as InputGroup from '$lib/components/ui/input-group';
   import CourierServicePicker from '$lib/couriers/CourierServicePicker.svelte';
   import {
@@ -149,8 +144,8 @@
           sameSelection(setAllServices(selectionState, couriers, true), selectionState)}
         onclick={() => setAll(true)}
         variant="primary"
+        icon={WoopifyCheck}
       >
-        <IconCheck class="kiriof-settings-action-button__icon" aria-hidden="true" />
         <span>{bootstrap.i18n.enableAll}</span>
       </Button>
       <Button
@@ -161,8 +156,8 @@
           couriers.length === 0 ||
           sameSelection(setAllServices(selectionState, couriers, false), selectionState)}
         onclick={() => setAll(false)}
+        icon={WoopifyX}
       >
-        <IconX class="kiriof-settings-action-button__icon" aria-hidden="true" />
         <span>{bootstrap.i18n.disableAll}</span>
       </Button>
     </ButtonGroup>
@@ -183,8 +178,7 @@
       <IconAlertCircle aria-hidden="true" />
       <AlertTitle>{bootstrap.i18n.loadFailed}</AlertTitle>
       <AlertDescription>{error}</AlertDescription>
-      <Button variant="secondary" onclick={loadCouriers}>
-        <IconRefresh class="mr-1.5 h-4 w-4" aria-hidden="true" />
+      <Button variant="secondary" onclick={loadCouriers} icon={WoopifyRefresh}>
         {bootstrap.i18n.retry ?? 'Retry'}
       </Button>
     </Alert>
@@ -214,8 +208,8 @@
         variant="secondary"
         disabled={saving || !failedSelection}
         onclick={() => failedSelection && persist(failedSelection)}
+        icon={WoopifyRefresh}
       >
-        <IconRefresh class="mr-1.5 h-4 w-4" aria-hidden="true" />
         {bootstrap.i18n.retry ?? 'Retry'}
       </Button>
     </Alert>

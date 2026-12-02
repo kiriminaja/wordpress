@@ -1,8 +1,7 @@
 <script lang="ts">
 	import { Dialog as DialogPrimitive } from "bits-ui";
 	import DialogPortal from "./dialog-portal.svelte";
-	import { IconX } from '@tabler/icons-svelte';
-	import { buttonVariants } from "$lib/components/ui/button/index.js";
+	import { X } from '@lucide/svelte';
 	import type { Snippet } from "svelte";
 	import * as Dialog from "./index.js";
 	import { cn, type WithoutChildrenOrChild } from "$lib/utils.js";
@@ -38,9 +37,9 @@
 		{@render children?.()}
 		{#if showCloseButton}
 			<DialogPrimitive.Close
-				class={cn(buttonVariants({ variant: "ghost", size: "icon-sm" }), "absolute end-4 top-4 p-0! [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4")}
+				class="absolute end-4 top-4 inline-flex size-7 items-center justify-center rounded-md p-0 outline-none transition-colors hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50"
 			>
-				<IconX />
+				<X class="pointer-events-none size-4 shrink-0" aria-hidden="true" />
 				<span class="sr-only">{closeLabel}</span>
 			</DialogPrimitive.Close>
 		{/if}

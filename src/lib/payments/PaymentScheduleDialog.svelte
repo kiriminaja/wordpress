@@ -1,7 +1,7 @@
 <script lang="ts">
   import { isValidPickupSchedule } from '$lib/transactions/pickup-schedule';
   import { untrack } from 'svelte';
-  import { Button } from '$lib/components/ui/button';
+  import { Button } from '@yan-ad/woopify';
   import * as RadioGroup from '$lib/components/ui/radio-group';
   import KiriofDialog from '$lib/ui/KiriofDialog.svelte';
 
