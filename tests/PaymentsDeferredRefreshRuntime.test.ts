@@ -265,7 +265,7 @@ async function fixture(scenario: Scenario, deepLink = false) {
           ajax: { url: '/ajax', nonce: 'fixture' },
           modals: {},
           i18n: {
-            search: 'Search',
+            no: 'No.', pickupNumber: 'Payment ID', requested: 'Requested', schedule: 'Schedule', deliveryType: 'Delivery type', fees: 'Fees', orders: 'Orders', paymentMethod: 'Payment method', paymentStatus: 'Payment status', action: 'Actions', instant: 'Instant', regular: 'Regular', search: 'Search',
             autoRefresh: 'Refresh payments',
             refreshLabels: {},
             loading: 'Loading payment workspace',
@@ -348,22 +348,22 @@ async function assertResumedRefresh(h: Awaited<ReturnType<typeof fixture>>) {
 }
 
 describe('PaymentsList deferred dialogs pause the real AutoRefresh', () => {
-  test('native SearchField keeps its native search input and binds typed text', async () => {
+  test('native FilterBar commits search once and resets pagination without a second navigation', async () => {
     const h = await fixture(scenarios[0]);
     try {
-      const input = h.target.querySelector<HTMLInputElement>('#kiriof-svelte-payment-search')!;
+      expect(h.navigations).toEqual([]);
+      const input = h.target.querySelector<HTMLInputElement>('input.woopify-filter-input[aria-label="Search and filter"]')!;
       expect(input).not.toBeNull();
-      expect(input.type).toBe('search');
-      expect(input.value).toBe('parcel');
-      expect(input.placeholder).toBe('Search');
+      expect(input.type).toBe('text');
+      expect(h.target.querySelector('input[type="search"], select')).toBeNull();
+      h.target.querySelector<HTMLButtonElement>('button[aria-label="Remove Search filter"]')!.click(); await h.settle();
+      h.navigations.length = 0;
       input.value = 'tracking-42';
-      input.dispatchEvent(new h.window.Event('input', { bubbles: true }));
-      await h.settle();
-      expect(input.value).toBe('tracking-42');
-      // Use native form submission instead of racing the debounce timer.
-      input.closest('form')!.dispatchEvent(new h.window.Event('submit', { bubbles: true, cancelable: true }));
-      await h.settle();
-      expect(new URL(h.navigations.at(-1)!).searchParams.get('key')).toBe('tracking-42');
+      input.dispatchEvent(new h.window.Event('input', { bubbles: true })); await h.settle();
+      input.dispatchEvent(new h.window.KeyboardEvent('keydown', { key: 'Enter', bubbles: true })); await h.settle();
+      expect(h.navigations).toHaveLength(1);
+      expect(new URL(h.navigations[0]).searchParams.get('key')).toContain('tracking-42');
+      expect(new URL(h.navigations[0]).searchParams.get('cpage')).toBe('1');
     } finally { await h.cleanup(); }
   });
   for (const scenario of scenarios) {

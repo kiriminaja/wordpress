@@ -12,7 +12,7 @@ afterAll(() => { if (buildDirectory) rmSync(buildDirectory, { recursive: true, f
 
 // Like DateRangeFilterRuntime: compile production once, import unique bundle bytes
 // per Window so Svelte's cached native DOM getters never cross fixture boundaries.
-// TransactionsApp, native Woopify Select, date/status/courier controls and AutoRefresh are
+// TransactionsApp, native Woopify DataTable, FilterBar, Checkbox and AutoRefresh are
 // unchanged. Only unrelated heavyweight modal boundaries and SVG
 // artwork are substituted; no production filter or navigation code is extracted.
 async function buildBundle(): Promise<Buffer> {
@@ -38,6 +38,7 @@ async function buildBundle(): Promise<Buffer> {
       if (!found) throw new Error(`Unresolved production alias: ${path}`);
       return { path: found };
     });
+
     builder.onResolve({ filter: /^svelte$/ }, () => ({ path: join(root, 'node_modules/svelte/src/index-client.js') }));
     builder.onLoad({ filter: /\.svelte\.[jt]s$/ }, ({ path }) => ({ contents: compileModule(path.endsWith('.ts') ? new Bun.Transpiler({ loader: 'ts' }).transformSync(readFileSync(path, 'utf8')) : readFileSync(path, 'utf8'), { filename: path, generate: 'client' }).js.code, loader: 'js' }));
     // Happy DOM has no canvas renderer; replace decorative Spinner only, not Button.
@@ -66,7 +67,7 @@ async function fixture(deliveryType = 'instant', initialPrint = '0', rows: any[]
   window.setInterval = ((callback: () => void) => { timers.set(++timerId, callback); return timerId; }) as any;
   window.clearInterval = ((id: number) => { timers.delete(id); }) as any;
   const saved = new Map<string, PropertyDescriptor | undefined>();
-  const globals = { HTMLAnchorElement: window.HTMLAnchorElement, window, document: window.document, navigator: window.navigator, Node: window.Node, Element: window.Element, HTMLElement: window.HTMLElement, HTMLButtonElement: window.HTMLButtonElement, HTMLMediaElement: window.HTMLMediaElement, SVGElement: window.SVGElement, DocumentFragment: window.DocumentFragment, HTMLInputElement: window.HTMLInputElement, HTMLSelectElement: window.HTMLSelectElement, Text: window.Text, Comment: window.Comment, Event: window.Event, CustomEvent: window.CustomEvent, MutationObserver: window.MutationObserver, ResizeObserver: window.ResizeObserver, getComputedStyle: window.getComputedStyle.bind(window), requestAnimationFrame: window.requestAnimationFrame.bind(window), cancelAnimationFrame: window.cancelAnimationFrame.bind(window) };
+  const globals = { HTMLAnchorElement: window.HTMLAnchorElement, window, document: window.document, navigator: window.navigator, Node: window.Node, Element: window.Element, HTMLElement: window.HTMLElement, HTMLButtonElement: window.HTMLButtonElement, HTMLMediaElement: window.HTMLMediaElement, SVGElement: window.SVGElement, DocumentFragment: window.DocumentFragment, HTMLInputElement: window.HTMLInputElement, HTMLSelectElement: window.HTMLSelectElement, Text: window.Text, Comment: window.Comment, KeyboardEvent: window.KeyboardEvent, Event: window.Event, CustomEvent: window.CustomEvent, MutationObserver: window.MutationObserver, ResizeObserver: window.ResizeObserver, getComputedStyle: window.getComputedStyle.bind(window), requestAnimationFrame: window.requestAnimationFrame.bind(window), cancelAnimationFrame: window.cancelAnimationFrame.bind(window) };
   for (const [key, value] of Object.entries(globals)) { saved.set(key, Object.getOwnPropertyDescriptor(globalThis, key)); Object.defineProperty(globalThis, key, { configurable: true, writable: true, value }); }
   const navigations: string[] = [];
   let completeNavigation: (() => void) | undefined;
@@ -84,6 +85,7 @@ async function fixture(deliveryType = 'instant', initialPrint = '0', rows: any[]
   };
   Object.assign(bootstrap.filters, filterOverrides);
   Object.assign(bootstrap.i18n, {
+    order: 'Order',
     unprintedLabel: 'Not Printed',
     emptyDescription: 'Transactions for the selected delivery type and date range will appear here.',
     emptyIssueTitle: 'No order issues found.',
@@ -115,22 +117,31 @@ async function fixture(deliveryType = 'instant', initialPrint = '0', rows: any[]
     }
     await settle();
     async function finish() { completeNavigation?.(); completeNavigation = undefined; await settle(); }
-    const trigger = (label: string) => {
-      const found = [...target.querySelectorAll<HTMLButtonElement>('button.woopify-select-trigger')].find((button) => button.textContent?.trim() === label);
-      if (!found) throw new Error(`Missing select trigger: ${label}; available: ${[...target.querySelectorAll('button.woopify-select-trigger')].map((button) => button.textContent?.trim()).join(', ')}`);
-      return found;
-    };
+    const trigger = (label: string) => target.querySelector<HTMLButtonElement>(`button[aria-label^="${label}:"]`)!;
     async function select(label: string, value: string) {
-      const button = trigger(label);
-      button.click(); await settle();
-      const native = button.parentElement!.parentElement!.querySelector<HTMLSelectElement>('select')!;
-      const labelText = [...native.options].find((option) => option.value === value)?.textContent?.trim();
-      const option = [...window.document.querySelectorAll<HTMLElement>('[role="option"]')]
-        .find((item) => item.textContent?.trim() === labelText);
-      if (!option) throw new Error(`Missing native Woopify option ${value} (${labelText})`);
-      option.click(); await settle();
+      if (value === 'all') target.querySelector<HTMLButtonElement>('button[aria-label="Remove All prints filter"]')!.click();
+      else {
+        if (!window.document.querySelector('[role="group"][aria-label="All prints"]')) {
+          trigger('All prints').click(); await settle();
+        }
+        const group = window.document.querySelector('[role="group"][aria-label="All prints"]')!;
+        const text = value === '1' ? 'Printed' : 'Unprinted';
+        const checkbox = [...group.querySelectorAll<HTMLInputElement>('input[type="checkbox"]')].find(input => input.closest('label')?.textContent?.trim() === text)!;
+        checkbox.click();
+      }
+      await settle();
     }
-    return { target, window, navigations, initialUrl, settle, finish, select, trigger, cleanup, tick: async (seconds: number) => { for (let i = 0; i < seconds; i++) { for (const callback of [...timers.values()]) callback(); await settle(); } } };
+    async function openViewOptions() {
+      const panel = window.document.querySelector<HTMLElement>('[popover][aria-label="Toggle view options"]')!;
+      // Native Popover keeps its controls mounted even while closed. Happy DOM
+      // uses Woopify's fallback, so DOM presence alone cannot prove it opened.
+      expect(panel.getAttribute('data-fallback')).toBe('false');
+      target.querySelector<HTMLButtonElement>('button[aria-label="Toggle view options"]')!.click();
+      await settle();
+      expect(panel.getAttribute('data-fallback')).toBe('true');
+      return panel;
+    }
+    return { target, window, navigations, initialUrl, settle, finish, select, trigger, openViewOptions, cleanup, tick: async (seconds: number) => { for (let i = 0; i < seconds; i++) { for (const callback of [...timers.values()]) callback(); await settle(); } } };
   } catch (error) { await cleanup(); throw error; }
 }
 
@@ -146,82 +157,61 @@ function expectedFilterUrl(initial: URL, printStatus: string, deliveryType = 'in
 }
 
 describe('TransactionsApp print filters (compiled production Svelte and native Woopify fields)', () => {
-  test('native select synchronization and same-value commits never navigate or start a refresh loop', async () => {
+  test('mount and native pagination cause no unsolicited query and only one explicit navigation', async () => {
     const h = await fixture('express', '', [], { cod: '', print_status: '' });
     try {
-      await h.settle();
       expect(h.navigations).toEqual([]);
-      await h.select('All payment', 'all');
-      await h.select('All prints', 'all');
-      await h.select('50', '50');
+      const panel = await h.openViewOptions();
+      const pageSize = panel.querySelector<HTMLSelectElement>('select')!;
+      expect(panel.querySelector('button[aria-label="Rows per page"]')).not.toBeNull();
+      expect(pageSize.value).toBe('50');
+      expect([...pageSize.options].map(option => option.value)).toEqual(['25', '50', '100']);
+      expect(h.target.querySelectorAll('select')).toHaveLength(1);
+      expect(h.target.querySelectorAll('input.woopify-filter-input')).toHaveLength(1);
+      h.target.querySelector<HTMLButtonElement>('button[aria-label="Toggle view options"]')!.click();
       await h.settle();
+      expect(panel.getAttribute('data-fallback')).toBe('false');
       expect(h.navigations).toEqual([]);
-      await h.select('50', '25');
+      const previous = h.target.querySelector<HTMLButtonElement>('button[aria-label="Previous page"]')!;
+      previous.click(); await h.settle();
       expect(h.navigations).toHaveLength(1);
-      expect(new URL(h.navigations[0]).searchParams.get('per_page')).toBe('25');
-      await h.finish();
-      await h.settle();
-      expect(h.navigations).toHaveLength(1);
+      expect(new URL(h.navigations[0]).searchParams.get('cpage')).toBe('3');
+      await h.finish(); expect(h.navigations).toHaveLength(1);
     } finally { await h.cleanup(); }
   });
 
-  test('empty lists use labelled shared Empty components for each workspace without creating shipment actions', async () => {
-    for (const [deliveryType, status] of [['express', 'all'], ['instant', 'all'], ['express', 'order-issue']]) {
-      const h = await fixture(deliveryType, '', [], { key: '', courier: '', cod: '', status });
-      try {
-        const empty = h.target.querySelector('[data-slot="empty"]')!;
-        expect(empty).not.toBeNull();
-        expect(empty.closest('td')?.getAttribute('colspan')).toBe('7');
-        expect(empty.getAttribute('role')).toBe('region');
-        const title = empty.querySelector('[data-slot="empty-title"]')!;
-        const description = empty.querySelector('[data-slot="empty-description"]')!;
-        expect(empty.getAttribute('aria-labelledby')).toBe(title.id);
-        expect(empty.getAttribute('aria-describedby')).toBe(description.id);
-        expect(title.textContent).toBe(status === 'order-issue' ? 'No order issues found.' : 'No transactions');
-        expect(description.textContent).toContain(status === 'order-issue' ? 'Orders with shipment issues' : 'Transactions for the selected delivery type');
-        expect(empty.querySelector('[data-slot="empty-icon"] svg')?.getAttribute('aria-hidden')).toBe('true');
-        expect(empty.querySelector('button, a')).toBeNull();
-        expect(h.navigations).toEqual([]);
-      } finally { await h.cleanup(); }
-    }
-  });
-
-  test('All filter sentinels and hidden Instant COD do not create a false filtered empty state', async () => {
-    for (const deliveryType of ['express', 'instant']) {
-      const h = await fixture(deliveryType, 'all', [], { key: '', courier: 'all', cod: deliveryType === 'instant' ? '1' : 'all', status: 'all' });
-      try {
-        const empty = h.target.querySelector('[data-slot="empty"]')!;
-        expect(empty.querySelector('button')).toBeNull();
-        expect(empty.querySelector('[data-slot="empty-description"]')?.textContent).toContain('Transactions for the selected delivery type');
-      } finally { await h.cleanup(); }
-    }
-  });
-
-  test('empty filtered lists clear row filters once while preserving workspace, dates and page size', async () => {
-    const h = await fixture('express', '1', [], { status: 'order-issue' });
+  test('native empty state spans every flat column and keeps mount navigation-free', async () => {
+    const h = await fixture();
     try {
-      const empty = h.target.querySelector('[data-slot="empty"]')!;
-      expect(empty.querySelector('[data-slot="empty-description"]')?.textContent).toBe('Try a different search or adjust the filters above.');
-      const button = empty.querySelector<HTMLButtonElement>('button')!;
-      expect(button.textContent?.trim()).toBe('Clear filters');
-      expect(button.getAttribute('type')).toBe('button');
-      expect(button.querySelector('.icon svg')).not.toBeNull();
-      button.focus();
-      expect(h.window.document.activeElement).toBe(button);
-      button.click(); await h.settle();
-      expect(button.disabled).toBe(true);
-      expect(h.navigations).toHaveLength(1);
-      const url = new URL(h.navigations[0]);
-      for (const key of ['key', 'courier', 'cod', 'print_status', 'search_by']) expect(url.searchParams.has(key)).toBe(false);
-      expect(url.searchParams.get('status')).toBe('order-issue');
-      expect(url.searchParams.get('delivery_type')).toBe('express');
-      expect(url.searchParams.get('month')).toBe('2026-01');
-      expect(url.searchParams.get('date_from')).toBe('2026-01-02');
-      expect(url.searchParams.get('date_to')).toBe('2026-01-27');
-      expect(url.searchParams.get('per_page')).toBe('50');
-      expect(url.searchParams.get('cpage')).toBe('1');
-      await h.finish(); expect(button.disabled).toBe(false);
+      expect(h.target.querySelector('tbody td[colspan]')?.getAttribute('colspan')).toBe('27');
+      expect(h.target.textContent).toContain('No transactions');
+      expect(h.navigations).toEqual([]);
     } finally { await h.cleanup(); }
+  });
+
+  test('Rows per page uses native Select options and resets the page with one navigation', async () => {
+    for (const size of ['25', '100']) {
+      const h = await fixture();
+      try {
+        const panel = await h.openViewOptions();
+        panel.querySelector<HTMLButtonElement>('button[aria-label="Rows per page"]')!.click();
+        await h.settle();
+        const option = [...h.window.document.querySelectorAll<HTMLElement>('[role="option"]')]
+          .find(option => option.textContent?.trim() === size)!;
+        expect(option).toBeDefined();
+        option.click(); await h.settle();
+        const expected = new URL(h.initialUrl);
+        expected.searchParams.set('cpage', '1');
+        expected.searchParams.set('per_page', size);
+        expected.searchParams.delete('search_by');
+        expect(h.navigations).toEqual([expected.href]);
+        for (const key of ['delivery_type', 'key', 'status', 'courier', 'month', 'date_from', 'date_to', 'print_status', 'cod']) {
+          expect(new URL(h.navigations[0]).searchParams.get(key)).toBe(h.initialUrl.searchParams.get(key));
+        }
+        await h.finish();
+        expect(h.navigations).toHaveLength(1);
+      } finally { await h.cleanup(); }
+    }
   });
 
   const transactionRow = (deliveryType: string, paymentUrl: string) => ({
@@ -234,6 +224,125 @@ describe('TransactionsApp print filters (compiled production Svelte and native W
     actions: { preview: true, paymentUrl, print: true, cancel: false, process: false, track: false, reconcile: false },
     actionData: {}, awb: 'AWB-1', createdAt: '2026-01-02',
   });
+  test('native column settings hide production headers and cells and preserve other dynamic columns', async () => {
+    const row = transactionRow('instant', '');
+    row.route.addressLines = ['Street', 'District'];
+    const h = await fixture('instant', '', [row]);
+    try {
+      const headers = () => [...h.target.querySelectorAll('thead th')].map(cell => cell.textContent?.trim());
+      const cells = () => [...h.target.querySelectorAll('tbody tr:first-child > td')].map(cell => cell.textContent?.trim());
+      const originalHeaders = headers();
+      const originalCells = cells();
+      const customerIndex = originalHeaders.indexOf('Customer');
+      expect(originalCells[customerIndex]).toBe('Fixture buyer');
+      const panel = await h.openViewOptions();
+      panel.querySelector<HTMLButtonElement>('button[aria-label="Hide Customer column"]')!.click();
+      await h.settle();
+      expect(headers()).toEqual(originalHeaders.filter((_, index) => index !== customerIndex));
+      expect(cells()).toEqual(originalCells.filter((_, index) => index !== customerIndex));
+      expect(panel.querySelector('button[aria-label="Show Customer column"]')).not.toBeNull();
+      panel.querySelector<HTMLButtonElement>('button[aria-label="Hide Address 2 column"]')!.click();
+      await h.settle();
+      expect(headers()).not.toContain('Customer');
+      expect(headers()).not.toContain('Address 2');
+      expect(cells()).not.toContain('District');
+      expect(cells()[headers().indexOf('Address 1')]).toBe('Street');
+      expect(panel.querySelector('button[aria-label="Show Customer column"]')).not.toBeNull();
+      expect(h.navigations).toEqual([]);
+    } finally { await h.cleanup(); }
+  });
+  test('native column settings reorder production headers and cells without navigation', async () => {
+    const row = transactionRow('instant', '');
+    row.route.addressLines = ['Street', 'District'];
+    const h = await fixture('instant', '', [row]);
+    try {
+      const headers = () => [...h.target.querySelectorAll('thead th')].map(cell => cell.textContent?.trim());
+      const cells = () => [...h.target.querySelectorAll('tbody tr:first-child > td')].map(cell => cell.textContent?.trim());
+      const originalHeaders = headers();
+      const originalCells = cells();
+      const customerIndex = originalHeaders.indexOf('Customer');
+      const phoneIndex = originalHeaders.indexOf('Phone');
+      expect(customerIndex).toBeGreaterThan(0);
+      expect(originalCells[customerIndex]).toBe('Fixture buyer');
+      const panel = await h.openViewOptions();
+      // The installed FilterBarViewOptions moves directly with arrow keys;
+      // it does not require Space/Enter to start or commit a keyboard drag.
+      const handle = panel.querySelector<HTMLButtonElement>('button[aria-label="Reorder Customer"]')!;
+      handle.focus();
+      handle.dispatchEvent(new h.window.KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true, cancelable: true }));
+      await h.settle();
+      expect(panel.querySelector('[role="status"]')?.textContent).toBe(`Customer moved to position ${phoneIndex}`);
+      const reorderedHeaders = [...originalHeaders];
+      const reorderedCells = [...originalCells];
+      [reorderedHeaders[customerIndex], reorderedHeaders[phoneIndex]] = [reorderedHeaders[phoneIndex], reorderedHeaders[customerIndex]];
+      [reorderedCells[customerIndex], reorderedCells[phoneIndex]] = [reorderedCells[phoneIndex], reorderedCells[customerIndex]];
+      expect(headers()).toEqual(reorderedHeaders);
+      expect(cells()).toEqual(reorderedCells);
+      expect(headers()).toContain('Address 1');
+      expect(cells()[headers().indexOf('Address 1')]).toBe('Street');
+      expect(h.navigations).toEqual([]);
+    } finally { await h.cleanup(); }
+  });
+  test('native selection excludes disabled and wrong-workspace rows and bulk print retains eligible IDs', async () => {
+    const eligible = transactionRow('express', '');
+    eligible.selection = { disabled: false, canPickup: true, canPrint: true, title: '' };
+    const disabled = { ...transactionRow('express', ''), id: 2, kaOrderId: 'KA-2', wcOrderId: 43 };
+    const other = { ...transactionRow('instant', ''), id: 3, kaOrderId: 'KA-3', wcOrderId: 44, selection: eligible.selection };
+    const h = await fixture('express', '', [eligible, disabled, other]);
+    try {
+      expect(h.navigations).toEqual([]);
+      const inputs = [...h.target.querySelectorAll<HTMLInputElement>('tbody input[type="checkbox"]')];
+      expect(inputs.map(input => input.getAttribute('aria-label'))).toEqual(['Select row 1', 'Select row 2', 'Select row 3']);
+      // Native DataTable owns the controls; the binding rejects ineligible IDs.
+      // Assert accepted selection rather than the browser-toggled input property:
+      // the native checkbox can retain a visual check when its ID is rejected.
+      for (const input of inputs.slice(1)) { input.click(); await h.settle(); }
+      expect(h.target.querySelectorAll('tbody tr.selected')).toHaveLength(0);
+      expect(h.target.querySelector<HTMLButtonElement>('#kj-print-btn')!.disabled).toBe(true);
+      inputs[0].click(); await h.settle();
+      expect(h.target.querySelectorAll('tbody tr.selected')).toHaveLength(1);
+      expect(h.navigations).toEqual([]);
+      h.target.querySelector<HTMLButtonElement>('#kj-print-btn')!.click(); await h.settle();
+      expect(JSON.parse(h.target.querySelector('[data-dialog-boundary]')!.textContent!).orderIds).toEqual(['KA-1']);
+    } finally { await h.cleanup(); }
+  });
+
+  test('native header selection includes every eligible row and bulk print rejects ineligible IDs', async () => {
+    const eligible = { ...transactionRow('express', ''), selection: { disabled: false, canPickup: true, canPrint: true, title: '' } };
+    const second = { ...eligible, id: 4, kaOrderId: 'KA-4', wcOrderId: 45 };
+    const disabled = { ...transactionRow('express', ''), id: 2, kaOrderId: 'KA-2' };
+    const other = { ...eligible, id: 3, kaOrderId: 'KA-3', deliveryType: 'instant' };
+    const h = await fixture('express', '', [eligible, disabled, other, second]);
+    try {
+      const header = h.target.querySelector<HTMLInputElement>('thead input[aria-label="Select all rows on this page"]')!;
+      expect(header).not.toBeNull();
+      header.click(); await h.settle();
+      expect([...h.target.querySelectorAll('tbody tr')].map(row => row.classList.contains('selected'))).toEqual([true, false, false, true]);
+      expect(h.target.querySelector('#kj-print-btn')?.textContent).toContain('2');
+      expect(h.navigations).toEqual([]);
+      h.target.querySelector<HTMLButtonElement>('#kj-print-btn')!.click(); await h.settle();
+      expect(JSON.parse(h.target.querySelector('[data-dialog-boundary]')!.textContent!).orderIds).toEqual(['KA-1', 'KA-4']);
+    } finally { await h.cleanup(); }
+  });
+
+  test('flat rows expose distinct fields without courier logos and group all actions without gaps', async () => {
+    const row = transactionRow('instant', '/payment');
+    row.route.addressLines = ['Street', 'District'];
+    const h = await fixture('instant', '', [row]);
+    try {
+      const cells = [...h.target.querySelectorAll('tbody tr:first-child > td')];
+      expect(cells.length).toBe(29);
+      expect(cells[2].textContent).toContain('Fixture buyer');
+      expect(cells[5].textContent).toBe('fixture');
+      expect(cells[6].textContent).toBe('Fixture courier');
+      expect(cells[14].textContent).toBe('Street');
+      expect(cells[15].textContent).toBe('District');
+      expect(h.target.querySelector('tbody img')).toBeNull();
+      expect(h.target.querySelector('tbody [role="group"][aria-label="Actions #42"]')?.getAttribute('data-gap')).toBe('none');
+      expect(h.target.querySelector('header button[aria-label="Refresh transactions"]')).not.toBeNull();
+    } finally { await h.cleanup(); }
+  });
+
   test('Request Pickup and Not Printed use native Woopify badges with decorative icons', async () => {
     const row = {
       ...transactionRow('express', ''),
@@ -244,7 +353,7 @@ describe('TransactionsApp print filters (compiled production Svelte and native W
     try {
       const transaction = h.target.querySelector('tbody tr')!;
       const badges = [...transaction.querySelectorAll('.badge[data-tone]')];
-      for (const [label, tone] of [['Request Pickup', 'primary'], ['Not Printed', 'neutral'], ['NON COD', 'neutral']]) {
+      for (const [label, tone] of [['Request Pickup', 'primary'], ['Unprinted', 'neutral'], ['NON COD', 'neutral']]) {
         const matches = badges.filter((badge) => badge.querySelector('.badge-content')?.textContent?.trim() === label);
         expect(matches).toHaveLength(1);
         const badge = matches[0];
@@ -259,48 +368,14 @@ describe('TransactionsApp print filters (compiled production Svelte and native W
       expect(h.navigations).toEqual([]);
     } finally { await h.cleanup(); }
   });
-  test('Order issue shows the original invalid phone in red without a dial link or pickup selection', async () => {
-    const reason = 'The recipient phone number is invalid. Correct the shipping or billing phone in the WooCommerce order before requesting pickup.';
-    const row = {
-      ...transactionRow('express', ''),
-      customer: { name: 'Fixture buyer', phone: '+6285451111000000', phoneInvalid: true },
-      status: { code: 'new', label: 'Invalid recipient phone', tone: 'warning', issue: reason, deficit: false },
-      printStatus: 'unprinted', awb: '',
-    };
-    const h = await fixture('express', '', [row], { status: 'order-issue', key: '', courier: '', cod: '' });
-    try {
-      const phone = h.target.querySelector<HTMLElement>('.kiriof-customer-phone')!;
-      expect(phone.textContent).toBe(row.customer.phone);
-      expect(phone.classList.contains('!text-destructive')).toBe(true);
-      expect(phone.tagName).toBe('SPAN');
-      expect(phone.closest('button')?.tagName).toBe('BUTTON');
-      expect(phone.closest('button')?.getAttribute('type')).toBe('button');
-      expect(h.target.querySelector('a[href^="tel:"]')).toBeNull();
-      expect(h.target.querySelector('[name="transaction_id[]"]')).toBeNull();
-      expect(h.target.querySelector('tbody')?.textContent).toContain('Order issue');
-      expect(h.target.querySelector('a[aria-label="Detail"]')).not.toBeNull();
-      expect(h.target.textContent).not.toContain('Invalid recipient phone');
-      expect(h.window.document.querySelector('[role="tooltip"][data-open="true"]')).toBeNull();
-      const trigger = phone.closest('button')!;
-      trigger.focus(); await h.settle();
-      for (let attempt = 0; attempt < 20 && !h.window.document.querySelector('[role="tooltip"][data-open="true"]'); attempt++) {
-        await new Promise((resolve) => setTimeout(resolve, 10)); await h.settle();
-      }
-      expect(h.window.document.querySelector('[role="tooltip"][data-open="true"]')?.textContent).toContain(reason);
-      trigger.blur(); await h.settle();
-      await new Promise((resolve) => setTimeout(resolve, 20)); await h.settle();
-    } finally { await h.cleanup(); }
-  });
-  test('a genuinely missing phone shows a placeholder rather than warning text', async () => {
-    const row = {
-      ...transactionRow('express', ''),
-      customer: { name: 'Fixture buyer', phone: '', phoneInvalid: true },
-      status: { label: 'Invalid recipient phone', tone: 'warning', issue: 'Correct the phone in the order.', deficit: false },
-    };
+  test('Order issue keeps original invalid phone and excludes pickup selection', async () => {
+    const row = { ...transactionRow('express', ''), customer: { name: 'Buyer', phone: '+6285451111000000', phoneInvalid: true }, status: { label: 'Invalid recipient phone', tone: 'warning', issue: 'Correct the recipient phone.' } };
     const h = await fixture('express', '', [row], { status: 'order-issue' });
     try {
-      expect(h.target.querySelector('.kiriof-customer-phone')?.textContent).toBe('—');
-      expect(h.target.textContent).not.toContain('Invalid recipient phone');
+      expect(h.target.querySelector('tbody')?.textContent).toContain(row.customer.phone);
+      expect(h.target.querySelector('a[href^="tel:"]')).toBeNull();
+      expect(h.target.querySelector('table input[type="checkbox"]')).toBeNull();
+      expect(h.target.querySelector('tbody')?.textContent).toContain('Order issue');
     } finally { await h.cleanup(); }
   });
   test('eligible Instant Scan to Pay is a grouped row action, never courier content', async () => {
@@ -310,7 +385,7 @@ describe('TransactionsApp print filters (compiled production Svelte and native W
       expect(h.target.querySelector('[data-slot="empty"]')).toBeNull();
       const payment = row.querySelector<HTMLAnchorElement>('a[aria-label="Scan to Pay"]')!;
       expect(payment.getAttribute('href')).toBe(paymentUrl);
-      expect(payment.closest('td')?.classList.contains('is-actions')).toBe(true);
+      expect(payment.closest('td')).toBe(row.lastElementChild);
       expect(row.children[2].querySelector('[aria-label="Scan to Pay"]')).toBeNull();
       const group = row.querySelector('[role="group"][aria-label="Actions #42"]')!;
       expect(group.getAttribute('role')).toBe('group');
@@ -323,7 +398,7 @@ describe('TransactionsApp print filters (compiled production Svelte and native W
     for (const [type, url] of [['instant', ''], ['express', '/must-not-render']]) {
       const h = await fixture(type, '0', [transactionRow(type, url)]); try {
         expect(h.target.querySelector('[aria-label="Scan to Pay"]')).toBeNull();
-        expect(h.target.querySelector('td.is-actions [role="group"]')).not.toBeNull();
+        expect(h.target.querySelector('tbody td [role="group"]')).not.toBeNull();
       } finally { await h.cleanup(); }
     }
   });
@@ -331,7 +406,7 @@ describe('TransactionsApp print filters (compiled production Svelte and native W
     for (const [flag, label, mode] of [['reconcile', 'Recheck', 'reconcile'], ['track', 'Live tracking', 'tracking'], ['cancel', 'Cancel Instant', 'cancel'], ['process', 'Process shipment', ''], ['print', 'Print', '']]) {
       const row = transactionRow('instant', ''); row.actions = { ...row.actions, print: false, [flag]: true };
       const h = await fixture('instant', '0', [row]); try {
-        h.target.querySelector<HTMLButtonElement>(`td.is-actions button[aria-label="${label}"]`)!.click(); await h.settle();
+        h.target.querySelector<HTMLButtonElement>(`tbody td button[aria-label="${label}"]`)!.click(); await h.settle();
         const dialogs = [...h.target.querySelectorAll('[data-dialog-boundary]')].map(node => JSON.parse(node.textContent!));
         expect(dialogs.some(dialog => dialog.orderIds?.[0] === 'KA-1' && (mode ? dialog.mode === mode : dialog.open))).toBe(true);
         expect(h.navigations).toEqual([]);
@@ -342,10 +417,10 @@ describe('TransactionsApp print filters (compiled production Svelte and native W
     for (const [flag, label, kind] of [['changeOrigin', 'Change origin', 'origin'], ['adjustDeficit', 'Adjust deficit', 'adjust-deficit'], ['adjustDeficit', 'Cancel', 'cancel-deficit'], ['cancel', 'Cancel', 'cancel']]) {
       const row = transactionRow('express', ''); row.actions = { ...row.actions, [flag]: true }; row.actionData = { orderId: 'KA-1' };
       const h = await fixture('express', '0', [row]); try {
-        h.target.querySelector<HTMLButtonElement>(`td.is-actions button[aria-label="${label}"]`)!.click(); await h.settle();
+        h.target.querySelector<HTMLButtonElement>(`tbody td button[aria-label="${label}"]`)!.click(); await h.settle();
         const dialog = JSON.parse(h.target.querySelector('[data-dialog-boundary]')!.textContent!);
         expect(dialog.action).toEqual({ kind, data: { orderId: 'KA-1' } });
-        if (flag === 'adjustDeficit') expect(h.target.querySelector('td.is-actions button[aria-label="Print"]')).toBeNull();
+        if (flag === 'adjustDeficit') expect(h.target.querySelector('tbody td button[aria-label="Print"]')).toBeNull();
       } finally { await h.cleanup(); }
     }
   });
@@ -353,7 +428,7 @@ describe('TransactionsApp print filters (compiled production Svelte and native W
     for (const url of ['https://tracking.example.test/KA-1', 'javascript:alert(1)']) {
       const row = transactionRow('instant', ''); row.actions = { ...row.actions, track: true, liveTrackingUrl: url };
       const h = await fixture('instant', '0', [row]); try {
-        const control = h.target.querySelector<HTMLElement>('td.is-actions [aria-label="Live tracking"]')!;
+        const control = h.target.querySelector<HTMLElement>('tbody td [aria-label="Live tracking"]')!;
         expect(control.tagName).toBe('BUTTON'); control.click(); await h.settle();
         expect(JSON.parse(h.target.querySelector('[data-dialog-boundary]')!.textContent!).mode).toBe('tracking');
       } finally { await h.cleanup(); }
@@ -361,30 +436,32 @@ describe('TransactionsApp print filters (compiled production Svelte and native W
   });
   test('Instant selects Printed, Unprinted and All, preserves other query state and strips COD', async () => {
     const h = await fixture(); try {
-      expect(h.target.querySelector('form')?.classList.contains('is-instant')).toBe(true);
-      expect([...h.target.querySelectorAll('button.woopify-select-trigger')].map((button) => button.textContent?.trim())).toEqual(['50', 'Unprinted']);
-      let label = 'Unprinted';
+       expect(h.target.querySelectorAll('select')).toHaveLength(1);
+       expect(h.target.querySelector('button[aria-label="Rows per page"]')).not.toBeNull();
+      expect(h.target.querySelector('button[aria-label^="All payment:"]')).toBeNull();
+      let label = 'All prints';
       for (const [value, nextLabel] of [['1', 'Printed'], ['0', 'Unprinted'], ['all', 'All prints']]) {
         await h.select(label, value);
         expect(h.navigations.at(-1)).toBe(expectedFilterUrl(h.initialUrl, value));
-        expect(h.trigger(nextLabel).disabled).toBe(true); // async onNavigate remains in flight
+        expect(h.target.querySelector('[aria-busy="true"]')).not.toBeNull(); // async onNavigate remains in flight
         await h.finish();
-        expect(h.trigger(nextLabel).disabled).toBe(false);
-        label = nextLabel;
+        expect(h.target.querySelector('[aria-busy="true"]')).toBeNull();
+        label = 'All prints';
       }
       expect(h.navigations).toHaveLength(3);
     } finally { await h.cleanup(); }
   });
 
-  test('clear filters resets print/search/status/courier/COD but retains dates, workspace and page size', async () => {
+  test('native clear resets tokens and dates once while retaining workspace and page size', async () => {
     const h = await fixture('instant', '1'); try {
-      const clear = h.target.querySelector<HTMLButtonElement>('button[aria-label="Clear filters"]');
-      expect(clear).not.toBeNull(); clear!.click(); await h.settle();
-      const expected = new URL(h.initialUrl);
-      for (const key of ['key', 'courier', 'cod', 'print_status', 'search_by']) expected.searchParams.delete(key);
-      expected.searchParams.set('status', 'all'); expected.searchParams.set('cpage', '1');
-      expect(h.navigations).toEqual([expected.href]);
-      expect(h.target.querySelector<HTMLButtonElement>('button[aria-label="Clear filters"]')!.disabled).toBe(true); await h.finish(); expect(h.target.querySelector<HTMLButtonElement>('button[aria-label="Clear filters"]')!.disabled).toBe(false);
+      h.target.querySelector<HTMLButtonElement>('button[aria-label="Clear all filters"]')!.click(); await h.settle();
+      expect(h.navigations).toHaveLength(1);
+      const url = new URL(h.navigations[0]);
+      for (const key of ['key', 'courier', 'cod', 'print_status', 'search_by', 'month', 'date_from', 'date_to']) expect(url.searchParams.has(key)).toBe(false);
+      expect(url.searchParams.get('status')).toBe('all');
+      expect(url.searchParams.get('per_page')).toBe('50');
+      expect(url.searchParams.get('delivery_type')).toBe('instant');
+      await h.finish(); expect(h.navigations).toHaveLength(1);
     } finally { await h.cleanup(); }
   });
 
@@ -404,15 +481,16 @@ describe('TransactionsApp print filters (compiled production Svelte and native W
 
   test('Express retains its payment selector/COD behavior and the same print filter transitions', async () => {
     const h = await fixture('express'); try {
-      expect(h.target.querySelector('form')?.classList.contains('is-instant')).toBe(false);
-      expect(h.trigger('COD')).toBeDefined();
-      let label = 'Unprinted';
+      expect(h.target.querySelectorAll('select')).toHaveLength(1);
+      expect(h.target.querySelector('button[aria-label="Rows per page"]')).not.toBeNull();
+      expect(h.trigger('All payment')).toBeDefined();
+      let label = 'All prints';
       for (const [value, nextLabel] of [['1', 'Printed'], ['0', 'Unprinted'], ['all', 'All prints']]) {
         await h.select(label, value);
         expect(h.navigations.at(-1)).toBe(expectedFilterUrl(h.initialUrl, value, 'express'));
-        await h.finish(); label = nextLabel;
+        await h.finish(); label = 'All prints';
       }
-      expect(h.trigger('COD').disabled).toBe(false);
+      expect(h.trigger('All payment').disabled).toBe(false);
     } finally { await h.cleanup(); }
   });
 });

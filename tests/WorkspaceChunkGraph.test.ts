@@ -31,7 +31,6 @@ const routes = [
       'src/lib/transactions/InstantOperationDialog.svelte',
       'src/lib/ui/PrintPreviewDialog.svelte',
     ],
-    hasCalendar: true,
   },
   {
     name: 'payments',
@@ -42,7 +41,6 @@ const routes = [
       'src/lib/payments/ScanToPayDialog.svelte',
       'src/lib/payments/InstantScanToPayDialog.svelte',
     ],
-    hasCalendar: true,
   },
   {
     name: 'transaction detail',
@@ -53,7 +51,6 @@ const routes = [
       'src/lib/transactions/InstantOperationDialog.svelte',
       'src/lib/ui/PrintPreviewDialog.svelte',
     ],
-    hasCalendar: false,
   },
 ];
 
@@ -171,12 +168,13 @@ test('keeps shared JavaScript chunks below the single-merger gzip budget', () =>
 
 for (const route of routes) {
   describe(`${route.name} production chunk graph`, () => {
-    test('keeps dialogs and the calendar outside the initial route graph', () => {
+    test('keeps dialogs deferred and removes the legacy calendar chunk', () => {
       expect(chunk(entry).isEntry).toBe(true);
       expect(chunk(entry).dynamicImports).toContain(route.key);
       const initial = graph([entry, route.key]);
       const initialFiles = new Set([...initial].map((key) => chunk(key).file));
-      const deferred = [...route.dialogs, calendar];
+      expect(manifest[calendar]).toBeUndefined();
+      const deferred = route.dialogs;
       for (const key of deferred) {
         expect(initial.has(key)).toBe(false);
         expect(initialFiles.has(chunk(key).file)).toBe(false);
@@ -187,7 +185,6 @@ for (const route of routes) {
       for (const key of route.dialogs) {
         expect(dynamicTargets.has(key)).toBe(true);
       }
-      if (route.hasCalendar) expect(dynamicTargets.has(calendar)).toBe(true);
     });
 
     test('stays within the initial JavaScript gzip and request budgets', () => {
@@ -206,7 +203,7 @@ for (const route of routes) {
     });
 
     test('emits complete dynamic graphs with mapped dependencies and real files', () => {
-      const requested = [...route.dialogs, ...(route.hasCalendar ? [calendar] : [])];
+      const requested = route.dialogs;
       for (const key of requested) {
         expect(chunk(key).isDynamicEntry).toBe(true);
       }

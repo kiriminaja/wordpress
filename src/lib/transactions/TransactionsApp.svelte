@@ -9,7 +9,7 @@
   import { MapPin as WoopifyMapPin } from '@lucide/svelte';
   import { Eye as WoopifyEye } from '@lucide/svelte';
   import { BanknoteArrowUp as WoopifyCashBanknoteEdit } from '@lucide/svelte';
-  import { Badge, Button, ButtonGroup, Tooltip, DataTable, FilterBar, Checkbox } from '@yan-ad/woopify';
+  import { Badge, Button, ButtonGroup, Tooltip, DataTable, FilterBar } from '@yan-ad/woopify';
   import { TriangleAlert, Undo2, Banknote, CircleCheck, Clock, CreditCard, Package, CircleX } from '@lucide/svelte';
   import CopyableValue from '$lib/ui/CopyableValue.svelte';
   import DeferredDialog from '$lib/ui/DeferredDialog.svelte';
@@ -86,10 +86,6 @@
             row.deliveryType === (isInstant ? 'instant' : 'express') && !row.selection.disabled,
         ),
   );
-  const allSelected = $derived(
-    selectableRows.length > 0 && selectableRows.every((row) => selected[row.kaOrderId]),
-  );
-  const someSelected = $derived(selectedRows.length > 0 && !allSelected);
   const selectedPickupCount = $derived(
     selectedRows.filter((row) => row.selection.canPickup).length,
   );
@@ -172,20 +168,12 @@
     }
   }
 
-  function toggleAll(checked: boolean): void {
-    selected = Object.fromEntries(selectableRows.map((row) => [row.kaOrderId, checked]));
+  function changeSelection(ids: string[]): void {
+    const eligible = new Set(selectableRows.map((row) => String(row.id)));
+    selected = Object.fromEntries(bootstrap.rows
+      .filter((row) => ids.includes(String(row.id)) && eligible.has(String(row.id)))
+      .map((row) => [row.kaOrderId, true]));
   }
-
-  function toggleRow(row: TransactionRow, checked: boolean): void {
-    if (
-      readOnly ||
-      row.selection.disabled ||
-      row.deliveryType !== (isInstant ? 'instant' : 'express')
-    )
-      return;
-    selected = { ...selected, [row.kaOrderId]: checked };
-  }
-
   function openPrintPreview(orderIds: string[]): void {
     if (readOnly || orderIds.length === 0) return;
     printPreviewOrderIds = orderIds;
@@ -348,7 +336,6 @@
   }
   let configuredColumns = $state<FilterColumn[]>([]);
   const columns = $derived<DataTableColumn<TransactionRow>[]>([
-    { id: 'selection', header: readOnly ? '#' : 'Selection', size: 64, cell: selectionCell },
     { id: 'order', header: bootstrap.i18n.order, cell: orderCell },
     { id: 'customer', header: 'Customer', accessor: (row: TransactionRow) => row.customer.name },
     { id: 'phone', header: 'Phone', cell: phoneCell },
@@ -369,10 +356,28 @@
     { id: 'shippingCoupon', header: 'Shipping coupon', accessor: (row: TransactionRow) => row.package.shippingCoupon || '—' },
     { id: 'itemCoupon', header: 'Item coupon', accessor: (row: TransactionRow) => row.package.itemCoupon || '—' },
     ...(isInstant ? [{ id: 'vehicle', header: bootstrap.i18n.vehicle, accessor: (row: TransactionRow) => row.vehicle || bootstrap.i18n.vehicleUnavailable }] : []),
-    { id: 'actions', header: bootstrap.i18n.action, size: 280, cell: actionsCell },
-  ].map((column) => ({ ...column, sortable: false })));
-  const visibleColumns = $derived(columns.filter((column) => configuredColumns.find((item) => item.key === column.id)?.visible !== false));
-  const columnOptions = $derived(columns.map((column) => ({ key: column.id, label: column.header, visible: configuredColumns.find((item) => item.key === column.id)?.visible !== false, locked: column.id === 'selection' })));
+    { id: 'actions', header: bootstrap.i18n.action, cell: actionsCell },
+  ].map((column) => ({
+    ...column,
+    sortable: false,
+    size: ({ order: 140, customer: 160, phone: 160, created: 160,
+      courier: 110, service: 150, payment: 110, status: 150,
+      printed: 120, weight: 100, quantity: 100, actions: 200 } as Record<string, number>)[column.id] ?? 160,
+  })));
+
+  const columnOptions = $derived.by<FilterColumn[]>(() => {
+    const available = new Map(columns.map((column) => [column.id, column]));
+    const retained = configuredColumns.filter((setting) => available.has(setting.key));
+    const configured = new Set(retained.map((setting) => setting.key));
+    return [
+      ...retained.map((setting) => ({ ...setting, label: available.get(setting.key)!.header })),
+      ...columns.filter((column) => !configured.has(column.id))
+        .map((column) => ({ key: column.id, label: column.header, visible: true })),
+    ];
+  });
+  const visibleColumns = $derived(columnOptions
+    .filter((setting) => setting.visible !== false)
+    .map((setting) => columns.find((column) => column.id === setting.key)!));
 </script>
 
   {#snippet headerMenu()}
@@ -381,20 +386,6 @@
     {/each}
   {/snippet}
 
-{#snippet selectionControl(row: TransactionRow)}
-  <Checkbox
-    checked={!row.selection.disabled && row.deliveryType === (isInstant ? 'instant' : 'express') && Boolean(selected[row.kaOrderId])}
-    disabled={refreshing || row.selection.disabled || row.deliveryType !== (isInstant ? 'instant' : 'express')}
-    name="transaction_id[]" value={row.kaOrderId}
-    accessibilityLabel={`Select order ${row.wcOrderId}`}
-    onchange={(event) => toggleRow(row, (event.target as HTMLInputElement).checked)}
-  />
-{/snippet}
-{#snippet selectionCell({ row }: { row: TransactionRow; value: unknown })}
-  {#if readOnly}{(bootstrap.pagination.page - 1) * bootstrap.pagination.perPage + bootstrap.rows.indexOf(row) + 1}
-  {:else if row.selection.title}<Tooltip content={row.selection.title}>{#snippet trigger()}{@render selectionControl(row)}{/snippet}</Tooltip>
-  {:else}{@render selectionControl(row)}{/if}
-{/snippet}
 {#snippet orderCell({ row }: { row: TransactionRow; value: unknown })}
   <a href={row.wcOrderUrl} target="_blank" rel="noreferrer">#{row.wcOrderId}</a>
 {/snippet}
@@ -661,7 +652,7 @@
       </ButtonGroup>
 
     {/snippet}
-<div class="kiriof-shadcn kiriof-admin-list-app kiriof-transactions-app">
+<div>
   
 
   <FilterBar
@@ -675,13 +666,23 @@
     columns={columnOptions}
     oncolumnschange={(next) => (configuredColumns = next)}
     viewOptions
+    sortLabel={bootstrap.i18n.rowsPerPage || 'Rows per page'}
+    sortOptions={[25, 50, 100].map((value) => ({ value: String(value), label: String(value) }))}
+    sortBy={String(bootstrap.pagination.perPage)}
+    onsortchange={(value) => {
+      const pageSize = Number(value);
+      if ([25, 50, 100].includes(pageSize) && pageSize !== bootstrap.pagination.perPage)
+        changePagination({ pageIndex: 0, pageSize });
+    }}
   />
+  {#key visibleColumns.map((column) => column.id).join('|')}
   <DataTable
     data={bootstrap.rows}
     columns={visibleColumns}
     getRowId={(row) => String(row.id)}
     accessibilityLabel={bootstrap.toolbar.title}
-    selectable={false}
+    selectable={!readOnly}
+    bind:selectedIds={() => bootstrap.rows.filter((row) => selected[row.kaOrderId]).map((row) => String(row.id)), changeSelection}
     showFilterBar={false}
     manual
     rowCount={bootstrap.pagination.total}
@@ -692,13 +693,8 @@
     emptyHeading={isOrderIssue && !hasActiveFilters ? bootstrap.i18n.emptyIssueTitle : bootstrap.i18n.notFound}
     emptyDescription={hasActiveFilters ? bootstrap.i18n.emptyFilteredDescription : isOrderIssue ? bootstrap.i18n.emptyIssueDescription : bootstrap.i18n.emptyDescription}
     emptyActionLabel={bootstrap.i18n.clearFilters}
-  >
-    {#snippet toolbar()}
-      {#if !readOnly}
-        <Checkbox checked={allSelected} indeterminate={someSelected} disabled={refreshing || selectableRows.length === 0} label={`${bootstrap.i18n.selectAll || 'Select all orders'} (${selectedCount})`} onchange={(event) => toggleAll((event.target as HTMLInputElement).checked)} />
-      {/if}
-    {/snippet}
-  </DataTable>
+  />
+  {/key}
   {#if !isInstant}
     <DeferredDialog
       active={pickupDialogOpen}
