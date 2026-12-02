@@ -1,6 +1,5 @@
 <script lang="ts">
-  import { Button } from '@yan-ad/woopify';
-  import * as Dialog from '$lib/components/ui/dialog';
+  import { Button, Modal } from '@yan-ad/woopify';
   import { postWordPressRawAction } from '$lib/wordpress/ajax';
   import type { ToolbarAnnouncement } from './toolbar';
 
@@ -29,47 +28,36 @@
   }
 </script>
 
-<Dialog.Root
-  bind:open
-  onOpenChange={(next: boolean) => {
-    if (!next) void dismiss();
-  }}
->
-  <Dialog.Content
-    showCloseButton={false}
-    class="kiriof-shadcn max-h-[calc(100dvh-2rem)] overflow-y-auto p-0 sm:max-w-md"
-  >
-    <div class="aspect-[16/8] overflow-hidden bg-muted">
-      <img
-        class="h-full w-full object-cover"
-        src={announcement.imageUrl}
-        alt=""
-        aria-hidden="true"
-        onerror={(event) => {
-          (event.currentTarget as HTMLImageElement).style.display = 'none';
-        }}
-      />
-    </div>
+<Modal bind:open heading={announcement.title} size="small" onclose={() => void dismiss()}>
+  <div class="aspect-[16/8] overflow-hidden bg-muted">
+    <img
+      class="h-full w-full object-cover"
+      src={announcement.imageUrl}
+      alt=""
+      aria-hidden="true"
+      onerror={(event) => {
+        (event.currentTarget as HTMLImageElement).style.display = 'none';
+      }}
+    />
+  </div>
 
-    <Dialog.Header class="px-6 pt-2 text-center sm:text-center">
-      <Dialog.Title>{announcement.title}</Dialog.Title>
-      <Dialog.Description class="mx-auto max-w-sm">
-        {announcement.description}
-      </Dialog.Description>
-    </Dialog.Header>
+  <p class="mx-auto max-w-sm text-center">
+    {announcement.description}
+  </p>
 
-    <Dialog.Footer class="flex flex-col gap-2 px-6 pb-6 sm:flex-col">
-      <Button
-        href={announcement.feedbackUrl}
-        target="_blank"
-        onclick={() => void dismiss()}
-        variant="primary"
-      >
-        {announcement.feedbackLabel}
-      </Button>
-      <Button type="button" variant="tertiary" onclick={() => void dismiss()}>
-        {announcement.continueLabel}
-      </Button>
-    </Dialog.Footer>
-  </Dialog.Content>
-</Dialog.Root>
+  {#snippet primaryAction()}
+    <Button
+      href={announcement.feedbackUrl}
+      target="_blank"
+      onclick={() => void dismiss()}
+      variant="primary"
+    >
+      {announcement.feedbackLabel}
+    </Button>
+  {/snippet}
+  {#snippet secondaryActions()}
+    <Button type="button" variant="tertiary" onclick={() => void dismiss()}>
+      {announcement.continueLabel}
+    </Button>
+  {/snippet}
+</Modal>

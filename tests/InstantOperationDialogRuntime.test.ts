@@ -3,6 +3,7 @@ import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'no
 import { join, resolve } from 'node:path';
 import { compile } from 'svelte/compiler';
 import { happy } from './helpers/ui-runtime';
+import { installNativeDialog, escapeNativeDialog } from './helpers/native-dialog';
 
 const root = resolve(import.meta.dir, '..');
 let buildDirectory: string | undefined;
@@ -18,16 +19,12 @@ async function buildBundle(): Promise<Buffer> {
   const directory = buildDirectory = mkdtempSync(join(root, 'node_modules', '.instant-operation-build-'));
   bundleBuildCount++;
   const put = (name: string, source: string) => writeFileSync(join(directory, name), source);
-  // Only the dialog and HTTP boundaries are doubled. The real Woopify button,
+  // Only the HTTP boundary is doubled. The real Woopify Modal and button,
   // markup, lifecycle and safeInstantTrackingUrl from types.ts remain unchanged.
   put('Container.svelte', `<script>let {children, ...rest} = $props();</script><div {...rest}>{@render children?.()}</div>`);
-  put('Root.svelte', `<script>let {children, open, onOpenChange} = $props();</script>{#if open}<button data-dialog-dismiss onclick={() => onOpenChange(false)}>Dialog dismissal</button>{@render children?.()}{/if}`);
-  put('Content.svelte', `<script>let {children, showCloseButton, escapeKeydownBehavior, interactOutsideBehavior, ...rest} = $props();</script><section data-dialog-content data-show-close={String(showCloseButton)} data-escape={escapeKeydownBehavior} data-outside={interactOutsideBehavior} {...rest}>{@render children?.()}</section>`);
-  put('dialog.ts', `export {default as Root} from './Root.svelte'; export {default as Content} from './Content.svelte'; export {default as Header, default as Title, default as Description, default as Footer} from './Container.svelte';`);
   put('ajax.ts', `export function postWordPressAction(...args) {return globalThis.__instantOperationAjax(...args);}`);
   let source = readFileSync(join(root, 'src/lib/transactions/InstantOperationDialog.svelte'), 'utf8');
   for (const [from, to] of Object.entries({
-    '$lib/components/ui/dialog': './dialog.ts',
     '$lib/wordpress/ajax': './ajax.ts',
     './types': join(root, 'src/lib/transactions/types.ts'),
   })) source = source.replace(`'${from}'`, `'${to}'`);
@@ -59,6 +56,7 @@ async function fixture(orderIds = ['42'], mode = 'reconcile', failSetup?: (stage
   const bundle = await compiledBundle();
   const directory = mkdtempSync(join(root, 'node_modules', '.instant-operation-runtime-'));
   const window = new happy.Window({ url: 'https://fixture.test' });
+  installNativeDialog(window);
   const saved = new Map<string, PropertyDescriptor | undefined>();
   const requests: any[] = [];
   const closes: boolean[] = [];
@@ -318,6 +316,17 @@ describe('InstantOperationDialog recheck compiled production Svelte (real DOM)',
       } finally { await h.cleanup(); }
     }
   });
+  test('busy reconcile keeps the native modal open after Escape', async () => {
+    const h = await fixture(); try {
+      await h.click(h.button('Recheck'));
+      const dialog = h.query('dialog[open]');
+      escapeNativeDialog(dialog);
+      await h.settle();
+      expect(h.query('dialog[open]') === dialog).toBe(true);
+      expect(h.closes).toEqual([]);
+      expect(h.requests[0].options.signal.aborted).toBe(false);
+    } finally { await h.cleanup(); }
+  });
   test('requires explicit intent, posts only the order ID and nonce, blocks busy dismissal, and refreshes once', async () => {
     const h = await fixture();
     try {
@@ -334,15 +343,13 @@ describe('InstantOperationDialog recheck compiled production Svelte (real DOM)',
       expect(h.requests[0].options.nonce).toBe('recheck-nonce');
       expect(h.requests[0].options.signal.aborted).toBe(false);
       for (const key of ['pin', 'token', 'confirmed', 'method']) expect(h.requests[0].values).not.toHaveProperty(key);
-      const content = h.query('[data-dialog-content]');
-      expect(content.getAttribute('aria-busy')).toBe('true');
-      expect(content.dataset.showClose).toBe('false');
-      expect(content.dataset.escape).toBe('ignore');
-      expect(content.dataset.outside).toBe('ignore');
+      const content = h.query('dialog[open]');
+      expect(content.querySelector('h1').textContent).toBe('Recheck');
       expect(h.button('Close').disabled).toBe(true);
       expect(h.button('Recheck').disabled).toBe(true);
       await h.click(h.button('Close'));
-      await h.click(h.query('[data-dialog-dismiss]'));
+      await h.click(content.querySelector('header button'));
+      expect(h.query('dialog[open]') === content).toBe(true);
       await h.click(h.button('Recheck'));
       expect(h.closes).toEqual([]);
       expect(h.requests).toHaveLength(1);
@@ -357,10 +364,7 @@ describe('InstantOperationDialog recheck compiled production Svelte (real DOM)',
       expect(h.target.textContent).toContain('Existing booking recovered: AWB-42');
       expect(h.target.querySelectorAll('a')).toHaveLength(0);
       expect(h.target.textContent).not.toContain('Live Tracking');
-      expect(content.getAttribute('aria-busy')).toBe('false');
-      expect(content.dataset.showClose).toBe('true');
-      expect(content.dataset.escape).toBe('close');
-      expect(content.dataset.outside).toBe('close');
+      expect(h.query('dialog[open]') === content).toBe(true);
       expect(h.closes).toEqual([]);
       await h.settle();
       expectNoRetryOrDispatch(h);
@@ -428,7 +432,7 @@ describe('InstantOperationDialog recheck compiled production Svelte (real DOM)',
         expect([...h.target.querySelectorAll('*')].every(node => node.ownerDocument === h.window.document)).toBe(true);
         if (previous) {
           expect(h.window.document).not.toBe(previous.window.document);
-          expect(previous.target.textContent).toBe('');
+          expect(previous.target.querySelector('dialog[open]')).toBeNull();
           expect(previous.requests).toHaveLength(1);
         }
         expect(h.requests).toHaveLength(1);

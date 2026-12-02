@@ -3,6 +3,7 @@ import { existsSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSy
 import { join, resolve } from 'node:path';
 import { compile, compileModule } from 'svelte/compiler';
 import { happy } from './helpers/ui-runtime';
+import { installNativeDialog } from './helpers/native-dialog';
 
 const root = resolve(import.meta.dir, '..');
 let buildDirectory: string | undefined;
@@ -51,6 +52,7 @@ function readdirIsDirectory(path: string): boolean {
 async function fixture(options: { deliveryType?: string; vehicle?: string | null; costs?: Record<string, number>; payment?: Record<string, string>; fallback?: boolean } = {}) {
   const directory = mkdtempSync(join(root, 'node_modules', '.transaction-detail-runtime-'));
   const window = new happy.Window({ url: 'https://fixture.test/wp-admin/' });
+  installNativeDialog(window);
   const saved = new Map<string, PropertyDescriptor | undefined>();
   const globals = { HTMLAnchorElement: window.HTMLAnchorElement, window, document: window.document, navigator: window.navigator, Node: window.Node, Element: window.Element, HTMLElement: window.HTMLElement, HTMLButtonElement: window.HTMLButtonElement, HTMLMediaElement: window.HTMLMediaElement, SVGElement: window.SVGElement, DocumentFragment: window.DocumentFragment, Text: window.Text, Comment: window.Comment, Event: window.Event, CustomEvent: window.CustomEvent, MutationObserver: window.MutationObserver, getComputedStyle: window.getComputedStyle.bind(window), requestAnimationFrame: window.requestAnimationFrame.bind(window), cancelAnimationFrame: window.cancelAnimationFrame.bind(window) };
   for (const [key, value] of Object.entries(globals)) { saved.set(key, Object.getOwnPropertyDescriptor(globalThis, key)); Object.defineProperty(globalThis, key, { configurable: true, writable: true, value }); }

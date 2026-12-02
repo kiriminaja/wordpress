@@ -3,6 +3,7 @@ import { existsSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync 
 import { join, resolve } from 'node:path';
 import { compile, compileModule } from 'svelte/compiler';
 import { happy } from './helpers/ui-runtime';
+import { installNativeDialog } from './helpers/native-dialog';
 import type { PaymentRow } from '../src/lib/payments/types';
 
 const root = resolve(import.meta.dir, '..');
@@ -105,7 +106,7 @@ async function buildBundle(): Promise<Buffer> {
             let source = path.endsWith('/woopify/dist/components/feedback/Spinner.svelte')
               ? '<span data-test-spinner aria-hidden="true"></span>' : readFileSync(path, 'utf8');
             // Only module transport is controlled. The page handlers, DeferredDialog,
-            // loading KiriofDialog and AutoRefresh execute their production code.
+            // loading Modal and AutoRefresh execute their production code.
             if (path === join(root, 'src/lib/payments/PaymentsList.svelte')) {
               for (const name of [
                 'PaymentScheduleDialog',
@@ -166,6 +167,7 @@ async function fixture(scenario: Scenario, deepLink = false) {
     );
   }
   const window = new happy.Window({ url: url.href });
+  installNativeDialog(window);
   const timers = new Map<number, () => void>();
   let timerId = 0;
   window.setInterval = ((callback: () => void) => {
@@ -317,7 +319,7 @@ async function fixture(scenario: Scenario, deepLink = false) {
 
 async function assertPendingPause(h: Awaited<ReturnType<typeof fixture>>, scenario: Scenario) {
   expect(h.requests.map((request) => request.name)).toEqual([scenario.module]);
-  expect(h.window.document.querySelector('[role="dialog"]')?.textContent).toContain(
+  expect(h.window.document.querySelector('dialog[open]')?.textContent).toContain(
     'Loading payment workspace',
   );
   expect(h.target.querySelector('[data-loaded-payment]')).toBeNull();
@@ -365,6 +367,24 @@ describe('PaymentsList deferred dialogs pause the real AutoRefresh', () => {
     } finally { await h.cleanup(); }
   });
   for (const scenario of scenarios) {
+    test(`${scenario.name}: a late module resolution after close never reopens or pauses refresh`, async () => {
+      const h = await fixture(scenario);
+      try {
+        h.button(scenario.name).focus();
+        h.button(scenario.name).click();
+        await h.settle();
+        await assertPendingPause(h, scenario);
+        h.button('Cancel workspace').click();
+        await h.settle();
+        await h.resolveModule();
+        expect(h.window.document.querySelector('dialog[open]')).toBeNull();
+        expect(h.target.querySelector('[data-loaded-payment]')).toBeNull();
+        expect(h.window.document.activeElement).toBe(h.button(scenario.name));
+        expect(h.requests).toHaveLength(1);
+        await assertResumedRefresh(h);
+      } finally { await h.cleanup(); }
+    }, 20000);
+
     test(`${scenario.name}: pending close resumes refresh; loaded dialog stays paused until closed`, async () => {
       const h = await fixture(scenario);
       try {
@@ -374,7 +394,7 @@ describe('PaymentsList deferred dialogs pause the real AutoRefresh', () => {
         await assertPendingPause(h, scenario);
         h.button('Cancel workspace').click();
         await h.settle();
-        expect(h.window.document.querySelector('[role="dialog"]')).toBeNull();
+        expect(h.window.document.querySelector('dialog[open]')).toBeNull();
         await assertResumedRefresh(h);
         h.navigations.length = 0;
         h.button(scenario.name).click();

@@ -1,10 +1,9 @@
 <script lang="ts">
   import { untrack } from 'svelte';
   import { qr } from '@svelte-put/qr/svg';
-  import { Banner } from '@yan-ad/woopify';
+  import { Banner, Modal, Button } from '@yan-ad/woopify';
   import { CircleAlert } from '@lucide/svelte';
   import { Spinner } from '$lib/components/ui/spinner';
-  import KiriofDialog from '$lib/ui/KiriofDialog.svelte';
   import { postWordPressAction } from '$lib/wordpress/ajax';
   import { createInstantPaymentPoller, paymentTerminal, type PollPayment, type PaymentPollPhase } from '$lib/transactions/instant-payment-poller';
 
@@ -49,19 +48,32 @@
   });
 </script>
 
-<KiriofDialog bind:open class="sm:max-w-md" title={i18n.scanToPay ?? 'Scan to Pay'} description={i18n.scanDescription ?? 'Scan this QR with your banking or e-wallet app. Payment status is checked automatically.'} primaryLabel={checking ? (i18n.checkingPayment ?? 'Checking payment…') : (i18n.refresh ?? 'Refresh')} primaryDisabled={checking || Boolean(payment && paymentTerminal(payment))} secondaryLabel={i18n.cancel ?? 'Cancel'} onPrimary={() => { poller?.refresh(paymentId); }} onOpenChange={(next) => { if (!next) poller?.stop(); }}>
-  {#if !payment && checking}
-    <div class="grid min-h-40 place-items-center gap-3 text-sm text-muted-foreground" role="status"><Spinner aria-hidden="true" role="presentation" /><span>{i18n.processing ?? 'Processing…'}</span></div>
-  {/if}
-  {#if payment}
-    <div class="grid justify-items-center gap-3 text-center">
-      {#if qrContent}<svg use:qr={{ data: qrContent, margin: 4, moduleFill: 'black', anchorOuterFill: 'black', anchorInnerFill: 'black' }} class="size-64 max-w-full bg-white" role="img" aria-label={i18n.scanToPay ?? 'Payment QR code'}></svg>{/if}
-      <strong>{i18n.code ?? 'Code'}: {payment.id}</strong>
-      <div class="text-lg font-bold text-info">{money(payment.amount)}</div>
-      {#if qrContent}<p class="m-0 text-sm text-muted-foreground" role="status">{i18n.waitingForPayment ?? 'Waiting for payment…'}</p>{/if}
-    </div>
-  {/if}
-  {#if phase === 'error' || phase === 'timeout' || phase === 'expired' || (payment && !qrContent && payment.status !== 'paid')}
-    <Banner tone={phase === 'error' ? 'critical' : 'warning'} icon={CircleAlert}>{i18n.paymentExpired ?? 'This payment QR is no longer available. Refresh to check for a new QR.'}</Banner>
-  {/if}
-</KiriofDialog>
+<Modal
+  bind:open={() => open, (next) => { open = next; if (!next) poller?.stop(); }}
+  heading={i18n.scanToPay ?? 'Scan to Pay'}
+  size="small"
+>
+  {#snippet secondaryActions()}
+    <Button variant="secondary" onclick={() => { poller?.stop(); open = false; }}>{i18n.cancel ?? 'Cancel'}</Button>
+  {/snippet}
+  {#snippet primaryAction()}
+    <Button variant="primary" onclick={() => { poller?.refresh(paymentId); }} disabled={checking || Boolean(payment && paymentTerminal(payment))}>{checking ? (i18n.checkingPayment ?? 'Checking payment…') : (i18n.refresh ?? 'Refresh')}</Button>
+  {/snippet}
+  <div class="grid gap-3">
+    <p class="m-0 text-sm text-muted-foreground">{i18n.scanDescription ?? 'Scan this QR with your banking or e-wallet app. Payment status is checked automatically.'}</p>
+    {#if !payment && checking}
+      <div class="grid min-h-40 place-items-center gap-3 text-sm text-muted-foreground" role="status"><Spinner aria-hidden="true" role="presentation" /><span>{i18n.processing ?? 'Processing…'}</span></div>
+    {/if}
+    {#if payment}
+      <div class="grid justify-items-center gap-3 text-center">
+        {#if qrContent}<svg use:qr={{ data: qrContent, margin: 4, moduleFill: 'black', anchorOuterFill: 'black', anchorInnerFill: 'black' }} class="size-64 max-w-full bg-white" role="img" aria-label={i18n.scanToPay ?? 'Payment QR code'}></svg>{/if}
+        <strong>{i18n.code ?? 'Code'}: {payment.id}</strong>
+        <div class="text-lg font-bold text-info">{money(payment.amount)}</div>
+        {#if qrContent}<p class="m-0 text-sm text-muted-foreground" role="status">{i18n.waitingForPayment ?? 'Waiting for payment…'}</p>{/if}
+      </div>
+    {/if}
+    {#if phase === 'error' || phase === 'timeout' || phase === 'expired' || (payment && !qrContent && payment.status !== 'paid')}
+      <Banner tone={phase === 'error' ? 'critical' : 'warning'} icon={CircleAlert}>{i18n.paymentExpired ?? 'This payment QR is no longer available. Refresh to check for a new QR.'}</Banner>
+    {/if}
+  </div>
+</Modal>

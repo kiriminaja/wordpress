@@ -1,10 +1,11 @@
 <script lang="ts">
-  import { Banner, TextArea } from '@yan-ad/woopify';
+  import { guardModalDismissal } from '$lib/ui/modal-dismissal';
+  const guardedModalId = $props.id();
+  guardModalDismissal(guardedModalId, () => loading);
+  import { Banner, TextArea, Modal, Button, MoneyField } from '@yan-ad/woopify';
   import { ArrowDown, ArrowUp, CircleAlert, Info, TriangleAlert } from '@lucide/svelte';
   import { IconExternalLink } from '@tabler/icons-svelte';
   import KiriofCheckbox from '$lib/ui/KiriofCheckbox.svelte';
-  import { MoneyField } from '@yan-ad/woopify';
-  import KiriofDialog from '$lib/ui/KiriofDialog.svelte';
   import ShipmentLocationCombobox from './ShipmentLocationCombobox.svelte';
   import CourierOptionCombobox from './CourierOptionCombobox.svelte';
   export type ShipmentLocation = { id: number; name: string; address: string };
@@ -171,6 +172,7 @@
         'data[order_id]': action.data.kaOrderId,
         'data[reason]': cancelReason.trim(),
       });
+      loading = false;
       close();
       onComplete?.();
     } catch (cause) {
@@ -275,6 +277,7 @@
         courier_consent: requiresCourierConsent && replacementConsent ? '1' : '0',
         nonce: action.data.nonce,
       });
+      loading = false;
       close();
       onComplete?.();
     } catch (cause) {
@@ -297,6 +300,7 @@
         'data[order_package_id]': action.data.kaOrderId,
         'data[new_total_cod]': String(Math.round(Number(codValue))),
       });
+      loading = false;
       close();
       onComplete?.();
     } catch (cause) {
@@ -318,6 +322,7 @@
         'data[nonce]': action.data.nonce,
         'data[order_package_id]': action.data.kaOrderId,
       });
+      loading = false;
       close();
       onComplete?.();
     } catch (cause) {
@@ -331,356 +336,364 @@
 </script>
 
 {#if action?.kind === 'origin'}
-  <KiriofDialog
-    open={action !== null}
-    onOpenChange={(open) => !open && close()}
-    class="sm:max-w-xl"
-    title={i18n.changeShipmentOrigin ?? i18n.changeOrigin}
-    description={i18n.changeOriginDescription ??
-      'Choose another active shipment origin, then review the available courier before confirming.'}
-    secondaryLabel={i18n.cancel}
-    secondaryDisabled={loading}
-    primaryLabel={loading ? (i18n.processing ?? 'Processing…') : (i18n.confirm ?? 'Confirm change')}
-    primaryDisabled={loading || !canConfirmOrigin}
-    onSecondary={close}
-    onPrimary={() => void confirmOrigin()}
+  <Modal
+  id={guardedModalId}
+    bind:open={() => action !== null, (next) => { if (!next) close(); }}
+    heading={i18n.changeShipmentOrigin ?? i18n.changeOrigin}
+    size="base"
   >
-    <div class="!grid gap-2">
-      <div class="!flex !items-center !justify-between gap-2">
-        <p class="m-0 text-sm font-medium text-foreground">
-          {i18n.shipmentOrigin ?? 'Shipment origin'}
-        </p>
-        <a
-          class="!inline-flex !items-center gap-1 text-xs font-semibold text-primary no-underline"
-          href={locationsUrl}
-        >
-          <IconExternalLink />{i18n.manageShipmentLocations ?? 'Manage shipment locations'}
-        </a>
-      </div>
-      {#if locations.some((location) => location.id !== currentOriginLocationId)}
-        <ShipmentLocationCombobox
-          value={originLocationId}
-          {locations}
-          currentLocationId={currentOriginLocationId}
-          currentLocation={locations.find((location) => location.id === currentOriginLocationId)}
-          disabled={loading}
-          placeholder={i18n.selectShipmentOrigin ?? 'Select shipment origin'}
-          onChange={(value) => {
-            originLocationId = value;
-            void checkOrigin();
-          }}
-        />
-      {:else}
-        <p class="m-0 text-sm text-muted-foreground">
-          {i18n.noShipmentOrigins ?? 'No alternate shipment origin is available.'}
-        </p>
-      {/if}
-    </div>
-
-    {#if loading}<p class="m-0 text-sm text-muted-foreground">
-        {i18n.checkingShipping ?? 'Checking available couriers…'}
-      </p>{/if}
-    {#if originCheck}
+    {#snippet secondaryActions()}
+      <Button variant="secondary" onclick={close} disabled={loading}>{i18n.cancel}</Button>
+    {/snippet}
+    {#snippet primaryAction()}
+      <Button variant="primary" onclick={() => void confirmOrigin()} disabled={loading || !canConfirmOrigin}>{loading ? (i18n.processing ?? 'Processing…') : (i18n.confirm ?? 'Confirm change')}</Button>
+    {/snippet}
+    <div class="grid gap-3">
+      <p class="m-0 text-sm text-muted-foreground">{i18n.changeOriginDescription ??
+        'Choose another active shipment origin, then review the available courier before confirming.'}</p>
       <div class="!grid gap-2">
-        {#if hasAmountChanged(originCheck.comparison.previous_paid_shipping, originCheck.comparison.new_paid_shipping)}
-          {@const shippingIncreased =
-            (originCheck.comparison.new_paid_shipping ?? 0) >
-            (originCheck.comparison.previous_paid_shipping ?? 0)}
-          <Banner
-            heading={originCheck.comparison.label}
-            tone={shippingIncreased ? 'warning' : 'success'}
-            icon={shippingIncreased ? ArrowUp : ArrowDown}
-          />
-        {:else}
-          <Banner heading={originCheck.comparison.label} tone="info" icon={Info} />
-        {/if}
-        {#if originCheck.comparison.is_total_blocked}
-          <Banner
-            heading={i18n.originChangeBlocked ??
-              'This change cannot be processed because the adjusted order total would be below zero.'}
-            tone="critical"
-            icon={CircleAlert}
-          />
-        {:else}
-          <CourierOptionCombobox
-            value={selectedCourierKey}
-            options={originOptions}
+        <div class="!flex !items-center !justify-between gap-2">
+          <p class="m-0 text-sm font-medium text-foreground">
+            {i18n.shipmentOrigin ?? 'Shipment origin'}
+          </p>
+          <a
+            class="!inline-flex !items-center gap-1 text-xs font-semibold text-primary no-underline"
+            href={locationsUrl}
+          >
+            <IconExternalLink />{i18n.manageShipmentLocations ?? 'Manage shipment locations'}
+          </a>
+        </div>
+        {#if locations.some((location) => location.id !== currentOriginLocationId)}
+          <ShipmentLocationCombobox
+            value={originLocationId}
+            {locations}
+            currentLocationId={currentOriginLocationId}
+            currentLocation={locations.find((location) => location.id === currentOriginLocationId)}
             disabled={loading}
-            placeholder={i18n.selectCourier ?? 'Select courier'}
-            selectedLabel={courierLabel}
+            placeholder={i18n.selectShipmentOrigin ?? 'Select shipment origin'}
             onChange={(value) => {
-              selectedCourierKey = value;
-              replacementConsent = false;
+              originLocationId = value;
+              void checkOrigin();
             }}
           />
-          {#if originCheck.comparison.available}
-            <div class="!grid gap-0 text-sm">
-              <h3 class="m-0 pb-2 text-base font-semibold text-foreground">
-                {i18n.orderBreakdown ?? 'Order summary'}
-              </h3>
-              <div
-                class="!flex !items-center !justify-between gap-3 border-b border-border py-2 text-muted-foreground"
-              >
-                <span>{i18n.courier ?? 'Courier'}</span><strong class="text-foreground">
-                  {originCheck.comparison.previous_courier ??
-                    originCheck.comparison.new_courier ??
-                    '—'}{#if courierChanged}
-                    → {originCheck.comparison.new_courier}{/if}
-                </strong>
-              </div>
-              <div
-                class="!flex !items-center !justify-between gap-3 border-b border-border py-2 text-muted-foreground"
-              >
-                <span>{i18n.orderSubtotal ?? 'Sub Total'}</span><strong class="text-foreground">
-                  {formatCurrency(originCheck.comparison.previous_subtotal ?? 0)}
-                </strong>
-              </div>
-              <div
-                class="!flex !items-center !justify-between gap-3 border-b border-border py-2 text-muted-foreground"
-              >
-                <span>{i18n.shipping ?? 'Shipping'}</span><span class="!flex items-center gap-1">
-                  <span>
-                    {formatCurrency(originCheck.comparison.previous_paid_shipping ?? 0)}
-                  </span>{#if hasAmountChanged(originCheck.comparison.previous_paid_shipping, originCheck.comparison.new_paid_shipping)}<strong
-                      class={amountTone(
-                        originCheck.comparison.previous_paid_shipping,
-                        originCheck.comparison.new_paid_shipping,
-                      )}
-                    >
-                      → {formatCurrency(originCheck.comparison.new_paid_shipping ?? 0)}
-                    </strong>{/if}
-                </span>
-              </div>
-              {#if (originCheck.comparison.previous_discount ?? 0) !== 0 || (originCheck.comparison.new_discount ?? 0) !== 0}<div
-                  class="!flex !items-center !justify-between gap-3 border-b border-border py-2 text-muted-foreground"
-                >
-                  <span>
-                    {i18n.shippingDiscount ?? 'Shipping discount'}
-                  </span><span class="!flex items-center gap-1">
-                    <span>
-                      {formatCurrency(originCheck.comparison.previous_discount ?? 0)}
-                    </span>{#if hasAmountChanged(originCheck.comparison.previous_discount, originCheck.comparison.new_discount)}<strong
-                        class={amountTone(
-                          originCheck.comparison.previous_discount,
-                          originCheck.comparison.new_discount,
-                        )}
-                      >
-                        → {formatCurrency(originCheck.comparison.new_discount ?? 0)}
-                      </strong>{/if}
-                  </span>
-                </div>{/if}
-              <div class="!flex !items-center !justify-between gap-3 pt-2">
-                <strong class="text-foreground">
-                  {i18n.orderTotal ?? 'Order total'}
-                </strong>{#if originCheck.comparison.is_total_blocked}<strong
-                    class="text-destructive"
-                  >
-                    {i18n.blocked ?? 'Blocked'}
-                  </strong>{:else}<span class="!flex items-center gap-1">
-                    <strong class="text-foreground">
-                      {formatCurrency(originCheck.comparison.previous_total ?? 0)}
-                    </strong>{#if hasAmountChanged(originCheck.comparison.previous_total, originCheck.comparison.new_total)}<strong
-                        class={amountTone(
-                          originCheck.comparison.previous_total,
-                          originCheck.comparison.new_total,
-                        )}
-                      >
-                        → {formatCurrency(originCheck.comparison.new_total ?? 0)}
-                      </strong>{/if}
-                  </span>{/if}
-              </div>
-            </div>
-          {/if}
-          {#if requiresCourierConsent}
-            <label class="!flex items-start gap-2 text-sm text-muted-foreground">
-              <KiriofCheckbox
-                checked={replacementConsent}
-                onCheckedChange={(checked) => (replacementConsent = Boolean(checked))}
-              /><span>
-                {i18n.courierConsent ??
-                  'I agree to replace the unavailable courier with the selected service.'}
-              </span>
-            </label>
-          {/if}
+        {:else}
+          <p class="m-0 text-sm text-muted-foreground">
+            {i18n.noShipmentOrigins ?? 'No alternate shipment origin is available.'}
+          </p>
         {/if}
       </div>
-    {/if}
-    {#if error}<Banner heading={error} tone="critical" icon={CircleAlert} />{/if}
-  </KiriofDialog>
+
+      {#if loading}<p class="m-0 text-sm text-muted-foreground">
+          {i18n.checkingShipping ?? 'Checking available couriers…'}
+        </p>{/if}
+      {#if originCheck}
+        <div class="!grid gap-2">
+          {#if hasAmountChanged(originCheck.comparison.previous_paid_shipping, originCheck.comparison.new_paid_shipping)}
+            {@const shippingIncreased =
+              (originCheck.comparison.new_paid_shipping ?? 0) >
+              (originCheck.comparison.previous_paid_shipping ?? 0)}
+            <Banner
+              heading={originCheck.comparison.label}
+              tone={shippingIncreased ? 'warning' : 'success'}
+              icon={shippingIncreased ? ArrowUp : ArrowDown}
+            />
+          {:else}
+            <Banner heading={originCheck.comparison.label} tone="info" icon={Info} />
+          {/if}
+          {#if originCheck.comparison.is_total_blocked}
+            <Banner
+              heading={i18n.originChangeBlocked ??
+                'This change cannot be processed because the adjusted order total would be below zero.'}
+              tone="critical"
+              icon={CircleAlert}
+            />
+          {:else}
+            <CourierOptionCombobox
+              value={selectedCourierKey}
+              options={originOptions}
+              disabled={loading}
+              placeholder={i18n.selectCourier ?? 'Select courier'}
+              selectedLabel={courierLabel}
+              onChange={(value) => {
+                selectedCourierKey = value;
+                replacementConsent = false;
+              }}
+            />
+            {#if originCheck.comparison.available}
+              <div class="!grid gap-0 text-sm">
+                <h3 class="m-0 pb-2 text-base font-semibold text-foreground">
+                  {i18n.orderBreakdown ?? 'Order summary'}
+                </h3>
+                <div
+                  class="!flex !items-center !justify-between gap-3 border-b border-border py-2 text-muted-foreground"
+                >
+                  <span>{i18n.courier ?? 'Courier'}</span><strong class="text-foreground">
+                    {originCheck.comparison.previous_courier ??
+                      originCheck.comparison.new_courier ??
+                      '—'}{#if courierChanged}
+                      → {originCheck.comparison.new_courier}{/if}
+                  </strong>
+                </div>
+                <div
+                  class="!flex !items-center !justify-between gap-3 border-b border-border py-2 text-muted-foreground"
+                >
+                  <span>{i18n.orderSubtotal ?? 'Sub Total'}</span><strong class="text-foreground">
+                    {formatCurrency(originCheck.comparison.previous_subtotal ?? 0)}
+                  </strong>
+                </div>
+                <div
+                  class="!flex !items-center !justify-between gap-3 border-b border-border py-2 text-muted-foreground"
+                >
+                  <span>{i18n.shipping ?? 'Shipping'}</span><span class="!flex items-center gap-1">
+                    <span>
+                      {formatCurrency(originCheck.comparison.previous_paid_shipping ?? 0)}
+                    </span>{#if hasAmountChanged(originCheck.comparison.previous_paid_shipping, originCheck.comparison.new_paid_shipping)}<strong
+                        class={amountTone(
+                          originCheck.comparison.previous_paid_shipping,
+                          originCheck.comparison.new_paid_shipping,
+                        )}
+                      >
+                        → {formatCurrency(originCheck.comparison.new_paid_shipping ?? 0)}
+                      </strong>{/if}
+                  </span>
+                </div>
+                {#if (originCheck.comparison.previous_discount ?? 0) !== 0 || (originCheck.comparison.new_discount ?? 0) !== 0}<div
+                    class="!flex !items-center !justify-between gap-3 border-b border-border py-2 text-muted-foreground"
+                  >
+                    <span>
+                      {i18n.shippingDiscount ?? 'Shipping discount'}
+                    </span><span class="!flex items-center gap-1">
+                      <span>
+                        {formatCurrency(originCheck.comparison.previous_discount ?? 0)}
+                      </span>{#if hasAmountChanged(originCheck.comparison.previous_discount, originCheck.comparison.new_discount)}<strong
+                          class={amountTone(
+                            originCheck.comparison.previous_discount,
+                            originCheck.comparison.new_discount,
+                          )}
+                        >
+                          → {formatCurrency(originCheck.comparison.new_discount ?? 0)}
+                        </strong>{/if}
+                    </span>
+                  </div>{/if}
+                <div class="!flex !items-center !justify-between gap-3 pt-2">
+                  <strong class="text-foreground">
+                    {i18n.orderTotal ?? 'Order total'}
+                  </strong>{#if originCheck.comparison.is_total_blocked}<strong
+                      class="text-destructive"
+                    >
+                      {i18n.blocked ?? 'Blocked'}
+                    </strong>{:else}<span class="!flex items-center gap-1">
+                      <strong class="text-foreground">
+                        {formatCurrency(originCheck.comparison.previous_total ?? 0)}
+                      </strong>{#if hasAmountChanged(originCheck.comparison.previous_total, originCheck.comparison.new_total)}<strong
+                          class={amountTone(
+                            originCheck.comparison.previous_total,
+                            originCheck.comparison.new_total,
+                          )}
+                        >
+                          → {formatCurrency(originCheck.comparison.new_total ?? 0)}
+                        </strong>{/if}
+                    </span>{/if}
+                </div>
+              </div>
+            {/if}
+            {#if requiresCourierConsent}
+              <label class="!flex items-start gap-2 text-sm text-muted-foreground">
+                <KiriofCheckbox
+                  checked={replacementConsent}
+                  onCheckedChange={(checked) => (replacementConsent = Boolean(checked))}
+                /><span>
+                  {i18n.courierConsent ??
+                    'I agree to replace the unavailable courier with the selected service.'}
+                </span>
+              </label>
+            {/if}
+          {/if}
+        </div>
+      {/if}
+      {#if error}<Banner heading={error} tone="critical" icon={CircleAlert} />{/if}
+    
+    </div>
+  </Modal>
 {:else if action?.kind === 'adjust-deficit'}
-  <KiriofDialog
-    open={action !== null}
-    onOpenChange={(open) => !open && close()}
-    class="sm:max-w-md"
-    title={i18n.adjustDeficit}
-    description={i18n.adjustDeficitDescription ??
-      'Update the COD value so this shipment can be processed without a deficit.'}
-    secondaryLabel={i18n.cancel}
-    secondaryDisabled={loading}
-    primaryLabel={loading
-      ? (i18n.processing ?? 'Processing…')
-      : (i18n.confirmProcess ?? 'Confirm & process')}
-    primaryDisabled={loading || !codIsValid}
-    onSecondary={close}
-    onPrimary={() => void adjustDeficit()}
+  <Modal
+  id={guardedModalId}
+    bind:open={() => action !== null, (next) => { if (!next) close(); }}
+    heading={i18n.adjustDeficit}
+    size="small"
   >
-    <label class="!grid gap-1.5 text-sm font-medium text-foreground" for="kiriof-cod-value">
-      {i18n.codValue ?? 'COD value'}<MoneyField
-        id="kiriof-cod-value"
-        currencyCode="IDR"
-        locale="id-ID"
-        step={1}
-        min={minimumCod}
-        max={maximumCod || undefined}
-        bind:value={codValue}
-        disabled={loading}
-      />
-    </label>
-    <p class="m-0 text-xs text-muted-foreground">
-      {i18n.minimumCod ?? 'Minimum'}: {formatCurrency(minimumCod)}{#if maximumCod}
-        · {i18n.maximumCod ?? 'Maximum'}: {formatCurrency(maximumCod)}{/if}
-    </p>
-    <dl class="!grid gap-2 rounded-lg border border-border p-3 text-sm">
-      <div class="!flex !items-center !justify-between gap-4 text-muted-foreground">
-        <dt>{i18n.orderSubtotal ?? 'Sub Total'}</dt>
-        <dd class="m-0 text-foreground">
-          {formatCurrency(action.data.itemPrice)}
-        </dd>
-      </div>
-      <div class="!flex !items-center !justify-between gap-4 text-muted-foreground">
-        <dt>{i18n.totalShipping ?? 'Total Shipping'}</dt>
-        <dd class="m-0 text-foreground">{formatCurrency(totalShipping)}</dd>
-      </div>
-      <div class="!flex !items-center !justify-between gap-4 pl-4 text-muted-foreground">
-        <dt>{i18n.shipping ?? 'Shipping'}</dt>
-        <dd class="m-0 text-foreground">
-          {formatCurrency(action.data.shippingCost)}
-        </dd>
-      </div>
-      {#if action.data.insuranceFee > 0}<div
-          class="!flex !items-center !justify-between gap-4 pl-4 text-muted-foreground"
-        >
-          <dt>{i18n.insurance ?? 'Insurance'}</dt>
+    {#snippet secondaryActions()}
+      <Button variant="secondary" onclick={close} disabled={loading}>{i18n.cancel}</Button>
+    {/snippet}
+    {#snippet primaryAction()}
+      <Button variant="primary" onclick={() => void adjustDeficit()} disabled={loading || !codIsValid}>{loading
+        ? (i18n.processing ?? 'Processing…')
+        : (i18n.confirmProcess ?? 'Confirm & process')}</Button>
+    {/snippet}
+    <div class="grid gap-3">
+      <p class="m-0 text-sm text-muted-foreground">{i18n.adjustDeficitDescription ??
+        'Update the COD value so this shipment can be processed without a deficit.'}</p>
+      <label class="!grid gap-1.5 text-sm font-medium text-foreground" for="kiriof-cod-value">
+        {i18n.codValue ?? 'COD value'}<MoneyField
+          id="kiriof-cod-value"
+          currencyCode="IDR"
+          locale="id-ID"
+          step={1}
+          min={minimumCod}
+          max={maximumCod || undefined}
+          bind:value={codValue}
+          disabled={loading}
+        />
+      </label>
+      <p class="m-0 text-xs text-muted-foreground">
+        {i18n.minimumCod ?? 'Minimum'}: {formatCurrency(minimumCod)}{#if maximumCod}
+          · {i18n.maximumCod ?? 'Maximum'}: {formatCurrency(maximumCod)}{/if}
+      </p>
+      <dl class="!grid gap-2 rounded-lg border border-border p-3 text-sm">
+        <div class="!flex !items-center !justify-between gap-4 text-muted-foreground">
+          <dt>{i18n.orderSubtotal ?? 'Sub Total'}</dt>
           <dd class="m-0 text-foreground">
-            {formatCurrency(action.data.insuranceFee)}
+            {formatCurrency(action.data.itemPrice)}
           </dd>
-        </div>{/if}
-      {#if action.data.codFee > 0}<div
-          class="!flex !items-center !justify-between gap-4 pl-4 text-muted-foreground"
-        >
-          <dt>{i18n.codFee ?? 'COD Fee'}</dt>
+        </div>
+        <div class="!flex !items-center !justify-between gap-4 text-muted-foreground">
+          <dt>{i18n.totalShipping ?? 'Total Shipping'}</dt>
+          <dd class="m-0 text-foreground">{formatCurrency(totalShipping)}</dd>
+        </div>
+        <div class="!flex !items-center !justify-between gap-4 pl-4 text-muted-foreground">
+          <dt>{i18n.shipping ?? 'Shipping'}</dt>
           <dd class="m-0 text-foreground">
-            {formatCurrency(action.data.codFee)}
+            {formatCurrency(action.data.shippingCost)}
           </dd>
-        </div>{/if}
-      {#if action.data.itemDiscount > 0}<div
-          class="!flex !items-center !justify-between gap-4 text-muted-foreground"
-        >
-          <dt>
-            {action.data.itemCoupon || i18n.itemDiscount || 'Item Discount'}
+        </div>
+        {#if action.data.insuranceFee > 0}<div
+            class="!flex !items-center !justify-between gap-4 pl-4 text-muted-foreground"
+          >
+            <dt>{i18n.insurance ?? 'Insurance'}</dt>
+            <dd class="m-0 text-foreground">
+              {formatCurrency(action.data.insuranceFee)}
+            </dd>
+          </div>{/if}
+        {#if action.data.codFee > 0}<div
+            class="!flex !items-center !justify-between gap-4 pl-4 text-muted-foreground"
+          >
+            <dt>{i18n.codFee ?? 'COD Fee'}</dt>
+            <dd class="m-0 text-foreground">
+              {formatCurrency(action.data.codFee)}
+            </dd>
+          </div>{/if}
+        {#if action.data.itemDiscount > 0}<div
+            class="!flex !items-center !justify-between gap-4 text-muted-foreground"
+          >
+            <dt>
+              {action.data.itemCoupon || i18n.itemDiscount || 'Item Discount'}
+            </dt>
+            <dd class="m-0 text-emerald-700">
+              −{formatCurrency(action.data.itemDiscount)}
+            </dd>
+          </div>{/if}
+        {#if action.data.shippingDiscount > 0}<div
+            class="!flex !items-center !justify-between gap-4 text-muted-foreground"
+          >
+            <dt>
+              {action.data.shippingCoupon || i18n.shippingDiscount || 'Shipping Discount'}
+            </dt>
+            <dd class="m-0 text-emerald-700">
+              −{formatCurrency(action.data.shippingDiscount)}
+            </dd>
+          </div>{/if}
+        <div class="!flex !items-center !justify-between gap-4 border-t border-border pt-2">
+          <dt class="font-semibold text-foreground">
+            {i18n.codPaidByBuyer ?? 'COD Paid By Buyer'}
           </dt>
-          <dd class="m-0 text-emerald-700">
-            −{formatCurrency(action.data.itemDiscount)}
+          <dd class="m-0 font-semibold text-foreground">
+            {formatCurrency(adjustedCod)}
           </dd>
-        </div>{/if}
-      {#if action.data.shippingDiscount > 0}<div
-          class="!flex !items-center !justify-between gap-4 text-muted-foreground"
-        >
-          <dt>
-            {action.data.shippingCoupon || i18n.shippingDiscount || 'Shipping Discount'}
+        </div>
+        <div class="!flex !items-center !justify-between gap-4">
+          <dt class="font-semibold text-foreground">
+            {i18n.estimatedCodPayout ?? 'Estimated COD Payout'}
           </dt>
-          <dd class="m-0 text-emerald-700">
-            −{formatCurrency(action.data.shippingDiscount)}
+          <dd
+            class:!text-destructive={estimatedPayout < 0}
+            class="m-0 font-semibold text-emerald-700"
+          >
+            {formatCurrency(estimatedPayout)}
           </dd>
-        </div>{/if}
-      <div class="!flex !items-center !justify-between gap-4 border-t border-border pt-2">
-        <dt class="font-semibold text-foreground">
-          {i18n.codPaidByBuyer ?? 'COD Paid By Buyer'}
-        </dt>
-        <dd class="m-0 font-semibold text-foreground">
-          {formatCurrency(adjustedCod)}
-        </dd>
-      </div>
-      <div class="!flex !items-center !justify-between gap-4">
-        <dt class="font-semibold text-foreground">
-          {i18n.estimatedCodPayout ?? 'Estimated COD Payout'}
-        </dt>
-        <dd
-          class:!text-destructive={estimatedPayout < 0}
-          class="m-0 font-semibold text-emerald-700"
-        >
-          {formatCurrency(estimatedPayout)}
-        </dd>
-      </div>
-    </dl>
-    {#if codValue && !codIsValid}<Banner
-        heading={i18n.invalidCodValue ?? 'Enter a COD value within the allowed range.'}
-        tone="critical"
-        icon={CircleAlert}
-      />{/if}
-    {#if error}<Banner heading={error} tone="critical" icon={CircleAlert} />{/if}
-  </KiriofDialog>
+        </div>
+      </dl>
+      {#if codValue && !codIsValid}<Banner
+          heading={i18n.invalidCodValue ?? 'Enter a COD value within the allowed range.'}
+          tone="critical"
+          icon={CircleAlert}
+        />{/if}
+      {#if error}<Banner heading={error} tone="critical" icon={CircleAlert} />{/if}
+    
+    </div>
+  </Modal>
 {:else if action?.kind === 'cancel-deficit'}
-  <KiriofDialog
-    open={action !== null}
-    onOpenChange={(open) => !open && close()}
-    class="sm:max-w-md"
-    title={i18n.cancelDeficit ?? 'Cancel deficit order'}
-    description={i18n.cancelDeficitDescription ??
-      'Are you sure you want to cancel this deficit COD order? This cannot be undone.'}
-    secondaryLabel={i18n.cancel}
-    secondaryDisabled={loading}
-    primaryLabel={loading
-      ? (i18n.processing ?? 'Processing…')
-      : (i18n.cancelDeficit ?? 'Cancel deficit order')}
-    primaryVariant="primary"
-    primaryTone="critical"
-    primaryDisabled={loading}
-    onSecondary={close}
-    onPrimary={() => void cancelDeficit()}
+  <Modal
+  id={guardedModalId}
+    bind:open={() => action !== null, (next) => { if (!next) close(); }}
+    heading={i18n.cancelDeficit ?? 'Cancel deficit order'}
+    size="small"
   >
-    <Banner
-      heading={i18n.cancelDeficitWarning ?? 'The shipment and its related order will be cancelled.'}
-      tone="critical"
-      icon={TriangleAlert}
-    />
-    {#if error}<Banner heading={error} tone="critical" icon={CircleAlert} />{/if}
-  </KiriofDialog>
-{:else if action?.kind === 'cancel'}
-  <KiriofDialog
-    open={action !== null}
-    onOpenChange={(open) => !open && close()}
-    class="sm:max-w-md"
-    title={i18n.cancelShipment ?? i18n.cancel}
-    description={i18n.cancelShipmentDescription ??
-      'Provide a reason before cancelling this shipment.'}
-    secondaryLabel={i18n.cancel}
-    secondaryDisabled={loading}
-    primaryLabel={loading
-      ? (i18n.processing ?? 'Processing…')
-      : (i18n.cancelShipment ?? i18n.cancel)}
-    primaryVariant="primary"
-    primaryTone="critical"
-    primaryDisabled={loading || cancelReason.trim().length < 4}
-    onSecondary={close}
-    onPrimary={() => void cancelTransaction()}
-  >
-    <TextArea
-      id="kiriof-cancel-reason"
-      label={i18n.cancelReason ?? 'Cancellation reason'}
-      bind:value={cancelReason}
-      disabled={loading}
-      maxLength={500}
-      rows={4}
-    />
-    <p class="text-xs text-muted-foreground">
-      {i18n.cancelReasonHint ?? 'Enter at least 4 characters.'}
-    </p>
-    {#if cancelReason && cancelReason.trim().length < 4}<Banner
-        heading={i18n.cancelReasonInvalid ?? 'Enter at least 4 characters.'}
+    {#snippet secondaryActions()}
+      <Button variant="secondary" onclick={close} disabled={loading}>{i18n.cancel}</Button>
+    {/snippet}
+    {#snippet primaryAction()}
+      <Button variant="primary" onclick={() => void cancelDeficit()} disabled={loading} tone="critical">{loading
+        ? (i18n.processing ?? 'Processing…')
+        : (i18n.cancelDeficit ?? 'Cancel deficit order')}</Button>
+    {/snippet}
+    <div class="grid gap-3">
+      <p class="m-0 text-sm text-muted-foreground">{i18n.cancelDeficitDescription ??
+        'Are you sure you want to cancel this deficit COD order? This cannot be undone.'}</p>
+      <Banner
+        heading={i18n.cancelDeficitWarning ?? 'The shipment and its related order will be cancelled.'}
         tone="critical"
-        icon={CircleAlert}
-      />{/if}
-    {#if error}<Banner heading={error} tone="critical" icon={CircleAlert} />{/if}
-  </KiriofDialog>
+        icon={TriangleAlert}
+      />
+      {#if error}<Banner heading={error} tone="critical" icon={CircleAlert} />{/if}
+    
+    </div>
+  </Modal>
+{:else if action?.kind === 'cancel'}
+  <Modal
+  id={guardedModalId}
+    bind:open={() => action !== null, (next) => { if (!next) close(); }}
+    heading={i18n.cancelShipment ?? i18n.cancel}
+    size="small"
+  >
+    {#snippet secondaryActions()}
+      <Button variant="secondary" onclick={close} disabled={loading}>{i18n.cancel}</Button>
+    {/snippet}
+    {#snippet primaryAction()}
+      <Button variant="primary" onclick={() => void cancelTransaction()} disabled={loading || cancelReason.trim().length < 4} tone="critical">{loading
+        ? (i18n.processing ?? 'Processing…')
+        : (i18n.cancelShipment ?? i18n.cancel)}</Button>
+    {/snippet}
+    <div class="grid gap-3">
+      <p class="m-0 text-sm text-muted-foreground">{i18n.cancelShipmentDescription ??
+        'Provide a reason before cancelling this shipment.'}</p>
+      <TextArea
+        id="kiriof-cancel-reason"
+        label={i18n.cancelReason ?? 'Cancellation reason'}
+        bind:value={cancelReason}
+        disabled={loading}
+        maxLength={500}
+        rows={4}
+      />
+      <p class="text-xs text-muted-foreground">
+        {i18n.cancelReasonHint ?? 'Enter at least 4 characters.'}
+      </p>
+      {#if cancelReason && cancelReason.trim().length < 4}<Banner
+          heading={i18n.cancelReasonInvalid ?? 'Enter at least 4 characters.'}
+          tone="critical"
+          icon={CircleAlert}
+        />{/if}
+      {#if error}<Banner heading={error} tone="critical" icon={CircleAlert} />{/if}
+    
+    </div>
+  </Modal>
 {/if}

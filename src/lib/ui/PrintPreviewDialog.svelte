@@ -3,11 +3,10 @@
   import { Printer as WoopifyPrinter } from '@lucide/svelte';
   import { ExternalLink as WoopifyExternalLink } from '@lucide/svelte';
   import { Download as WoopifyDownload } from '@lucide/svelte';
-  import { Banner, ButtonGroup, Button } from '@yan-ad/woopify';
+  import { Banner, ButtonGroup, Button, Modal } from '@yan-ad/woopify';
   import { untrack } from 'svelte';
   import { PrintPreviewSession } from './print-preview-session';
-  
-  import * as Dialog from '$lib/components/ui/dialog';
+
   import { postWordPressAction } from '$lib/wordpress/ajax';
 
   type PreviewResponse = {
@@ -166,88 +165,79 @@
   });
 </script>
 
-<Dialog.Root
-  {open}
-  onOpenChange={(nextOpen) => {
-    if (!nextOpen) close();
-  }}
+<Modal
+  bind:open
+  heading={i18n.printPreview ?? 'Label preview'}
+  size="large-100"
+  onclose={close}
 >
-  <Dialog.Content
-    class="kiriof-shadcn kiriof-print-preview-dialog !max-w-[calc(100vw-2rem)] !h-[calc(100dvh-2rem)] !p-0 !gap-0"
+  <p class="sr-only">
+    {i18n.printPreviewDescription ?? 'Review the shipping label before printing.'}
+  </p>
+  <div
+    class="kiriof-print-preview-frame relative !grid h-[calc(100dvh-16rem)] min-h-0 overflow-hidden rounded-lg bg-muted/30"
   >
-    <Dialog.Title class="sr-only">
-      {i18n.printPreview ?? 'Label preview'}
-    </Dialog.Title>
-    <Dialog.Description class="sr-only">
-      {i18n.printPreviewDescription ?? 'Review the shipping label before printing.'}
-    </Dialog.Description>
-    <div
-      class="kiriof-print-preview-frame !grid h-full min-h-0 overflow-hidden rounded-lg bg-muted/30"
-    >
-      {#if loading}
-        <div class="!grid place-items-center gap-3 text-sm text-muted-foreground">
-          <span
-            class="size-6 animate-spin rounded-full border-2 border-muted-foreground/30 border-t-primary"
-          ></span>
-          <span>{i18n.loadingPreview ?? 'Loading label preview…'}</span>
-        </div>
-      {:else if error}
-        <div class="!grid place-items-center gap-3 p-6 text-center">
-          <Banner heading={error} tone="critical" icon={CircleAlert} />
-          <Button variant="secondary" onclick={() => void loadPreview()}>
-            {i18n.retry ?? 'Retry'}
-          </Button>
-        </div>
-      {:else if pdfUrl}
-        {#key pdfUrl}
-          <iframe
-            bind:this={frame}
-            onload={(event) => {
-              if (open && !loading && pdfUrl && event.currentTarget === frame) frameReady = true;
-            }}
-            class="size-full border-0 bg-white"
-            src={pdfUrl}
-            title={i18n.printPreview ?? 'Label preview'}
-          ></iframe>
-        {/key}
-      {/if}
-      {#if fallbackNotice}<div class="absolute left-4 right-12 top-4 z-10">
-          <Banner heading={fallbackNotice} tone="info" icon={Info} />
-        </div>{/if}
-    </div>
-
-    {#if pdfUrl}
-      <div
-        class="kiriof-print-preview-actions absolute bottom-4 left-1/2 z-10 !flex -translate-x-1/2 !items-center !justify-center gap-2 rounded-lg border border-border bg-background p-2 shadow-lg"
-      >
-        <ButtonGroup>
-          <Button variant="secondary" onclick={print} disabled={!frameReady} icon={WoopifyPrinter}>
-            {i18n.print ?? 'Print'}
-          </Button>
-          <Button variant="secondary" href={pdfUrl} target="_blank" icon={WoopifyExternalLink}>
-            {i18n.openInNewTab ?? 'Open in new tab'}
-          </Button>
-          {#if localUrl}<Button
-              variant="secondary"
-              onclick={() => {
-                pdfUrl = localUrl;
-                localUrl = '';
-                frameReady = false;
-              }}
-            >
-              {i18n.localShipmentLabel ?? 'Local shipment label'}
-            </Button>{/if}
-          {#if deliveryType === 'express'}<Button
-              href={pdfUrl}
-              target="_blank"
-              download=""
-              variant="primary"
-              icon={WoopifyDownload}
-            >
-              {i18n.download ?? 'Download'}
-            </Button>{/if}
-        </ButtonGroup>
+    {#if loading}
+      <div class="!grid place-items-center gap-3 text-sm text-muted-foreground">
+        <span
+          class="size-6 animate-spin rounded-full border-2 border-muted-foreground/30 border-t-primary"
+        ></span>
+        <span>{i18n.loadingPreview ?? 'Loading label preview…'}</span>
       </div>
+    {:else if error}
+      <div class="!grid place-items-center gap-3 p-6 text-center">
+        <Banner heading={error} tone="critical" icon={CircleAlert} />
+        <Button variant="secondary" onclick={() => void loadPreview()}>
+          {i18n.retry ?? 'Retry'}
+        </Button>
+      </div>
+    {:else if pdfUrl}
+      {#key pdfUrl}
+        <iframe
+          bind:this={frame}
+          onload={(event) => {
+            if (open && !loading && pdfUrl && event.currentTarget === frame) frameReady = true;
+          }}
+          class="size-full border-0 bg-white"
+          src={pdfUrl}
+          title={i18n.printPreview ?? 'Label preview'}
+        ></iframe>
+      {/key}
     {/if}
-  </Dialog.Content>
-</Dialog.Root>
+    {#if fallbackNotice}<div class="absolute left-4 right-12 top-4 z-10">
+        <Banner heading={fallbackNotice} tone="info" icon={Info} />
+      </div>{/if}
+  </div>
+
+  {#snippet primaryAction()}
+    {#if pdfUrl}
+      <ButtonGroup>
+        <Button variant="secondary" onclick={print} disabled={!frameReady} icon={WoopifyPrinter}>
+          {i18n.print ?? 'Print'}
+        </Button>
+        <Button variant="secondary" href={pdfUrl} target="_blank" icon={WoopifyExternalLink}>
+          {i18n.openInNewTab ?? 'Open in new tab'}
+        </Button>
+        {#if localUrl}<Button
+            variant="secondary"
+            onclick={() => {
+              pdfUrl = localUrl;
+              localUrl = '';
+              frameReady = false;
+            }}
+          >
+            {i18n.localShipmentLabel ?? 'Local shipment label'}
+          </Button>{/if}
+        {#if deliveryType === 'express'}<Button
+            href={pdfUrl}
+            target="_blank"
+            download=""
+            variant="primary"
+            icon={WoopifyDownload}
+          >
+            {i18n.download ?? 'Download'}
+          </Button>{/if}
+      </ButtonGroup>
+    {/if}
+  {/snippet}
+</Modal>

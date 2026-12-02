@@ -3,6 +3,7 @@ import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { compile, compileModule } from 'svelte/compiler';
 import { happy } from './helpers/ui-runtime';
+import { installNativeDialog, escapeNativeDialog } from './helpers/native-dialog';
 
 function actionButton(target: Element, primary = true): HTMLButtonElement {
   const labels = primary ? ['Continue to Payment', 'Confirm & Process', 'Processing…'] : ['Back to Summary', 'Close'];
@@ -37,20 +38,11 @@ async function buildBundle(): Promise<Buffer> {
     `<script>let {children, ...rest} = $props();</script><div {...rest}>{@render children?.()}</div>`,
   );
   put(
-    'Root.svelte',
-    `<script>let {children, open} = $props();</script>{#if open}{@render children?.()}{/if}`,
-  );
-  put(
-    'dialog.ts',
-    `export {default as Root} from './Root.svelte'; export {default as Content, default as Header, default as Title, default as Description, default as Footer} from './Container.svelte';`,
-  );
-  put(
     'field.ts',
     `export {default as Field, default as FieldGroup, default as FieldLabel, default as FieldDescription} from './Container.svelte';`,
   );
   let source = readFileSync(join(root, 'src/lib/transactions/RequestPickupDialog.svelte'), 'utf8');
   const replacements = {
-    '$lib/components/ui/dialog': './dialog.ts',
     '$lib/components/ui/field': './field.ts',
     './pickup-schedule': join(root, 'src/lib/transactions/pickup-schedule.ts'),
     '$lib/components/ui/radio-group': join(root, 'src/lib/components/ui/radio-group/index.ts'),
@@ -130,6 +122,7 @@ async function fixture({
 }: any = {}) {
   const directory = mkdtempSync(join(root, 'node_modules', '.pickup-dialog-runtime-'));
   const window = new happy.Window({ url: 'https://fixture.test' });
+  installNativeDialog(window);
   const saved = new Map<string, PropertyDescriptor | undefined>();
   const requests: URLSearchParams[] = [];
   let replyBalance!: () => void;
@@ -241,6 +234,27 @@ async function fixture({
 }
 
 describe('Express pickup KA Credit (compiled Svelte with shared payment components)', () => {
+  for (const dismissal of ['close button', 'escape']) test(`submitting pickup stays open after native ${dismissal}`, async () => {
+    const h = await fixture(); try {
+      const dialog = h.target.querySelector('dialog[open]')!;
+      expect(dialog.querySelector('h1')?.textContent).toBe('Schedule for Pickup');
+      h.credit().click(); await h.settle();
+      actionButton(h.target).click(); await h.settle();
+      const input = h.target.querySelector<HTMLInputElement>('#kiriof-pickup-pin') ?? h.target.querySelector<HTMLInputElement>('input[type="password"]')!;
+      input.value = '123456';
+      input.dispatchEvent(new Event('input', { bubbles: true })); await h.settle();
+      const submit = actionButton(h.target, true) as HTMLButtonElement;
+      expect(submit.disabled).toBe(false);
+      submit.click(); await h.settle();
+      expect(submit.disabled).toBe(true);
+      if (dismissal === 'escape') escapeNativeDialog(dialog);
+      else (dialog.querySelector('header button') as HTMLButtonElement).click();
+      await h.settle();
+      expect(h.target.querySelector('dialog[open]') === dialog).toBe(true);
+      await h.reply();
+      expect(h.target.querySelector('[role="alert"]')?.textContent).toContain('Invalid PIN');
+    } finally { await h.cleanup(); }
+  });
   test('native pickup Select exposes labelled comboboxes and commits an option through its real popup', async () => {
     const h = await fixture();
     try {
@@ -678,7 +692,7 @@ describe('Express pickup KA Credit (compiled Svelte with shared payment componen
       expect(h.requests).toHaveLength(3);
       await h.close();
       await h.reply();
-      expect(h.target.textContent).toBe('');
+      expect(h.target.querySelector('dialog[open]')).toBeNull();
     } finally {
       await h.cleanup();
     }

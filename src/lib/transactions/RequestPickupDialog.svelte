@@ -1,6 +1,8 @@
 <script lang="ts">
-  import { Banner, PinInput, ButtonGroup, Button, Select } from '@yan-ad/woopify';
-  import * as Dialog from '$lib/components/ui/dialog';
+  import { guardModalDismissal } from '$lib/ui/modal-dismissal';
+  const guardedModalId = $props.id();
+  guardModalDismissal(guardedModalId, () => submitting);
+  import { Modal, Banner, PinInput, ButtonGroup, Button, Select } from '@yan-ad/woopify';
   import * as Field from '$lib/components/ui/field';
   import { CircleAlert } from '@lucide/svelte';
   import PaymentMethodSelector from '$lib/payments/PaymentMethodSelector.svelte';
@@ -337,154 +339,144 @@
   });
 </script>
 
-<Dialog.Root
-  {open}
-  onOpenChange={(nextOpen) => {
-    if (!submitting) open = nextOpen;
+<Modal
+  id={guardedModalId}
+  bind:open={() => open, (nextOpen) => {
+    if (!nextOpen && submitting) return;
+    open = nextOpen;
   }}
+  heading={label('schedulePickupTitle', 'Schedule for Pickup')}
+  size="large"
 >
-  <Dialog.Content
-    class="kiriof-shadcn kiriof-transaction-dialog-content max-w-xl"
-    showCloseButton={!submitting}
-    escapeKeydownBehavior={submitting ? 'ignore' : 'close'}
-    interactOutsideBehavior={submitting ? 'ignore' : 'close'}
-    aria-busy={submitting}
-  >
-    <Dialog.Header>
-      <Dialog.Title>
-        {label('schedulePickupTitle', 'Schedule for Pickup')}
-      </Dialog.Title>
-      <Dialog.Description class="m-0">
-        {label(
-          'schedulePickupDescription',
-          'Choose a pickup date and time for the selected transactions.',
-        )}
-      </Dialog.Description>
-    </Dialog.Header>
+  <p class="m-0">
+    {label(
+      'schedulePickupDescription',
+      'Choose a pickup date and time for the selected transactions.',
+    )}
+  </p>
 
-    {#if submitting}<ShipmentOperationProgress label={label('processing', 'Processing…')} />{/if}
-    {#if phase === 'loading'}
-      <ShipmentSummarySkeleton variant="express" label={label('loading', 'Loading…')} />
-    {:else if phase === 'error'}
-      <div class="flex flex-col gap-3">
-        <Banner tone="critical" icon={CircleAlert}>{errorMessage}</Banner>
-        <Button variant="secondary" onclick={load}>
-          {label('retry', 'Retry')}
-        </Button>
-      </div>
-    {:else if phase === 'pin'}
-      <PinInput
-        length={6}
-        mode="pin"
-        masked
-        characterSet="numeric"
-        id="kiriof-pickup-pin"
-        bind:value={pin}
-        disabled={submitting}
-        error={errorMessage ? label('pinDescription', 'Enter the 6-digit PIN configured on your profile.') : undefined}
-        label={label('enterPin', 'Enter PIN')}
-        details={label('pinDescription', 'Enter the 6-digit PIN configured on your profile.')}
-      />
-      {#if errorMessage}<Banner tone="critical" icon={CircleAlert}>{errorMessage}</Banner>{/if}
-    {:else}
-      <Field.FieldGroup>
-        <div class="kiriof-pickup-summary grid gap-2 rounded-lg border p-3 text-sm">
-          <div class="flex items-center justify-between gap-4">
-            <span>{label('codCharges', 'COD Package Charges')}</span><strong>
-              {money(summary.sum_fee_cod || 0)}
-            </strong>
-          </div>
-          <div class="flex items-center justify-between gap-4">
-            <span>
-              {label('nonCodCharges', 'Non-COD Package Charges')}
-            </span><strong>{money(summary.sum_fee_non_cod || 0)}</strong>
-          </div>
-          <div class="flex items-center justify-between gap-4 border-t pt-2 font-semibold">
-            <span>{label('totalCharges', 'Total Charges')}</span><strong>
-              {money(totalFee)}
-            </strong>
-          </div>
+  {#if submitting}<ShipmentOperationProgress label={label('processing', 'Processing…')} />{/if}
+  {#if phase === 'loading'}
+    <ShipmentSummarySkeleton variant="express" label={label('loading', 'Loading…')} />
+  {:else if phase === 'error'}
+    <div class="flex flex-col gap-3">
+      <Banner tone="critical" icon={CircleAlert}>{errorMessage}</Banner>
+      <Button variant="secondary" onclick={load}>
+        {label('retry', 'Retry')}
+      </Button>
+    </div>
+  {:else if phase === 'pin'}
+    <PinInput
+      length={6}
+      mode="pin"
+      masked
+      characterSet="numeric"
+      id="kiriof-pickup-pin"
+      bind:value={pin}
+      disabled={submitting}
+      error={errorMessage ? label('pinDescription', 'Enter the 6-digit PIN configured on your profile.') : undefined}
+      label={label('enterPin', 'Enter PIN')}
+      details={label('pinDescription', 'Enter the 6-digit PIN configured on your profile.')}
+    />
+    {#if errorMessage}<Banner tone="critical" icon={CircleAlert}>{errorMessage}</Banner>{/if}
+  {:else}
+    <Field.FieldGroup>
+      <div class="kiriof-pickup-summary grid gap-2 rounded-lg border p-3 text-sm">
+        <div class="flex items-center justify-between gap-4">
+          <span>{label('codCharges', 'COD Package Charges')}</span><strong>
+            {money(summary.sum_fee_cod || 0)}
+          </strong>
         </div>
+        <div class="flex items-center justify-between gap-4">
+          <span>
+            {label('nonCodCharges', 'Non-COD Package Charges')}
+          </span><strong>{money(summary.sum_fee_non_cod || 0)}</strong>
+        </div>
+        <div class="flex items-center justify-between gap-4 border-t pt-2 font-semibold">
+          <span>{label('totalCharges', 'Total Charges')}</span><strong>
+            {money(totalFee)}
+          </strong>
+        </div>
+      </div>
 
-        <Field.FieldGroup class="kiriof-pickup-datetime">
-          <Field.Field>
-            <Field.FieldLabel for="kiriof-pickup-date">
-              {label('pickupDate', 'Pickup Date')}
-            </Field.FieldLabel>
-            <Select
-              id="kiriof-pickup-date"
-              bind:value={() => selectedDate, selectDate}
-              options={pickupDates}
-              placeholder={label('selectDatePlaceholder', 'Select a pickup date')}
-              disabled={submitting}
-            />
-          </Field.Field>
-
-          <Field.Field>
-            <Field.FieldLabel for="kiriof-pickup-time">
-              {label('pickupTime', 'Pickup Time')}
-            </Field.FieldLabel>
-            <Select
-              id="kiriof-pickup-time"
-              bind:value={selectedTime}
-              options={availableTimes}
-              placeholder={label('selectTimePlaceholder', 'Select a pickup time')}
-              disabled={submitting}
-            />
-          </Field.Field>
-        </Field.FieldGroup>
-
-        {#if paymentRequired && paymentOptions.length >= 1}
-          <PaymentMethodSelector
-            idPrefix="pickup-method"
-            bind:value={paymentMethod}
-            options={paymentOptions}
-            label={label('paymentMethod', 'Choose Payment Method')}
-            balanceLabel={label('creditDescription', 'Remaining Credit')}
+      <Field.FieldGroup class="kiriof-pickup-datetime">
+        <Field.Field>
+          <Field.FieldLabel for="kiriof-pickup-date">
+            {label('pickupDate', 'Pickup Date')}
+          </Field.FieldLabel>
+          <Select
+            id="kiriof-pickup-date"
+            bind:value={() => selectedDate, selectDate}
+            options={pickupDates}
+            placeholder={label('selectDatePlaceholder', 'Select a pickup date')}
             disabled={submitting}
-            required
           />
-        {:else}
-          {#if !paymentRequired}<p
-              class="m-0 rounded-md bg-muted px-3 py-2 text-sm text-muted-foreground"
-            >
-              {label('noPaymentRequired', 'No payment method is required for this pickup.')}
-            </p>{/if}
-        {/if}
-      </Field.FieldGroup>
-      {#if errorMessage}<Banner tone="critical" icon={CircleAlert}>{errorMessage}</Banner>{/if}
-    {/if}
+        </Field.Field>
 
-    <Dialog.Footer>
-      <ButtonGroup>
-        {#if phase === 'pin'}
-          <Button variant="tertiary" disabled={submitting} onclick={backToSummary}>
-            {label('instantBackSummary', 'Back to Summary')}
-          </Button>
-        {:else}
-          <Button variant="tertiary" disabled={submitting} onclick={close}>
-            {label('close', 'Close')}
-          </Button>
-        {/if}
-        {#if phase === 'pin'}
-          <Button onclick={submit} disabled={submitting || !canSubmitPin} variant="primary" loading={submitting}>
-            {submitting
-              ? label('processing', 'Processing…')
-              : label('confirmPickup', 'Confirm & Process')}
-          </Button>
-        {:else if phase === 'schedule'}
-          <Button
-            onclick={submit}
-            disabled={submitting || !canContinue || !pickupDates.length}
-            variant="primary"
-            loading={submitting}
+        <Field.Field>
+          <Field.FieldLabel for="kiriof-pickup-time">
+            {label('pickupTime', 'Pickup Time')}
+          </Field.FieldLabel>
+          <Select
+            id="kiriof-pickup-time"
+            bind:value={selectedTime}
+            options={availableTimes}
+            placeholder={label('selectTimePlaceholder', 'Select a pickup time')}
+            disabled={submitting}
+          />
+        </Field.Field>
+      </Field.FieldGroup>
+
+      {#if paymentRequired && paymentOptions.length >= 1}
+        <PaymentMethodSelector
+          idPrefix="pickup-method"
+          bind:value={paymentMethod}
+          options={paymentOptions}
+          label={label('paymentMethod', 'Choose Payment Method')}
+          balanceLabel={label('creditDescription', 'Remaining Credit')}
+          disabled={submitting}
+          required
+        />
+      {:else}
+        {#if !paymentRequired}<p
+            class="m-0 rounded-md bg-muted px-3 py-2 text-sm text-muted-foreground"
           >
-            {submitting
-              ? label('processing', 'Processing…')
-              : label('continueToPayment', 'Continue to Payment')}
-          </Button>
-        {/if}
-      </ButtonGroup>
-    </Dialog.Footer>
-  </Dialog.Content>
-</Dialog.Root>
+            {label('noPaymentRequired', 'No payment method is required for this pickup.')}
+          </p>{/if}
+      {/if}
+    </Field.FieldGroup>
+    {#if errorMessage}<Banner tone="critical" icon={CircleAlert}>{errorMessage}</Banner>{/if}
+  {/if}
+
+  {#snippet secondaryActions()}
+    <ButtonGroup>
+      {#if phase === 'pin'}
+        <Button variant="tertiary" disabled={submitting} onclick={backToSummary}>
+          {label('instantBackSummary', 'Back to Summary')}
+        </Button>
+      {:else}
+        <Button variant="tertiary" disabled={submitting} onclick={close}>
+          {label('close', 'Close')}
+        </Button>
+      {/if}
+      {#if phase === 'pin'}
+        <Button onclick={submit} disabled={submitting || !canSubmitPin} variant="primary" loading={submitting}>
+          {submitting
+            ? label('processing', 'Processing…')
+            : label('confirmPickup', 'Confirm & Process')}
+        </Button>
+      {:else if phase === 'schedule'}
+        <Button
+          onclick={submit}
+          disabled={submitting || !canContinue || !pickupDates.length}
+          variant="primary"
+          loading={submitting}
+        >
+          {submitting
+            ? label('processing', 'Processing…')
+            : label('continueToPayment', 'Continue to Payment')}
+        </Button>
+      {/if}
+    </ButtonGroup>
+  {/snippet}
+</Modal>

@@ -4,6 +4,7 @@ import { join, resolve } from 'node:path';
 import { compile, compileModule } from 'svelte/compiler';
 import type { ToolbarUpdate } from '../src/lib/ui/toolbar';
 import { happy } from './helpers/ui-runtime';
+import { escapeNativeDialog, installNativeDialog } from './helpers/native-dialog';
 
 const root = resolve(import.meta.dir, '..');
 let buildDirectory: string | undefined;
@@ -94,6 +95,7 @@ const update: ToolbarUpdate = {
 async function fixture(overrides: Partial<ToolbarUpdate> = {}) {
   const directory = mkdtempSync(join(root, 'node_modules', '.plugin-update-runtime-'));
   const window = new happy.Window({ url: 'https://fixture.test/wp-admin/admin.php' });
+  installNativeDialog(window);
   const saved = new Map<string, PropertyDescriptor | undefined>();
   const fetchCalls: unknown[][] = [];
   const fetch = (...args: unknown[]) => {
@@ -161,10 +163,12 @@ async function fixture(overrides: Partial<ToolbarUpdate> = {}) {
     }
     await settle();
     const trigger = target.querySelector('button')!;
-    const dialog = () => window.document.querySelector('[role="dialog"]')!;
+    const dialog = () => window.document.querySelector('dialog[open]')!;
     async function open() {
       trigger.focus();
       trigger.dispatchEvent(new window.KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+      // Happy DOM does not synthesize the native button activation for Enter.
+      trigger.click();
       await settle();
     }
     return { window, trigger, dialog, settle, open, cleanup, fetchCalls };
@@ -174,22 +178,20 @@ async function fixture(overrides: Partial<ToolbarUpdate> = {}) {
   }
 }
 
-describe('Plugin update dialog (compiled production and real bits-ui)', () => {
-  test('localized close icon uses Tutup without forwarding the prop and restores focus on close and Escape', async () => {
+describe('Plugin update dialog (compiled production and native Woopify Modal)', () => {
+  test('native close icon restores focus on close and Escape without forwarding unsupported labels', async () => {
     const h = await fixture({ closeLabel: 'Tutup' });
     try {
       await h.open();
       const dialog = h.dialog();
-      const close = [...dialog.querySelectorAll('button')].find(
-        (button) => button.textContent?.trim() === 'Tutup',
-      )!;
+      const close = dialog.querySelector<HTMLButtonElement>('header button[aria-label="Close dialog"]')!;
       expect(close).toBeDefined();
-      expect(close.querySelector('svg')).not.toBeNull();
-      expect(close.querySelector('.sr-only')?.textContent).toBe('Tutup');
+      expect(close.querySelector('[aria-hidden="true"]')).not.toBeNull();
+      expect(close.getAttribute('aria-label')).toBe('Close dialog');
       expect(close.getAttribute('aria-hidden')).not.toBe('true');
       expect(dialog.hasAttribute('closeLabel')).toBe(false);
       expect(
-        dialog.querySelector('[data-slot="dialog-footer"]')?.querySelectorAll('a'),
+        dialog.querySelector('footer')?.querySelectorAll('a'),
       ).toHaveLength(2);
       close.click();
       await h.settle();
@@ -198,11 +200,9 @@ describe('Plugin update dialog (compiled production and real bits-ui)', () => {
 
       await h.open();
       expect(
-        h.dialog().querySelector('[data-slot="dialog-footer"]')?.querySelectorAll('a'),
+        h.dialog().querySelector('footer')?.querySelectorAll('a'),
       ).toHaveLength(2);
-      h.window.document.activeElement!.dispatchEvent(
-        new h.window.KeyboardEvent('keydown', { key: 'Escape', bubbles: true }),
-      );
+      escapeNativeDialog(h.dialog());
       await h.settle();
       expect(h.dialog()).toBeNull();
       expect(h.window.document.activeElement).toBe(h.trigger);
@@ -217,29 +217,28 @@ describe('Plugin update dialog (compiled production and real bits-ui)', () => {
       expect(h.trigger.getAttribute('aria-label')).toBe(update.label);
       expect(h.trigger.textContent?.trim()).toBe(update.label);
       expect(h.trigger.tagName).toBe('BUTTON');
-      expect(h.trigger.classList.contains('appearance-none')).toBe(true);
-      const badge = h.trigger.querySelector(':scope > .badge')!;
+      expect(h.trigger.classList.contains('woopify-button')).toBe(true);
+      expect(h.trigger.getAttribute('data-variant')).toBe('tertiary');
+      expect(h.trigger.getAttribute('data-command-for')).toBeTruthy();
+      const badge = h.trigger.querySelector('.badge')!;
       expect(badge).not.toBeNull();
       expect(badge.getAttribute('data-tone')).toBe('warning');
       expect(badge.getAttribute('data-color')).toBe('base');
       expect(badge.getAttribute('data-size')).toBe('base');
       expect(badge.querySelector('.badge-content')?.textContent).toBe(update.label);
-      expect(badge.querySelector('.badge-icon [aria-hidden="true"] svg')).not.toBeNull();
+      expect(h.trigger.querySelector('.icon svg')).not.toBeNull();
       expect(badge.querySelector('[role="img"]')).toBeNull();
       expect(h.trigger.querySelector(':scope > svg')).toBeNull();
       await h.open();
       const dialog = h.dialog();
       expect(dialog).not.toBeNull();
+      expect(dialog.id).toBe(h.trigger.getAttribute('data-command-for'));
       expect(
         h.window.document.getElementById(dialog.getAttribute('aria-labelledby')!)?.textContent,
       ).toBe(update.title);
-      expect(
-        h.window.document.getElementById(dialog.getAttribute('aria-describedby')!)?.textContent,
-      ).toBe(update.description);
+      expect(dialog.querySelector('.body > p')?.textContent).toBe(update.description);
       expect(dialog.contains(h.window.document.activeElement)).toBe(true);
-      h.window.document.activeElement!.dispatchEvent(
-        new h.window.KeyboardEvent('keydown', { key: 'Escape', bubbles: true }),
-      );
+      escapeNativeDialog(h.dialog());
       await h.settle();
       expect(h.dialog()).toBeNull();
       expect(h.window.document.activeElement).toBe(h.trigger);
@@ -252,7 +251,7 @@ describe('Plugin update dialog (compiled production and real bits-ui)', () => {
     const h = await fixture();
     try {
       await h.open();
-      const footer = h.dialog().querySelector('[data-slot="dialog-footer"]')!;
+      const footer = h.dialog().querySelector('footer')!;
       const links = [...footer.querySelectorAll('a')];
       expect(links.map((link) => link.textContent?.trim())).toEqual([
         'Dismiss',
@@ -279,9 +278,7 @@ describe('Plugin update dialog (compiled production and real bits-ui)', () => {
         );
       expect(clicks).toEqual([false, false]);
       expect(h.dialog()).not.toBeNull();
-      const close = [...h.dialog().querySelectorAll('button')].find(
-        (button) => button.textContent?.trim() === update.closeLabel,
-      )!;
+      const close = h.dialog().querySelector<HTMLButtonElement>('header button[aria-label="Close dialog"]')!;
       close.click();
       await h.settle();
       expect(h.dialog()).toBeNull();
@@ -304,7 +301,7 @@ describe('Plugin update dialog (compiled production and real bits-ui)', () => {
       expect(h.fetchCalls).toHaveLength(0);
       await h.open();
       const dialog = h.dialog();
-      const footer = dialog.querySelector('[data-slot="dialog-footer"]')!;
+      const footer = dialog.querySelector('footer')!;
       const links = [...footer.querySelectorAll('a')];
       expect(links.map((link) => link.textContent?.trim())).toEqual(['Dismiss', 'Update Now']);
       expect(footer.querySelectorAll('a.woopify-button')).toHaveLength(2);
@@ -346,16 +343,12 @@ describe('Plugin update dialog (compiled production and real bits-ui)', () => {
       expect(h.fetchCalls).toHaveLength(0);
       expect(h.window.location.href).toBe('https://fixture.test/wp-admin/admin.php');
 
-      h.window.document.activeElement!.dispatchEvent(
-        new h.window.KeyboardEvent('keydown', { key: 'Escape', bubbles: true }),
-      );
+      escapeNativeDialog(h.dialog());
       await h.settle();
       expect(h.dialog()).toBeNull();
       expect(h.window.document.activeElement).toBe(h.trigger);
       await h.open();
-      const close = [...h.dialog().querySelectorAll('button')].find(
-        (button) => button.textContent?.trim() === update.closeLabel,
-      )!;
+      const close = h.dialog().querySelector<HTMLButtonElement>('header button[aria-label="Close dialog"]')!;
       close.click();
       await h.settle();
       expect(h.dialog()).toBeNull();

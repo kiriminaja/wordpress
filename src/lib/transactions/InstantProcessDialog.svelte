@@ -1,10 +1,12 @@
 <script lang="ts">
+  import { guardModalDismissal } from '$lib/ui/modal-dismissal';
+  const guardedModalId = $props.id();
+  guardModalDismissal(guardedModalId, () => busy);
   import { CircleAlert, TriangleAlert, ChevronDown as WoopifyChevronDown } from '@lucide/svelte';
-  import { Banner, PinInput, ButtonGroup, Button } from '@yan-ad/woopify';
+  import { Modal, Banner, PinInput, ButtonGroup, Button } from '@yan-ad/woopify';
   import { onDestroy, untrack } from 'svelte';
   import { IconArrowUp, IconArrowDown } from '@tabler/icons-svelte';
   import { qr } from '@svelte-put/qr/svg';
-  import * as Dialog from '$lib/components/ui/dialog';
   import * as Collapsible from '$lib/components/ui/collapsible';
   import PaymentMethodSelector from '$lib/payments/PaymentMethodSelector.svelte';
   import ShipmentSummarySkeleton from '$lib/payments/ShipmentSummarySkeleton.svelte';
@@ -234,7 +236,7 @@
     dispatching = false;
   }
   function close(): void {
-    if (dispatching) return;
+    if (!open || busy) return;
     const completed = result !== null || dispatchAttempted;
     open = false;
     cleanup();
@@ -433,278 +435,269 @@
   });
 </script>
 
-<Dialog.Root
-  {open}
-  onOpenChange={(value) => {
-    if (!value) close();
+<Modal
+  id={guardedModalId}
+  bind:open={() => open, (value) => {
+    if (!value) {
+      if (!busy) close();
+    } else open = value;
   }}
+  heading={text('processShipment')}
+  size="large"
 >
-  <Dialog.Content
-    class="kiriof-shadcn kiriof-transaction-dialog-content kiriof-instant-process-dialog sm:max-w-3xl"
-    showCloseButton={!dispatching}
-    escapeKeydownBehavior={dispatching ? 'ignore' : 'close'}
-    interactOutsideBehavior={dispatching ? 'ignore' : 'close'}
-    aria-busy={busy}
-  >
-    <Dialog.Header>
-      <Dialog.Title>{text('processShipment')}</Dialog.Title>
-      <Dialog.Description class="m-0">
-        {text('instantReviewDescription')}
-      </Dialog.Description>
-    </Dialog.Header>
-    <div class="grid max-h-[60vh] gap-3 overflow-y-auto">
-      {#if busy && !quote && !dispatching}<ShipmentSummarySkeleton
-          variant="instant"
-          label={text('instantRefreshingPrices')}
-        />{/if}
-      {#if busy && (quote || dispatching)}<ShipmentOperationProgress
-          label={dispatching
-            ? text('processing')
-            : step === 'pin'
-              ? text('instantPinValidating')
-              : text('instantRefreshingPrices')}
-        />{/if}
-      {#if error}<Banner tone="critical" icon={CircleAlert}>{error}</Banner>{/if}
-      {#if quote && step === 'summary'}
-        <Banner tone="warning" icon={TriangleAlert} heading={text('instantRatesTitle')}>
-          {text('instantRatesNotice')}
-        </Banner>
-        {#each quote.rows.filter((row) => row.error) as row (row.id)}
-          <Banner tone="critical" icon={CircleAlert} heading={orderLabel(row.id)}>{row.error}</Banner>
-        {/each}
-        <Collapsible.Root bind:open={orderInformationOpen} class="grid gap-2 rounded-xl border p-3">
-          <Button variant="secondary" accessibilityLabel={text('instantOrderInformation')} onclick={() => { orderInformationOpen = !orderInformationOpen; }} icon={WoopifyChevronDown}>
-            {text('instantOrderInformation')}
-            {#if changedCount > 0}<span>{changedCount} / {quote?.rows.length ?? 0} {text('instantOrdersChanged')}</span>{/if}
-          </Button>
-          <Collapsible.Content class="grid gap-2">
-            {#if orderInformationOpen}
-              {#each quote.rows as row (row.id)}
-                <div class="grid gap-2 rounded-lg border p-3 text-sm" data-order-id={row.id}>
-                  <div class="flex items-center justify-between gap-2">
-                    <span class="min-w-0 break-words font-medium">
-                      {orderLabel(row.id)}
-                    </span>
-                    <span class="shrink-0 tabular-nums">
-                      {#if row.changed}{money(row.before)} → {money(row.after)}{:else}{money(
-                          row.after,
-                        )}{/if}
-                    </span>
-                  </div>
-                  <dl class="m-0 grid gap-2">
-                    {#if row.courier}<div class="flex flex-wrap justify-between gap-2">
-                        <dt class="text-muted-foreground">
-                          {text('instantCourierService')}
-                        </dt>
-                        <dd class="m-0 font-medium">
-                          {courierLabel(row.courier)}
-                          {row.service ?? ''}
-                        </dd>
-                      </div>{/if}
-                    {#if row.origin_label}<div class="flex flex-wrap justify-between gap-2">
-                        <dt class="text-muted-foreground">
-                          {text('instantOrigin')}
-                        </dt>
-                        <dd class="m-0 max-w-full break-words">
-                          {row.origin_label}
-                        </dd>
-                      </div>{/if}
-                    {#if row.destination_label}<div class="flex flex-wrap justify-between gap-2">
-                        <dt class="text-muted-foreground">
-                          {text('instantRecipient')}
-                        </dt>
-                        <dd class="m-0 max-w-full break-words">
-                          {row.destination_label}
-                        </dd>
-                      </div>{/if}
-                  </dl>
-                  {#if !row.eligible}<span class="text-xs text-destructive">
-                      {text('instantUnavailable')}
-                    </span>{:else if row.changed}<span class="text-xs text-warning">
-                      {text('instantChanged')}
-                    </span>{/if}
+  <p class="m-0">{text('instantReviewDescription')}</p>
+  <div class="grid max-h-[60vh] gap-3 overflow-y-auto">
+    {#if busy && !quote && !dispatching}<ShipmentSummarySkeleton
+        variant="instant"
+        label={text('instantRefreshingPrices')}
+      />{/if}
+    {#if busy && (quote || dispatching)}<ShipmentOperationProgress
+        label={dispatching
+          ? text('processing')
+          : step === 'pin'
+            ? text('instantPinValidating')
+            : text('instantRefreshingPrices')}
+      />{/if}
+    {#if error}<Banner tone="critical" icon={CircleAlert}>{error}</Banner>{/if}
+    {#if quote && step === 'summary'}
+      <Banner tone="warning" icon={TriangleAlert} heading={text('instantRatesTitle')}>
+        {text('instantRatesNotice')}
+      </Banner>
+      {#each quote.rows.filter((row) => row.error) as row (row.id)}
+        <Banner tone="critical" icon={CircleAlert} heading={orderLabel(row.id)}>{row.error}</Banner>
+      {/each}
+      <Collapsible.Root bind:open={orderInformationOpen} class="grid gap-2 rounded-xl border p-3">
+        <Button variant="secondary" accessibilityLabel={text('instantOrderInformation')} onclick={() => { orderInformationOpen = !orderInformationOpen; }} icon={WoopifyChevronDown}>
+          {text('instantOrderInformation')}
+          {#if changedCount > 0}<span>{changedCount} / {quote?.rows.length ?? 0} {text('instantOrdersChanged')}</span>{/if}
+        </Button>
+        <Collapsible.Content class="grid gap-2">
+          {#if orderInformationOpen}
+            {#each quote.rows as row (row.id)}
+              <div class="grid gap-2 rounded-lg border p-3 text-sm" data-order-id={row.id}>
+                <div class="flex items-center justify-between gap-2">
+                  <span class="min-w-0 break-words font-medium">
+                    {orderLabel(row.id)}
+                  </span>
+                  <span class="shrink-0 tabular-nums">
+                    {#if row.changed}{money(row.before)} → {money(row.after)}{:else}{money(
+                        row.after,
+                      )}{/if}
+                  </span>
                 </div>
-              {/each}
-            {/if}
-          </Collapsible.Content>
-        </Collapsible.Root>
-        {#if summary}
-          <section
-            class="grid gap-2 rounded-xl border p-3"
-            aria-label={text('instantShippingInformation')}
-          >
-            <div class="flex flex-wrap items-center justify-between gap-2">
-              <h3 class="m-0 text-sm font-semibold">
-                {text('instantShippingInformation')}
-              </h3>
-              <span class="text-xs text-muted-foreground">
-                {quote.rows.length}
-                {text('instantSelectedOrders')}
-              </span>
-            </div>
-            <dl class="m-0 grid gap-2 text-sm">
-              {#if summary.gap !== 0}
-                <div class="flex justify-between gap-2">
-                  <dt>{text('instantBefore')}</dt>
-                  <dd class="m-0 tabular-nums">{money(summary.before)}</dd>
-                </div>
-                <div class="flex justify-between gap-2">
-                  <dt>{text('instantAfter')}</dt>
-                  <dd class="m-0 tabular-nums">{money(summary.after)}</dd>
-                </div>
-                <div class="flex justify-between gap-2">
-                  <dt>{text('instantPriceGap')}</dt>
-                  <dd
-                    class={`m-0 flex items-center gap-1 tabular-nums ${summary.gap > 0 ? 'text-destructive' : 'text-success'}`}
-                  >
-                    {money(Math.abs(summary.gap))}{#if summary.gap > 0}<IconArrowUp
-                        class="size-4"
-                        aria-label={text('instantPriceIncrease')}
-                      />{:else}<IconArrowDown
-                        class="size-4"
-                        aria-label={text('instantPriceDecrease')}
-                      />{/if}
-                  </dd>
-                </div>
-              {/if}
-              <div
-                class="flex justify-between gap-2 font-semibold"
-                title={text('instantTotalScope')}
-              >
-                <dt>{text('instantTotalShipment')}</dt>
-                <dd class="m-0 tabular-nums">
-                  {summary.unavailableCount > 0 ? '—' : money(summary.after)}
+                <dl class="m-0 grid gap-2">
+                  {#if row.courier}<div class="flex flex-wrap justify-between gap-2">
+                      <dt class="text-muted-foreground">
+                        {text('instantCourierService')}
+                      </dt>
+                      <dd class="m-0 font-medium">
+                        {courierLabel(row.courier)}
+                        {row.service ?? ''}
+                      </dd>
+                    </div>{/if}
+                  {#if row.origin_label}<div class="flex flex-wrap justify-between gap-2">
+                      <dt class="text-muted-foreground">
+                        {text('instantOrigin')}
+                      </dt>
+                      <dd class="m-0 max-w-full break-words">
+                        {row.origin_label}
+                      </dd>
+                    </div>{/if}
+                  {#if row.destination_label}<div class="flex flex-wrap justify-between gap-2">
+                      <dt class="text-muted-foreground">
+                        {text('instantRecipient')}
+                      </dt>
+                      <dd class="m-0 max-w-full break-words">
+                        {row.destination_label}
+                      </dd>
+                    </div>{/if}
+                </dl>
+                {#if !row.eligible}<span class="text-xs text-destructive">
+                    {text('instantUnavailable')}
+                  </span>{:else if row.changed}<span class="text-xs text-warning">
+                    {text('instantChanged')}
+                  </span>{/if}
+              </div>
+            {/each}
+          {/if}
+        </Collapsible.Content>
+      </Collapsible.Root>
+      {#if summary}
+        <section
+          class="grid gap-2 rounded-xl border p-3"
+          aria-label={text('instantShippingInformation')}
+        >
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <h3 class="m-0 text-sm font-semibold">
+              {text('instantShippingInformation')}
+            </h3>
+            <span class="text-xs text-muted-foreground">
+              {quote.rows.length}
+              {text('instantSelectedOrders')}
+            </span>
+          </div>
+          <dl class="m-0 grid gap-2 text-sm">
+            {#if summary.gap !== 0}
+              <div class="flex justify-between gap-2">
+                <dt>{text('instantBefore')}</dt>
+                <dd class="m-0 tabular-nums">{money(summary.before)}</dd>
+              </div>
+              <div class="flex justify-between gap-2">
+                <dt>{text('instantAfter')}</dt>
+                <dd class="m-0 tabular-nums">{money(summary.after)}</dd>
+              </div>
+              <div class="flex justify-between gap-2">
+                <dt>{text('instantPriceGap')}</dt>
+                <dd
+                  class={`m-0 flex items-center gap-1 tabular-nums ${summary.gap > 0 ? 'text-destructive' : 'text-success'}`}
+                >
+                  {money(Math.abs(summary.gap))}{#if summary.gap > 0}<IconArrowUp
+                      class="size-4"
+                      aria-label={text('instantPriceIncrease')}
+                    />{:else}<IconArrowDown
+                      class="size-4"
+                      aria-label={text('instantPriceDecrease')}
+                    />{/if}
                 </dd>
               </div>
-            </dl>
-          </section>
-        {/if}
-        {#if !topAccount}
-          <PaymentMethodSelector
-            idPrefix="instant-method"
-            bind:value={method}
-            options={paymentOptions}
-            label={text('paymentMethod')}
-            balanceLabel={text('creditDescription')}
-            disabled={busy || expired}
-            required
-            onValueChange={() => {
-              pin = '';
-              error = '';
-            }}
-          />
-        {/if}
+            {/if}
+            <div
+              class="flex justify-between gap-2 font-semibold"
+              title={text('instantTotalScope')}
+            >
+              <dt>{text('instantTotalShipment')}</dt>
+              <dd class="m-0 tabular-nums">
+                {summary.unavailableCount > 0 ? '—' : money(summary.after)}
+              </dd>
+            </div>
+          </dl>
+        </section>
       {/if}
-      {#if quote && step === 'pin'}
-        <p class="m-0" role="status">{text('instantPinStep')}</p>
-        <p class="m-0">
-          {text('instantTotalShipment')}: {money(summary?.after ?? null)}
-        </p>
-        <PinInput
-          length={6}
-          mode="pin"
-          masked
-          characterSet="numeric"
-          id="instant-credit-pin"
-          bind:value={pin}
+      {#if !topAccount}
+        <PaymentMethodSelector
+          idPrefix="instant-method"
+          bind:value={method}
+          options={paymentOptions}
+          label={text('paymentMethod')}
+          balanceLabel={text('creditDescription')}
           disabled={busy || expired}
-          error={error ? (text('instantPinInvalid') || text('instantPinDescription') || 'Enter a valid 6-digit PIN.') : undefined}
-          label={text('instantPin')}
-          details={text('instantPinDescription')}
+          required
+          onValueChange={() => {
+            pin = '';
+            error = '';
+          }}
         />
       {/if}
-      {#if result}
-        {#each result.rows as row (row.id)}<div class="rounded-md border p-3">
-            <strong>
-              {orderLabel(row.id)}: {text(`instantResult_${row.status}`)}
-            </strong>
-            <p class="m-0 text-sm">{row.awb} {row.message}</p>
-          </div>{/each}
-        {#each result.payments as payment (payment.id)}
-          <div class="kiriof-instant-payment-card grid gap-2 rounded-md border p-3">
-            <p class="m-0 text-sm">
-              {text('paymentId')}: {payment.id} — {text('paymentStatus')}: {text(
-                `instantPayment_${payment.status}`,
-              )}
-            </p>
-            <strong>{money(payment.amount)}</strong>
-            {#if payment.qr_content && !paymentTerminal(payment) && pollPhases[payment.id] !== 'expired'}<svg
-                class="kiriof-instant-payment-qr"
-                use:qr={{ data: payment.qr_content }}
-                width="240"
-                height="240"
-                role="img"
-                aria-label={text('instantQrLabel')}
-              ></svg>{/if}
-            {#if pollStopped(payment)}<p role="status" class="m-0 text-sm">
-                {pollStopped(payment)}
-              </p>{/if}
-            {#if checkingPayments}<p role="status" class="m-0 text-sm">
-                {text('instantPaymentChecking')}
-              </p>{/if}
-          </div>
-        {/each}
+    {/if}
+    {#if quote && step === 'pin'}
+      <p class="m-0" role="status">{text('instantPinStep')}</p>
+      <p class="m-0">
+        {text('instantTotalShipment')}: {money(summary?.after ?? null)}
+      </p>
+      <PinInput
+        length={6}
+        mode="pin"
+        masked
+        characterSet="numeric"
+        id="instant-credit-pin"
+        bind:value={pin}
+        disabled={busy || expired}
+        error={error ? (text('instantPinInvalid') || text('instantPinDescription') || 'Enter a valid 6-digit PIN.') : undefined}
+        label={text('instantPin')}
+        details={text('instantPinDescription')}
+      />
+    {/if}
+    {#if result}
+      {#each result.rows as row (row.id)}<div class="rounded-md border p-3">
+          <strong>
+            {orderLabel(row.id)}: {text(`instantResult_${row.status}`)}
+          </strong>
+          <p class="m-0 text-sm">{row.awb} {row.message}</p>
+        </div>{/each}
+      {#each result.payments as payment (payment.id)}
+        <div class="kiriof-instant-payment-card grid gap-2 rounded-md border p-3">
+          <p class="m-0 text-sm">
+            {text('paymentId')}: {payment.id} — {text('paymentStatus')}: {text(
+              `instantPayment_${payment.status}`,
+            )}
+          </p>
+          <strong>{money(payment.amount)}</strong>
+          {#if payment.qr_content && !paymentTerminal(payment) && pollPhases[payment.id] !== 'expired'}<svg
+              class="kiriof-instant-payment-qr"
+              use:qr={{ data: payment.qr_content }}
+              width="240"
+              height="240"
+              role="img"
+              aria-label={text('instantQrLabel')}
+            ></svg>{/if}
+          {#if pollStopped(payment)}<p role="status" class="m-0 text-sm">
+              {pollStopped(payment)}
+            </p>{/if}
+          {#if checkingPayments}<p role="status" class="m-0 text-sm">
+              {text('instantPaymentChecking')}
+            </p>{/if}
+        </div>
+      {/each}
+    {/if}
+  </div>
+  {#snippet secondaryActions()}
+    <ButtonGroup>
+      {#if !result && step === 'pin' && !dispatchAttempted}
+        <Button variant="secondary" disabled={busy} onclick={backToSummary}>
+          {text('instantBackSummary')}
+        </Button>
+      {:else}
+        <Button variant="tertiary" disabled={busy} onclick={close}>
+          {text('instantClose')}
+        </Button>
       {/if}
-    </div>
-    <Dialog.Footer>
-      <ButtonGroup>
-        {#if !result && step === 'pin' && !dispatchAttempted}
-          <Button variant="secondary" disabled={busy} onclick={backToSummary}>
-            {text('instantBackSummary')}
-          </Button>
-        {:else}
-          <Button variant="tertiary" disabled={dispatching} onclick={close}>
-            {text('instantClose')}
-          </Button>
-        {/if}
-        {#if result}
-          {#each result.payments as payment (payment.id)}
-            {#if !paymentTerminal(payment)}
-              <Button
-                variant="secondary"
-                disabled={busy || checkingPayments || !paymentIds(payment).length}
-                onclick={() => refreshPayment(payment)}
-                loading={checkingPayments}
-              >
-                {text('instantRefreshPayment')}{result.payments.length > 1
-                  ? ` (${payment.id})`
-                  : ''}
-              </Button>
-            {/if}
-          {/each}
-        {/if}
-        {#if !result}
-          {#if step === 'pin' && !dispatchAttempted}
+      {#if result}
+        {#each result.payments as payment (payment.id)}
+          {#if !paymentTerminal(payment)}
             <Button
-              disabled={!canDispatch}
-              onclick={() => void validatePinAndDispatch()}
-              variant="primary"
-              loading={busy}
+              variant="secondary"
+              disabled={busy || checkingPayments || !paymentIds(payment).length}
+              onclick={() => refreshPayment(payment)}
+              loading={checkingPayments}
             >
-              {busy ? text('instantPinValidating') : text('instantValidatePin')}{quote
-                ? ` (${remaining}s)`
+              {text('instantRefreshPayment')}{result.payments.length > 1
+                ? ` (${payment.id})`
                 : ''}
             </Button>
-          {:else}
-            {#if error && !quote && !dispatchAttempted}<Button
-                variant="secondary"
-                disabled={busy}
-                onclick={() => void review()}
-              >
-                {text('instantReview')}
-              </Button>{/if}
-            <Button disabled={!canContinue} onclick={continueSummary} variant="primary" loading={busy}>
-              {dispatching
-                ? text('processing')
-                : busy
-                  ? text('instantRefreshingPrices')
-                  : topAccount
-                    ? text('confirmProcess')
-                    : text('instantContinuePayment')}{quote ? ` (${remaining}s)` : ''}
-            </Button>
           {/if}
+        {/each}
+      {/if}
+      {#if !result}
+        {#if step === 'pin' && !dispatchAttempted}
+          <Button
+            disabled={!canDispatch}
+            onclick={() => void validatePinAndDispatch()}
+            variant="primary"
+            loading={busy}
+          >
+            {busy ? text('instantPinValidating') : text('instantValidatePin')}{quote
+              ? ` (${remaining}s)`
+              : ''}
+          </Button>
+        {:else}
+          {#if error && !quote && !dispatchAttempted}<Button
+              variant="secondary"
+              disabled={busy}
+              onclick={() => void review()}
+            >
+              {text('instantReview')}
+            </Button>{/if}
+          <Button disabled={!canContinue} onclick={continueSummary} variant="primary" loading={busy}>
+            {dispatching
+              ? text('processing')
+              : busy
+                ? text('instantRefreshingPrices')
+                : topAccount
+                  ? text('confirmProcess')
+                  : text('instantContinuePayment')}{quote ? ` (${remaining}s)` : ''}
+          </Button>
         {/if}
-      </ButtonGroup>
-    </Dialog.Footer>
-  </Dialog.Content>
-</Dialog.Root>
+      {/if}
+    </ButtonGroup>
+  {/snippet}
+</Modal>

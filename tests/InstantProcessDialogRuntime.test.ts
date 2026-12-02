@@ -1,6 +1,7 @@
 import { afterAll, describe, expect, test } from 'bun:test';
 import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { happy } from './helpers/ui-runtime';
+import { installNativeDialog, escapeNativeDialog } from './helpers/native-dialog';
 import { join, resolve } from 'node:path';
 import { compile, compileModule } from 'svelte/compiler';
 
@@ -22,13 +23,10 @@ async function buildBundle(): Promise<Buffer> {
   // Only UI/transport boundaries are doubled. The production script, effects,
   // event handlers, markup, clock, token session and payment poller run unchanged.
   put('Container.svelte', `<script>let {children, ...rest} = $props();</script><div {...rest}>{@render children?.()}</div>`);
-  put('Root.svelte', `<script>let {children, open} = $props();</script>{#if open}{@render children?.()}{/if}`);
   put('Label.svelte', `<script>let {children, ...rest} = $props();</script><label {...rest}>{@render children?.()}</label>`);
   put('Button.svelte', `<script>let {children, loading, variant, ...rest} = $props();</script><button {...rest}>{@render children?.()}</button>`);
   put('Checkbox.svelte', `<script>let {checked = $bindable(false), onCheckedChange, ...rest} = $props();</script><input type="checkbox" {...rest} {checked} onchange={(event) => {checked = event.currentTarget.checked; onCheckedChange?.(checked);}} />`);
   put('Icon.svelte', `<script>let {...rest} = $props();</script><svg {...rest}></svg>`);
-  put('Footer.svelte', `<script>let {children} = $props();</script><div data-slot="dialog-footer">{@render children?.()}</div>`);
-  put('dialog.ts', `export {default as Root} from './Root.svelte'; export {default as Content, default as Header, default as Title, default as Description} from './Container.svelte'; export {default as Footer} from './Footer.svelte';`);
   put('field.ts', `export {default as Field} from './Container.svelte'; export {default as Label} from './Label.svelte';`);
   put('ajax.ts', `export function postWordPressAction(...args) { return globalThis.__instantDialogAjax(...args); }`);
   put('icons.ts', `export {default as IconAlertTriangle, default as IconChevronDown, default as IconArrowUp, default as IconArrowDown, default as IconLoader2, default as IconCreditCard, default as IconQrcode, default as IconMinus, default as IconLoader} from './Icon.svelte';`);
@@ -36,7 +34,7 @@ async function buildBundle(): Promise<Buffer> {
   let source = readFileSync(join(root, 'src/lib/transactions/InstantProcessDialog.svelte'), 'utf8');
   const substitutions: Record<string, string> = {
     '@tabler/icons-svelte': './icons.ts', '@svelte-put/qr/svg': './qr.ts',
-    '$lib/components/ui/dialog': './dialog.ts', '$lib/components/ui/field': join(root, 'src/lib/components/ui/field/index.ts'),
+    '$lib/components/ui/field': join(root, 'src/lib/components/ui/field/index.ts'),
     '$lib/components/ui/radio-group': join(root, 'src/lib/components/ui/radio-group/index.ts'),
     '$lib/utils': join(root, 'src/lib/utils.ts'),
     '$lib/payments/PaymentMethodSelector.svelte': join(root, 'src/lib/payments/PaymentMethodSelector.svelte'),
@@ -80,6 +78,7 @@ async function fixture(failSetup?: (stage: string, directory: string) => void) {
   const bundle = await compiledBundle();
   const directory = mkdtempSync(join(root, 'node_modules', '.instant-dialog-runtime-'));
   const window = new happy.Window({ url: 'https://fixture.test' });
+  installNativeDialog(window);
   const saved = new Map<string, PropertyDescriptor | undefined>();
   let now = 1_700_000_000_000, timerId = 0;
   const timers = new Map<number, { callback: () => void; at: number }>();
@@ -120,6 +119,7 @@ async function fixture(failSetup?: (stage: string, directory: string) => void) {
     const i18n = Object.fromEntries(keys.map(key => [key, key]));
     Object.assign(i18n, { creditDescription: 'Remaining Credit', instantResult_booked: 'BOOKED', instantResult_failed: 'FAILED', instantResult_unknown: 'UNKNOWN', instantResult_skipped: 'SKIPPED', instantTop: 'TOP', instantConfirmTop: 'I confirm this shipment', paymentMethod: 'Payment method' });
     const target = window.document.createElement('main'); window.document.body.append(target);
+    const trigger = window.document.createElement('button'); trigger.textContent = 'Open shipment'; window.document.body.prepend(trigger); trigger.focus();
     host = r.mount(r.Host, { target, props: { props: { orderIds: ['1', '2', '3', '4', '5', '6'], ajaxUrl: '/ajax', nonce: 'nonce', i18n, onComplete: () => { completions++; } } } });
     failSetup?.('mounted', directory);
     await settle();
@@ -128,9 +128,9 @@ async function fixture(failSetup?: (stage: string, directory: string) => void) {
     const button = (label: string): any => [...target.querySelectorAll('button')].find((node: any) => node.textContent.includes(label));
     async function click(node: any) { expect(node).toBeTruthy(); node.click(); await settle(); await advance(0); }
     async function change(selector: string, value: string) { const node = query(selector); node.value = value; node.dispatchEvent(new window.Event(selector === '#instant-credit-pin' ? 'input' : 'change', { bubbles: true })); await settle(); }
-    async function reply(data: any, index = requests.length - 1) { requests[index].resolve({ data }); await settle(); }
+    async function reply(data: any, index = requests.length - 1) { requests[index].resolve({ data }); await settle(); await advance(0); }
     function quote(token = 'quote-a', methods = ['top'], rows?: any[]) { return { token, expires_at: now / 1000 + 120, payment_methods: methods, credit_balance: 4000724100, batch_count: 1, rows: rows ?? Array.from({ length: 6 }, (_, i) => ({ id: String(i + 1), wc_order_number: `WC-${i + 1}`, before: 1000, after: 1000, eligible: true, changed: false, error: '' })) }; }
-    return { target, query, button, click, change, reply, advance, quote, requests, timers, settle, destroy, cleanup, get completions() { return completions; }, close: async () => { host.setOpen(false); await settle(); }, setOrderIds: async (value: string[]) => { host.setOrderIds(value); await settle(); } };
+    return { target, trigger, query, button, click, change, reply, advance, quote, requests, timers, settle, destroy, cleanup, get completions() { return completions; }, close: async () => { host.setOpen(false); await settle(); }, setOrderIds: async (value: string[]) => { host.setOrderIds(value); await settle(); } };
   } catch (error) {
     await cleanup();
     throw error;
@@ -156,12 +156,32 @@ test('fixture setup failures restore globals and remove temporary runtime paths'
 });
 
 describe('InstantProcessDialog compiled Svelte 5 lifecycle (real DOM)', () => {
+  for (const dismissal of ['close button', 'escape']) runtimeTest(`busy quote keeps the native modal open after ${dismissal}`, async () => {
+    const h = await fixture(); try {
+      const dialog = h.query('dialog[open]');
+      expect(dialog.querySelector('h1').textContent).toBe('processShipment');
+      if (dismissal === 'escape') escapeNativeDialog(dialog);
+      else dialog.querySelector('header button').click();
+      await h.settle();
+      expect(h.query('dialog[open]') === dialog).toBe(true);
+      expect(h.requests[0].options.signal.aborted).toBe(false);
+    } finally { await h.cleanup(); }
+  });
+  runtimeTest('idle native header close restores focus and clears quote timers', async () => {
+    const h = await fixture(); try {
+      await h.reply(h.quote());
+      await h.click(h.query('dialog[open] > header button'));
+      expect(h.query('dialog[open]')).toBeNull();
+      expect(h.trigger.ownerDocument.activeElement).toBe(h.trigger);
+      expect(h.timers.size).toBe(0);
+    } finally { await h.cleanup(); }
+  });
   runtimeTest('QRIS status refresh retains QR and amount, centers it and places refresh beside Close', async () => {
     const h = await fixture(); try {
       await h.reply(h.quote('qris-only', ['qris']));
       await h.click(h.button('instantContinuePayment'));
       await h.reply({ rows: [{ id: '1', status: 'booked', awb: '', message: '' }], payments: [{ id: 'PAY-1', status: 'unpaid', amount: 12000, qr_content: 'booking-qr', order_ids: ['1'] }] });
-      const footer = h.query('[data-slot="dialog-footer"]');
+      const footer = h.query('dialog[open] > footer');
       expect(footer.querySelectorAll('button')).toHaveLength(2);
       expect(footer.contains(h.button('instantClose'))).toBe(true);
       expect(footer.contains(h.button('instantRefreshPayment'))).toBe(true);
@@ -179,7 +199,7 @@ describe('InstantProcessDialog compiled Svelte 5 lifecycle (real DOM)', () => {
       await h.reply({ id: 'PAY-1', status: 'paid', amount: 12000, qr_content: '' });
       expect(h.query('.kiriof-instant-payment-qr')).toBeNull();
       expect(h.button('instantRefreshPayment')).toBeUndefined();
-      expect(h.target.textContent).toBe('');
+      expect(h.target.querySelector('dialog[open]')).toBeNull();
       expect(h.completions).toBe(1);
       expect(h.timers.size).toBe(0);
       await h.advance(600000);
@@ -201,7 +221,7 @@ describe('InstantProcessDialog compiled Svelte 5 lifecycle (real DOM)', () => {
       await h.advance(6500);
       expect(h.requests.at(-1).action).toBe('kiriof_instant_payment');
       await h.reply({ id: 'PAY-1', status: 'paid', amount: null, qr_content: '' });
-      expect(h.target.textContent).toBe('');
+      expect(h.target.querySelector('dialog[open]')).toBeNull();
       expect(h.completions).toBe(1);
       await h.advance(600000);
       expect(h.timers.size).toBe(0);
@@ -226,7 +246,7 @@ describe('InstantProcessDialog compiled Svelte 5 lifecycle (real DOM)', () => {
       await h.reply({ id: 'PAY-2', status: 'paid', amount: null, qr_content: '' });
       expect(h.completions).toBe(partial ? 0 : 1);
       if (partial) expect(h.target.textContent).toContain('Booking rejected');
-      else expect(h.target.textContent).toBe('');
+      else expect(h.target.querySelector('dialog[open]')).toBeNull();
       await h.advance(600000);
       expect(h.timers.size).toBe(0);
       expect(h.requests.filter((r: any) => r.action === 'kiriof_instant_dispatch')).toHaveLength(1);
@@ -239,7 +259,7 @@ describe('InstantProcessDialog compiled Svelte 5 lifecycle (real DOM)', () => {
       await h.reply({ rows: [{ id: '1', status: 'booked', awb: '', message: '' }], payments: [{ id: 'PAY-1', status: 'unpaid', amount: 12000, qr_content: 'qr', order_ids: ['1'] }] });
       await h.advance(6500);
       await h.reply({ id: 'PAY-1', status: 'paid', amount: null, qr_content: '' });
-      expect(h.target.textContent).toBe('');
+      expect(h.target.querySelector('dialog[open]')).toBeNull();
       expect(h.completions).toBe(1);
       expect(h.timers.size).toBe(0);
       await h.advance(600000);
@@ -285,7 +305,7 @@ describe('InstantProcessDialog compiled Svelte 5 lifecycle (real DOM)', () => {
       await h.reply(h.quote('refresh')); expect(h.query('[data-loading-layout]')).toBeNull();
       expect(h.query('[data-slot="collapsible"]').getAttribute('data-state')).toBe('open');
       expect(h.target.querySelectorAll('[data-order-id]')).toHaveLength(6);
-      await h.close(); expect(h.target.textContent).toBe('');
+      await h.close(); expect(h.target.querySelector('dialog[open]')).toBeNull();
     } finally { await h.cleanup(); }
   });
   runtimeTest('payment radio cards show the 4B balance and guard genuinely insufficient or unknown credit', async () => {
@@ -339,7 +359,7 @@ describe('InstantProcessDialog compiled Svelte 5 lifecycle (real DOM)', () => {
       expect(h.requests).toHaveLength(3);
        await h.close(); expect(h.requests[2].options.signal.aborted).toBe(true);
       await h.reply({valid:true}); expect(h.requests).toHaveLength(3);
-      expect(h.target.textContent).toBe('');
+      expect(h.target.querySelector('dialog[open]')).toBeNull();
     } finally { await h.cleanup(); }
   });
   runtimeTest('TOP has no payment selector or checkbox; real Collapsible starts closed and unchanged summary stays compact', async () => {
@@ -388,7 +408,7 @@ describe('InstantProcessDialog compiled Svelte 5 lifecycle (real DOM)', () => {
       expect(h.button('confirmProcess').disabled).toBe(true);
       expect(h.target.querySelectorAll('input[type="checkbox"]')).toHaveLength(0);
       await h.click(h.button('confirmProcess')); expect(h.requests).toHaveLength(1);
-      await h.click(h.button('instantClose')); expect(h.target.textContent).toBe('');
+      await h.click(h.button('instantClose')); expect(h.target.querySelector('dialog[open]')).toBeNull();
     } finally { await h.cleanup(); }
   });
   runtimeTest('saved and current admin-inclusive totals do not create a false price gap', async () => {
@@ -448,17 +468,20 @@ describe('InstantProcessDialog compiled Svelte 5 lifecycle (real DOM)', () => {
       await h.click(h.button('confirmProcess')); expect(h.requests).toHaveLength(1);
     } finally { await h.cleanup(); }
   });
-  runtimeTest('user Close during automatic refresh aborts the request and stays closed after a stale response without timers', async () => {
+  runtimeTest('busy refresh blocks user Close, while external close aborts and ignores stale responses without timers', async () => {
     const h = await fixture(); try {
       await h.reply(h.quote()); await h.advance(120000);
       expect(h.requests).toHaveLength(2);
       expect(h.query('[role="status"]')).not.toBeNull();
-      expect(h.button('instantClose').disabled).toBe(false);
+      expect(h.button('instantClose').disabled).toBe(true);
       await h.click(h.button('instantClose'));
+      expect(h.query('dialog[open]')).not.toBeNull();
+      expect(h.requests[1].options.signal.aborted).toBe(false);
+      await h.close(); await h.advance(0);
       expect(h.requests[1].options.signal.aborted).toBe(true);
-      expect(h.target.textContent).toBe(''); expect(h.timers.size).toBe(0);
+      expect(h.target.querySelector('dialog[open]')).toBeNull(); expect(h.timers.size).toBe(0);
       await h.reply(h.quote('stale-refresh'), 1); await h.advance(600000);
-      expect(h.target.textContent).toBe(''); expect(h.timers.size).toBe(0);
+      expect(h.target.querySelector('dialog[open]')).toBeNull(); expect(h.timers.size).toBe(0);
       expect(h.requests).toHaveLength(2);
     } finally { await h.cleanup(); }
   });
@@ -564,7 +587,7 @@ describe('InstantProcessDialog compiled Svelte 5 lifecycle (real DOM)', () => {
       expect(h.query('#instant-credit-pin-details').textContent).toBe('instantPinDescription');
       expect(h.target.querySelectorAll('[data-slot="input-otp-separator"]')).toHaveLength(0);
       expect(h.query('#instant-credit-pin').getAttribute('pattern')).toBe('[0-9]{6}');
-      expect(h.query('[data-slot="dialog-footer"]').querySelectorAll('button')).toHaveLength(2);
+      expect(h.query('dialog[open] > footer').querySelectorAll('button')).toHaveLength(2);
       expect(h.button('instantClose')).toBeUndefined();
       expect(h.button('instantBackSummary')).toBeTruthy();
       for (const value of ['12345', '12a456']) { await h.change('#instant-credit-pin', value); expect(h.button('instantValidatePin').disabled).toBe(true); }
@@ -633,7 +656,7 @@ describe('InstantProcessDialog compiled Svelte 5 lifecycle (real DOM)', () => {
         expect([...h.target.querySelectorAll('*')].every(node => node.ownerDocument === h.target.ownerDocument)).toBe(true);
         if (previous) {
           expect(h.target.ownerDocument).not.toBe(previous.target.ownerDocument);
-          expect(previous.target.textContent).toBe('');
+          expect(previous.target.querySelector('dialog[open]')).toBeNull();
           expect(previous.requests).toHaveLength(1);
           expect(previous.timers.size).toBe(0);
         }

@@ -3,6 +3,7 @@ import { existsSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync 
 import { join, resolve } from 'node:path';
 import { compile, compileModule } from 'svelte/compiler';
 import { happy } from './helpers/ui-runtime';
+import { escapeNativeDialog, installNativeDialog } from './helpers/native-dialog';
 
 const root = resolve(import.meta.dir, '..');
 let buildDirectory: string | undefined;
@@ -39,14 +40,16 @@ async function buildBundle() {
     `
 <script lang="ts">
   import { onMount } from 'svelte';
-  import KiriofDialog from '${join(root, 'src/lib/ui/KiriofDialog.svelte')}';
+  import { Modal, Button } from '@yan-ad/woopify';
   let { open, ids, observe, onClose }: { open: boolean; ids: number[]; observe: any; onClose: () => void } = $props();
   onMount(() => { observe.mounts++; return () => { observe.destroyed++; }; });
   $effect(() => { observe.states.push({ open, ids: [...ids] }); });
 </script>
-<KiriofDialog {open} title="Imported workspace" primaryLabel="Save workspace" onPrimary={() => {}} secondaryLabel="Close workspace" onSecondary={onClose} onOpenChange={(next) => { if (!next) onClose(); }}>
+<Modal bind:open={() => open, (next) => { if (!next) onClose(); }} heading="Imported workspace">
   <button data-child-input>Selected {ids.join(',')}</button>
-</KiriofDialog>
+  {#snippet secondaryActions()}<Button variant="secondary" onclick={onClose}>Close workspace</Button>{/snippet}
+  {#snippet primaryAction()}<Button variant="primary">Save workspace</Button>{/snippet}
+</Modal>
 `,
   );
   writeFileSync(
@@ -109,6 +112,7 @@ async function fixture() {
   const window = new happy.Window({
     url: 'https://fixture.test/wp-admin/admin.php',
   });
+  installNativeDialog(window);
   const saved = new Map<string, PropertyDescriptor | undefined>();
   const globals = {
     window,
@@ -195,7 +199,7 @@ async function fixture() {
     }
     await settle();
     const trigger = target.querySelector<HTMLButtonElement>('[data-trigger]')!;
-    const dialog = () => window.document.querySelector('[role="dialog"]');
+    const dialog = () => window.document.querySelector('dialog[open]');
     const button = (label: string) =>
       [...window.document.querySelectorAll('button')].find(
         (candidate) => candidate.textContent?.trim() === label,
@@ -211,13 +215,7 @@ async function fixture() {
       await settle();
     }
     async function escape() {
-      window.document.activeElement!.dispatchEvent(
-        new window.KeyboardEvent('keydown', {
-          key: 'Escape',
-          bubbles: true,
-          cancelable: true,
-        }),
-      );
+      escapeNativeDialog(dialog()!);
       await settle();
     }
     async function resolveImport(index = 0) {
@@ -251,7 +249,7 @@ async function fixture() {
   }
 }
 
-describe('DeferredDialog (compiled production boundary and real Bits UI)', () => {
+describe('DeferredDialog (compiled production boundary and native Woopify Modal)', () => {
   test('closed initial render does not import or mount; first activation loads once with cancellable loading', async () => {
     const h = await fixture();
     try {

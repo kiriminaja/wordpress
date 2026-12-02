@@ -1,10 +1,12 @@
 <script lang="ts">
+  import { guardModalDismissal } from '$lib/ui/modal-dismissal';
+  const guardedModalId = $props.id();
+  guardModalDismissal(guardedModalId, () => submitting);
   import { isValidPickupSchedule } from '$lib/transactions/pickup-schedule';
   import { untrack } from 'svelte';
-  import { Banner, Button } from '@yan-ad/woopify';
+  import { Banner, Button, Modal } from '@yan-ad/woopify';
   import { CircleAlert } from '@lucide/svelte';
   import * as RadioGroup from '$lib/components/ui/radio-group';
-  import KiriofDialog from '$lib/ui/KiriofDialog.svelte';
 
   import { CancelledPaymentError, requestPayment } from './payment-request';
 
@@ -149,63 +151,66 @@
   });
 </script>
 
-<KiriofDialog
-  bind:open
-  class="sm:max-w-lg"
-  title={i18n.schedule ?? 'Schedule for Pickup'}
-  description={i18n.scheduleDescription ?? 'Choose a new pickup time for this payment.'}
-  secondaryLabel={i18n.cancel ?? 'Cancel'}
-  secondaryDisabled={submitting}
-  primaryLabel={submitting
-    ? (i18n.processing ?? 'Processing…')
-    : (i18n.confirmSchedule ?? 'Confirm schedule')}
-  primaryDisabled={loading || submitting || !selectedSchedule || !orderId}
-  primaryLoading={submitting}
-  onPrimary={() => void submit()}
+<Modal
+  id={guardedModalId}
+  bind:open={() => open, (next) => { if (!submitting) open = next; }}
+  heading={i18n.schedule ?? 'Schedule for Pickup'}
+  size="base"
 >
-  {#if loading}
-    <div class="!grid min-h-32 place-items-center text-sm text-muted-foreground">
-      {i18n.loading ?? 'Loading pickup schedules…'}
-    </div>
-  {:else}
-    <div class="!grid gap-3 rounded-lg border border-border p-3 text-sm">
-      <div class="!flex !items-center !justify-between gap-4">
-        <span>{i18n.codCharges ?? 'COD Package Charges'}</span><strong>
-          {money(summary.cod)}
-        </strong>
+  {#snippet secondaryActions()}
+    <Button variant="secondary" onclick={() => { if (!submitting) open = false; }} disabled={submitting}>{i18n.cancel ?? 'Cancel'}</Button>
+  {/snippet}
+  {#snippet primaryAction()}
+    <Button variant="primary" onclick={() => void submit()} disabled={loading || submitting || !selectedSchedule || !orderId} loading={submitting}>{submitting
+    ? (i18n.processing ?? 'Processing…')
+    : (i18n.confirmSchedule ?? 'Confirm schedule')}</Button>
+  {/snippet}
+  <div class="grid gap-3">
+    <p class="m-0 text-sm text-muted-foreground">{i18n.scheduleDescription ?? 'Choose a new pickup time for this payment.'}</p>
+    {#if loading}
+      <div class="!grid min-h-32 place-items-center text-sm text-muted-foreground">
+        {i18n.loading ?? 'Loading pickup schedules…'}
       </div>
-      <div class="!flex !items-center !justify-between gap-4">
-        <span>{i18n.nonCodCharges ?? 'Non-COD Package Charges'}</span><strong>
-          {money(summary.nonCod)}
-        </strong>
+    {:else}
+      <div class="!grid gap-3 rounded-lg border border-border p-3 text-sm">
+        <div class="!flex !items-center !justify-between gap-4">
+          <span>{i18n.codCharges ?? 'COD Package Charges'}</span><strong>
+            {money(summary.cod)}
+          </strong>
+        </div>
+        <div class="!flex !items-center !justify-between gap-4">
+          <span>{i18n.nonCodCharges ?? 'Non-COD Package Charges'}</span><strong>
+            {money(summary.nonCod)}
+          </strong>
+        </div>
+        <div class="!flex !items-center !justify-between gap-4 border-t border-border pt-2">
+          <strong>{i18n.totalCharges ?? 'Total Charges'}</strong><strong>
+            {money(summary.cod + summary.nonCod)}
+          </strong>
+        </div>
       </div>
-      <div class="!flex !items-center !justify-between gap-4 border-t border-border pt-2">
-        <strong>{i18n.totalCharges ?? 'Total Charges'}</strong><strong>
-          {money(summary.cod + summary.nonCod)}
-        </strong>
-      </div>
-    </div>
-    <RadioGroup.Root bind:value={selectedSchedule} class="!grid gap-2">
-      {#each schedules as schedule (schedule.clock)}
-        <label
-          class="!flex cursor-pointer !items-center gap-3 rounded-lg border border-border p-3 has-[[data-state=checked]]:border-primary has-[[data-state=checked]]:bg-primary/5"
-        >
-          <RadioGroup.Item value={schedule.clock} />
-          <span class="text-sm font-medium text-foreground">
-            {schedule.label}
-          </span>
-        </label>
-      {:else}
-        <p class="m-0 text-sm text-muted-foreground">
-          {i18n.noSchedule ?? 'No pickup schedule is available.'}
-        </p>
-      {/each}
-    </RadioGroup.Root>
-  {/if}
-  {#if error}<div class="!grid gap-2">
-      <Banner tone="critical" icon={CircleAlert}>{error}</Banner>
-      <Button variant="secondary" onclick={() => void load(pickupNumber)}>
-        {i18n.retry ?? 'Retry'}
-      </Button>
-    </div>{/if}
-</KiriofDialog>
+      <RadioGroup.Root bind:value={selectedSchedule} class="!grid gap-2">
+        {#each schedules as schedule (schedule.clock)}
+          <label
+            class="!flex cursor-pointer !items-center gap-3 rounded-lg border border-border p-3 has-[[data-state=checked]]:border-primary has-[[data-state=checked]]:bg-primary/5"
+          >
+            <RadioGroup.Item value={schedule.clock} />
+            <span class="text-sm font-medium text-foreground">
+              {schedule.label}
+            </span>
+          </label>
+        {:else}
+          <p class="m-0 text-sm text-muted-foreground">
+            {i18n.noSchedule ?? 'No pickup schedule is available.'}
+          </p>
+        {/each}
+      </RadioGroup.Root>
+    {/if}
+    {#if error}<div class="!grid gap-2">
+        <Banner tone="critical" icon={CircleAlert}>{error}</Banner>
+        <Button variant="secondary" onclick={() => void load(pickupNumber)}>
+          {i18n.retry ?? 'Retry'}
+        </Button>
+      </div>{/if}
+  </div>
+</Modal>

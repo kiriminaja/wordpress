@@ -3,16 +3,19 @@ import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { compile, compileModule } from 'svelte/compiler';
 import { happy } from './helpers/ui-runtime';
+import { installNativeDialog, escapeNativeDialog } from './helpers/native-dialog';
 
 const root = resolve(import.meta.dir, '..');
 
 test('rescheduling filters expired API slots and rechecks full-hour API selections at submit', async () => {
   const directory = mkdtempSync(join(root, 'node_modules', '.reschedule-runtime-'));
   const window = new happy.Window({ url: 'https://fixture.test' });
+  installNativeDialog(window);
   const saved = new Map<string, PropertyDescriptor | undefined>();
   const requests: URLSearchParams[] = [];
   let runtime: any;
   let host: any;
+  let finishSubmission!: () => void;
   setSystemTime(new Date('2026-09-30T09:00:00+07:00'));
   try {
     const globals = {
@@ -39,6 +42,7 @@ test('rescheduling filters expired API slots and rechecks full-hour API selectio
       Event: window.Event,
       fetch: async (_url: string, options: any) => {
         requests.push(new URLSearchParams(options.body));
+        if (requests.length > 1) await new Promise<void>((resolve) => { finishSubmission = resolve; });
         return {
           ok: true,
           json: async () => ({
@@ -66,10 +70,6 @@ test('rescheduling filters expired API slots and rechecks full-hour API selectio
     }
     const put = (name: string, source: string) => writeFileSync(join(directory, name), source);
     put(
-      'Dialog.svelte',
-      `<script>let {children, open, onPrimary, primaryDisabled, primaryLabel} = $props();</script>{#if open}{@render children?.()}<button disabled={primaryDisabled} onclick={onPrimary}>{primaryLabel}</button>{/if}`,
-    );
-    put(
       'Root.svelte',
       `<script>let {children, value = $bindable('')} = $props();</script><div>{@render children?.()}</div>`,
     );
@@ -85,7 +85,6 @@ test('rescheduling filters expired API slots and rechecks full-hour API selectio
     put('button.ts', `export {default as Button} from './Button.svelte';`);
     let source = readFileSync(join(root, 'src/lib/payments/PaymentScheduleDialog.svelte'), 'utf8');
     for (const [from, to] of Object.entries({
-      '$lib/ui/KiriofDialog.svelte': './Dialog.svelte',
       '$lib/components/ui/radio-group': './radio.ts',
       '$lib/transactions/pickup-schedule': join(root, 'src/lib/transactions/pickup-schedule.ts'),
       './payment-request': join(root, 'src/lib/payments/payment-request.ts'),
@@ -106,6 +105,7 @@ test('rescheduling filters expired API slots and rechecks full-hour API selectio
         {
           name: 'svelte',
           setup(builder) {
+            builder.onResolve({ filter: /^\$lib\/utils(?:\.js)?$/ }, () => ({ path: join(root, 'src/lib/utils.ts') }));
             builder.onResolve({ filter: /^svelte$/ }, () => ({
               path: join(root, 'node_modules/svelte/src/index-client.js'),
             }));
@@ -114,7 +114,7 @@ test('rescheduling filters expired API slots and rechecks full-hour API selectio
               loader: 'js',
             }));
             builder.onLoad({ filter: /\.svelte$/ }, ({ path }) => ({
-              contents: compile(readFileSync(path, 'utf8'), { filename: path, generate: 'client' })
+              contents: compile(path.endsWith('/woopify/dist/components/feedback/Spinner.svelte') ? '<span aria-hidden="true"></span>' : readFileSync(path, 'utf8'), { filename: path, generate: 'client' })
                 .js.code,
               loader: 'js',
             }));
@@ -153,6 +153,16 @@ test('rescheduling filters expired API slots and rechecks full-hour API selectio
     await settle();
     expect(requests).toHaveLength(2);
     expect(requests[1].get('data[schedule]')).toBe('2026-09-30 21:00:00');
+    const dialog = target.querySelector('dialog[open]')!;
+    expect(dialog.querySelector('h1')?.textContent).toBe('Schedule for Pickup');
+    (dialog.querySelector('header button') as HTMLButtonElement).click();
+    await settle();
+    expect(target.querySelector('dialog[open]') === dialog).toBe(true);
+    escapeNativeDialog(dialog);
+    await settle();
+    expect(target.querySelector('dialog[open]') === dialog).toBe(true);
+    finishSubmission();
+    await settle();
   } finally {
     if (host) await runtime.unmount(host);
     window.happyDOM.abort();

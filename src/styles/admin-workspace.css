@@ -24,11 +24,3 @@
     @apply ![transition-duration:1ms];
   }
 }
-
-.kiriof-plugin-update-dialog {
-  @apply [width:min(480px,calc(100vw_-_32px))] [max-height:calc(100dvh_-_48px)] overflow-y-auto text-foreground;
-}
-
-.kiriof-plugin-update-dialog [data-slot='dialog-footer'] {
-  @apply items-center flex-wrap;
-}

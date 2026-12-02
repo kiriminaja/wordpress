@@ -1,8 +1,10 @@
 <script lang="ts">
-  import { Banner, ButtonGroup, Button } from '@yan-ad/woopify';
+  import { guardModalDismissal } from '$lib/ui/modal-dismissal';
+  const guardedModalId = $props.id();
+  guardModalDismissal(guardedModalId, () => busy && mode !== 'tracking');
+  import { Modal, Banner, ButtonGroup, Button } from '@yan-ad/woopify';
   import { CircleAlert, Info } from '@lucide/svelte';
   import { onMount, onDestroy } from 'svelte';
-  import * as Dialog from '$lib/components/ui/dialog';
   import * as Empty from '$lib/components/ui/empty';
   import { IconMapPinOff } from '@tabler/icons-svelte';
   import { postWordPressAction } from '$lib/wordpress/ajax';
@@ -28,6 +30,7 @@
     i18n: Record<string, string>;
     onClose: (completed: boolean) => void;
   } = $props();
+  let open = $state(true);
   let busy = $state(false);
   let rows = $state<InstantOperationRow[] | null>(null);
   let controller: AbortController | null = null;
@@ -51,7 +54,8 @@
     ],
   );
   function close(): void {
-    if (busy && mode !== 'tracking') return;
+    if (!open || (busy && mode !== 'tracking')) return;
+    open = false;
     if (mode === 'tracking') {
       disposed = true;
       controller?.abort();
@@ -127,131 +131,122 @@
   });
 </script>
 
-<Dialog.Root
-  open={true}
-  onOpenChange={(value) => {
-    if (!value) close();
+<Modal
+  id={guardedModalId}
+  bind:open={() => open, (value) => {
+    if (!value) {
+      if (!busy || mode === 'tracking') close();
+    } else open = value;
   }}
+  heading={title}
+  size={embeddedTracking ? 'large' : 'base'}
 >
-  <Dialog.Content
-    class={embeddedTracking
-      ? 'kiriof-shadcn kiriof-transaction-dialog-content kiriof-live-tracking-dialog'
-      : 'kiriof-shadcn kiriof-transaction-dialog-content'}
-    showCloseButton={!busy || mode === 'tracking'}
-    escapeKeydownBehavior={busy && mode !== 'tracking' ? 'ignore' : 'close'}
-    interactOutsideBehavior={busy && mode !== 'tracking' ? 'ignore' : 'close'}
-    aria-busy={busy}
-  >
-    <Dialog.Header>
-      <Dialog.Title>{title}</Dialog.Title>
-      <Dialog.Description>
-        {mode === 'cancel'
-          ? i18n.instantCancelTerms
-          : mode === 'reconcile'
-            ? i18n.instantRecheckDescription
-            : i18n.instantTrackingDescription}
-      </Dialog.Description>
-    </Dialog.Header>
-    {#each orderIds as id}<p>{id}</p>{/each}
-    {#if busy && mode === 'tracking'}<p role="status">
-        {i18n.instantTrackingLoading}
-      </p>{/if}
-    {#if rows}
-      {#each rows as row}
-        {@const trackingUrl = safeInstantTrackingUrl(row.tracking_url)}
-        {@const embedUrl = safeInstantTrackingEmbedUrl(row.tracking_url, window.location.origin)}
-        {@const hasTracking =
-          mode === 'tracking' && row.status === 'tracked' && Boolean(trackingUrl)}
-        {@const unavailable =
-          mode === 'tracking' &&
-          (row.status === 'tracking_unavailable' || (row.status === 'tracked' && !trackingUrl))}
-        {#if mode === 'tracking' && !hasTracking}
-          <Empty.Root class="box-border">
-            <Empty.Header>
-              <Empty.Media variant="icon">
-                <IconMapPinOff aria-hidden="true" />
-              </Empty.Media>
-              <Empty.Title>
-                {row.status === 'unknown'
-                  ? i18n.instantTrackingErrorTitle
-                  : i18n.instantTrackingUnavailableTitle}
-              </Empty.Title>
-              <Empty.Description>
-                {i18n.instantTrackingDescription}
-              </Empty.Description>
-            </Empty.Header>
-            <Empty.Content>
-              <Banner
-                tone={row.status === 'unknown' ? 'critical' : 'info'}
-                icon={row.status === 'unknown' ? CircleAlert : Info}
-              >
-                {row.status === 'unknown'
-                  ? i18n.instantTrackingError
-                  : row.status === 'tracking_pending'
-                    ? i18n.instantTrackingPending
-                    : unavailable
-                      ? i18n.instantTrackingUnavailable
-                      : row.message || i18n.instantTrackingUnavailable}
-              </Banner>
-            </Empty.Content>
-          </Empty.Root>
-        {:else if mode !== 'tracking'}
-          {@const failed = row.status === 'unknown' || row.status === 'cancel_rejected'}
-          <Banner
-            tone={failed ? 'critical' : 'info'}
-            icon={failed ? CircleAlert : Info}
-            heading={i18n[`instantResult_${row.status}`] ?? i18n.instantResult_unknown}
-          >
-            {#if row.status === 'unknown'}
-              <p>{i18n.instantOperationUnknown}</p>
-            {:else if row.status === 'cancel_rejected'}
-              {#if typeof row.rejection_reason === 'string' && row.rejection_reason.trim()}<p>
-                  {row.rejection_reason}
-                </p>{/if}
-              <p>{i18n.instantCancelRejected}</p>
-            {:else if row.message}
-              <p>{row.message}</p>
-            {/if}
-          </Banner>
-        {/if}
-        {#if hasTracking}
-          {#if embedUrl}<iframe
-              class="kiriof-live-tracking-frame"
-              src={embedUrl}
-              title={i18n.liveTracking}
-              sandbox="allow-scripts"
-              referrerpolicy="no-referrer"
-            ></iframe>{/if}
-          <p class="text-sm text-muted-foreground">
-            {i18n.instantTrackingEmbedHint}
-          </p>
-          <Button variant="secondary" href={trackingUrl} target="_blank">
-            {i18n.openInNewTab}
-          </Button>
-        {/if}
-      {/each}
-    {/if}
-    <Dialog.Footer>
-      <ButtonGroup>
-        <Button variant="secondary" disabled={busy && mode !== 'tracking'} onclick={close}>
-          {i18n.instantClose}
+  <p>
+    {mode === 'cancel'
+      ? i18n.instantCancelTerms
+      : mode === 'reconcile'
+        ? i18n.instantRecheckDescription
+        : i18n.instantTrackingDescription}
+  </p>
+  {#each orderIds as id}<p>{id}</p>{/each}
+  {#if busy && mode === 'tracking'}<p role="status">
+      {i18n.instantTrackingLoading}
+    </p>{/if}
+  {#if rows}
+    {#each rows as row}
+      {@const trackingUrl = safeInstantTrackingUrl(row.tracking_url)}
+      {@const embedUrl = safeInstantTrackingEmbedUrl(row.tracking_url, window.location.origin)}
+      {@const hasTracking =
+        mode === 'tracking' && row.status === 'tracked' && Boolean(trackingUrl)}
+      {@const unavailable =
+        mode === 'tracking' &&
+        (row.status === 'tracking_unavailable' || (row.status === 'tracked' && !trackingUrl))}
+      {#if mode === 'tracking' && !hasTracking}
+        <Empty.Root class="box-border">
+          <Empty.Header>
+            <Empty.Media variant="icon">
+              <IconMapPinOff aria-hidden="true" />
+            </Empty.Media>
+            <Empty.Title>
+              {row.status === 'unknown'
+                ? i18n.instantTrackingErrorTitle
+                : i18n.instantTrackingUnavailableTitle}
+            </Empty.Title>
+            <Empty.Description>
+              {i18n.instantTrackingDescription}
+            </Empty.Description>
+          </Empty.Header>
+          <Empty.Content>
+            <Banner
+              tone={row.status === 'unknown' ? 'critical' : 'info'}
+              icon={row.status === 'unknown' ? CircleAlert : Info}
+            >
+              {row.status === 'unknown'
+                ? i18n.instantTrackingError
+                : row.status === 'tracking_pending'
+                  ? i18n.instantTrackingPending
+                  : unavailable
+                    ? i18n.instantTrackingUnavailable
+                    : row.message || i18n.instantTrackingUnavailable}
+            </Banner>
+          </Empty.Content>
+        </Empty.Root>
+      {:else if mode !== 'tracking'}
+        {@const failed = row.status === 'unknown' || row.status === 'cancel_rejected'}
+        <Banner
+          tone={failed ? 'critical' : 'info'}
+          icon={failed ? CircleAlert : Info}
+          heading={i18n[`instantResult_${row.status}`] ?? i18n.instantResult_unknown}
+        >
+          {#if row.status === 'unknown'}
+            <p>{i18n.instantOperationUnknown}</p>
+          {:else if row.status === 'cancel_rejected'}
+            {#if typeof row.rejection_reason === 'string' && row.rejection_reason.trim()}<p>
+                {row.rejection_reason}
+              </p>{/if}
+            <p>{i18n.instantCancelRejected}</p>
+          {:else if row.message}
+            <p>{row.message}</p>
+          {/if}
+        </Banner>
+      {/if}
+      {#if hasTracking}
+        {#if embedUrl}<iframe
+            class="kiriof-live-tracking-frame"
+            src={embedUrl}
+            title={i18n.liveTracking}
+            sandbox="allow-scripts"
+            referrerpolicy="no-referrer"
+          ></iframe>{/if}
+        <p class="text-sm text-muted-foreground">
+          {i18n.instantTrackingEmbedHint}
+        </p>
+        <Button variant="secondary" href={trackingUrl} target="_blank">
+          {i18n.openInNewTab}
         </Button>
-        {#if mode === 'tracking'}<Button
-            variant="secondary"
-            disabled={busy || orderIds.length !== 1}
-            onclick={refreshTracking}
-          >
-            {i18n.instantTrackingRefresh}
-          </Button>
-        {:else if !rows}<Button
-            variant="primary"
-            tone={mode === 'cancel' ? 'critical' : 'auto'}
-            disabled={busy || orderIds.length !== 1}
-            onclick={() => void run()}
-          >
-            {title}
-          </Button>{/if}
-      </ButtonGroup>
-    </Dialog.Footer>
-  </Dialog.Content>
-</Dialog.Root>
+      {/if}
+    {/each}
+  {/if}
+  {#snippet secondaryActions()}
+    <ButtonGroup>
+      <Button variant="secondary" disabled={busy && mode !== 'tracking'} onclick={close}>
+        {i18n.instantClose}
+      </Button>
+      {#if mode === 'tracking'}<Button
+          variant="secondary"
+          disabled={busy || orderIds.length !== 1}
+          onclick={refreshTracking}
+        >
+          {i18n.instantTrackingRefresh}
+        </Button>
+      {:else if !rows}<Button
+          variant="primary"
+          tone={mode === 'cancel' ? 'critical' : 'auto'}
+          disabled={busy || orderIds.length !== 1}
+          onclick={() => void run()}
+        >
+          {title}
+        </Button>{/if}
+    </ButtonGroup>
+  {/snippet}
+</Modal>

@@ -3,6 +3,7 @@ import { existsSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSy
 import { join, resolve } from 'node:path';
 import { compile, compileModule } from 'svelte/compiler';
 import { happy } from './helpers/ui-runtime';
+import { installNativeDialog } from './helpers/native-dialog';
 
 const root = resolve(import.meta.dir, '..');
 let buildDirectory: string | undefined;
@@ -57,6 +58,7 @@ async function fixture(deliveryType = 'instant', initialPrint = '0', rows: any[]
   if (initialPrint) initialUrl.searchParams.set('print_status', initialPrint);
   else initialUrl.searchParams.delete('print_status');
   const window = new happy.Window({ url: initialUrl.href });
+  installNativeDialog(window);
   // Drive the actual AutoRefresh interval callback deterministically, without a
   // minute of wall-clock waits or replacing the component's countdown behavior.
   const timers = new Map<number, () => void>();
@@ -104,7 +106,13 @@ async function fixture(deliveryType = 'instant', initialPrint = '0', rows: any[]
       // Model the admin AJAX navigation updating its address before completion.
       window.history.replaceState(null, '', url.href);
     } } });
-    async function settle() { for (let i = 0; i < 20; i++) { await Promise.resolve(); runtime.flushSync(); } }
+    async function settle() {
+      for (let i = 0; i < 20; i++) { await Promise.resolve(); runtime.flushSync(); }
+      // Bundled dynamic imports resolve on the module-loader task queue, not only
+      // the microtask queue; let deferred action fixtures finish their handoff.
+      await new Promise((resolve) => setTimeout(resolve, 0));
+      for (let i = 0; i < 20; i++) { await Promise.resolve(); runtime.flushSync(); }
+    }
     await settle();
     async function finish() { completeNavigation?.(); completeNavigation = undefined; await settle(); }
     const trigger = (label: string) => {
