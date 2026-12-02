@@ -50,8 +50,8 @@ async function buildBundle(): Promise<Buffer> {
   // Only surrounding decoration and the network boundary are replaced. Both
   // production consumers, selection helpers and the pinned Switch are compiled.
   put('Decoration.svelte', '<span aria-hidden="true"></span>');
-  put('icons.ts', "export { default as IconSearch, default as IconChevronRight, default as IconLink, default as ExternalLink } from './Decoration.svelte';");
-  put('ajax.ts', `export const requests = [];
+  put('icons.ts', "export { default as IconSearch, default as IconChevronRight, default as IconLink, default as ExternalLink, default as X, default as Package } from './Decoration.svelte';");
+  put('ajax.ts', `export const requests = []; export const postWordPressRawAction = () => Promise.resolve({});
     export function postWordPressAction(action, data) {
       return new Promise((resolve, reject) => requests.push({ action, data, resolve, reject }));
     }`);
@@ -78,7 +78,7 @@ async function buildBundle(): Promise<Buffer> {
     plugins: [{ name: 'woopify-switch-runtime', setup(builder) {
       builder.onResolve({ filter: /^svelte$/ }, () => ({ path: join(root, 'node_modules/svelte/src/index-client.js') }));
       builder.onResolve({ filter: /^(?:@tabler\/icons-svelte|@lucide\/svelte)$/ }, () => ({ path: join(directory, 'icons.ts') }));
-      builder.onResolve({ filter: /(?:^|\/)(?:Toolbar|SettingsIcon|CourierLogo)\.svelte$/ }, () => ({ path: join(directory, 'Decoration.svelte') }));
+      builder.onResolve({ filter: /(?:^|\/)(?:SettingsIcon|CourierLogo)\.svelte$/ }, () => ({ path: join(directory, 'Decoration.svelte') }));
       builder.onResolve({ filter: /wordpress\/ajax$/ }, () => ({ path: join(directory, 'ajax.ts') }));
       builder.onResolve({ filter: /^\$lib\// }, ({ path }) => {
         const base = join(root, 'src/lib', path.slice(5));
@@ -100,7 +100,7 @@ async function buildBundle(): Promise<Buffer> {
 }
 
 const bootstrap = (toggles = { insurance: false, cod: true }) => ({
-  mode: 'configured', toggles, toolbar: {},
+  mode: 'configured', toggles, toolbar: { title: 'Transactions', rootLabel: 'KiriminAja', rootUrl: '/wp-admin/admin.php?page=kiriminaja-setting', logoUrl: '/logo.svg' },
   groups: [{ label: 'Shipping', items: [
     { label: 'Insurance', description: 'Insure shipments', icon: 'insurance', toggle: 'insurance' },
     { label: 'Cash on delivery', description: 'Accept COD', icon: 'cod', toggle: 'cod' },
@@ -120,7 +120,7 @@ async function fixture(props: Record<string, unknown>) {
   const directory = mkdtempSync(join(root, 'node_modules', '.woopify-switch-runtime-'));
   const window = new happy.Window({ url: 'https://fixture.test' });
   const saved = new Map<string, PropertyDescriptor | undefined>();
-  const globals = { window, document: window.document, navigator: window.navigator, Node: window.Node, Element: window.Element, HTMLElement: window.HTMLElement, HTMLInputElement: window.HTMLInputElement, HTMLButtonElement: window.HTMLButtonElement, HTMLMediaElement: window.HTMLMediaElement, SVGElement: window.SVGElement, DocumentFragment: window.DocumentFragment, Text: window.Text, Comment: window.Comment, Event: window.Event, CustomEvent: window.CustomEvent, MutationObserver: window.MutationObserver, ResizeObserver: window.ResizeObserver, getComputedStyle: window.getComputedStyle.bind(window), requestAnimationFrame: window.requestAnimationFrame.bind(window), cancelAnimationFrame: window.cancelAnimationFrame.bind(window) };
+  const globals = { HTMLAnchorElement: window.HTMLAnchorElement, window, document: window.document, navigator: window.navigator, Node: window.Node, Element: window.Element, HTMLElement: window.HTMLElement, HTMLInputElement: window.HTMLInputElement, HTMLButtonElement: window.HTMLButtonElement, HTMLMediaElement: window.HTMLMediaElement, SVGElement: window.SVGElement, DocumentFragment: window.DocumentFragment, Text: window.Text, Comment: window.Comment, Event: window.Event, CustomEvent: window.CustomEvent, MutationObserver: window.MutationObserver, ResizeObserver: window.ResizeObserver, getComputedStyle: window.getComputedStyle.bind(window), requestAnimationFrame: window.requestAnimationFrame.bind(window), cancelAnimationFrame: window.cancelAnimationFrame.bind(window) };
   for (const [key, value] of Object.entries(globals)) {
     saved.set(key, Object.getOwnPropertyDescriptor(globalThis, key));
     Object.defineProperty(globalThis, key, { configurable: true, writable: true, value });

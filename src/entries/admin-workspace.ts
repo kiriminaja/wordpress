@@ -5,7 +5,7 @@ import type { PaymentsBootstrap } from '../lib/payments/types';
 import type { PickupDetailBootstrap } from '../lib/pickup-detail/types';
 import type { TransactionsBootstrap } from '../lib/transactions/types';
 import type { TransactionDetailBootstrap } from '../lib/transaction-detail/types';
-import '../styles/toolbar.css';
+import '../styles/admin-workspace.css';
 import '../styles/admin-list.css';
 import '../styles/payments-list.css';
 import '../styles/settings-root.css';

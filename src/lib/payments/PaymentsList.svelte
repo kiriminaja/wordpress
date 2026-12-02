@@ -1,4 +1,7 @@
 <script lang="ts">
+  import { AppRoot, Page, Button as HeaderButton } from '@yan-ad/woopify';
+  import PluginUpdateDialog from '$lib/ui/PluginUpdateDialog.svelte';
+  import RevampAnnouncementDialog from '$lib/ui/RevampAnnouncementDialog.svelte';
   import { CreditCard as PaymentIcon, CalendarClock as ScheduleIcon, Eye as ViewIcon } from '@lucide/svelte';
   import { X as WoopifyX } from '@lucide/svelte';
   import { QrCode as WoopifyQrcode } from '@lucide/svelte';
@@ -10,7 +13,6 @@
   import * as InputGroup from '$lib/components/ui/input-group';
   import * as Table from '$lib/components/ui/table';
   import DataTableFooter from '../admin-list/DataTableFooter.svelte';
-  import Toolbar from '$lib/ui/Toolbar.svelte';
   import KiriofCard from '$lib/ui/KiriofCard.svelte';
   import WorkspaceTabs from '$lib/ui/WorkspaceTabs.svelte';
   import AutoRefresh, { AUTO_REFRESH_INTERVALS } from '$lib/ui/AutoRefresh.svelte';
@@ -144,8 +146,26 @@
   });
 </script>
 
+  {#snippet headerMenu()}
+    {#each bootstrap.toolbar.menu?.items ?? [] as item}
+      <HeaderButton variant="tertiary" href={item.href} target="_blank">{item.label}</HeaderButton>
+    {/each}
+  {/snippet}
+
+<AppRoot
+  title={bootstrap.toolbar.title}
+  titleHref={bootstrap.toolbar.rootUrl}
+  logo={bootstrap.toolbar.logoUrl}
+  breadcrumbs={bootstrap.toolbar.title !== bootstrap.toolbar.rootLabel ? [{ label: bootstrap.toolbar.rootLabel, href: bootstrap.toolbar.rootUrl }] : []}
+  moreActions={bootstrap.toolbar.menu?.items.length ? headerMenu : undefined}
+  moreActionsLabel={bootstrap.toolbar.menu?.label}
+>
+  {#snippet actions()}
+    {#if bootstrap.toolbar.update}<PluginUpdateDialog update={bootstrap.toolbar.update} />{/if}
+  {/snippet}
+  <Page heading={bootstrap.toolbar.title}>
 <div class="kiriof-shadcn kiriof-admin-list-app kiriof-payments-app">
-  <Toolbar toolbar={bootstrap.toolbar} />
+  
 
   <KiriofCard class="kiriof-payments-card">
     <div class="kiriof-admin-list-filterbar kiriof-payments-filterbar">
@@ -391,3 +411,6 @@
     {/snippet}
   </DeferredDialog>
 </div>
+  </Page>
+  {#if bootstrap.toolbar.announcement}<RevampAnnouncementDialog announcement={bootstrap.toolbar.announcement} />{/if}
+</AppRoot>

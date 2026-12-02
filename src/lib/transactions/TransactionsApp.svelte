@@ -1,4 +1,7 @@
 <script lang="ts">
+  import { AppRoot, Page, Button as HeaderButton } from '@yan-ad/woopify';
+  import PluginUpdateDialog from '$lib/ui/PluginUpdateDialog.svelte';
+  import RevampAnnouncementDialog from '$lib/ui/RevampAnnouncementDialog.svelte';
   import { SlidersHorizontal as WoopifyAdjustmentsHorizontal } from '@lucide/svelte';
   import { X as WoopifyX } from '@lucide/svelte';
   import { Truck as WoopifyTruck } from '@lucide/svelte';
@@ -10,26 +13,27 @@
   import { MapPin as WoopifyMapPin } from '@lucide/svelte';
   import { Eye as WoopifyEye } from '@lucide/svelte';
   import { BanknoteArrowUp as WoopifyCashBanknoteEdit } from '@lucide/svelte';
-  import { Button, ButtonGroup, Tooltip } from '@yan-ad/woopify';
+  import { Badge, Button, ButtonGroup, Tooltip } from '@yan-ad/woopify';
+  import { TriangleAlert, Undo2, Banknote, CircleCheck, Clock, CreditCard, Package, CircleX } from '@lucide/svelte';
   import { onDestroy } from 'svelte';
-  import { IconAlertTriangle, IconArrowBackUp, IconCash, IconCircleCheck, IconClock, IconCreditCard, IconPackage, IconPrinter, IconSearch, IconListNumbers, IconChevronDown, IconTruck, IconXboxX } from '@tabler/icons-svelte';
+  import { IconCash, IconCircleCheck, IconPackage, IconPrinter, IconSearch, IconListNumbers, IconChevronDown } from '@tabler/icons-svelte';
   import KiriofCheckbox from '$lib/ui/KiriofCheckbox.svelte';
   import * as InputGroup from '$lib/components/ui/input-group';
   import * as Select from '$lib/components/ui/select';
   import * as Table from '$lib/components/ui/table';
   import * as Empty from '$lib/components/ui/empty';
   import WorkspaceTabs from '$lib/ui/WorkspaceTabs.svelte';
-  import Toolbar from '$lib/ui/Toolbar.svelte';
   import KiriofCard from '$lib/ui/KiriofCard.svelte';
   import CopyableValue from '$lib/ui/CopyableValue.svelte';
   import DeferredDialog from '$lib/ui/DeferredDialog.svelte';
   import AutoRefresh, { AUTO_REFRESH_INTERVALS } from '$lib/ui/AutoRefresh.svelte';
   import DateRangeFilter from '$lib/ui/DateRangeFilter.svelte';
   import DataTableFooter from '../admin-list/DataTableFooter.svelte';
+  import { normalizeBadgeTone } from '../admin-list/badge-tone';
   import KiriofMultiFilter from '$lib/ui/KiriofMultiFilter.svelte';
   import CourierLogo from '$lib/ui/CourierLogo.svelte';
   import type { TransactionActionDialog } from './TransactionActionDialogs.svelte';
-  import { type InstantOperationMode, instantStatusIcon } from './types';
+  import type { InstantOperationMode, InstantStatusPresentation } from './types';
   import type { TransactionFilters, TransactionRow, TransactionsBootstrap } from './types';
 
   const loadInstantProcessDialog = () => import('./InstantProcessDialog.svelte');
@@ -281,8 +285,27 @@
     return `+${digits}`;
   }
 
-  function toneClass(tone: TransactionRow['status']['tone']): string {
-    return `is-${tone}`;
+  /** Preserve the shared Instant status precedence with Badge-compatible icons. */
+  function instantStatusIcon(status: InstantStatusPresentation) {
+    if (status.key === 'waiting_for_shipment') return Package;
+    if (status.key === 'on_delivery') return WoopifyTruck;
+    if (status.key === 'shipment_problem' || status.key === 'need_confirmation')
+      return TriangleAlert;
+    switch (status.tone) {
+      case 'success':
+        return CircleCheck;
+      case 'danger':
+      case 'critical':
+        return CircleX;
+      case 'warning':
+        return TriangleAlert;
+      case 'teal':
+        return WoopifyTruck;
+      case 'primary':
+        return Package;
+      default:
+        return Clock;
+    }
   }
 
   /**
@@ -296,21 +319,21 @@
     deficit: boolean,
     status: TransactionRow['status'],
   ) {
-    if (deficit) return IconAlertTriangle;
-    if (status.label === 'Request Pickup') return IconClock;
+    if (deficit) return TriangleAlert;
+    if (status.label === 'Request Pickup') return Clock;
     switch (tone) {
       case 'success':
-        return IconCircleCheck;
+        return CircleCheck;
       case 'primary':
-        return IconPackage;
+        return Package;
       case 'teal':
-        return IconTruck;
+        return WoopifyTruck;
       case 'warning':
-        return IconArrowBackUp;
+        return Undo2;
       case 'danger':
-        return IconXboxX;
+        return CircleX;
       default:
-        return IconPackage;
+        return Package;
     }
   }
 
@@ -342,9 +365,26 @@
   });
 </script>
 
-<div class="kiriof-shadcn kiriof-admin-list-app kiriof-transactions-app">
-  <Toolbar toolbar={bootstrap.toolbar}>
-    <div class="kiriof-transactions-toolbar__actions">
+  {#snippet headerMenu()}
+    {#each bootstrap.toolbar.menu?.items ?? [] as item}
+      <HeaderButton variant="tertiary" href={item.href} target="_blank">{item.label}</HeaderButton>
+    {/each}
+  {/snippet}
+
+<AppRoot
+  title={bootstrap.toolbar.title}
+  titleHref={bootstrap.toolbar.rootUrl}
+  logo={bootstrap.toolbar.logoUrl}
+  breadcrumbs={bootstrap.toolbar.title !== bootstrap.toolbar.rootLabel ? [{ label: bootstrap.toolbar.rootLabel, href: bootstrap.toolbar.rootUrl }] : []}
+  moreActions={bootstrap.toolbar.menu?.items.length ? headerMenu : undefined}
+  moreActionsLabel={bootstrap.toolbar.menu?.label}
+>
+  {#snippet actions()}
+    {#if bootstrap.toolbar.update}<PluginUpdateDialog update={bootstrap.toolbar.update} />{/if}
+  {/snippet}
+  <Page heading={bootstrap.toolbar.title}>
+    {#snippet secondaryActions()}
+
       <ButtonGroup>
         <Button
           id="kj-print-btn"
@@ -382,8 +422,10 @@
           </Button>
         {/if}
       </ButtonGroup>
-    </div>
-  </Toolbar>
+
+    {/snippet}
+<div class="kiriof-shadcn kiriof-admin-list-app kiriof-transactions-app">
+  
 
   <KiriofCard class="kiriof-transactions-card">
     <div class="kiriof-admin-list-filterbar kiriof-transactions-filterbar">
@@ -724,15 +766,12 @@
                             bootstrap.i18n.vehicleUnavailable}
                         </span>
                       {:else}
-                        <span
-                          class="kiriof-payment-type {row.courier.paymentLabel === 'COD'
-                            ? 'is-cod'
-                            : 'is-non-cod'}"
+                        <Badge
+                          tone={normalizeBadgeTone(row.courier.paymentLabel === 'COD' ? 'warning' : 'neutral')}
+                          icon={row.courier.paymentLabel === 'COD' ? Banknote : CreditCard}
                         >
-                          {#if row.courier.paymentLabel === 'COD'}<IconCash />{:else}<IconCreditCard
-                            />{/if}
                           {row.courier.paymentLabel}
-                        </span>
+                        </Badge>
                       {/if}
                     </div>
                   </div>
@@ -740,61 +779,58 @@
                     {#if row.deliveryType === 'instant'}
                       {@const InstantIcon = instantStatusIcon(row.status)}
                       {#if !row.status.tooltip}
-                        <span class="kiriof-transaction-status {toneClass(row.status.tone)}">
-                          <InstantIcon />{row.status.label}
-                        </span>
+                        <Badge tone={normalizeBadgeTone(row.status.tone)} icon={InstantIcon}>
+                          {row.status.label}
+                        </Badge>
                       {:else}
                         <Tooltip content={row.status.tooltip || ''}>
                           {#snippet trigger()}
-                            <span class="kiriof-transaction-status {toneClass(row.status.tone)}">
-                              <InstantIcon />{row.status.label}
-                            </span>
+                            <Badge tone={normalizeBadgeTone(row.status.tone)} icon={InstantIcon}>
+                              {row.status.label}
+                            </Badge>
                           {/snippet}
                         </Tooltip>
                       {/if}
                       {#if row.status.issue}<Tooltip content={String(row.status.issue)}>
                 {#snippet trigger()}
-                              <span class="kiriof-transaction-status is-warning">
-                                <IconAlertTriangle />{bootstrap.i18n.instantIssue}
-                              </span>
+                              <Badge tone={normalizeBadgeTone('warning')} icon={TriangleAlert}>
+                                {bootstrap.i18n.instantIssue}
+                              </Badge>
                 {/snippet}
               </Tooltip>{/if}
                     {:else if row.status.issue}
                       <Tooltip content={String(row.status.issue)}>
                         {#snippet trigger()}
-                          <span class="kiriof-transaction-status is-warning">
-                            <IconAlertTriangle />{bootstrap.i18n.orderIssue}
-                          </span>
+                          <Badge tone={normalizeBadgeTone('warning')} icon={TriangleAlert}>
+                            {bootstrap.i18n.orderIssue}
+                          </Badge>
                         {/snippet}
                       </Tooltip>
                     {:else if row.status.deficit}
                       {@const DeficitIcon = statusIcon(row.status.tone, true, row.status)}
                       <Tooltip content="COD settlement requires action">
                         {#snippet trigger()}
-                          <span
-                            class="kiriof-transaction-status {toneClass(
-                              row.status.tone,
-                            )} kiriof-badge--strong"
+                          <Badge
+                            tone={normalizeBadgeTone(row.status.tone)}
+                            color="strong"
+                            icon={DeficitIcon}
                           >
-                            <DeficitIcon />{row.status.label}
-                          </span>
+                            {row.status.label}
+                          </Badge>
                         {/snippet}
                       </Tooltip>
                     {:else}
                       {@const ShipmentIcon = statusIcon(row.status.tone, false, row.status)}
-                      <span class="kiriof-transaction-status {toneClass(row.status.tone)}">
-                        <ShipmentIcon />{row.status.label}
-                      </span>
+                      <Badge tone={normalizeBadgeTone(row.status.tone)} icon={ShipmentIcon}>
+                        {row.status.label}
+                      </Badge>
                     {/if}
                     {#if row.deliveryType !== 'instant' && row.printStatus === 'unprinted'}
                       <Tooltip content={bootstrap.i18n.unprintedLabel}>
                         {#snippet trigger()}
-                          <span
-                            class="kiriof-print-status {row.printStatus}"
-                            aria-label={bootstrap.i18n.unprintedLabel}
-                          >
-                            <IconPrinter />{bootstrap.i18n.unprintedLabel}
-                          </span>
+                          <Badge tone={normalizeBadgeTone('warning')} icon={WoopifyPrinter}>
+                            {bootstrap.i18n.unprintedLabel}
+                          </Badge>
                         {/snippet}
                       </Tooltip>
                     {/if}
@@ -1159,3 +1195,6 @@
     {/snippet}
   </DeferredDialog>
 </div>
+  </Page>
+  {#if bootstrap.toolbar.announcement}<RevampAnnouncementDialog announcement={bootstrap.toolbar.announcement} />{/if}
+</AppRoot>

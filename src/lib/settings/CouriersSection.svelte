@@ -1,4 +1,7 @@
 <script lang="ts">
+  import { AppRoot, Page, Button as HeaderButton } from '@yan-ad/woopify';
+  import PluginUpdateDialog from '$lib/ui/PluginUpdateDialog.svelte';
+  import RevampAnnouncementDialog from '$lib/ui/RevampAnnouncementDialog.svelte';
   import { X as WoopifyX } from '@lucide/svelte';
   import { RefreshCw as WoopifyRefresh } from '@lucide/svelte';
   import { Check as WoopifyCheck } from '@lucide/svelte';
@@ -17,8 +20,6 @@
     type SelectionState,
   } from '$lib/couriers/selection';
   import type { CouriersBootstrap } from './types';
-  import Toolbar from '$lib/ui/Toolbar.svelte';
-  import { navigateSettings } from './navigation';
   import { postWordPressAction } from '$lib/wordpress/ajax';
 
   let { bootstrap }: { bootstrap: CouriersBootstrap } = $props();
@@ -119,8 +120,26 @@
   });
 </script>
 
-<div class="kiriof-shadcn kiriof-couriers-toolbar contents">
-  <Toolbar toolbar={bootstrap.toolbar} onNavigate={navigateSettings}>
+  {#snippet headerMenu()}
+    {#each bootstrap.toolbar.menu?.items ?? [] as item}
+      <HeaderButton variant="tertiary" href={item.href} target="_blank">{item.label}</HeaderButton>
+    {/each}
+  {/snippet}
+
+<AppRoot
+  title={bootstrap.toolbar.title}
+  titleHref={bootstrap.toolbar.rootUrl}
+  logo={bootstrap.toolbar.logoUrl}
+  breadcrumbs={bootstrap.toolbar.title !== bootstrap.toolbar.rootLabel ? [{ label: bootstrap.toolbar.rootLabel, href: bootstrap.toolbar.rootUrl }] : []}
+  moreActions={bootstrap.toolbar.menu?.items.length ? headerMenu : undefined}
+  moreActionsLabel={bootstrap.toolbar.menu?.label}
+>
+  {#snippet actions()}
+    {#if bootstrap.toolbar.update}<PluginUpdateDialog update={bootstrap.toolbar.update} />{/if}
+  {/snippet}
+  <Page heading={bootstrap.toolbar.title}>
+    {#snippet secondaryActions()}
+
     <InputGroup.Root
       class="kiriof-couriers-search !h-[34px] !w-full !min-w-0 !bg-background sm:!w-64"
     >
@@ -161,7 +180,10 @@
         <span>{bootstrap.i18n.disableAll}</span>
       </Button>
     </ButtonGroup>
-  </Toolbar>
+  
+    {/snippet}
+<div class="kiriof-shadcn contents">
+  
 </div>
 <div class="!grid w-full min-w-0 gap-4">
   {#if loading}
@@ -228,3 +250,6 @@
     <span>{bootstrap.i18n.autoSave ?? 'Changes are saved automatically.'}</span>
   </div>
 </div>
+  </Page>
+  {#if bootstrap.toolbar.announcement}<RevampAnnouncementDialog announcement={bootstrap.toolbar.announcement} />{/if}
+</AppRoot>

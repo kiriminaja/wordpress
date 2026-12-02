@@ -99,14 +99,13 @@ afterAll(() => { if (buildDirectory) rmSync(buildDirectory, { recursive: true, f
 async function buildBundle(): Promise<Buffer> {
   const directory = buildDirectory = mkdtempSync(join(root, 'node_modules', '.woopify-admin-build-'));
   const put = (name: string, source: string) => writeFileSync(join(directory, name), source);
-  // Compile direct real pinned Woopify controls and the production toolbar. Only
+  // Compile direct real pinned Woopify controls . Only
   // decorative icons and canvas spinner are replaced; no Button, Tooltip or Popover is mocked.
   put('Icon.svelte', '<svg aria-hidden="true"></svg>');
   put('icons.ts', "export {default as IconDotsVertical, default as IconExternalLink} from './Icon.svelte';");
   put('Host.svelte', `<script>
     import { Button, Tooltip, Popover } from '@yan-ad/woopify';
     import { IconDotsVertical } from '@tabler/icons-svelte';
-    import ToolbarMenu from '${join(root, 'src/lib/ui/ToolbarMenu.svelte')}';
     let {onAction} = $props();
     let loading = $state(false);
     export function setLoading(value) { loading = value; }
@@ -119,7 +118,7 @@ async function buildBundle(): Promise<Buffer> {
   </Tooltip>
   <Button accessibilityLabel="Direct popup" commandFor="direct-popup" command="--toggle">Open</Button>
   <Popover id="direct-popup" accessibilityLabel="Direct panel"><span>Popup content</span></Popover>
-  <ToolbarMenu menu={{label: 'More actions', items: [{label: 'Documentation', href: 'https://example.test/docs'}]}} />`);
+  `);
   put('entry.ts', "export {mount, unmount, flushSync} from 'svelte'; export {default as Host} from './Host.svelte';");
   const build = await Bun.build({
     entrypoints: [join(directory, 'entry.ts')], outdir: directory, naming: 'runtime.js',
@@ -148,7 +147,7 @@ async function fixture() {
   const directory = mkdtempSync(join(root, 'node_modules', '.woopify-admin-runtime-'));
   const window = new happy.Window({ url: 'https://fixture.test' });
   const saved = new Map<string, PropertyDescriptor | undefined>();
-  const globals = { window, document: window.document, navigator: window.navigator, Node: window.Node, Element: window.Element, HTMLElement: window.HTMLElement, HTMLButtonElement: window.HTMLButtonElement, HTMLMediaElement: window.HTMLMediaElement, SVGElement: window.SVGElement, DocumentFragment: window.DocumentFragment, Text: window.Text, Comment: window.Comment, Event: window.Event, CustomEvent: window.CustomEvent, MutationObserver: window.MutationObserver, ResizeObserver: window.ResizeObserver, getComputedStyle: window.getComputedStyle.bind(window), requestAnimationFrame: window.requestAnimationFrame.bind(window), cancelAnimationFrame: window.cancelAnimationFrame.bind(window) };
+  const globals = { HTMLAnchorElement: window.HTMLAnchorElement, window, document: window.document, navigator: window.navigator, Node: window.Node, Element: window.Element, HTMLElement: window.HTMLElement, HTMLButtonElement: window.HTMLButtonElement, HTMLMediaElement: window.HTMLMediaElement, SVGElement: window.SVGElement, DocumentFragment: window.DocumentFragment, Text: window.Text, Comment: window.Comment, Event: window.Event, CustomEvent: window.CustomEvent, MutationObserver: window.MutationObserver, ResizeObserver: window.ResizeObserver, getComputedStyle: window.getComputedStyle.bind(window), requestAnimationFrame: window.requestAnimationFrame.bind(window), cancelAnimationFrame: window.cancelAnimationFrame.bind(window) };
   for (const [key, value] of Object.entries(globals)) {
     saved.set(key, Object.getOwnPropertyDescriptor(globalThis, key));
     Object.defineProperty(globalThis, key, { configurable: true, writable: true, value });
@@ -224,7 +223,7 @@ describe('Compiled production Woopify admin controls (Happy DOM, not browser E2E
     } finally { await h.cleanup(); }
   });
 
-  test('routes the toolbar toggle command to its real anchored popup', async () => {
+  test('routes the direct toggle command to its real anchored popup', async () => {
     const h = await fixture();
     try {
       const direct = h.button('Direct popup');
@@ -232,17 +231,6 @@ describe('Compiled production Woopify admin controls (Happy DOM, not browser E2E
       expect(h.target.querySelector('#direct-popup')?.getAttribute('data-fallback')).toBe('true');
       direct.click(); await h.settle();
       expect(h.target.querySelector('#direct-popup')?.getAttribute('data-fallback')).toBe('false');
-      const trigger = h.button('More actions');
-      const panel = h.window.document.getElementById(trigger.getAttribute('data-command-for')!);
-      expect(panel).not.toBeNull();
-      expect(panel?.getAttribute('aria-label')).toBe('More actions');
-      trigger.click(); await h.settle();
-      expect(panel?.getAttribute('data-fallback')).toBe('true');
-      const link = panel?.querySelector('a');
-      expect(link?.getAttribute('href')).toBe('https://example.test/docs');
-      expect(link?.getAttribute('rel')).toBe('noopener noreferrer');
-      trigger.click(); await h.settle();
-      expect(panel?.getAttribute('data-fallback')).toBe('false');
     } finally { await h.cleanup(); }
   });
 });

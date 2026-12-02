@@ -28,7 +28,6 @@ async function buildBundle(): Promise<Buffer> {
   put('entry.ts', `export {mount, unmount, flushSync} from 'svelte'; export {default as App} from '${join(root, 'src/lib/transaction-detail/TransactionDetail.svelte')}';`);
   const build = await Bun.build({ entrypoints: [join(directory, 'entry.ts')], outdir: directory, naming: 'runtime.js', target: 'browser', conditions: ['browser'], plugins: [{ name: 'transaction-detail-production-runtime', setup(builder) {
     builder.onResolve({ filter: /(?:PrintPreviewDialog|InstantProcessDialog|RequestPickupDialog|InstantRouteMap|TransactionActionDialogs|InstantOperationDialog)\.svelte$/ }, () => ({ path: join(directory, 'Empty.svelte') }));
-    builder.onResolve({ filter: /Toolbar\.svelte$/ }, () => ({ path: join(directory, 'Boundary.svelte') }));
     builder.onResolve({ filter: /^@tabler\/icons-svelte$/ }, () => ({ path: join(directory, 'icons.ts') }));
     builder.onResolve({ filter: /^\$lib\// }, ({ path }) => {
       const base = join(root, 'src/lib', path.slice(5));
@@ -53,13 +52,13 @@ async function fixture(options: { deliveryType?: string; vehicle?: string | null
   const directory = mkdtempSync(join(root, 'node_modules', '.transaction-detail-runtime-'));
   const window = new happy.Window({ url: 'https://fixture.test/wp-admin/' });
   const saved = new Map<string, PropertyDescriptor | undefined>();
-  const globals = { window, document: window.document, navigator: window.navigator, Node: window.Node, Element: window.Element, HTMLElement: window.HTMLElement, HTMLButtonElement: window.HTMLButtonElement, HTMLMediaElement: window.HTMLMediaElement, SVGElement: window.SVGElement, DocumentFragment: window.DocumentFragment, Text: window.Text, Comment: window.Comment, Event: window.Event, CustomEvent: window.CustomEvent, MutationObserver: window.MutationObserver, getComputedStyle: window.getComputedStyle.bind(window), requestAnimationFrame: window.requestAnimationFrame.bind(window), cancelAnimationFrame: window.cancelAnimationFrame.bind(window) };
+  const globals = { HTMLAnchorElement: window.HTMLAnchorElement, window, document: window.document, navigator: window.navigator, Node: window.Node, Element: window.Element, HTMLElement: window.HTMLElement, HTMLButtonElement: window.HTMLButtonElement, HTMLMediaElement: window.HTMLMediaElement, SVGElement: window.SVGElement, DocumentFragment: window.DocumentFragment, Text: window.Text, Comment: window.Comment, Event: window.Event, CustomEvent: window.CustomEvent, MutationObserver: window.MutationObserver, getComputedStyle: window.getComputedStyle.bind(window), requestAnimationFrame: window.requestAnimationFrame.bind(window), cancelAnimationFrame: window.cancelAnimationFrame.bind(window) };
   for (const [key, value] of Object.entries(globals)) { saved.set(key, Object.getOwnPropertyDescriptor(globalThis, key)); Object.defineProperty(globalThis, key, { configurable: true, writable: true, value }); }
   let runtime: any;
   let app: any;
   const target = window.document.createElement('main'); window.document.body.append(target);
   const bootstrap = {
-    toolbar: {}, bootstrapError: options.fallback ? 'Fallback detail available' : '',
+    toolbar: { title: 'Transactions', rootLabel: 'KiriminAja', rootUrl: '/wp-admin/admin.php?page=kiriminaja-setting', logoUrl: '/logo.svg' }, bootstrapError: options.fallback ? 'Fallback detail available' : '',
     transaction: {
       deliveryType: options.deliveryType ?? 'express', vehicle: options.vehicle === undefined ? 'motor' : options.vehicle,
       id: 42, orderId: '42', orderNumber: '#42', orderUrl: '', createdAt: '', paymentLabel: 'COD', isCod: false,

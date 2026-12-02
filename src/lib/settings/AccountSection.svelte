@@ -1,14 +1,15 @@
 <script lang="ts">
+  import { AppRoot, Page, Button as HeaderButton } from '@yan-ad/woopify';
+  import PluginUpdateDialog from '$lib/ui/PluginUpdateDialog.svelte';
+  import RevampAnnouncementDialog from '$lib/ui/RevampAnnouncementDialog.svelte';
   import { Link as WoopifyLink } from '@lucide/svelte';
   import { EyeOff as WoopifyEyeOff } from '@lucide/svelte';
   import { Eye as WoopifyEye } from '@lucide/svelte';
   import { Button, ButtonGroup, Tooltip } from '@yan-ad/woopify';
   import { IconInfoCircle, IconLink } from '@tabler/icons-svelte';
   import { Input } from '$lib/components/ui/input';
-  import Toolbar from '$lib/ui/Toolbar.svelte';
   import { courierImage } from '$lib/transactions/courier-images';
   import { postWordPressAction } from '../wordpress/ajax';
-  import { navigateSettings } from './navigation';
   import type { AccountBootstrap } from './types';
 
   let { bootstrap }: { bootstrap: AccountBootstrap } = $props();
@@ -54,7 +55,24 @@
   }
 </script>
 
-<Toolbar toolbar={bootstrap.toolbar} onNavigate={navigateSettings} />
+  {#snippet headerMenu()}
+    {#each bootstrap.toolbar.menu?.items ?? [] as item}
+      <HeaderButton variant="tertiary" href={item.href} target="_blank">{item.label}</HeaderButton>
+    {/each}
+  {/snippet}
+
+<AppRoot
+  title={bootstrap.toolbar.title}
+  titleHref={bootstrap.toolbar.rootUrl}
+  logo={bootstrap.toolbar.logoUrl}
+  breadcrumbs={bootstrap.toolbar.title !== bootstrap.toolbar.rootLabel ? [{ label: bootstrap.toolbar.rootLabel, href: bootstrap.toolbar.rootUrl }] : []}
+  moreActions={bootstrap.toolbar.menu?.items.length ? headerMenu : undefined}
+  moreActionsLabel={bootstrap.toolbar.menu?.label}
+>
+  {#snippet actions()}
+    {#if bootstrap.toolbar.update}<PluginUpdateDialog update={bootstrap.toolbar.update} />{/if}
+  {/snippet}
+  <Page heading={bootstrap.toolbar.title}>
 <div class="kiriof-account kiriof-settings-content">
   <section class="kiriof-section-card kiriof-account-couriers">
     <h2>{bootstrap.i18n.enabledCouriers}</h2>
@@ -182,3 +200,6 @@
     </div>
   </section>
 </div>
+  </Page>
+  {#if bootstrap.toolbar.announcement}<RevampAnnouncementDialog announcement={bootstrap.toolbar.announcement} />{/if}
+</AppRoot>

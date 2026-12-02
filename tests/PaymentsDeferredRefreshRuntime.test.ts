@@ -180,6 +180,7 @@ async function fixture(scenario: Scenario, deepLink = false) {
     new Promise((resolve) => requests.push({ name, resolve }));
   const saved = new Map<string, PropertyDescriptor | undefined>();
   const globals = {
+    HTMLAnchorElement: window.HTMLAnchorElement,
     window,
     document: window.document,
     navigator: window.navigator,
@@ -253,7 +254,7 @@ async function fixture(scenario: Scenario, deepLink = false) {
       target,
       props: {
         initialBootstrap: {
-          toolbar: {},
+          toolbar: { title: 'Transactions', rootLabel: 'KiriminAja', rootUrl: '/wp-admin/admin.php?page=kiriminaja-setting', logoUrl: '/logo.svg' },
           rows: [row],
           filters: { key: 'parcel', month: '', status: 'unpaid' },
           monthOptions: {},

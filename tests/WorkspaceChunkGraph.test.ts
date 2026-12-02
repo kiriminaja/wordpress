@@ -140,8 +140,8 @@ describe('Settings production chunk graph', () => {
       (total, file) => total + gzipSync(readFileSync(resolve(outputDirectory, file)), { level: 9 }).length,
       0,
     );
-    // Woopify extracts two more shared chunks (18 requests, 79,185 gzip bytes
-    // measured); keep the existing 81,500-byte transfer budget unchanged.
+    // Native AppRoot/Page measured at 15 requests and 78,838 gzip bytes.
+    // Keep the existing 18-request / 81,500-byte limits: no increase is needed.
     expect(files.size).toBeLessThanOrEqual(18);
     expect(bytes).toBeLessThan(81_500);
   });

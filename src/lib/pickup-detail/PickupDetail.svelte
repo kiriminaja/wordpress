@@ -1,4 +1,7 @@
 <script lang="ts">
+  import { AppRoot, Page, Button as HeaderButton } from '@yan-ad/woopify';
+  import PluginUpdateDialog from '$lib/ui/PluginUpdateDialog.svelte';
+  import RevampAnnouncementDialog from '$lib/ui/RevampAnnouncementDialog.svelte';
   import { Truck as WoopifyTruck } from '@lucide/svelte';
   import { Printer as WoopifyPrinter } from '@lucide/svelte';
   import { Eye as WoopifyEye } from '@lucide/svelte';
@@ -8,7 +11,6 @@
   import { normalizeBadgeTone } from '$lib/admin-list/badge-tone';
   import * as Card from '$lib/components/ui/card';
   import * as Table from '$lib/components/ui/table';
-  import Toolbar from '$lib/ui/Toolbar.svelte';
   import KiriofCard from '$lib/ui/KiriofCard.svelte';
   import { courierImage } from '../transactions/courier-images';
   import type { PickupDetailBootstrap } from './types';
@@ -37,14 +39,35 @@
   }
 </script>
 
-<div class="kiriof-shadcn kiriof-admin-list-app kiriof-pickup-detail-app">
-  <Toolbar toolbar={bootstrap.toolbar} onNavigate={(href) => void onNavigate?.(href)}>
+  {#snippet headerMenu()}
+    {#each bootstrap.toolbar.menu?.items ?? [] as item}
+      <HeaderButton variant="tertiary" href={item.href} target="_blank">{item.label}</HeaderButton>
+    {/each}
+  {/snippet}
+
+<AppRoot
+  title={bootstrap.toolbar.title}
+  titleHref={bootstrap.toolbar.rootUrl}
+  logo={bootstrap.toolbar.logoUrl}
+  breadcrumbs={bootstrap.toolbar.title !== bootstrap.toolbar.rootLabel ? [{ label: bootstrap.toolbar.rootLabel, href: bootstrap.toolbar.rootUrl }] : []}
+  moreActions={bootstrap.toolbar.menu?.items.length ? headerMenu : undefined}
+  moreActionsLabel={bootstrap.toolbar.menu?.label}
+>
+  {#snippet actions()}
+    {#if bootstrap.toolbar.update}<PluginUpdateDialog update={bootstrap.toolbar.update} />{/if}
+  {/snippet}
+  <Page heading={bootstrap.toolbar.title}>
+    {#snippet secondaryActions()}
+ void onNavigate?.(href)}>
     {#if bootstrap.printAllUrl}
       <Button href={bootstrap.printAllUrl} target="_blank" variant="primary" icon={WoopifyPrinter}>
         <span>{bootstrap.i18n.printAll}</span>
       </Button>
     {/if}
-  </Toolbar>
+  
+    {/snippet}
+<div class="kiriof-shadcn kiriof-admin-list-app kiriof-pickup-detail-app">
+  
 
   {#if bootstrap.printError}
     <div class="kiriof-pickup-detail-alert" role="alert">
@@ -250,3 +273,6 @@
     </div>
   </KiriofCard>
 </div>
+  </Page>
+  {#if bootstrap.toolbar.announcement}<RevampAnnouncementDialog announcement={bootstrap.toolbar.announcement} />{/if}
+</AppRoot>

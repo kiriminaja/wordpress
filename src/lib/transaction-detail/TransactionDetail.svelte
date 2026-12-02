@@ -1,4 +1,7 @@
 <script lang="ts">
+  import { AppRoot, Page, Button as HeaderButton } from '@yan-ad/woopify';
+  import PluginUpdateDialog from '$lib/ui/PluginUpdateDialog.svelte';
+  import RevampAnnouncementDialog from '$lib/ui/RevampAnnouncementDialog.svelte';
   import { CircleCheck as BadgeCircleCheck, CircleX as BadgeCircleX, Clock as BadgeClock, Package as BadgePackage, Truck as BadgeTruck } from '@lucide/svelte';
   import { X as WoopifyX } from '@lucide/svelte';
   import { ArrowLeftRight as WoopifySwitch2 } from '@lucide/svelte';
@@ -18,7 +21,6 @@
   import type { InstantOperationMode, InstantStatusPresentation } from '$lib/transactions/types';
   import KiriofCard from '$lib/ui/KiriofCard.svelte';
   import CopyableValue from '$lib/ui/CopyableValue.svelte';
-  import Toolbar from '$lib/ui/Toolbar.svelte';
   import { courierImage } from '$lib/transactions/courier-images';
   import type { TransactionActionDialog } from '$lib/transactions/TransactionActionDialogs.svelte';
   import type { TrackingResponse, TransactionDetailBootstrap } from './types';
@@ -148,8 +150,26 @@
   });
 </script>
 
-<div class="kiriof-shadcn w-full">
-  <Toolbar toolbar={bootstrap.toolbar}>
+  {#snippet headerMenu()}
+    {#each bootstrap.toolbar.menu?.items ?? [] as item}
+      <HeaderButton variant="tertiary" href={item.href} target="_blank">{item.label}</HeaderButton>
+    {/each}
+  {/snippet}
+
+<AppRoot
+  title={bootstrap.toolbar.title}
+  titleHref={bootstrap.toolbar.rootUrl}
+  logo={bootstrap.toolbar.logoUrl}
+  breadcrumbs={bootstrap.toolbar.title !== bootstrap.toolbar.rootLabel ? [{ label: bootstrap.toolbar.rootLabel, href: bootstrap.toolbar.rootUrl }] : []}
+  moreActions={bootstrap.toolbar.menu?.items.length ? headerMenu : undefined}
+  moreActionsLabel={bootstrap.toolbar.menu?.label}
+>
+  {#snippet actions()}
+    {#if bootstrap.toolbar.update}<PluginUpdateDialog update={bootstrap.toolbar.update} />{/if}
+  {/snippet}
+  <Page heading={bootstrap.toolbar.title}>
+    {#snippet secondaryActions()}
+
     {#if transaction.shipment.printUrl}
       <Button onclick={() => (printPreviewOpen = true)} variant="primary" icon={WoopifyPrinter}>
         {i18n.printLabel}
@@ -173,7 +193,10 @@
         </Button>
       {/if}
     {/if}
-  </Toolbar>
+  
+    {/snippet}
+<div class="kiriof-shadcn w-full">
+  
 
   {#if bootstrap.bootstrapError}
     <div
@@ -760,3 +783,6 @@
     {/snippet}
   </DeferredDialog>
 </div>
+  </Page>
+  {#if bootstrap.toolbar.announcement}<RevampAnnouncementDialog announcement={bootstrap.toolbar.announcement} />{/if}
+</AppRoot>

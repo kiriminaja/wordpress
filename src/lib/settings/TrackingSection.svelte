@@ -1,15 +1,33 @@
 <script lang="ts">
+  import { AppRoot, Page, Button as HeaderButton } from '@yan-ad/woopify';
+  import PluginUpdateDialog from '$lib/ui/PluginUpdateDialog.svelte';
+  import RevampAnnouncementDialog from '$lib/ui/RevampAnnouncementDialog.svelte';
   import { ExternalLink as WoopifyExternalLink } from '@lucide/svelte';
   import { IconFileDescription } from '@tabler/icons-svelte';
   import { Button, ButtonGroup } from '@yan-ad/woopify';
   import type { TrackingBootstrap } from './types';
-  import Toolbar from '$lib/ui/Toolbar.svelte';
-  import { navigateSettings } from './navigation';
 
   let { bootstrap }: { bootstrap: TrackingBootstrap } = $props();
 </script>
 
-<Toolbar toolbar={bootstrap.toolbar} onNavigate={navigateSettings} />
+  {#snippet headerMenu()}
+    {#each bootstrap.toolbar.menu?.items ?? [] as item}
+      <HeaderButton variant="tertiary" href={item.href} target="_blank">{item.label}</HeaderButton>
+    {/each}
+  {/snippet}
+
+<AppRoot
+  title={bootstrap.toolbar.title}
+  titleHref={bootstrap.toolbar.rootUrl}
+  logo={bootstrap.toolbar.logoUrl}
+  breadcrumbs={bootstrap.toolbar.title !== bootstrap.toolbar.rootLabel ? [{ label: bootstrap.toolbar.rootLabel, href: bootstrap.toolbar.rootUrl }] : []}
+  moreActions={bootstrap.toolbar.menu?.items.length ? headerMenu : undefined}
+  moreActionsLabel={bootstrap.toolbar.menu?.label}
+>
+  {#snippet actions()}
+    {#if bootstrap.toolbar.update}<PluginUpdateDialog update={bootstrap.toolbar.update} />{/if}
+  {/snippet}
+  <Page heading={bootstrap.toolbar.title}>
 <div class="kiriof-technical kiriof-settings-content">
   <section class="kiriof-section-card">
     <h2>{bootstrap.i18n.guideTitle}</h2>
@@ -46,3 +64,6 @@
     {/if}
   </section>
 </div>
+  </Page>
+  {#if bootstrap.toolbar.announcement}<RevampAnnouncementDialog announcement={bootstrap.toolbar.announcement} />{/if}
+</AppRoot>

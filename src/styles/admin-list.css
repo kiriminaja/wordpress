@@ -216,24 +216,8 @@ body:has([data-kiriof-transactions-page]) #wpbody-content {
 .kiriof-transactions-app {
   @apply min-w-0;
 }
-.kiriof-transactions-toolbar__actions {
-  @apply flex items-center gap-2;
-}
-.kiriof-transactions-toolbar__actions {
-  @apply shrink-0 justify-end ml-auto;
-}
-.kiriof-transactions-app .kiriof-app-toolbar {
-  @apply [margin-bottom:18px];
-}
-.kiriof-transactions-app .kiriof-app-toolbar [data-slot='button'] {
-  @apply !inline-flex !min-h-8 !items-center !justify-center !gap-1.5 m-0 ![padding-right:12px] ![padding-left:12px] !leading-none no-underline;
-}
-.kiriof-transactions-app .kiriof-app-toolbar [data-slot='button'] > svg {
-  @apply block !w-4 !h-4;
-}
-.kiriof-transactions-app .kiriof-app-toolbar [data-slot='button'] > span {
-  @apply inline-flex items-center leading-none;
-}
+
+
 .kiriof-action-count {
   @apply min-w-4.5 justify-center px-1.5 py-0.5 rounded-full bg-white/20 text-[10px] font-bold;
 }
@@ -780,15 +764,8 @@ body:has(.kiriof-transaction-dialog-content) [data-slot='select-content'] {
   .kiriof-data-table-footer {
     @apply items-start flex-col;
   }
-  .kiriof-transactions-app .kiriof-app-toolbar {
-    @apply items-stretch flex-col;
-  }
-  .kiriof-transactions-toolbar__actions {
-    @apply w-full;
-  }
-  .kiriof-transactions-toolbar__actions [data-slot='button'] {
-    @apply flex-1;
-  }
+  
+  
   .kiriof-transactions-filterrow,
   .kiriof-transactions-filterrow:has(.kiriof-clear-filters) {
     @apply [grid-template-columns:minmax(0,1fr)] max-w-none;

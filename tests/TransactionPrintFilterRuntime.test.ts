@@ -12,7 +12,7 @@ afterAll(() => { if (buildDirectory) rmSync(buildDirectory, { recursive: true, f
 // Like DateRangeFilterRuntime: compile production once, import unique bundle bytes
 // per Window so Svelte's cached native DOM getters never cross fixture boundaries.
 // TransactionsApp, Select/bits-ui, date/status/courier controls and AutoRefresh are
-// unchanged. Only unrelated heavyweight modal/toolbar boundaries and SVG
+// unchanged. Only unrelated heavyweight modal boundaries and SVG
 // artwork are substituted; no production filter or navigation code is extracted.
 async function buildBundle(): Promise<Buffer> {
   const directory = buildDirectory = mkdtempSync(join(root, 'node_modules', '.transaction-print-build-'));
@@ -29,7 +29,6 @@ async function buildBundle(): Promise<Buffer> {
   put('entry.ts', `export {mount, unmount, flushSync} from 'svelte'; export {default as App} from '${join(root, 'src/lib/transactions/TransactionsApp.svelte')}';`);
   const build = await Bun.build({ entrypoints: [join(directory, 'entry.ts')], outdir: directory, naming: 'runtime.js', target: 'browser', conditions: ['browser'], plugins: [{ name: 'transaction-print-production-runtime', setup(builder) {
     builder.onResolve({ filter: /(?:PrintPreviewDialog|InstantProcessDialog|RequestPickupDialog|TransactionActionDialogs|InstantOperationDialog)\.svelte$/ }, () => ({ path: join(directory, 'Empty.svelte') }));
-    builder.onResolve({ filter: /Toolbar\.svelte$/ }, () => ({ path: join(directory, 'Boundary.svelte') }));
     builder.onResolve({ filter: /^@tabler\/icons-svelte$/ }, () => ({ path: join(directory, 'icons.ts') }));
     builder.onResolve({ filter: /^\$lib\// }, ({ path }) => {
       const base = join(root, 'src/lib', path.slice(5));
@@ -65,7 +64,7 @@ async function fixture(deliveryType = 'instant', initialPrint = '0', rows: any[]
   window.setInterval = ((callback: () => void) => { timers.set(++timerId, callback); return timerId; }) as any;
   window.clearInterval = ((id: number) => { timers.delete(id); }) as any;
   const saved = new Map<string, PropertyDescriptor | undefined>();
-  const globals = { window, document: window.document, navigator: window.navigator, Node: window.Node, Element: window.Element, HTMLElement: window.HTMLElement, HTMLButtonElement: window.HTMLButtonElement, HTMLMediaElement: window.HTMLMediaElement, SVGElement: window.SVGElement, DocumentFragment: window.DocumentFragment, HTMLInputElement: window.HTMLInputElement, HTMLSelectElement: window.HTMLSelectElement, Text: window.Text, Comment: window.Comment, Event: window.Event, CustomEvent: window.CustomEvent, MutationObserver: window.MutationObserver, ResizeObserver: window.ResizeObserver, getComputedStyle: window.getComputedStyle.bind(window), requestAnimationFrame: window.requestAnimationFrame.bind(window), cancelAnimationFrame: window.cancelAnimationFrame.bind(window) };
+  const globals = { HTMLAnchorElement: window.HTMLAnchorElement, window, document: window.document, navigator: window.navigator, Node: window.Node, Element: window.Element, HTMLElement: window.HTMLElement, HTMLButtonElement: window.HTMLButtonElement, HTMLMediaElement: window.HTMLMediaElement, SVGElement: window.SVGElement, DocumentFragment: window.DocumentFragment, HTMLInputElement: window.HTMLInputElement, HTMLSelectElement: window.HTMLSelectElement, Text: window.Text, Comment: window.Comment, Event: window.Event, CustomEvent: window.CustomEvent, MutationObserver: window.MutationObserver, ResizeObserver: window.ResizeObserver, getComputedStyle: window.getComputedStyle.bind(window), requestAnimationFrame: window.requestAnimationFrame.bind(window), cancelAnimationFrame: window.cancelAnimationFrame.bind(window) };
   for (const [key, value] of Object.entries(globals)) { saved.set(key, Object.getOwnPropertyDescriptor(globalThis, key)); Object.defineProperty(globalThis, key, { configurable: true, writable: true, value }); }
   const navigations: string[] = [];
   let completeNavigation: (() => void) | undefined;
@@ -73,6 +72,7 @@ async function fixture(deliveryType = 'instant', initialPrint = '0', rows: any[]
   let app: any;
   const target = window.document.createElement('main'); window.document.body.append(target);
   const bootstrap = {
+    toolbar: { title: 'Transactions', rootLabel: 'KiriminAja', rootUrl: '/wp-admin/admin.php?page=kiriminaja-setting', logoUrl: '/logo.svg' },
     filters: { delivery_type: deliveryType, key: 'parcel 42', month: '2026-01', date_from: '2026-01-02', date_to: '2026-01-27', status: 'processed,waiting_for_shipment', courier: 'gosend,grab', cod: '1', print_status: initialPrint },
     pagination: { page: 4, perPage: 50, total: 200, totalPages: 4 },
     rows, couriers: [{ value: 'gosend', label: 'GoSend', count: 2 }, { value: 'grab', label: 'Grab', count: 1 }],

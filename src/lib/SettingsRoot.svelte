@@ -1,9 +1,11 @@
 <script lang="ts">
+  import { AppRoot, Page, Button as HeaderButton } from '@yan-ad/woopify';
+  import PluginUpdateDialog from '$lib/ui/PluginUpdateDialog.svelte';
+  import RevampAnnouncementDialog from '$lib/ui/RevampAnnouncementDialog.svelte';
   import { ExternalLink as WoopifyExternalLink } from '@lucide/svelte';
   import { Button, ButtonGroup, Switch } from '@yan-ad/woopify';
   import { IconChevronRight, IconLink } from '@tabler/icons-svelte';
   import SettingsIcon from './settings/SettingsIcon.svelte';
-  import Toolbar from './ui/Toolbar.svelte';
   import type { SettingsBootstrap } from './settings/types';
   import { postWordPressAction } from './wordpress/ajax';
   import { isInternalSettingsUrl, navigateSettings } from './settings/navigation';
@@ -71,8 +73,24 @@
   }
 </script>
 
-<Toolbar toolbar={bootstrap.toolbar} onNavigate={navigateSettings} />
+  {#snippet headerMenu()}
+    {#each bootstrap.toolbar.menu?.items ?? [] as item}
+      <HeaderButton variant="tertiary" href={item.href} target="_blank">{item.label}</HeaderButton>
+    {/each}
+  {/snippet}
 
+<AppRoot
+  title={bootstrap.toolbar.title}
+  titleHref={bootstrap.toolbar.rootUrl}
+  logo={bootstrap.toolbar.logoUrl}
+  breadcrumbs={bootstrap.toolbar.title !== bootstrap.toolbar.rootLabel ? [{ label: bootstrap.toolbar.rootLabel, href: bootstrap.toolbar.rootUrl }] : []}
+  moreActions={bootstrap.toolbar.menu?.items.length ? headerMenu : undefined}
+  moreActionsLabel={bootstrap.toolbar.menu?.label}
+>
+  {#snippet actions()}
+    {#if bootstrap.toolbar.update}<PluginUpdateDialog update={bootstrap.toolbar.update} />{/if}
+  {/snippet}
+  <Page heading={bootstrap.toolbar.title}>
 {#if bootstrap.mode === 'unconfigured'}
   <section
     class="kiriof-shadcn kiriof-connect kiriof-settings-content"
@@ -203,3 +221,6 @@
     {/each}
   </div>
 {/if}
+  </Page>
+  {#if bootstrap.toolbar.announcement}<RevampAnnouncementDialog announcement={bootstrap.toolbar.announcement} />{/if}
+</AppRoot>
