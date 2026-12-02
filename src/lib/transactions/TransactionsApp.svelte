@@ -71,6 +71,13 @@
     return { ...bootstrap.filters };
   }
   let filters = $state<TransactionFilters>(initialFilters());
+  function initialPerPage(): string {
+    return String(initialBootstrap.pagination.perPage);
+  }
+  let perPage = $state(initialPerPage());
+  let committedPerPage = initialPerPage();
+  let committedCod = initialFilters().cod || 'all';
+  let committedPrintStatus = initialFilters().print_status || 'all';
   let selected = $state<Record<string, boolean>>({});
   let refreshing = $state(false);
   let searchTimer: number | null = null;
@@ -436,7 +443,8 @@
           <Select
             accessibilityLabel={bootstrap.i18n.perPage ?? 'Rows per page'}
             options={['10', '25', '50', '100'].map((value) => ({ value, label: value }))}
-            bind:value={() => String(bootstrap.pagination.perPage), (value) => void navigate({ per_page: value || '25' })}
+            bind:value={perPage}
+            onchange={() => { if (perPage !== committedPerPage) { committedPerPage = perPage; void navigate({ per_page: perPage || '25' }); } }}
             disabled={refreshing}
           />
           <AutoRefresh
@@ -482,9 +490,12 @@
               { value: '1', label: bootstrap.i18n.cod },
               { value: '0', label: bootstrap.i18n.nonCod },
             ]}
-            bind:value={() => filters.cod || 'all', (value) => {
-              filters.cod = value;
-              applySelectFilter();
+            bind:value={() => filters.cod || 'all', (value) => { filters.cod = value; }}
+            onchange={() => {
+              if ((filters.cod || 'all') !== committedCod) {
+                committedCod = filters.cod || 'all';
+                applySelectFilter();
+              }
             }}
             disabled={refreshing}
           />
@@ -513,9 +524,12 @@
             { value: '1', label: bootstrap.i18n.printed },
             { value: '0', label: bootstrap.i18n.unprinted },
           ]}
-          bind:value={() => filters.print_status || 'all', (value) => {
-            filters.print_status = value;
-            applySelectFilter();
+          bind:value={() => filters.print_status || 'all', (value) => { filters.print_status = value; }}
+          onchange={() => {
+            if ((filters.print_status || 'all') !== committedPrintStatus) {
+              committedPrintStatus = filters.print_status || 'all';
+              applySelectFilter();
+            }
           }}
           disabled={refreshing}
         />

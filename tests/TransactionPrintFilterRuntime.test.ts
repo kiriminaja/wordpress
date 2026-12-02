@@ -138,6 +138,25 @@ function expectedFilterUrl(initial: URL, printStatus: string, deliveryType = 'in
 }
 
 describe('TransactionsApp print filters (compiled production Svelte and native Woopify fields)', () => {
+  test('native select synchronization and same-value commits never navigate or start a refresh loop', async () => {
+    const h = await fixture('express', '', [], { cod: '', print_status: '' });
+    try {
+      await h.settle();
+      expect(h.navigations).toEqual([]);
+      await h.select('All payment', 'all');
+      await h.select('All prints', 'all');
+      await h.select('50', '50');
+      await h.settle();
+      expect(h.navigations).toEqual([]);
+      await h.select('50', '25');
+      expect(h.navigations).toHaveLength(1);
+      expect(new URL(h.navigations[0]).searchParams.get('per_page')).toBe('25');
+      await h.finish();
+      await h.settle();
+      expect(h.navigations).toHaveLength(1);
+    } finally { await h.cleanup(); }
+  });
+
   test('empty lists use labelled shared Empty components for each workspace without creating shipment actions', async () => {
     for (const [deliveryType, status] of [['express', 'all'], ['instant', 'all'], ['express', 'order-issue']]) {
       const h = await fixture(deliveryType, '', [], { key: '', courier: '', cod: '', status });
