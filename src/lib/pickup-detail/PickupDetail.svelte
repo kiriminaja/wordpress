@@ -2,13 +2,14 @@
   import { Truck as WoopifyTruck } from '@lucide/svelte';
   import { Printer as WoopifyPrinter } from '@lucide/svelte';
   import { Eye as WoopifyEye } from '@lucide/svelte';
-  import { Button, Tooltip } from '@yan-ad/woopify';
-  import { IconCash, IconCircleCheck, IconClock, IconCreditCard, IconMapPin, IconPackage } from '@tabler/icons-svelte';
+  import { Badge, Button, Tooltip } from '@yan-ad/woopify';
+  import { CircleCheck as BadgeCircleCheck, Clock as BadgeClock, Package as BadgePackage } from '@lucide/svelte';
+  import { IconCash, IconCreditCard, IconMapPin } from '@tabler/icons-svelte';
+  import { normalizeBadgeTone } from '$lib/admin-list/badge-tone';
   import * as Card from '$lib/components/ui/card';
   import * as Table from '$lib/components/ui/table';
   import Toolbar from '$lib/ui/Toolbar.svelte';
   import KiriofCard from '$lib/ui/KiriofCard.svelte';
-  import StatusBadge from '../admin-list/StatusBadge.svelte';
   import { courierImage } from '../transactions/courier-images';
   import type { PickupDetailBootstrap } from './types';
 
@@ -201,21 +202,20 @@
                 <strong>{currency(row.package.codValue)}</strong>
               </Table.Cell>
               <Table.Cell>
-                <StatusBadge
-                  label={row.status.label}
-                  tone={row.status.tone}
+                <Badge
+                  tone={normalizeBadgeTone(row.status.tone)}
                   icon={row.status.tone === 'success'
-                    ? IconCircleCheck
+                    ? BadgeCircleCheck
                     : row.status.tone === 'warning'
-                      ? IconClock
+                      ? BadgeClock
                       : row.status.tone === 'primary'
-                        ? IconPackage
+                        ? BadgePackage
                         : row.status.tone === 'teal'
                           ? WoopifyTruck
                           : row.status.tone === 'info'
                             ? WoopifyTruck
-                            : IconPackage}
-                />
+                            : BadgePackage}
+                >{row.status.label}</Badge>
               </Table.Cell>
               <Table.Cell class="is-actions">
                 <div class="kiriof-row-actions">

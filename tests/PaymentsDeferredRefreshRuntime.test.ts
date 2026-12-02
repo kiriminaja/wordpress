@@ -67,7 +67,7 @@ async function buildBundle(): Promise<Buffer> {
           builder.onResolve(
             {
               filter:
-                /(?:Toolbar|WorkspaceTabs|DateRangeFilter|DataTableFooter|StatusBadge)\.svelte$/,
+                /(?:Toolbar|WorkspaceTabs|DateRangeFilter|DataTableFooter)\.svelte$/,
             },
             () => ({ path: join(directory, 'Empty.svelte') }),
           );

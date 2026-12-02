@@ -4,7 +4,7 @@
   import { IconSearch } from '@tabler/icons-svelte';
   import { Button, type IconSource, Popover } from '@yan-ad/woopify';
   import KiriofCheckbox from '$lib/ui/KiriofCheckbox.svelte';
-  import { Badge } from '$lib/components/ui/badge';
+  import { Badge } from '@yan-ad/woopify';
   import * as InputGroup from '$lib/components/ui/input-group';
   import {
     parseFilterSelection,
@@ -98,7 +98,7 @@
 >
   <span class="!flex min-w-0 items-center gap-2">
     <span class="truncate">{selectedText}</span>
-    {#if committed.length > 1}<Badge variant="secondary" class="!px-1.5 !py-0">
+    {#if committed.length > 1}<Badge>
         {committed.length}
       </Badge>{/if}
   </span>

@@ -9,7 +9,6 @@ import { cn } from '../src/lib/utils';
 
 const root = resolve(import.meta.dir, '..');
 const recipes = [
-  'badge/badge',
   'alert/alert',
   'empty/empty-media',
   'field/field',

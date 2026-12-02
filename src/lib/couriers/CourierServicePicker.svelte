@@ -1,6 +1,6 @@
 <script lang="ts">
   import { IconSearch } from '@tabler/icons-svelte';
-  import { Badge } from '$lib/components/ui/badge';
+  import { Badge } from '@yan-ad/woopify';
   import { Button } from '@yan-ad/woopify';
   import * as InputGroup from '$lib/components/ui/input-group';
   import CourierLogo from '$lib/ui/CourierLogo.svelte';
@@ -142,10 +142,10 @@
           {/if}
           {#if status.indeterminate || courier.unavailable}
             <div class="mt-2 !flex flex-wrap gap-1.5">
-              {#if status.indeterminate}<Badge variant="secondary">
+              {#if status.indeterminate}<Badge>
                   {i18n.filterPartial ?? 'Partially enabled'}
                 </Badge>{/if}
-              {#if courier.unavailable}<Badge variant="outline">
+              {#if courier.unavailable}<Badge>
                   {i18n.unavailable ?? 'Unavailable'}
                 </Badge>{/if}
             </div>
@@ -164,12 +164,10 @@
                     {service.code === '*' ? (i18n.allServices ?? service.name) : service.name}
                   </span>
                   {#if service.code !== '*'}<Badge
-                      variant="secondary"
-                      class="!px-1.5 !py-0 !text-xs !font-normal"
                     >
                       {service.code}
                     </Badge>{/if}
-                  {#if service.unavailable}<Badge variant="outline">
+                  {#if service.unavailable}<Badge>
                       {i18n.unavailable ?? 'Unavailable'}
                     </Badge>{/if}
                 </label>

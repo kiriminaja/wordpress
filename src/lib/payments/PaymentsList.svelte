@@ -3,13 +3,13 @@
   import { X as WoopifyX } from '@lucide/svelte';
   import { QrCode as WoopifyQrcode } from '@lucide/svelte';
   import { Landmark as WoopifyBuildingBank } from '@lucide/svelte';
-  import { Button, Tooltip } from '@yan-ad/woopify';
+  import { Badge, Button, Tooltip } from '@yan-ad/woopify';
   import { onDestroy } from 'svelte';
-  import { IconCircleCheck, IconClock, IconSearch } from '@tabler/icons-svelte';
+  import { CircleCheck as BadgeCircleCheck, Clock as BadgeClock } from '@lucide/svelte';
+  import { IconSearch } from '@tabler/icons-svelte';
   import * as InputGroup from '$lib/components/ui/input-group';
   import * as Table from '$lib/components/ui/table';
   import DataTableFooter from '../admin-list/DataTableFooter.svelte';
-  import StatusBadge from '../admin-list/StatusBadge.svelte';
   import Toolbar from '$lib/ui/Toolbar.svelte';
   import KiriofCard from '$lib/ui/KiriofCard.svelte';
   import WorkspaceTabs from '$lib/ui/WorkspaceTabs.svelte';
@@ -254,16 +254,13 @@
                 <Table.Cell><strong>{row.fees}</strong></Table.Cell>
                 <Table.Cell>{row.orders} {bootstrap.i18n.order}</Table.Cell>
                 <Table.Cell>
-                  <StatusBadge
-                    label={row.method}
+                  <Badge
                     tone={row.method === 'QRIS' ? 'info' : 'neutral'}
                     icon={row.method === 'QRIS' ? WoopifyQrcode : WoopifyBuildingBank}
-                  />
+                  >{row.method}</Badge>
                 </Table.Cell>
                 <Table.Cell>
-                  <StatusBadge
-                    label={bootstrap.statusTabs.find((tab) => tab.value === row.status)?.label ??
-                      row.status}
+                  <Badge
                     tone={row.status === 'cancelled'
                       ? 'critical'
                       : row.status === 'paid'
@@ -272,9 +269,10 @@
                     icon={row.status === 'cancelled'
                       ? WoopifyX
                       : row.status === 'paid'
-                        ? IconCircleCheck
-                        : IconClock}
-                  />
+                        ? BadgeCircleCheck
+                        : BadgeClock}
+                  >{bootstrap.statusTabs.find((tab) => tab.value === row.status)?.label ??
+                      row.status}</Badge>
                 </Table.Cell>
                 <Table.Cell class="text-right">
                   <div class="kiriof-row-actions">

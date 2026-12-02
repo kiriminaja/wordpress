@@ -12,7 +12,7 @@ afterAll(() => {
   if (buildDirectory) rmSync(buildDirectory, { recursive: true, force: true });
 });
 
-// Compile the actual dialog, shared Badge/Button, icons and bits-ui once. Each
+// Compile the actual dialog, native Woopify Badge/Button, icons and bits-ui once. Each
 // Window imports unique bundle bytes so Svelte's DOM caches remain isolated.
 async function buildBundle() {
   const directory = (buildDirectory = mkdtempSync(
@@ -216,16 +216,17 @@ describe('Plugin update dialog (compiled production and real bits-ui)', () => {
     try {
       expect(h.trigger.getAttribute('aria-label')).toBe(update.label);
       expect(h.trigger.textContent?.trim()).toBe(update.label);
-      expect(h.trigger.classList.contains('min-h-6')).toBe(true);
-      const badge = h.trigger;
-      expect(badge.querySelector('[data-slot="badge"]')).toBeNull();
-      expect(badge.classList.contains('appearance-none')).toBe(true);
-      expect(badge.classList.contains('shadow-none')).toBe(true);
-      expect(badge.classList.contains('border-solid')).toBe(true);
-      expect(badge.classList.contains('border-warning-border')).toBe(true);
-      expect(badge.className).toContain('bg-warning-background');
-      expect(badge.querySelector(':scope > svg[data-icon="inline-start"]')).not.toBeNull();
-      expect(badge.className).toContain('[&>svg]:size-3!');
+      expect(h.trigger.tagName).toBe('BUTTON');
+      expect(h.trigger.classList.contains('appearance-none')).toBe(true);
+      const badge = h.trigger.querySelector(':scope > .badge')!;
+      expect(badge).not.toBeNull();
+      expect(badge.getAttribute('data-tone')).toBe('warning');
+      expect(badge.getAttribute('data-color')).toBe('base');
+      expect(badge.getAttribute('data-size')).toBe('base');
+      expect(badge.querySelector('.badge-content')?.textContent).toBe(update.label);
+      expect(badge.querySelector('.badge-icon [aria-hidden="true"] svg')).not.toBeNull();
+      expect(badge.querySelector('[role="img"]')).toBeNull();
+      expect(h.trigger.querySelector(':scope > svg')).toBeNull();
       await h.open();
       const dialog = h.dialog();
       expect(dialog).not.toBeNull();

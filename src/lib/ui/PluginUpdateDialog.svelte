@@ -1,10 +1,8 @@
 <script lang="ts">
   import { ExternalLink as WoopifyExternalLink } from '@lucide/svelte';
-  import { ButtonGroup, Button } from '@yan-ad/woopify';
-  import { IconPackage } from '@tabler/icons-svelte';
-  import { badgeVariants } from '$lib/components/ui/badge';
+  import { Badge, ButtonGroup, Button } from '@yan-ad/woopify';
+  import { Package } from '@lucide/svelte';
   import * as Dialog from '$lib/components/ui/dialog';
-  import { cn } from '$lib/utils';
   import type { ToolbarUpdate } from './toolbar';
 
   let {
@@ -19,14 +17,10 @@
 
 <Dialog.Root>
   <Dialog.Trigger
-    class={cn(
-      badgeVariants({ tone: 'warning' }),
-      'kiriof-plugin-update-trigger min-h-6 min-w-6 max-w-40 cursor-pointer appearance-none border-solid shadow-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring sm:max-w-60',
-    )}
+    class="cursor-pointer appearance-none border-0 bg-transparent p-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
     aria-label={update.label}
   >
-    <IconPackage data-icon="inline-start" aria-hidden="true" />
-    <span class="min-w-0 truncate">{update.label}</span>
+    <Badge tone="warning" icon={Package}>{update.label}</Badge>
   </Dialog.Trigger>
 
   <Dialog.Content class="kiriof-shadcn kiriof-plugin-update-dialog" closeLabel={update.closeLabel}>

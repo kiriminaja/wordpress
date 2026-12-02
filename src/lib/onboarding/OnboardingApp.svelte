@@ -13,7 +13,7 @@
   import { resolveMapConfig } from '../../buyer/map/config';
   import type { MapSession } from '../../buyer/map/types';
   import { Alert, AlertDescription, AlertTitle } from '$lib/components/ui/alert';
-  import { Badge } from '$lib/components/ui/badge';
+  import { Badge } from '@yan-ad/woopify';
   import {
     Card,
     CardContent,
@@ -724,7 +724,7 @@
                     <span>
                       {account.profile?.name || 'KiriminAja account connected'}
                     </span>
-                    <Badge class="bg-primary/10 text-primary hover:bg-primary/15">Connected</Badge>
+                    <Badge tone="success">Connected</Badge>
                   </div>
                   <div class="text-xs leading-5 text-muted-foreground">
                     {#if account.profile?.email}

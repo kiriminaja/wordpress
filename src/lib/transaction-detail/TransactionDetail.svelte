@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { CircleCheck as BadgeCircleCheck, CircleX as BadgeCircleX, Clock as BadgeClock, Package as BadgePackage, Truck as BadgeTruck } from '@lucide/svelte';
   import { X as WoopifyX } from '@lucide/svelte';
   import { ArrowLeftRight as WoopifySwitch2 } from '@lucide/svelte';
   import { Route as WoopifyRoute } from '@lucide/svelte';
@@ -8,13 +9,13 @@
   import { CreditCard as WoopifyCreditCard } from '@lucide/svelte';
   import { BanknoteArrowUp as WoopifyCashBanknoteEdit } from '@lucide/svelte';
   import { TriangleAlert as WoopifyAlertTriangle } from '@lucide/svelte';
-  import { Button, Tooltip } from '@yan-ad/woopify';
+  import { Badge, Button, Tooltip } from '@yan-ad/woopify';
   import { onMount } from 'svelte';
   import { IconBox, IconCheck, IconCircleCheck, IconExternalLink, IconMapPin, IconPackage, IconPhone, IconRoute, IconTruck, IconUser } from '@tabler/icons-svelte';
+  import { normalizeBadgeTone } from '$lib/admin-list/badge-tone';
   import * as Card from '$lib/components/ui/card';
-  import StatusBadge from '$lib/admin-list/StatusBadge.svelte';
   import DeferredDialog from '$lib/ui/DeferredDialog.svelte';
-  import { type InstantOperationMode, instantStatusIcon } from '$lib/transactions/types';
+  import type { InstantOperationMode, InstantStatusPresentation } from '$lib/transactions/types';
   import KiriofCard from '$lib/ui/KiriofCard.svelte';
   import CopyableValue from '$lib/ui/CopyableValue.svelte';
   import Toolbar from '$lib/ui/Toolbar.svelte';
@@ -62,6 +63,28 @@
   let actionDialog = $state<TransactionActionDialog | null>(null);
   let instantOperation = $state<InstantOperationMode | null>(null);
   let printPreviewOpen = $state(false);
+
+  function instantBadgeIcon(status: InstantStatusPresentation) {
+    if (status.key === 'waiting_for_shipment') return BadgePackage;
+    if (status.key === 'on_delivery') return BadgeTruck;
+    if (status.key === 'shipment_problem' || status.key === 'need_confirmation')
+      return WoopifyAlertTriangle;
+    switch (status.tone) {
+      case 'success':
+        return BadgeCircleCheck;
+      case 'danger':
+      case 'critical':
+        return BadgeCircleX;
+      case 'warning':
+        return WoopifyAlertTriangle;
+      case 'teal':
+        return BadgeTruck;
+      case 'primary':
+        return BadgePackage;
+      default:
+        return BadgeClock;
+    }
+  }
 
   function finishAction(): void {
     if (onNavigate) {
@@ -167,24 +190,22 @@
         <Card.Header class="!flex !flex-wrap !items-center !justify-between gap-2 p-3 border-b">
           <Card.Title class="!flex !flex-wrap !items-center gap-2">
             {#if transaction.deliveryType === 'instant'}
-              {@const InstantIcon = instantStatusIcon(transaction.status)}
+              {@const InstantIcon = instantBadgeIcon(transaction.status)}
               {#if !transaction.status.tooltip}
                 <span>
-                  <StatusBadge
-                    label={transaction.status.label}
-                    tone={transaction.status.tone}
+                  <Badge
+                    tone={normalizeBadgeTone(transaction.status.tone)}
                     icon={InstantIcon}
-                  />
+                  >{transaction.status.label}</Badge>
                 </span>
               {:else}
                 <Tooltip content={transaction.status.tooltip || ''}>
                   {#snippet trigger()}
                     <span>
-                      <StatusBadge
-                        label={transaction.status.label}
-                        tone={transaction.status.tone}
+                      <Badge
+                        tone={normalizeBadgeTone(transaction.status.tone)}
                         icon={InstantIcon}
-                      />
+                      >{transaction.status.label}</Badge>
                     </span>
                   {/snippet}
                 </Tooltip>
@@ -192,16 +213,15 @@
               {#if transaction.status.issue}<Tooltip content={String(transaction.status.issue)}>
                 {#snippet trigger()}
                       <span>
-                        <StatusBadge
-                          label={i18n.instantIssue}
+                        <Badge
                           tone="warning"
                           icon={WoopifyAlertTriangle}
-                        />
+                        >{i18n.instantIssue}</Badge>
                       </span>
                 {/snippet}
               </Tooltip>{/if}
             {:else}
-              <StatusBadge label={transaction.status.label} tone={transaction.status.tone} />
+              <Badge tone={normalizeBadgeTone(transaction.status.tone)}>{transaction.status.label}</Badge>
             {/if}
             {#if transaction.shipment.buyerPaymentStatus}
               <span
@@ -209,15 +229,14 @@
                 title={i18n.buyerPaymentStatus}
                 aria-label={`${i18n.buyerPaymentStatus}: ${transaction.shipment.buyerPaymentStatus}`}
               >
-                <StatusBadge
-                  label={transaction.shipment.buyerPaymentStatus}
+                <Badge
                   tone={transaction.shipment.buyerPaymentStatus === i18n.paid
                     ? 'success'
                     : transaction.shipment.buyerPaymentStatus === i18n.unpaid
                       ? 'warning'
                       : 'neutral'}
                   icon={WoopifyCreditCard}
-                />
+                >{transaction.shipment.buyerPaymentStatus}</Badge>
               </span>
             {/if}
           </Card.Title>
@@ -458,18 +477,15 @@
           </Card.Title>
           <div class="!flex !max-w-full flex-wrap !justify-end gap-1.5">
             {#if transaction.deliveryType === 'express'}
-              <StatusBadge
-                label={transaction.paymentLabel}
+              <Badge
                 tone={transaction.isCod ? 'info' : 'neutral'}
-              /><StatusBadge
-                label={i18n.pickup}
+              >{transaction.paymentLabel}</Badge><Badge
                 tone="warning"
-              />{#if transaction.shipment.paymentStatus}<StatusBadge
-                  label={transaction.shipment.paymentStatus}
+              >{i18n.pickup}</Badge>{#if transaction.shipment.paymentStatus}<Badge
                   tone={transaction.shipment.paymentStatus === i18n.unpaid ? 'warning' : 'success'}
-                />{/if}
+                >{transaction.shipment.paymentStatus}</Badge>{/if}
             {:else}
-              <StatusBadge label={vehicleLabel} tone="neutral" />
+              <Badge tone="neutral">{vehicleLabel}</Badge>
             {/if}
           </div>
         </Card.Header>
