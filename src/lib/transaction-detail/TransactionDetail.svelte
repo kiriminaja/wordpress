@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { CircleX, Store, UserRound, Package, Truck, ClipboardList } from '@lucide/svelte';
+  import { CircleX, Store, UserRound, Package, Truck, Inbox } from '@lucide/svelte';
   import { Banner, AppRoot, Page, Section, Icon, Button as HeaderButton } from '@yan-ad/woopify';
   import { CircleCheck as BadgeCircleCheck, CircleX as BadgeCircleX, Clock as BadgeClock, Package as BadgePackage, Truck as BadgeTruck } from '@lucide/svelte';
   import { CircleAlert } from '@lucide/svelte';
@@ -12,9 +12,9 @@
   import { CreditCard as WoopifyCreditCard } from '@lucide/svelte';
   import { BanknoteArrowUp as WoopifyCashBanknoteEdit } from '@lucide/svelte';
   import { TriangleAlert as WoopifyAlertTriangle } from '@lucide/svelte';
-  import { Badge, Button, ButtonGroup, Tooltip, Link } from '@yan-ad/woopify';
+  import { Badge, Button, ButtonGroup, Tooltip, Link, Stepper } from '@yan-ad/woopify';
   import { onMount } from 'svelte';
-  import { IconBox, IconCheck, IconCircleCheck, IconExternalLink } from '@tabler/icons-svelte';
+  import { IconBox, IconCircleCheck, IconExternalLink } from '@tabler/icons-svelte';
   import { normalizeBadgeTone } from '$lib/admin-list/badge-tone';
   import DeferredDialog from '$lib/ui/DeferredDialog.svelte';
   import type { InstantOperationMode, InstantStatusPresentation } from '$lib/transactions/types';
@@ -57,6 +57,14 @@
         ? (i18n.mobil ?? 'Mobil')
         : transaction.vehicle || i18n.vehicleUnavailable,
   );
+  const progressSteps = $derived(transaction.steps.map((step, index) => ({
+    id: `shipment-step-${index}`,
+    label: step.label,
+    description: step.date || i18n.pending || 'Pending',
+    status: step.completed ? 'complete' as const :
+      index === transaction.steps.findIndex((item) => !item.completed) ? 'current' as const : 'pending' as const,
+  })));
+
   let tracking = $state<TrackingResponse | null>(null);
   let trackingError = $state('');
   let loadingTracking = $state(false);
@@ -237,8 +245,8 @@
 
   <div class="!grid !items-start gap-4 xl:grid-cols-[minmax(0,1fr)_22.5rem]">
     <main class="!grid min-w-0 gap-4">
-      <Section heading={transaction.orderNumber} subheading={transaction.createdAt}>
-        {#snippet graphic()}<Icon type={ClipboardList} />{/snippet}
+      <Section heading={`${i18n.detail || 'Detail'}: ${transaction.orderNumber}`} subheading={`${i18n.createdAt || 'Created at'}: ${transaction.createdAt}`}>
+        {#snippet graphic()}<Icon type={Inbox} />{/snippet}
         {#snippet accessory()}
             {#if transaction.deliveryType === 'instant'}
               {@const InstantIcon = instantBadgeIcon(transaction.status)}
@@ -268,86 +276,18 @@
             {:else}
               <Badge tone={normalizeBadgeTone(transaction.status.tone)}>{transaction.status.label}</Badge>
             {/if}
-            {#if transaction.shipment.buyerPaymentStatus}
-              <Tooltip content={`${i18n.buyerPaymentStatus}: ${transaction.shipment.buyerPaymentStatus}`}>
-                {#snippet trigger()}
-                <Badge
-                  tone={transaction.shipment.buyerPaymentStatus === i18n.paid
-                    ? 'success'
-                    : transaction.shipment.buyerPaymentStatus === i18n.unpaid
-                      ? 'warning'
-                      : 'neutral'}
-                  icon={WoopifyCreditCard}
-                >{transaction.shipment.buyerPaymentStatus}</Badge>
-                {/snippet}
-              </Tooltip>
-            {/if}
+            {#if transaction.printed}<Badge tone="success" icon={WoopifyPrinter}>{i18n.printed || 'Printed'}</Badge>{/if}
         {/snippet}
-        <div class="!grid gap-3">
-          <dl
-            class="kiriof-detail-carrier-payment !flex min-w-0 !flex-wrap !items-center gap-x-4 gap-y-1 text-xs"
-          >
+        {#snippet supplemental()}
+          <div class="flex flex-wrap gap-x-3 gap-y-1 text-xs">
             {#each [[i18n.paymentId, transaction.shipment.paymentId], [i18n.paymentMethod, transaction.shipment.paymentMethod], [i18n.paymentStatus, transaction.shipment.paymentStatus]] as [label, value]}
-              <div class="!flex min-w-0 items-baseline gap-x-1.5">
-                <dt class="shrink-0 text-muted-foreground">{label}</dt>
-                <dd
-                  class="m-0 min-w-0 max-w-64 truncate font-semibold text-foreground"
-                  title={value || undefined}
-                >
-                  {value || '—'}
-                </dd>
-              </div>
+              <span><strong>{label}:</strong> {value || '—'}</span>
             {/each}
-          </dl>
-          {#if transaction.pickupNumber && transaction.pickupNumber !== transaction.shipment.paymentId}
-            <div class="!flex items-baseline gap-1.5 text-xs text-muted-foreground">
-              <span>{i18n.pickupId}</span><strong class="text-sm font-semibold text-foreground">
-                {transaction.pickupNumber}
-              </strong>
-            </div>
-          {/if}
-          {#if transaction.deliveryType === 'express' && transaction.steps.length > 0}
-            <div class="relative mt-4 !grid grid-cols-3 pb-1">
-              <span class="absolute top-[13px] left-7 right-7 h-0.5 bg-border"></span>
-              {#each transaction.steps as step, index}
-                {#if index === transaction.steps.length - 1}
-                  <div
-                    class="absolute top-0 right-0 !grid justify-items-end text-right text-muted-foreground"
-                  >
-                    <span
-                      class="relative z-10 !grid size-7 place-items-center rounded-full border border-border bg-background"
-                    >
-                      {#if step.completed}<IconCheck />{:else}<IconBox />{/if}
-                    </span>
-                    <strong class="mt-2 text-xs font-semibold text-foreground">
-                      {step.label}
-                    </strong>
-                    <small class="mt-1 min-h-4 text-[11px] leading-tight">
-                      {step.date || '—'}
-                    </small>
-                  </div>
-                {:else}
-                  <div class="relative text-muted-foreground">
-                    <span
-                      class="relative z-10 !grid size-7 place-items-center rounded-full border border-border bg-background"
-                    >
-                      {#if step.completed}<IconCheck />{:else}<IconBox />{/if}
-                    </span>
-                    {#if step.completed}<span
-                        class="absolute top-[13px] left-7 right-0 h-0.5 origin-left scale-x-0 bg-primary motion-reduce:scale-x-100 motion-reduce:animate-none animate-[kiriof-detail-step-progress_520ms_ease-out_forwards]"
-                      ></span>{/if}
-                    <strong class="mt-2 !block truncate text-xs font-semibold text-foreground">
-                      {step.label}
-                    </strong>
-                    <small class="mt-1 !block min-h-4 text-[11px] leading-tight">
-                      {step.date || '—'}
-                    </small>
-                  </div>
-                {/if}
-              {/each}
-            </div>
-          {/if}
-        </div>
+          </div>
+        {/snippet}
+        {#if transaction.deliveryType === 'express' && progressSteps.length}
+          <Stepper steps={progressSteps} accessibilityLabel={i18n.shipmentProgress || 'Shipment progress'} />
+        {/if}
         {#if transaction.deliveryType === 'instant'}
           <InstantRouteMap
             embedded

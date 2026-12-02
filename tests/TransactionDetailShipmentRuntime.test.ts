@@ -40,7 +40,7 @@ function readdirIsDirectory(path: string): boolean {
 }
 
 
-async function fixture(options: { deliveryType?: string; vehicle?: string | null; costs?: Record<string, number>; payment?: Record<string, string>; fallback?: boolean; cancel?: boolean; cancelDeficit?: boolean; contacts?: boolean } = {}) {
+async function fixture(options: { deliveryType?: string; vehicle?: string | null; costs?: Record<string, number>; payment?: Record<string, string>; fallback?: boolean; cancel?: boolean; cancelDeficit?: boolean; contacts?: boolean; steps?: { label: string; date: string; completed: boolean }[]; printed?: boolean; createdAt?: string; status?: { label: string; tone: string }; pending?: string } = {}) {
   const directory = mkdtempSync(join(root, 'node_modules', '.transaction-detail-runtime-'));
   const window = new happy.Window({ url: 'https://fixture.test/wp-admin/' });
   installNativeDialog(window);
@@ -54,8 +54,8 @@ async function fixture(options: { deliveryType?: string; vehicle?: string | null
     toolbar: { title: 'Transactions', rootLabel: 'KiriminAja', rootUrl: '/wp-admin/admin.php?page=kiriminaja-setting', logoUrl: '/logo.svg' }, bootstrapError: options.fallback ? 'Fallback detail available' : '',
     transaction: {
       deliveryType: options.deliveryType ?? 'express', vehicle: options.vehicle === undefined ? 'motor' : options.vehicle,
-      id: 42, orderId: '42', orderNumber: '#42', orderUrl: '', createdAt: '', paymentLabel: 'COD', isCod: false,
-      supportsLiveTracking: false, pickupNumber: '', status: { label: 'Processed', tone: 'neutral' }, steps: [],
+      id: 42, orderId: '42', orderNumber: '#42', orderUrl: '', createdAt: options.createdAt ?? '', printed: options.printed ?? false, paymentLabel: 'COD', isCod: false,
+      supportsLiveTracking: false, pickupNumber: '', status: options.status ?? { label: 'Processed', tone: 'neutral' }, steps: options.steps ?? [],
       sender: { name: 'Sender', phone: options.contacts ? '0812345' : '', address: options.contacts ? ['Warehouse road', 'Jakarta 11560'] : [] }, recipient: { name: 'Recipient', phone: options.contacts ? '0812346' : '', email: options.contacts ? 'recipient@example.test' : '', address: options.contacts ? ['Delivery road', 'Jakarta 12910'] : [] },
       package: { weight: 100, length: 1, width: 2, height: 3 }, items: [], notes: [],
       shipment: {
@@ -66,7 +66,7 @@ async function fixture(options: { deliveryType?: string; vehicle?: string | null
       actions: { track: false, changeOrigin: false, adjustDeficit: false, cancelDeficit: options.cancelDeficit ?? false, cancel: options.cancel ?? false, data: {} },
     },
     ajax: { url: '/ajax', nonce: 'test', printPreviewNonce: 'print' }, shipmentLocations: [], locationsUrl: '',
-    i18n: { sender: 'Sender', recipient: 'Recipient', contactRecipient: 'Contact Recipient', printLabel: 'Print Label', cancel: 'Cancel', shipment: 'Shipment', orderId: 'Order ID', orderSubtotal: 'Order Subtotal', totalShipping: 'Total Shipping', actualShipping: 'Actual Shipping', shipping: 'Shipping', shippingDiscount: 'Shipping Discount', insurance: 'Insurance', codFee: 'COD Fee', adminFee: 'Admin Fee', total: 'Total', paymentMethod: 'Payment Method', paymentStatus: 'Payment Status', paymentId: 'Payment ID', pickup: 'Pickup', unpaid: 'Unpaid', vehicle: 'Vehicle', vehicleUnavailable: 'Vehicle unavailable', motor: 'Translated Motor', mobil: 'Translated Mobil' },
+    i18n: { sender: 'Sender', recipient: 'Recipient', contactRecipient: 'Contact Recipient', printLabel: 'Print Label', cancel: 'Cancel', shipment: 'Shipment', orderId: 'Order ID', orderSubtotal: 'Order Subtotal', totalShipping: 'Total Shipping', actualShipping: 'Actual Shipping', shipping: 'Shipping', shippingDiscount: 'Shipping Discount', insurance: 'Insurance', codFee: 'COD Fee', adminFee: 'Admin Fee', total: 'Total', paymentMethod: 'Payment Method', paymentStatus: 'Payment Status', paymentId: 'Payment ID', pickup: 'Pickup', unpaid: 'Unpaid', vehicle: 'Vehicle', vehicleUnavailable: 'Vehicle unavailable', motor: 'Translated Motor', mobil: 'Translated Mobil', pending: options.pending },
   };
   async function cleanup() {
     if (app) await runtime.unmount(app);
@@ -84,12 +84,84 @@ async function fixture(options: { deliveryType?: string; vehicle?: string | null
     const card = heading!.closest('section')!;
     expect(card.getAttribute('aria-labelledby')).toBe(heading!.id);
     const rows = () => [...card.querySelectorAll('dl > div')].map((node) => [node.querySelector('dt')?.textContent?.trim(), node.querySelector('dd')?.textContent?.trim()]);
-    const paymentRows = () => [...target.querySelectorAll('.kiriof-detail-carrier-payment > div')].map((node) => [node.querySelector('dt')?.textContent?.trim(), node.querySelector('dd')?.textContent?.trim()]);
-    return { card, target, rows, paymentRows, cleanup };
+    const detailHeading = [...target.querySelectorAll('section > header h2')].find((node) => node.textContent?.includes('#42'))!;
+    const detail = detailHeading.closest('section')!;
+    const paymentRows = () => [...detail.querySelectorAll(':scope > header .actions span')].filter((node) => node.querySelector(':scope > strong')).map((node) => {
+      const label = node.querySelector('strong')!;
+      return [label.textContent!.replace(/:$/, ''), [...node.childNodes].filter((child) => child !== label).map((child) => child.textContent).join('').trim()];
+    });
+    return { card, detail, target, rows, paymentRows, cleanup };
   } catch (error) { await cleanup(); throw error; }
 }
 
 describe('TransactionDetail shipment (compiled production Svelte)', () => {
+  for (const deliveryType of ['express', 'instant']) test(`${deliveryType} detail uses native Section graphic, accessory badges and supplemental payment metadata`, async () => {
+    const h = await fixture({ deliveryType, printed: true, createdAt: '02 Dec 2026, 10:30', status: { label: 'Delivered', tone: 'success' } });
+    try {
+      const header = h.detail.querySelector(':scope > header')!;
+      const heading = header.querySelector('h2')!;
+      expect(heading.textContent).toBe('Detail: #42');
+      expect(h.detail.getAttribute('aria-labelledby')).toBe(heading.id);
+      expect(header.querySelector('p')?.textContent).toBe('Created at: 02 Dec 2026, 10:30');
+      expect(header.querySelector('[aria-hidden="true"] svg.lucide-inbox')).not.toBeNull();
+      expect(header.querySelector('.title')?.textContent).toContain('Delivered');
+      expect(header.querySelector('.title')?.textContent).toContain('Printed');
+      expect(header.querySelector('.title svg.lucide-printer')).not.toBeNull();
+      expect(h.paymentRows()).toEqual([['Payment ID', 'PAY-42'], ['Payment Method', 'QRIS'], ['Payment Status', 'Paid']]);
+      expect(header.querySelector('.actions dl')).toBeNull();
+      expect(h.target.querySelector('.kiriof-detail-carrier-payment')).toBeNull();
+    } finally { await h.cleanup(); }
+  });
+
+  test('express preserves supplied dates and completed flags even after the first unfinished milestone', async () => {
+    const h = await fixture({ steps: [
+      { label: 'Created', date: '02 Dec 2026, 10:00', completed: true },
+      { label: 'Pickup', date: '02 Dec 2026, 11:00', completed: false },
+      { label: 'Shipped', date: '02 Dec 2026, 12:00', completed: true },
+      { label: 'Delivered', date: '', completed: false },
+    ] });
+    try {
+      const items = [...h.detail.querySelectorAll('.stepper ol > li')];
+      expect(items.map((item) => item.getAttribute('data-status'))).toEqual(['complete', 'current', 'complete', 'pending']);
+      expect(items.map((item) => item.querySelector('.description')?.textContent)).toEqual(['02 Dec 2026, 10:00', '02 Dec 2026, 11:00', '02 Dec 2026, 12:00', 'Pending']);
+      expect(h.detail.querySelectorAll('[aria-current="step"]')).toHaveLength(1);
+    } finally { await h.cleanup(); }
+  });
+
+  for (const completedCount of [0, 1, 2, 3, 4]) test(`express native Stepper maps ${completedCount} completed milestones and the first unfinished current`, async () => {
+    const steps = ['Created', 'Pickup', 'Shipped', 'Delivered'].map((label, index) => ({ label, completed: index < completedCount, date: index < completedCount ? `02 Dec 2026, ${10 + index}:00` : '' }));
+    const h = await fixture({ steps });
+    try {
+      const stepper = h.detail.querySelector('.stepper')!;
+      expect(stepper).not.toBeNull();
+      const list = stepper.querySelector('ol[aria-label="Shipment progress"]')!;
+      const items = [...list.querySelectorAll(':scope > li')];
+      expect(items).toHaveLength(4);
+      expect(items.map((item) => item.querySelector('.label')?.textContent)).toEqual(steps.map((step) => step.label));
+      expect(items.map((item) => item.querySelector('.description')?.textContent)).toEqual(steps.map((step) => step.date || 'Pending'));
+      expect(items.map((item) => item.getAttribute('data-status'))).toEqual(steps.map((_, index) => index < completedCount ? 'complete' : index === completedCount ? 'current' : 'pending'));
+      expect(items.filter((item) => item.getAttribute('aria-current') === 'step')).toHaveLength(completedCount < 4 ? 1 : 0);
+      expect(h.detail.querySelector('[role="progressbar"], .kiriof-detail-progress, .kiriof-detail-steps')).toBeNull();
+      expect(h.detail.querySelector(':scope > header .title')?.textContent).not.toContain('Printed');
+    } finally { await h.cleanup(); }
+  });
+
+  test('express uses localized pending descriptions and omits the Stepper when milestones are absent', async () => {
+    for (const steps of [[], [{ label: 'Pickup', completed: false, date: '' }]]) {
+      const h = await fixture({ steps, pending: 'Menunggu' });
+      try {
+        expect(h.detail.querySelectorAll('.stepper')).toHaveLength(steps.length ? 1 : 0);
+        if (steps.length) expect(h.detail.querySelector('.description')?.textContent).toBe('Menunggu');
+      } finally { await h.cleanup(); }
+    }
+  });
+
+  test('Instant keeps its embedded map boundary without an express Stepper even with milestones', async () => {
+    const h = await fixture({ deliveryType: 'instant', steps: [{ label: 'Pickup', date: '', completed: false }] });
+    try { expect(h.detail.querySelector('.stepper, ol[aria-label="Shipment progress"]')).toBeNull(); }
+    finally { await h.cleanup(); }
+  });
+
   test('contact Sections keep names/email inline, plain phone links and a compact address block', async () => {
     const h = await fixture({ contacts: true });
     try {

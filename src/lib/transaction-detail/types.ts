@@ -27,6 +27,7 @@ export type TransactionDetailBootstrap = {
     orderNumber: string;
     orderUrl: string;
     createdAt: string;
+    printed?: boolean;
     paymentLabel: string;
     isCod: boolean;
     supportsLiveTracking: boolean;
