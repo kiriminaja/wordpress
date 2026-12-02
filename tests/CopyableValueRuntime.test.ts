@@ -99,8 +99,7 @@ function expectSuccess(h: Awaited<ReturnType<typeof fixture>>) {
   expect(h.button().getAttribute('aria-label')).toBe('Tracking copied');
   const icon = h.button().querySelector('svg.lucide-check');
   expect(icon).not.toBeNull();
-  expect(icon?.parentElement?.style.color).not.toBe('');
-  expect(icon?.parentElement?.style.color).not.toBe('inherit');
+  expect(h.button().getAttribute('data-icon-only')).toBe('true');
   expect(h.button().querySelector('svg.lucide-clipboard')).toBeNull();
   expect(h.status().textContent).toBe('Tracking copied');
 }
@@ -222,7 +221,9 @@ describe('CopyableValue utility-only floating action contract', () => {
     expect(button.attributes.map((attribute: any) => attribute.name)).not.toContain('class');
     expect(button.attributes.map((attribute: any) => attribute.name)).not.toContain('style');
     expect(button.attributes.map((attribute: any) => attribute.name)).not.toContain('tone');
-    expect(source).toContain("tone={copied ? 'success' : 'auto'}");
+    expect(source).toContain('icon={copied ? Check : Clipboard}');
+    expect(button.fragment.nodes).toHaveLength(0);
+    expect(source).toContain('data-copy-value class="whitespace-nowrap"');
     expect(nodes.some((node) => node.type === 'Component' && node.name === 'Tooltip')).toBe(false);
     expect(nodes.some((node) => node.type === 'RegularElement' && node.name === 'code')).toBe(false);
     const text = nodes.find((node) => node.type === 'RegularElement' && node.attributes?.some((attribute: any) => attribute.name === 'data-copy-value'));

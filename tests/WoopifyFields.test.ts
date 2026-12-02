@@ -27,8 +27,8 @@ describe('native Woopify field migration boundaries', () => {
 
   test('representative production surfaces import native fields, not compatibility substitutes', () => {
     for (const [path, component] of [
-      ['payments/PaymentsList.svelte', 'SearchField'],
-      ['transactions/TransactionsApp.svelte', 'SearchField'],
+      ['payments/PaymentsList.svelte', 'DataTable'],
+      ['transactions/TransactionsApp.svelte', 'FilterBar'],
       ['transactions/RequestPickupDialog.svelte', 'Select'],
       ['transactions/TransactionActionDialogs.svelte', 'MoneyField'],
       ['ui/DateRangePanel.svelte', 'DateField'],

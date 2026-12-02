@@ -12,24 +12,15 @@ afterAll(() => { if (buildDirectory) rmSync(buildDirectory, { recursive: true, f
 
 // Compile the real detail component once; compile production once, import unique bundle bytes
 // per Window so Svelte's cached native DOM getters never cross fixture boundaries.
-// Only unrelated map/modal/toolbar/tooltip boundaries and SVG artwork are
-// substituted; shipment markup, badges, and all amount logic remain production.
+// Only unrelated map/modal boundaries are substituted; native Sections, real
+// icons, shipment markup, badges, and all amount logic remain production.
 async function buildBundle(): Promise<Buffer> {
   const directory = buildDirectory = mkdtempSync(join(root, 'node_modules', '.transaction-detail-build-'));
   const put = (name: string, source: string) => writeFileSync(join(directory, name), source);
   put('Empty.svelte', '<script>let {open = $bindable(false), action = $bindable(null)} = $props();</script>');
-  put('Boundary.svelte', '<script>let {children} = $props();</script>{@render children?.()}');
-  put('Icon.svelte', '<script>let props = $props();</script><svg aria-hidden="true" {...props}></svg>');
-  const iconNames = new Set<string>();
-  for (const file of readdirSync(join(root, 'src'), { recursive: true })) {
-    if (typeof file !== 'string' || !/\.(svelte|ts)$/.test(file)) continue;
-    for (const name of readFileSync(join(root, 'src', file), 'utf8').match(/\bIcon[A-Z]\w*/g) ?? []) iconNames.add(name);
-  }
-  put('icons.ts', `export {${[...iconNames].map((name) => `default as ${name}`).join(',')}} from './Icon.svelte';`);
   put('entry.ts', `export {mount, unmount, flushSync} from 'svelte'; export {default as App} from '${join(root, 'src/lib/transaction-detail/TransactionDetail.svelte')}';`);
   const build = await Bun.build({ entrypoints: [join(directory, 'entry.ts')], outdir: directory, naming: 'runtime.js', target: 'browser', conditions: ['browser'], plugins: [{ name: 'transaction-detail-production-runtime', setup(builder) {
     builder.onResolve({ filter: /(?:PrintPreviewDialog|InstantProcessDialog|RequestPickupDialog|InstantRouteMap|TransactionActionDialogs|InstantOperationDialog)\.svelte$/ }, () => ({ path: join(directory, 'Empty.svelte') }));
-    builder.onResolve({ filter: /^@tabler\/icons-svelte$/ }, () => ({ path: join(directory, 'icons.ts') }));
     builder.onResolve({ filter: /^\$lib\// }, ({ path }) => {
       const base = join(root, 'src/lib', path.slice(5));
       const candidates = [base, base.replace(/\.js$/, '.ts'), `${base}.ts`, join(base, 'index.ts')];
@@ -88,7 +79,10 @@ async function fixture(options: { deliveryType?: string; vehicle?: string | null
     runtime = await import(join(directory, 'runtime.js'));
     app = runtime.mount(runtime.App, { target, props: { bootstrap } });
     for (let i = 0; i < 8; i++) { await Promise.resolve(); runtime.flushSync(); }
-    const card = target.querySelector('.kiriof-shipment-card')!;
+    const heading = [...target.querySelectorAll('section > header h2')].find((node) => node.textContent?.trim() === 'Shipment');
+    expect(heading).toBeDefined();
+    const card = heading!.closest('section')!;
+    expect(card.getAttribute('aria-labelledby')).toBe(heading!.id);
     const rows = () => [...card.querySelectorAll('dl > div')].map((node) => [node.querySelector('dt')?.textContent?.trim(), node.querySelector('dd')?.textContent?.trim()]);
     const paymentRows = () => [...target.querySelectorAll('.kiriof-detail-carrier-payment > div')].map((node) => [node.querySelector('dt')?.textContent?.trim(), node.querySelector('dd')?.textContent?.trim()]);
     return { card, target, rows, paymentRows, cleanup };
@@ -142,7 +136,7 @@ describe('TransactionDetail shipment (compiled production Svelte)', () => {
   for (const [vehicle, label] of [['motor', 'Translated Motor'], ['mobil', 'Translated Mobil'], ['cargo-bike', 'cargo-bike'], [null, 'Vehicle unavailable']] as const) test(`Instant ${vehicle} vehicle occupies shipment header badge, not definition row`, async () => {
     const h = await fixture({ deliveryType: 'instant', vehicle });
     try {
-      expect(h.card.querySelector('[data-slot="card-header"]')?.textContent).toContain(label);
+      expect(h.card.querySelector(':scope > header')?.textContent).toContain(label);
       expect(h.rows().map(([name]) => name)).not.toContain('Vehicle');
       expect(h.card.textContent).not.toContain('Pickup');
     } finally { await h.cleanup(); }

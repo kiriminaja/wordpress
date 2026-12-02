@@ -8,7 +8,7 @@
   import { Eye as WoopifyEye } from '@lucide/svelte';
   import { Button, Tooltip } from '@yan-ad/woopify';
   import { CircleCheck as BadgeCircleCheck, Clock as BadgeClock, Package as BadgePackage } from '@lucide/svelte';
-  import * as Card from '$lib/components/ui/card';
+  import { Section } from '@yan-ad/woopify';
   import { DataTable, ButtonGroup } from '@yan-ad/woopify';
   import type { DataTableColumn, FilterField } from '@yan-ad/woopify';
   import type { PickupDetailBootstrap, PickupDetailRow } from './types';
@@ -121,12 +121,14 @@
   <Page heading={bootstrap.toolbar.title}>
     {#snippet accessory()}<span>{bootstrap.i18n.pickup}: {bootstrap.schedule}</span>{/snippet}
     {#snippet secondaryActions()}
+      <ButtonGroup gap="none">
     {#if bootstrap.printAllUrl}
-      <Button href={bootstrap.printAllUrl} target="_blank" variant="primary" icon={WoopifyPrinter}>
+      <Button href={bootstrap.printAllUrl} target="_blank" variant="secondary" icon={WoopifyPrinter}>
         <span>{bootstrap.i18n.printAll}</span>
       </Button>
     {/if}
   
+      </ButtonGroup>
     {/snippet}
 <div class="kiriof-shadcn kiriof-admin-list-app kiriof-pickup-detail-app">
   
@@ -139,12 +141,9 @@
 
   <section class="kiriof-summary-grid" aria-label="Pickup summary">
     {#each bootstrap.summary as item}
-      <Card.Root size="sm" class="kiriof-pickup-summary-card">
-        <Card.Content>
-          <strong>{item.value}</strong>
-          <span>{item.label}</span>
-        </Card.Content>
-      </Card.Root>
+      <Section heading={item.label}>
+        {item.value}
+      </Section>
     {/each}
   </section>
 

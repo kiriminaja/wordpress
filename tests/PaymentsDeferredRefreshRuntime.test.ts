@@ -348,6 +348,20 @@ async function assertResumedRefresh(h: Awaited<ReturnType<typeof fixture>>) {
 }
 
 describe('PaymentsList deferred dialogs pause the real AutoRefresh', () => {
+  test('native row background delegates to Pay while modified clicks leave it closed', async () => {
+    const h = await fixture(scenarios[0]);
+    try {
+      const row = h.target.querySelector('tbody tr')!;
+      row.dispatchEvent(new h.window.MouseEvent('click', { bubbles: true, button: 0, ctrlKey: true }));
+      await h.settle();
+      expect(h.window.document.querySelector('dialog[open]')).toBeNull();
+      row.dispatchEvent(new h.window.MouseEvent('click', { bubbles: true, button: 0 }));
+      await h.settle();
+      await assertPendingPause(h, scenarios[0]);
+      expect(h.navigations).toEqual([]);
+    } finally { await h.cleanup(); }
+  });
+
   test('native actions column stays pinned and renders real gapless buttons without custom styles', async () => {
     const h = await fixture(scenarios[0]);
     try {

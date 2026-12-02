@@ -71,6 +71,7 @@ describe('Woopify badge migration boundaries', () => {
       'src/lib/onboarding/OnboardingApp.svelte',
       'src/lib/pickup-detail/PickupDetail.svelte',
       'src/lib/settings/AccountSection.svelte',
+      'src/lib/settings/GoogleMapsIntegration.svelte',
       'src/lib/settings/TechnicalSection.svelte',
       'src/lib/transaction-detail/TransactionDetail.svelte',
       'src/lib/transactions/TransactionsApp.svelte',

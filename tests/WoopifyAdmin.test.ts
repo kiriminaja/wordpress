@@ -48,7 +48,7 @@ describe('Woopify admin migration boundaries', () => {
           buttons++;
           expect(source, path).toMatch(/import\s*\{[^}]*\bButton\b[^}]*\}\s*from\s*['"]@yan-ad\/woopify['"]/);
           visit(node.fragment, (child) => {
-            if (child.type === 'Component' && !(path.endsWith('/CopyableValue.svelte') && child.name === 'Icon')) expect(child.name, path).not.toMatch(/^(?:Icon|.*Icon$)/);
+            if (child.type === 'Component') expect(child.name, path).not.toMatch(/^(?:Icon|.*Icon$)/);
             if (child.type === 'RegularElement') expect(child.name, path).not.toBe('svg');
           });
           for (const attribute of node.attributes) {

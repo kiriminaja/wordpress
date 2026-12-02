@@ -240,18 +240,6 @@
   @apply grid gap-4 [max-width:920px];
 }
 
-.kiriof-section-card {
-  @apply box-border [max-width:920px] [padding:20px] border rounded-lg bg-background;
-}
-
-.kiriof-section-card h2 {
-  @apply [margin:0_0_8px] text-foreground text-base;
-}
-
-.kiriof-section-card > p {
-  @apply [max-width:72ch] text-muted-foreground;
-}
-
 .kiriof-section-input {
   @apply [width:min(100%,520px)];
 }

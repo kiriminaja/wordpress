@@ -14,10 +14,7 @@ afterAll(() => { if (buildDirectory) rmSync(buildDirectory, { recursive: true, f
 async function buildBundle(): Promise<Buffer> {
   const directory = buildDirectory = mkdtempSync(join(root, 'node_modules', '.woopify-app-root-build-'));
   const put = (name: string, source: string) => writeFileSync(join(directory, name), source);
-  // Only surrounding decoration and the network boundary are replaced. Both
-  // production consumers, selection helpers and the pinned Switch are compiled.
-  put('Decoration.svelte', '<span aria-hidden="true"></span>');
-  put('icons.ts', "export { default as IconSearch, default as IconChevronRight, default as IconLink, default as ExternalLink, default as X, default as Package } from './Decoration.svelte';");
+  // Compile real decoration and icon exports; only AJAX is substituted.
   put('ajax.ts', `export const requests = []; export const postWordPressRawAction = () => Promise.resolve({});
     export function postWordPressAction(action, data) {
       return new Promise((resolve, reject) => requests.push({ action, data, resolve, reject }));
@@ -43,8 +40,6 @@ async function buildBundle(): Promise<Buffer> {
     target: 'browser', conditions: ['browser'],
     plugins: [{ name: 'woopify-switch-runtime', setup(builder) {
       builder.onResolve({ filter: /^svelte$/ }, () => ({ path: join(root, 'node_modules/svelte/src/index-client.js') }));
-      builder.onResolve({ filter: /^@tabler\/icons-svelte$/ }, () => ({ path: join(directory, 'icons.ts') }));
-      builder.onResolve({ filter: /(?:^|\/)(?:SettingsIcon|CourierLogo)\.svelte$/ }, () => ({ path: join(directory, 'Decoration.svelte') }));
       builder.onResolve({ filter: /wordpress\/ajax$/ }, () => ({ path: join(directory, 'ajax.ts') }));
       builder.onResolve({ filter: /^\$lib\// }, ({ path }) => {
         const base = join(root, 'src/lib', path.slice(5));

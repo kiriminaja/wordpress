@@ -424,6 +424,24 @@ describe('TransactionsApp print filters (compiled production Svelte and native W
       expect(h.navigations).toEqual([]);
     } finally { await h.cleanup(); }
   });
+  test('native row click delegates to Details once and ignores modified clicks and controls', async () => {
+    const h = await fixture('express', '', [transactionRow('express', '')]);
+    try {
+      const row = h.target.querySelector('tbody tr')!;
+      const detail = row.querySelector<HTMLAnchorElement>('a[aria-label="Detail"]')!;
+      let clicks = 0;
+      detail.addEventListener('click', event => { event.preventDefault(); clicks++; });
+      row.dispatchEvent(new h.window.MouseEvent('click', { bubbles: true, button: 0 }));
+      await h.settle();
+      expect(clicks).toBe(1);
+      row.dispatchEvent(new h.window.MouseEvent('click', { bubbles: true, button: 0, ctrlKey: true }));
+      row.querySelector<HTMLInputElement>('input[type="checkbox"]')!.click();
+      await h.settle();
+      expect(clicks).toBe(1);
+      expect(h.navigations).toEqual([]);
+    } finally { await h.cleanup(); }
+  });
+
   test('native selection excludes disabled and wrong-workspace rows and bulk print retains eligible IDs', async () => {
     const eligible = transactionRow('express', '');
     eligible.selection = { disabled: false, canPickup: true, canPrint: true, title: '' };

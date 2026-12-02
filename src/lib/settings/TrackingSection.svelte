@@ -1,6 +1,6 @@
 <script lang="ts">
-  import { AppRoot, Page, Button as HeaderButton } from '@yan-ad/woopify';
-  import { ExternalLink as WoopifyExternalLink } from '@lucide/svelte';
+  import { AppRoot, Page, Section, Icon, Button as HeaderButton } from '@yan-ad/woopify';
+  import { BookOpen, FileText, ExternalLink as WoopifyExternalLink } from '@lucide/svelte';
   import { IconFileDescription } from '@tabler/icons-svelte';
   import { Button, ButtonGroup } from '@yan-ad/woopify';
   import type { TrackingBootstrap } from './types';
@@ -27,16 +27,16 @@
   {/snippet}
   <Page heading={bootstrap.toolbar.title}>
 <div class="kiriof-technical kiriof-settings-content">
-  <section class="kiriof-section-card">
-    <h2>{bootstrap.i18n.guideTitle}</h2>
+  <Section heading={bootstrap.i18n.guideTitle}>
+    {#snippet graphic()}<Icon type={BookOpen} />{/snippet}
     <ol class="kiriof-guide-list">
       {#each bootstrap.i18n.guideSteps as step}<li>{step}</li>{/each}
     </ol>
     <code class="kiriof-shortcode">[kiriminaja-tracking-front-page]</code>
-  </section>
+  </Section>
 
-  <section class="kiriof-section-card">
-    <h2>{bootstrap.i18n.pagesTitle}</h2>
+  <Section heading={bootstrap.i18n.pagesTitle}>
+    {#snippet graphic()}<Icon type={FileText} />{/snippet}
     {#if bootstrap.pages.length === 0}
       <div class="kiriof-empty-state">
         <IconFileDescription size={34} stroke={1.5} aria-hidden="true" />
@@ -60,7 +60,7 @@
         {/each}
       </div>
     {/if}
-  </section>
+  </Section>
 </div>
   </Page>
   {#if bootstrap.toolbar.announcement}{#await import('$lib/ui/RevampAnnouncementDialog.svelte') then dialog}<dialog.default announcement={bootstrap.toolbar.announcement} />{/await}{/if}

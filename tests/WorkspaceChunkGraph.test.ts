@@ -126,7 +126,8 @@ test('onboarding defers step widgets and Google code outside its full static ent
     0,
   );
   expect(gzipBytes).toBeLessThan(110_000);
-  expect(files.size).toBeLessThanOrEqual(26);
+  // Native Section introduces one shared layout chunk; retain the byte budget.
+  expect(files.size).toBeLessThanOrEqual(27);
 });
 
 describe('Settings production chunk graph', () => {
@@ -139,7 +140,8 @@ describe('Settings production chunk graph', () => {
     );
     // Native AppRoot/Page measured at 15 requests and 78,838 gzip bytes.
     // Keep the existing 18-request / 81,500-byte limits: no increase is needed.
-    expect(files.size).toBeLessThanOrEqual(18);
+    // Native Section adds one shared layout request; gzip budget remains unchanged.
+    expect(files.size).toBeLessThanOrEqual(19);
     expect(bytes).toBeLessThan(81_500);
   });
 

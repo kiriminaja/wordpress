@@ -48,6 +48,12 @@
   }
 
 
+  function paymentDelegate(row: PaymentRow): string | undefined {
+    const action = row.actions.find((item) => item.type === 'details' && item.href) ??
+      (row.status !== 'cancelled' ? row.actions.find((item) => item.type === 'pay') : undefined);
+    return action ? `${actionTooltipPrefix}-action-${row.rowKey}-${action.type}` : undefined;
+  }
+
   function openPayment(row: PaymentRow): void {
     if (row.status === 'cancelled') return;
     if (row.deliveryType === 'instant') {
@@ -169,7 +175,7 @@
                       {@const ActionIcon = actionIcon(action.type)}
                       {#if action.type === 'details'}
                         
-                            <Button interestFor={`${actionTooltipPrefix}-${row.rowKey}-${action.type}`}
+                            <Button id={`${actionTooltipPrefix}-action-${row.rowKey}-${action.type}`} interestFor={`${actionTooltipPrefix}-${row.rowKey}-${action.type}`}
                               variant="secondary"
                               href={action.href}
                               accessibilityLabel={action.label}
@@ -178,7 +184,7 @@
                           
                       {:else if row.status !== 'cancelled' && row.deliveryType === 'express' && action.type === 'reschedule'}
                         
-                            <Button interestFor={`${actionTooltipPrefix}-${row.rowKey}-${action.type}`}
+                            <Button id={`${actionTooltipPrefix}-action-${row.rowKey}-${action.type}`} interestFor={`${actionTooltipPrefix}-${row.rowKey}-${action.type}`}
                               variant="secondary"
                               type="button"
                               onclick={() => {
@@ -191,7 +197,7 @@
                           
                       {:else if row.status !== 'cancelled' && action.type === 'pay'}
                         
-                            <Button interestFor={`${actionTooltipPrefix}-${row.rowKey}-${action.type}`}
+                            <Button id={`${actionTooltipPrefix}-action-${row.rowKey}-${action.type}`} interestFor={`${actionTooltipPrefix}-${row.rowKey}-${action.type}`}
                               variant="secondary"
                               type="button"
                               onclick={() => openPayment(row)}
@@ -230,6 +236,7 @@
       />
     {/snippet}
     <DataTable
+    clickDelegate={paymentDelegate}
     rowActionsCell={paymentActions}
     rowActionsLabel={bootstrap.i18n.action}
       data={bootstrap.rows}

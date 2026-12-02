@@ -133,18 +133,6 @@ body:has([data-kiriof-transactions-page]) #wpbody-content {
 .kiriof-summary-grid {
   @apply grid [grid-template-columns:repeat(3,minmax(0,1fr))] gap-2;
 }
-.kiriof-pickup-summary-card {
-  @apply !border border-border !rounded-lg !bg-card !text-card-foreground ![box-shadow:0_1px_2px_rgb(0_0_0_/_3%)];
-}
-.kiriof-pickup-summary-card [data-slot='card-content'] {
-  @apply grid gap-2 ![padding:14px];
-}
-.kiriof-pickup-summary-card strong {
-  @apply [font-size:20px] leading-none;
-}
-.kiriof-pickup-summary-card span {
-  @apply text-muted-foreground;
-}
 .kiriof-pickup-detail-print-all {
   @apply !box-border !inline-flex !w-auto !min-w-0 ![height:34px] !min-h-8 !items-center !justify-center !gap-2 !m-0 ![padding:0_12px] !border border-transparent !rounded-lg !bg-primary !text-primary-foreground !text-xs !font-semibold !leading-none !no-underline !shadow-none;
 }
@@ -212,11 +200,7 @@ body:has([data-kiriof-transactions-page]) #wpbody-content {
   @apply relative overflow-hidden border rounded-xl bg-card shadow;
 }
 
-/* This class is also applied to shadcn Card.Root in workspace detail views.
- * It normalizes Card.Root's ring, padding, and flex gap to the list surface. */
-.kiriof-admin-list-card[data-slot='card'] {
-  @apply [gap:0] p-0 border rounded-xl bg-card shadow;
-}
+
 .kiriof-admin-list-filterbar {
   @apply grid gap-2.5 [padding:14px] border-b bg-white;
 }

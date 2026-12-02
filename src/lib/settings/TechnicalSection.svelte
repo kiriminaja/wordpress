@@ -1,9 +1,9 @@
 <script lang="ts">
-  import { AppRoot, Page, Button as HeaderButton } from '@yan-ad/woopify';
-  import { RefreshCw as WoopifyRefresh } from '@lucide/svelte';
+  import { AppRoot, Page, Section, Icon, Button as HeaderButton } from '@yan-ad/woopify';
+  import { Database, Truck, Webhook, FileText, RefreshCw as WoopifyRefresh } from '@lucide/svelte';
   import { Download as WoopifyDownload } from '@lucide/svelte';
   
-  import { Badge, Button, ButtonGroup } from '@yan-ad/woopify';
+  import { Badge, Button } from '@yan-ad/woopify';
   import { getWordPressAction, postWordPressRawAction } from '../wordpress/ajax';
   import type { TechnicalBootstrap } from './types';
   import GoogleMapsIntegration from './GoogleMapsIntegration.svelte';
@@ -129,16 +129,19 @@
   {#if bootstrap.googleMaps}
     <GoogleMapsIntegration bootstrap={bootstrap.googleMaps} />
   {/if}
-  <section class="kiriof-section-card" aria-labelledby="kiriof-region-cache-title">
-    <h2 id="kiriof-region-cache-title">{bootstrap.i18n.regionTitle}</h2>
-    <p>{bootstrap.i18n.regionDescription}</p>
+  <Section heading={bootstrap.i18n.regionTitle} subheading={bootstrap.i18n.regionDescription}>
+    {#snippet graphic()}<Icon type={Database} />{/snippet}
+    {#snippet primaryAction()}
+      <Button disabled={regionBusy} loading={regionBusy} onclick={refreshRegion} variant="primary" icon={WoopifyRefresh}>
+        <span>
+          {regionBusy ? bootstrap.i18n.refreshing : bootstrap.i18n.refreshRegion}
+        </span>
+        </Button>
+    {/snippet}
+    {#snippet supplemental()}
+      <Badge tone={region.state === 'error' ? 'critical' : region.state === 'ready' ? 'success' : 'warning'}>{region.state}</Badge>
+    {/snippet}
     <dl class="kiriof-diagnostics">
-      <div>
-        <dt>{bootstrap.i18n.status}</dt>
-        <dd>
-          <Badge tone={region.state === 'error' ? 'critical' : region.state === 'ready' ? 'success' : 'warning'}>{region.state}</Badge>
-        </dd>
-      </div>
       <div>
         <dt>{bootstrap.i18n.provinces}</dt>
         <dd>{region.provinceCount}</dd>
@@ -156,34 +159,32 @@
         <dd>{region.validUntil}</dd>
       </div>
     </dl>
-    <ButtonGroup gap="base">
-      <Button disabled={regionBusy} loading={regionBusy} onclick={refreshRegion} variant="primary" icon={WoopifyRefresh}>
-        <span>
-          {regionBusy ? bootstrap.i18n.refreshing : bootstrap.i18n.refreshRegion}
-        </span>
-      </Button>
-      {#if regionMessage}<span
-          class:error={regionError}
-          class="kiriof-section-message"
-          role={regionError ? 'alert' : 'status'}
-        >
-          {regionMessage}
-        </span>{/if}
-    </ButtonGroup>
-  </section>
 
-  <section class="kiriof-section-card" aria-labelledby="kiriof-courier-cache-title">
-    <h2 id="kiriof-courier-cache-title">{bootstrap.i18n.courierTitle}</h2>
-    <p>{bootstrap.i18n.courierDescription}</p>
+    {#if regionMessage}<span
+        class:error={regionError}
+        class="kiriof-section-message"
+        role={regionError ? 'alert' : 'status'}
+      >
+        {regionMessage}
+      </span>{/if}
+
+  </Section>
+
+  <Section heading={bootstrap.i18n.courierTitle} subheading={bootstrap.i18n.courierDescription}>
+    {#snippet graphic()}<Icon type={Truck} />{/snippet}
+    {#snippet primaryAction()}
+      <Button disabled={courierBusy} loading={courierBusy} onclick={refreshCouriers} variant="primary" icon={WoopifyRefresh}>
+        <span>
+          {courierBusy ? bootstrap.i18n.flushing : bootstrap.i18n.flushCouriers}
+        </span>
+        </Button>
+    {/snippet}
+    {#snippet supplemental()}
+      <Badge tone={couriers.cached ? 'success' : 'warning'}>
+        {couriers.cached ? bootstrap.i18n.cached : bootstrap.i18n.notCached}
+      </Badge>
+    {/snippet}
     <dl class="kiriof-diagnostics">
-      <div>
-        <dt>{bootstrap.i18n.status}</dt>
-        <dd>
-          <Badge tone={couriers.cached ? 'success' : 'warning'}>
-            {couriers.cached ? bootstrap.i18n.cached : bootstrap.i18n.notCached}
-          </Badge>
-        </dd>
-      </div>
       <div>
         <dt>{bootstrap.i18n.couriers}</dt>
         <dd>{couriers.count}</dd>
@@ -197,25 +198,19 @@
         <dd>{couriers.validUntil}</dd>
       </div>
     </dl>
-    <ButtonGroup gap="base">
-      <Button disabled={courierBusy} loading={courierBusy} onclick={refreshCouriers} variant="primary" icon={WoopifyRefresh}>
-        <span>
-          {courierBusy ? bootstrap.i18n.flushing : bootstrap.i18n.flushCouriers}
-        </span>
-      </Button>
-      {#if courierMessage}<span
-          class:error={courierError}
-          class="kiriof-section-message"
-          role={courierError ? 'alert' : 'status'}
-        >
-          {courierMessage}
-        </span>{/if}
-    </ButtonGroup>
-  </section>
 
-  <section class="kiriof-section-card" aria-labelledby="kiriof-callbacks-title">
-    <h2 id="kiriof-callbacks-title">{bootstrap.i18n.callbacksTitle}</h2>
-    <p>{bootstrap.i18n.callbacksDescription}</p>
+    {#if courierMessage}<span
+        class:error={courierError}
+        class="kiriof-section-message"
+        role={courierError ? 'alert' : 'status'}
+      >
+        {courierMessage}
+      </span>{/if}
+
+  </Section>
+
+  <Section heading={bootstrap.i18n.callbacksTitle} subheading={bootstrap.i18n.callbacksDescription}>
+    {#snippet graphic()}<Icon type={Webhook} />{/snippet}
     {#if bootstrap.callbacks.length}
       <div class="kiriof-callback-endpoints">
         {#each bootstrap.callbacks as callback}
@@ -225,16 +220,18 @@
     {:else}
       <p class="kiriof-section-message">{bootstrap.i18n.noCallbacks}</p>
     {/if}
-  </section>
+  </Section>
 
-  <section class="kiriof-section-card" aria-labelledby="kiriof-logs-title">
-    <h2 id="kiriof-logs-title">{bootstrap.i18n.logsTitle}</h2>
-    <p>{bootstrap.i18n.logsDescription}</p>
+  <Section heading={bootstrap.i18n.logsTitle} subheading={bootstrap.i18n.logsDescription}>
+    {#snippet graphic()}<Icon type={FileText} />{/snippet}
+    {#snippet primaryAction()}
+      <Button href={bootstrap.downloadLogUrl} variant="primary" icon={WoopifyDownload}>
+        <span>{bootstrap.i18n.downloadLog}</span>
+      </Button>
+    {/snippet}
     <p>{bootstrap.i18n.logsPrivacy}</p>
-    <Button href={bootstrap.downloadLogUrl} variant="primary" icon={WoopifyDownload}>
-      <span>{bootstrap.i18n.downloadLog}</span>
-    </Button>
-  </section>
+
+  </Section>
 </div>
   </Page>
   {#if bootstrap.toolbar.announcement}{#await import('$lib/ui/RevampAnnouncementDialog.svelte') then dialog}<dialog.default announcement={bootstrap.toolbar.announcement} />{/await}{/if}

@@ -13,16 +13,9 @@
   import { resolveMapConfig } from '../../buyer/map/config';
   import type { MapSession } from '../../buyer/map/types';
   import { Banner } from '@yan-ad/woopify';
-  import { CircleAlert, CircleCheck } from '@lucide/svelte';
+  import { CircleAlert, CircleCheck, Circle, MapPin, Plug, Truck } from '@lucide/svelte';
   import { Badge } from '@yan-ad/woopify';
-  import {
-    Card,
-    CardContent,
-    CardDescription,
-    CardFooter,
-    CardHeader,
-    CardTitle,
-  } from '$lib/components/ui/card';
+  import { Icon, Section } from '@yan-ad/woopify';
   import {
     Field,
     FieldDescription,
@@ -42,7 +35,7 @@
   } from '$lib/couriers/selection';
   import DeferredStep from './DeferredStep.svelte';
 
-  import { IconCheck, IconExternalLink, IconLoader2, IconPlugConnected } from '@tabler/icons-svelte';
+  import { IconExternalLink, IconLoader2 } from '@tabler/icons-svelte';
   import type { OnboardingBootstrap, OnboardingCourier, OnboardingStep } from './types';
 
   type Step = OnboardingStep;
@@ -668,34 +661,31 @@
   <div
     class="relative z-10 my-auto flex w-full max-w-[640px] flex-col items-center justify-center min-h-0"
   >
-    <Card
-      class="flex flex-col w-full max-h-[calc(100dvh-7rem)] overflow-hidden rounded-xl border border-border bg-card shadow-xl"
-    >
-      {#if current !== 'complete'}
-        <CardHeader class="shrink-0 border-b border-border/60 bg-muted/10 px-6 pt-5 pb-4">
-          <div class="max-w-[540px] space-y-1.5">
-            <CardTitle
-              class="text-lg font-semibold leading-tight tracking-[-0.02em] text-foreground sm:text-xl"
-            >
-              {stepTitle}
-            </CardTitle>
-            <CardDescription class="max-w-[48ch] text-sm leading-5 text-muted-foreground">
-              {stepDescription}
-            </CardDescription>
-          </div>
-        </CardHeader>
-      {/if}
+    <Section heading={stepTitle} subheading={stepDescription}>
+      {#snippet graphic()}
+        <Icon>
+          {#if current === 'account'}
+            <Plug />
+          {:else if current === 'address'}
+            <MapPin />
+          {:else if current === 'couriers' || current === 'shipping'}
+            <Truck />
+          {:else}
+            <CircleCheck />
+          {/if}
+        </Icon>
+      {/snippet}
 
       <!-- Feedback Alerts -->
       {#if error && !(current === 'couriers' && courierLoadError)}
-        <div class="shrink-0 px-6 pb-2">
+        <div class="shrink-0 pb-2">
           <Banner tone="critical" heading="Unable to continue" icon={CircleAlert}>
             {error}
           </Banner>
         </div>
       {/if}
       {#if success}
-        <div class="shrink-0 px-6 pb-2">
+        <div class="shrink-0 pb-2">
           <Banner tone="success" heading="Saved" icon={CircleCheck}>
             {success}
           </Banner>
@@ -703,40 +693,23 @@
       {/if}
 
       <!-- Step Content Panels (scrollable internally if viewport is small) -->
-      <CardContent class="flex-1 min-h-0 overflow-y-auto px-6 py-3">
+      <div class="min-h-0 max-h-[calc(100dvh-16rem)] overflow-y-auto">
         {#if current === 'account'}
           {#if accountReady}
-            <div
-              class="flex flex-col justify-between gap-4 rounded-xl border border-primary/25 bg-primary/5 p-4 sm:flex-row sm:items-center"
+            <Section
+              heading={account.profile?.name || 'KiriminAja account connected'}
+              subheading={account.profile?.email || (account.profileError
+                ? 'The account is connected. Profile details are temporarily unavailable.'
+                : 'Your setup key is active and this store can continue onboarding.')}
             >
-              <div class="flex items-center gap-3">
-                <div
-                  class="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-primary/15 text-primary"
-                >
-                  <IconPlugConnected class="h-5 w-5" />
-                </div>
-                <div class="space-y-1">
-                  <div class="flex items-center gap-2 text-sm font-semibold text-foreground">
-                    <span>
-                      {account.profile?.name || 'KiriminAja account connected'}
-                    </span>
-                    <Badge tone="success">Connected</Badge>
-                  </div>
-                  <div class="text-xs leading-5 text-muted-foreground">
-                    {#if account.profile?.email}
-                      {account.profile.email}
-                    {:else if account.profileError}
-                      The account is connected. Profile details are temporarily unavailable.
-                    {:else}
-                      Your setup key is active and this store can continue onboarding.
-                    {/if}
-                  </div>
-                </div>
-              </div>
-              <Button variant="primary" tone="critical" onclick={disconnect} disabled={busy}>
-                {account.i18n.disconnect}
-              </Button>
-            </div>
+              {#snippet graphic()}<Icon><Plug /></Icon>{/snippet}
+              {#snippet accessory()}<Badge tone="success">Connected</Badge>{/snippet}
+              {#snippet secondaryActions()}
+                <Button variant="secondary" tone="critical" onclick={disconnect} disabled={busy}>
+                  {account.i18n.disconnect}
+                </Button>
+              {/snippet}
+            </Section>
           {:else}
             <FieldGroup>
               <PasswordField
@@ -942,51 +915,21 @@
           {/if}
         {:else if current === 'shipping'}
           <div class="space-y-3">
-            <div class="flex items-start gap-3 rounded-lg border border-border bg-card/60 p-4">
-              <div
-                class="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full {bootstrap
-                  .shipping.shippingReady || done.shipping
-                  ? 'bg-primary text-primary-foreground'
-                  : 'bg-muted text-muted-foreground'}"
-              >
-                {#if bootstrap.shipping.shippingReady || done.shipping}
-                  <IconCheck class="h-3.5 w-3.5 stroke-[2.5]" />
-                {:else}
-                  <span class="text-xs">○</span>
-                {/if}
-              </div>
-              <div class="space-y-1">
-                <div class="text-sm font-medium text-foreground">
-                  {bootstrap.shipping.i18n.methodTitle}
-                </div>
-                <p class="text-xs leading-relaxed text-muted-foreground">
-                  {bootstrap.shipping.i18n.methodDescription}
-                </p>
-              </div>
-            </div>
+            <Section heading={bootstrap.shipping.i18n.methodTitle} subheading={bootstrap.shipping.i18n.methodDescription}>
+              {#snippet graphic()}
+                <Icon>
+                  {#if bootstrap.shipping.shippingReady || done.shipping}<CircleCheck />{:else}<Circle />{/if}
+                </Icon>
+              {/snippet}
+            </Section>
 
-            <div class="flex items-start gap-3 rounded-lg border border-border bg-card/60 p-4">
-              <div
-                class="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full {bootstrap
-                  .shipping.locationsReady
-                  ? 'bg-primary text-primary-foreground'
-                  : 'bg-muted text-muted-foreground'}"
-              >
-                {#if bootstrap.shipping.locationsReady}
-                  <IconCheck class="h-3.5 w-3.5 stroke-[2.5]" />
-                {:else}
-                  <span class="text-xs">○</span>
-                {/if}
-              </div>
-              <div class="space-y-1">
-                <div class="text-sm font-medium text-foreground">
-                  {bootstrap.shipping.i18n.locationsTitle}
-                </div>
-                <p class="text-xs leading-relaxed text-muted-foreground">
-                  {bootstrap.shipping.i18n.locationsDescription}
-                </p>
-              </div>
-            </div>
+            <Section heading={bootstrap.shipping.i18n.locationsTitle} subheading={bootstrap.shipping.i18n.locationsDescription}>
+              {#snippet graphic()}
+                <Icon>
+                  {#if bootstrap.shipping.locationsReady}<CircleCheck />{:else}<Circle />{/if}
+                </Icon>
+              {/snippet}
+            </Section>
           </div>
 
           <div class="pt-2">
@@ -1000,89 +943,71 @@
               <IconExternalLink class="h-3.5 w-3.5" />
             </a>
           </div>
-        {:else}
-          <div
-            class="flex min-h-[300px] flex-col items-center justify-center gap-5 py-10 text-center"
-          >
-            <div
-              class="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-primary/10 text-primary"
-            >
-              <IconCheck class="h-8 w-8 stroke-[2.5]" />
-            </div>
-            <p class="m-0 max-w-md text-sm leading-6 text-muted-foreground">
-              {stepDescription}
-            </p>
-          </div>
         {/if}
-      </CardContent>
+      </div>
 
-      <!-- Navigation Footer -->
-      <CardFooter
-        class="shrink-0 flex items-center justify-between rounded-b-2xl border-t border-border/60 bg-muted/20 px-6 py-3.5"
-      >
-        <div>
-          {#if currentIndex > 0 && current !== 'complete'}
-            <Button variant="secondary" onclick={previous} disabled={busy} icon={WoopifyChevronLeft}>
-              <span>{bootstrap.i18n.back || 'Back'}</span>
-            </Button>
-          {/if}
-        </div>
+      {#snippet secondaryActions()}
+        {#if currentIndex > 0 && current !== 'complete'}
+          <Button variant="secondary" onclick={previous} disabled={busy} icon={WoopifyChevronLeft}>
+            <span>{bootstrap.i18n.back || 'Back'}</span>
+          </Button>
+        {/if}
+      {/snippet}
 
-        <div>
-          {#if current === 'account'}
-            <Button onclick={saveAccount} disabled={busy || !canSubmitAccount} variant="primary" loading={busy} icon={WoopifyChevronRight}>
-              {#if busy}
-                <span>Connecting…</span>
-              {:else}
-                <span>
-                  {accountReady ? bootstrap.i18n.continue || 'Continue' : 'Connect account'}
-                </span>
-              {/if}
-            </Button>
-          {:else if current === 'address'}
-            <Button onclick={saveAddress} disabled={busy} variant="primary" loading={busy} icon={WoopifyChevronRight}>
-              {#if busy}
-                <span>Saving…</span>
-              {:else}
-                <span>{bootstrap.i18n.continue || 'Continue'}</span>
-              {/if}
-            </Button>
-          {:else if current === 'couriers'}
-            <Button
-              onclick={saveCouriers}
-              disabled={busy ||
-                couriersLoading ||
-                !courierLoaded ||
-                Boolean(courierLoadError) ||
-                !hasSelection(courierState.selection)}
-              variant="primary"
-              loading={busy}
-              icon={WoopifyChevronRight}
-            >
-              {#if busy}
-                <span>Saving…</span>
-              {:else}
-                <span>{bootstrap.i18n.continue || 'Continue'}</span>
-              {/if}
-            </Button>
-          {:else if current === 'shipping'}
-            <Button onclick={enableShipping} disabled={busy} variant="primary" loading={busy} icon={WoopifyChevronRight}>
-              {#if busy}
-                <span>Finishing…</span>
-              {:else}
-                <span>{bootstrap.i18n.finish || 'Finish setup'}</span>
-              {/if}
-            </Button>
-          {:else}
-            <Button
-              href={bootstrap.dashboardUrl || 'admin.php?page=kiriminaja-transaction'}
-              variant="primary"
-            >
-              Go to KiriminAja
-            </Button>
-          {/if}
-        </div>
-      </CardFooter>
-    </Card>
+      {#snippet primaryAction()}
+        {#if current === 'account'}
+          <Button onclick={saveAccount} disabled={busy || !canSubmitAccount} variant="primary" loading={busy} icon={WoopifyChevronRight}>
+            {#if busy}
+              <span>Connecting…</span>
+            {:else}
+              <span>
+                {accountReady ? bootstrap.i18n.continue || 'Continue' : 'Connect account'}
+              </span>
+            {/if}
+          </Button>
+        {:else if current === 'address'}
+          <Button onclick={saveAddress} disabled={busy} variant="primary" loading={busy} icon={WoopifyChevronRight}>
+            {#if busy}
+              <span>Saving…</span>
+            {:else}
+              <span>{bootstrap.i18n.continue || 'Continue'}</span>
+            {/if}
+          </Button>
+        {:else if current === 'couriers'}
+          <Button
+            onclick={saveCouriers}
+            disabled={busy ||
+              couriersLoading ||
+              !courierLoaded ||
+              Boolean(courierLoadError) ||
+              !hasSelection(courierState.selection)}
+            variant="primary"
+            loading={busy}
+            icon={WoopifyChevronRight}
+          >
+            {#if busy}
+              <span>Saving…</span>
+            {:else}
+              <span>{bootstrap.i18n.continue || 'Continue'}</span>
+            {/if}
+          </Button>
+        {:else if current === 'shipping'}
+          <Button onclick={enableShipping} disabled={busy} variant="primary" loading={busy} icon={WoopifyChevronRight}>
+            {#if busy}
+              <span>Finishing…</span>
+            {:else}
+              <span>{bootstrap.i18n.finish || 'Finish setup'}</span>
+            {/if}
+          </Button>
+        {:else}
+          <Button
+            href={bootstrap.dashboardUrl || 'admin.php?page=kiriminaja-transaction'}
+            variant="primary"
+          >
+            Go to KiriminAja
+          </Button>
+        {/if}
+      {/snippet}
+    </Section>
   </div>
 </div>

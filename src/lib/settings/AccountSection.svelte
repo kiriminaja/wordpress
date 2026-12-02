@@ -1,8 +1,8 @@
 <script lang="ts">
-  import { AppRoot, Page, Button as HeaderButton } from '@yan-ad/woopify';
-  import { CircleAlert, Link as WoopifyLink } from '@lucide/svelte';
+  import { AppRoot, Page, Section, Icon, Button as HeaderButton } from '@yan-ad/woopify';
+  import { CircleAlert, Truck, Link as WoopifyLink } from '@lucide/svelte';
   import { Banner } from '@yan-ad/woopify';
-  import { Badge, Button, ButtonGroup, PasswordField, Tooltip } from '@yan-ad/woopify';
+  import { Badge, Button, PasswordField, Tooltip } from '@yan-ad/woopify';
   import { IconInfoCircle } from '@tabler/icons-svelte';
   import { courierImage } from '$lib/transactions/courier-images';
   import { postWordPressAction } from '../wordpress/ajax';
@@ -69,8 +69,8 @@
   {/snippet}
   <Page heading={bootstrap.toolbar.title}>
 <div class="kiriof-account kiriof-settings-content">
-  <section class="kiriof-section-card kiriof-account-couriers">
-    <h2>{bootstrap.i18n.enabledCouriers}</h2>
+  <Section heading={bootstrap.i18n.enabledCouriers}>
+    {#snippet graphic()}<Icon type={Truck} />{/snippet}
     {#if bootstrap.couriers.length}
       <div class="kiriof-account-courier-grid">
         {#each bootstrap.couriers as courier (courier.code)}
@@ -92,10 +92,26 @@
     {:else}
       <p class="description">—</p>
     {/if}
-  </section>
+  </Section>
 
-  <section class="kiriof-section-card kiriof-connection-card">
-    <h2>{bootstrap.i18n.connection}</h2>
+  <Section heading={bootstrap.i18n.connection}>
+    {#snippet graphic()}<Icon type={WoopifyLink} />{/snippet}
+    {#snippet supplemental()}
+      {#if connected && profile}
+        <Badge tone="success" icon={WoopifyLink}>{bootstrap.i18n.linkedAccount}</Badge>
+      {/if}
+    {/snippet}
+    {#snippet primaryAction()}
+      <Button disabled={busy || !setupKey.trim()} onclick={updateConnection} variant="primary" icon={WoopifyLink}>
+        <span>
+          {busy
+            ? bootstrap.i18n.connecting
+            : connected
+              ? bootstrap.i18n.updateConnection
+              : bootstrap.i18n.connect}
+        </span>
+      </Button>
+    {/snippet}
     <div class="kiriof-connection-layout">
       <div class="kiriof-connection-form">
         {#if connected && profile}
@@ -109,7 +125,6 @@
               </div>
               <span>{profile.email}</span>
             </div>
-            <Badge tone="success" icon={WoopifyLink}>{bootstrap.i18n.linkedAccount}</Badge>
           </div>
         {:else if connected}
           <Banner tone="critical" icon={CircleAlert}>
@@ -147,17 +162,6 @@
             {message}
           </Banner>{/if}
 
-        <ButtonGroup gap="base">
-          <Button disabled={busy || !setupKey.trim()} onclick={updateConnection} variant="primary" icon={WoopifyLink}>
-            <span>
-              {busy
-                ? bootstrap.i18n.connecting
-                : connected
-                  ? bootstrap.i18n.updateConnection
-                  : bootstrap.i18n.connect}
-            </span>
-          </Button>
-        </ButtonGroup>
       </div>
 
       <aside class="kiriof-credentials-guide">
@@ -178,7 +182,7 @@
         </ol>
       </aside>
     </div>
-  </section>
+  </Section>
 </div>
   </Page>
   {#if bootstrap.toolbar.announcement}{#await import('$lib/ui/RevampAnnouncementDialog.svelte') then dialog}<dialog.default announcement={bootstrap.toolbar.announcement} />{/await}{/if}

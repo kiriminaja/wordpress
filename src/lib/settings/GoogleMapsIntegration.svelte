@@ -1,8 +1,8 @@
 <script lang="ts">
-  import { CircleAlert, CircleCheck, RefreshCw as WoopifyRefresh } from '@lucide/svelte';
+  import { MapPin, CircleAlert, CircleCheck, RefreshCw as WoopifyRefresh } from '@lucide/svelte';
   import { onMount } from 'svelte';
   import { IconCheck } from '@tabler/icons-svelte';
-  import { Button, ButtonGroup, PasswordField } from '@yan-ad/woopify';
+  import { Section, Icon, Badge, Button, PasswordField } from '@yan-ad/woopify';
   import { Spinner } from '$lib/components/ui/spinner';
   import * as Field from '$lib/components/ui/field';
   import { Banner } from '@yan-ad/woopify';
@@ -132,26 +132,50 @@
   }
 </script>
 
-<section
-  class="kiriof-section-card kiriof-shadcn min-w-0"
-  aria-labelledby="kiriof-google-maps-title"
+<form
+  onsubmit={(event) => {
+    event.preventDefault();
+    void update('save');
+  }}
 >
-  <h2 id="kiriof-google-maps-title">{bootstrap.i18n.title}</h2>
-  <div class="flex min-w-0 flex-col gap-3">
-    {#if summary.configured}
-      <p class="m-0! flex flex-wrap items-center gap-x-2 gap-y-1">
-        {bootstrap.i18n.configured}:
-        <code class="break-all">{safeMask(summary.maskedKey)}</code>
-      </p>
-    {:else}
-      <p class="m-0!">{bootstrap.i18n.notConfigured}</p>
-    {/if}
-    <form
-      onsubmit={(event) => {
-        event.preventDefault();
-        void update('save');
-      }}
-    >
+  <Section heading={bootstrap.i18n.title}>
+    {#snippet graphic()}<Icon type={MapPin} />{/snippet}
+    {#snippet supplemental()}
+      <Badge tone={summary.configured ? 'success' : 'warning'}>
+        {summary.configured ? bootstrap.i18n.configured : bootstrap.i18n.notConfigured}
+      </Badge>
+    {/snippet}
+    {#snippet primaryAction()}
+      <Button type="submit" disabled={busy} variant="primary" loading={busy}>
+        {busy ? bootstrap.i18n.busy : bootstrap.i18n.save}
+      </Button>
+    {/snippet}
+    {#snippet secondaryActions()}
+      {#if summary.configured}
+        <Button type="button" variant="tertiary" disabled={busy} onclick={() => update('remove')}>
+          {bootstrap.i18n.remove}
+        </Button>
+      {/if}
+      <Button
+        type="button"
+        variant="tertiary"
+        disabled={busy || !summary.configured}
+        loading={checkState === 'checking'}
+        onclick={checkBrowser}
+        icon={WoopifyRefresh}
+      >
+        {bootstrap.i18n.checkAgain}
+      </Button>
+    {/snippet}
+    <div class="flex min-w-0 flex-col gap-3">
+      {#if summary.configured}
+        <p class="m-0! flex flex-wrap items-center gap-x-2 gap-y-1">
+          {bootstrap.i18n.configured}:
+          <code class="break-all">{safeMask(summary.maskedKey)}</code>
+        </p>
+      {:else}
+        <p class="m-0!">{bootstrap.i18n.notConfigured}</p>
+      {/if}
       <Field.FieldGroup class="gap-3">
         <div>
           <div class="flex min-w-0 flex-wrap items-center gap-2">
@@ -167,21 +191,7 @@
                 details={`${bootstrap.i18n.placeholder} ${bootstrap.i18n.keyHint}`}
               />
             </div>
-            <ButtonGroup gap="base">
-              <Button type="submit" disabled={busy} variant="primary" loading={busy}>
-                {busy
-                  ? bootstrap.i18n.busy
-                  : bootstrap.i18n.save}
-              </Button>
-              {#if summary.configured}<Button
-                  type="button"
-                  variant="tertiary"
-                  disabled={busy}
-                  onclick={() => update('remove')}
-                >
-                  {bootstrap.i18n.remove}
-                </Button>{/if}
-            </ButtonGroup>
+
           </div>
         </div>
         {#if message}
@@ -196,63 +206,54 @@
           {/if}
         {/if}
       </Field.FieldGroup>
-    </form>
-    <div class="flex min-w-0 flex-wrap items-center justify-between gap-x-3 gap-y-1">
-      <div
-        class="min-w-0 basis-full sm:basis-64 sm:flex-1"
-        data-kiriof-google-maps-check
-        role={checkState === 'error' ? undefined : 'status'}
-        aria-live={checkState === 'error' ? undefined : 'polite'}
-        aria-busy={checkState === 'checking'}
-      >
-        {#if checkState === 'error'}
-          <Banner tone="critical" icon={CircleAlert}>
-            {checkMessage}
-          </Banner>
-        {:else}
-          <p class="m-0! flex items-center gap-2">
-            {#if checkState === 'checking'}<Spinner
-                aria-hidden="true"
-              />{:else if checkState === 'ready'}<IconCheck
-                class="size-4 shrink-0"
-                aria-hidden="true"
-              />{/if}
-            {checkMessage}
-          </p>
+      <div class="flex min-w-0 flex-wrap items-center justify-between gap-x-3 gap-y-1">
+        <div
+          class="min-w-0 basis-full sm:basis-64 sm:flex-1"
+          data-kiriof-google-maps-check
+          role={checkState === 'error' ? undefined : 'status'}
+          aria-live={checkState === 'error' ? undefined : 'polite'}
+          aria-busy={checkState === 'checking'}
+        >
+          {#if checkState === 'error'}
+            <Banner tone="critical" icon={CircleAlert}>
+              {checkMessage}
+            </Banner>
+          {:else}
+            <p class="m-0! flex items-center gap-2">
+              {#if checkState === 'checking'}<Spinner
+                  aria-hidden="true"
+                />{:else if checkState === 'ready'}<IconCheck
+                  class="size-4 shrink-0"
+                  aria-hidden="true"
+                />{/if}
+              {checkMessage}
+            </p>
+          {/if}
+        </div>
+
+      </div>
+      <div class="flex min-w-0 flex-col gap-3">
+        <p class="m-0! text-muted-foreground">{bootstrap.i18n.guidance}</p>
+        <p class="m-0! text-muted-foreground">
+          {bootstrap.i18n.browserCheckGuidance}
+        </p>
+        {#if testedOrigin}<p class="m-0!">
+            {bootstrap.i18n.originLabel}:
+            <span class="break-all">{testedOrigin}</span>
+          </p>{/if}
+        {#if probe}
+          {#key probe.channel}
+            <iframe
+              bind:this={preview}
+              src={probe.url}
+              title={bootstrap.i18n.previewTitle}
+              data-kiriof-google-maps-probe
+              class="box-border block h-52 w-full rounded-md border"
+              referrerpolicy="strict-origin-when-cross-origin"
+            ></iframe>
+          {/key}
         {/if}
       </div>
-      <Button
-        type="button"
-        variant="tertiary"
-        disabled={busy || !summary.configured}
-        loading={checkState === 'checking'}
-        onclick={checkBrowser}
-        icon={WoopifyRefresh}
-      >
-        {bootstrap.i18n.checkAgain}
-      </Button>
     </div>
-    <div class="flex min-w-0 flex-col gap-3">
-      <p class="m-0! text-muted-foreground">{bootstrap.i18n.guidance}</p>
-      <p class="m-0! text-muted-foreground">
-        {bootstrap.i18n.browserCheckGuidance}
-      </p>
-      {#if testedOrigin}<p class="m-0!">
-          {bootstrap.i18n.originLabel}:
-          <span class="break-all">{testedOrigin}</span>
-        </p>{/if}
-      {#if probe}
-        {#key probe.channel}
-          <iframe
-            bind:this={preview}
-            src={probe.url}
-            title={bootstrap.i18n.previewTitle}
-            data-kiriof-google-maps-probe
-            class="box-border block h-52 w-full rounded-md border"
-            referrerpolicy="strict-origin-when-cross-origin"
-          ></iframe>
-        {/key}
-      {/if}
-    </div>
-  </div>
-</section>
+  </Section>
+</form>

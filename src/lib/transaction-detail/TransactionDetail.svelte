@@ -1,6 +1,6 @@
 <script lang="ts">
-  import { CircleX } from '@lucide/svelte';
-  import { Banner, AppRoot, Page, Button as HeaderButton } from '@yan-ad/woopify';
+  import { CircleX, MapPin, User, Package, Truck, ClipboardList } from '@lucide/svelte';
+  import { Banner, AppRoot, Page, Section, Icon, Button as HeaderButton } from '@yan-ad/woopify';
   import { CircleCheck as BadgeCircleCheck, CircleX as BadgeCircleX, Clock as BadgeClock, Package as BadgePackage, Truck as BadgeTruck } from '@lucide/svelte';
   import { CircleAlert } from '@lucide/svelte';
   import { X as WoopifyX } from '@lucide/svelte';
@@ -12,14 +12,12 @@
   import { CreditCard as WoopifyCreditCard } from '@lucide/svelte';
   import { BanknoteArrowUp as WoopifyCashBanknoteEdit } from '@lucide/svelte';
   import { TriangleAlert as WoopifyAlertTriangle } from '@lucide/svelte';
-  import { Badge, Button, Tooltip } from '@yan-ad/woopify';
+  import { Badge, Button, ButtonGroup, Tooltip } from '@yan-ad/woopify';
   import { onMount } from 'svelte';
-  import { IconBox, IconCheck, IconCircleCheck, IconExternalLink, IconMapPin, IconPackage, IconPhone, IconRoute, IconTruck, IconUser } from '@tabler/icons-svelte';
+  import { IconBox, IconCheck, IconCircleCheck, IconExternalLink, IconPhone } from '@tabler/icons-svelte';
   import { normalizeBadgeTone } from '$lib/admin-list/badge-tone';
-  import * as Card from '$lib/components/ui/card';
   import DeferredDialog from '$lib/ui/DeferredDialog.svelte';
   import type { InstantOperationMode, InstantStatusPresentation } from '$lib/transactions/types';
-  import KiriofCard from '$lib/ui/KiriofCard.svelte';
   import CopyableValue from '$lib/ui/CopyableValue.svelte';
   import { courierImage } from '$lib/transactions/courier-images';
   import type { TransactionActionDialog } from '$lib/transactions/TransactionActionDialogs.svelte';
@@ -169,9 +167,10 @@
   {/snippet}
   <Page heading={bootstrap.toolbar.title}>
     {#snippet secondaryActions()}
+      <ButtonGroup gap="none">
 
     {#if transaction.shipment.printUrl}
-      <Button onclick={() => (printPreviewOpen = true)} variant="primary" icon={WoopifyPrinter}>
+      <Button onclick={() => (printPreviewOpen = true)} variant="secondary" icon={WoopifyPrinter}>
         {i18n.printLabel}
       </Button>
     {/if}
@@ -194,6 +193,40 @@
       {/if}
     {/if}
   
+
+          {#if transaction.actions.cancelDeficit}
+            <Button
+              variant="secondary"
+              tone="critical"
+              onclick={() =>
+                (actionDialog = {
+                  kind: 'cancel-deficit',
+                  data: transaction.actions.data,
+                })}
+              icon={CircleX}
+            >
+              {i18n.cancel}
+            </Button>
+          {/if}
+          {#if transaction.actions.cancel}
+            <Button
+              variant="secondary"
+              tone="critical"
+              onclick={() => {
+                if (transaction.deliveryType === 'instant') instantOperation = 'cancel';
+                else
+                  actionDialog = {
+                    kind: 'cancel',
+                    data: transaction.actions.data,
+                  };
+              }}
+              icon={CircleX}
+            >
+              {i18n.cancel}
+            </Button>
+          {/if}
+
+      </ButtonGroup>
     {/snippet}
 <div class="kiriof-shadcn w-full">
   
@@ -204,49 +237,40 @@
 
   <div class="!grid !items-start gap-4 xl:grid-cols-[minmax(0,1fr)_22.5rem]">
     <main class="!grid min-w-0 gap-4">
-      <KiriofCard class="kiriof-detail-status-card">
-        <Card.Header class="!flex !flex-wrap !items-center !justify-between gap-2 p-3 border-b">
-          <Card.Title class="!flex !flex-wrap !items-center gap-2">
+      <Section heading={transaction.orderNumber} subheading={transaction.createdAt}>
+        {#snippet graphic()}<Icon type={ClipboardList} />{/snippet}
+        {#snippet accessory()}
             {#if transaction.deliveryType === 'instant'}
               {@const InstantIcon = instantBadgeIcon(transaction.status)}
               {#if !transaction.status.tooltip}
-                <span>
                   <Badge
                     tone={normalizeBadgeTone(transaction.status.tone)}
                     icon={InstantIcon}
                   >{transaction.status.label}</Badge>
-                </span>
               {:else}
                 <Tooltip content={transaction.status.tooltip || ''}>
                   {#snippet trigger()}
-                    <span>
                       <Badge
                         tone={normalizeBadgeTone(transaction.status.tone)}
                         icon={InstantIcon}
                       >{transaction.status.label}</Badge>
-                    </span>
                   {/snippet}
                 </Tooltip>
               {/if}
               {#if transaction.status.issue}<Tooltip content={String(transaction.status.issue)}>
                 {#snippet trigger()}
-                      <span>
                         <Badge
                           tone="warning"
                           icon={WoopifyAlertTriangle}
                         >{i18n.instantIssue}</Badge>
-                      </span>
                 {/snippet}
               </Tooltip>{/if}
             {:else}
               <Badge tone={normalizeBadgeTone(transaction.status.tone)}>{transaction.status.label}</Badge>
             {/if}
             {#if transaction.shipment.buyerPaymentStatus}
-              <span
-                class="kiriof-detail-buyer-payment"
-                title={i18n.buyerPaymentStatus}
-                aria-label={`${i18n.buyerPaymentStatus}: ${transaction.shipment.buyerPaymentStatus}`}
-              >
+              <Tooltip content={`${i18n.buyerPaymentStatus}: ${transaction.shipment.buyerPaymentStatus}`}>
+                {#snippet trigger()}
                 <Badge
                   tone={transaction.shipment.buyerPaymentStatus === i18n.paid
                     ? 'success'
@@ -255,9 +279,11 @@
                       : 'neutral'}
                   icon={WoopifyCreditCard}
                 >{transaction.shipment.buyerPaymentStatus}</Badge>
-              </span>
+                {/snippet}
+              </Tooltip>
             {/if}
-          </Card.Title>
+        {/snippet}
+        <div class="!grid gap-3">
           <dl
             class="kiriof-detail-carrier-payment !flex min-w-0 !flex-wrap !items-center gap-x-4 gap-y-1 text-xs"
           >
@@ -280,13 +306,6 @@
               </strong>
             </div>
           {/if}
-        </Card.Header>
-        <Card.Content class="!px-4 !pt-3 !pb-4">
-          <div class="!flex items-baseline gap-2 text-xs text-muted-foreground">
-            <strong class="text-sm font-semibold text-foreground">
-              {transaction.orderNumber}
-            </strong><span>{transaction.createdAt}</span>
-          </div>
           {#if transaction.deliveryType === 'express' && transaction.steps.length > 0}
             <div class="relative mt-4 !grid grid-cols-3 pb-1">
               <span class="absolute top-[13px] left-7 right-7 h-0.5 bg-border"></span>
@@ -328,7 +347,7 @@
               {/each}
             </div>
           {/if}
-        </Card.Content>
+        </div>
         {#if transaction.deliveryType === 'instant'}
           <InstantRouteMap
             embedded
@@ -337,14 +356,13 @@
             {i18n}
           />
         {/if}
-      </KiriofCard>
+      </Section>
 
       <section class="!grid gap-4 md:grid-cols-2" aria-label={i18n.senderRecipientDetails}>
-        <KiriofCard>
-          <Card.Header class="p-3 border-b">
-            <Card.Title><IconMapPin />{i18n.sender}</Card.Title>
+        <Section heading={i18n.sender}>
+          {#snippet graphic()}<Icon type={MapPin} />{/snippet}
+          {#snippet secondaryActions()}
             {#if transaction.actions.changeOrigin}
-              <Card.Action>
                 <Button
                   variant="secondary"
                   onclick={() =>
@@ -356,11 +374,10 @@
                 >
                   {i18n.changeOrigin}
                 </Button>
-              </Card.Action>
             {/if}
-          </Card.Header>
-          <Card.Content
-            class="!grid gap-2 !px-4 !py-4 text-sm leading-relaxed text-muted-foreground"
+          {/snippet}
+          <div
+            class="!grid gap-2 text-sm leading-relaxed text-muted-foreground"
           >
             <strong class="text-sm font-semibold text-foreground">
               {transaction.sender.name}
@@ -372,22 +389,20 @@
                 <IconPhone />{formatPhone(transaction.sender.phone)}
               </a>{/if}
             {#each transaction.sender.address as line}<span>{line}</span>{/each}
-          </Card.Content>
-        </KiriofCard>
+          </div>
+        </Section>
 
-        <KiriofCard>
-          <Card.Header class="p-3 border-b">
-            <Card.Title><IconUser />{i18n.recipient}</Card.Title>
+        <Section heading={i18n.recipient}>
+          {#snippet graphic()}<Icon type={User} />{/snippet}
+          {#snippet primaryAction()}
             {#if transaction.recipient.phone}
-              <Card.Action>
                 <Button href={`tel:${transaction.recipient.phone}`} variant="primary" icon={WoopifyPhone}>
                   {i18n.contactCustomer}
                 </Button>
-              </Card.Action>
             {/if}
-          </Card.Header>
-          <Card.Content
-            class="!grid gap-2 !px-4 !py-4 text-sm leading-relaxed text-muted-foreground"
+          {/snippet}
+          <div
+            class="!grid gap-2 text-sm leading-relaxed text-muted-foreground"
           >
             <strong class="text-sm font-semibold text-foreground">
               {transaction.recipient.name}
@@ -401,16 +416,13 @@
             {#each transaction.recipient.address as line}<span>
                 {line}
               </span>{/each}
-          </Card.Content>
-        </KiriofCard>
+          </div>
+        </Section>
       </section>
 
-      <KiriofCard>
-        <Card.Header class="!flex !items-center !justify-between gap-3 p-3 border-b">
-          <Card.Title>
-            <IconPackage />{i18n.detailPackageProduct ?? 'Detail Package & Product'}
-          </Card.Title>
-          <div class="!flex shrink-0 items-center gap-2 text-xs">
+      <Section heading={i18n.detailPackageProduct ?? 'Detail Package & Product'}>
+        {#snippet graphic()}<Icon type={Package} />{/snippet}
+        {#snippet accessory()}
             <Badge tone="info">
               {transaction.package.weight} g
             </Badge>
@@ -418,9 +430,8 @@
               {transaction.package.length} × {transaction.package.width} × {transaction.package
                 .height} cm
             </Badge>
-          </div>
-        </Card.Header>
-        <Card.Content class="!grid gap-3 !px-4 !py-4">
+        {/snippet}
+        <div class="!grid gap-3">
           <div class="!grid gap-2">
             {#if transaction.items.length === 0}<p class="m-0 text-sm text-muted-foreground">
                 —
@@ -483,17 +494,14 @@
                 </div>{/each}
             </div>
           {/if}
-        </Card.Content>
-      </KiriofCard>
+        </div>
+      </Section>
     </main>
 
     <aside class="!grid min-w-0 gap-4">
-      <KiriofCard class="kiriof-shipment-card">
-        <Card.Header class="p-3 border-b">
-          <Card.Title class="min-w-0 flex-1">
-            <IconTruck />{i18n.shipment}
-          </Card.Title>
-          <div class="!flex !max-w-full flex-wrap !justify-end gap-1.5">
+      <Section heading={i18n.shipment}>
+        {#snippet graphic()}<Icon type={Truck} />{/snippet}
+        {#snippet supplemental()}
             {#if transaction.deliveryType === 'express'}
               <Badge
                 tone={transaction.isCod ? 'info' : 'neutral'}
@@ -505,9 +513,8 @@
             {:else}
               <Badge tone="neutral">{vehicleLabel}</Badge>
             {/if}
-          </div>
-        </Card.Header>
-        <Card.Content class="!grid min-w-0 gap-4 !px-4 !py-4">
+        {/snippet}
+        <div class="!grid min-w-0 gap-4">
           <div
             class="!grid min-w-0 grid-cols-[auto_minmax(0,1fr)] !items-center gap-3 rounded-lg border border-border p-2"
           >
@@ -633,9 +640,11 @@
               </div>
             {/if}
           </dl>
+        </div>
+        {#snippet primaryAction()}
           {#if transaction.actions.adjustDeficit}
             <Button
-              variant="secondary"
+              variant="primary"
               onclick={() =>
                 (actionDialog = {
                   kind: 'adjust-deficit',
@@ -646,46 +655,13 @@
               {i18n.adjustDeficit}
             </Button>
           {/if}
-          {#if transaction.actions.cancelDeficit}
-            <Button
-              variant="secondary"
-              tone="critical"
-              onclick={() =>
-                (actionDialog = {
-                  kind: 'cancel-deficit',
-                  data: transaction.actions.data,
-                })}
-              icon={CircleX}
-            >
-              {i18n.cancel}
-            </Button>
-          {/if}
-          {#if transaction.actions.cancel}
-            <Button
-              variant="secondary"
-              tone="critical"
-              onclick={() => {
-                if (transaction.deliveryType === 'instant') instantOperation = 'cancel';
-                else
-                  actionDialog = {
-                    kind: 'cancel',
-                    data: transaction.actions.data,
-                  };
-              }}
-              icon={CircleX}
-            >
-              {i18n.cancel}
-            </Button>
-          {/if}
-        </Card.Content>
-      </KiriofCard>
+        {/snippet}
+
+      </Section>
 
       {#if transaction.supportsLiveTracking}
-        <KiriofCard>
-          <Card.Header class="p-3 border-b">
-            <Card.Title><IconRoute />{i18n.tracking}</Card.Title>
-          </Card.Header>
-          <Card.Content class="!px-4 !py-3">
+        <Section heading={i18n.tracking}>
+          {#snippet graphic()}<Icon type={WoopifyRoute} />{/snippet}
             {#if loadingTracking}<p class="text-sm text-muted-foreground">
                 {i18n.loadingTracking}
               </p>{:else if trackingError}<Banner heading={trackingError} tone="critical" icon={CircleAlert} />{:else if !tracking?.histories?.length}<p class="text-sm text-muted-foreground">
@@ -710,8 +686,7 @@
                     </div>
                   </li>{/each}
               </ol>{/if}
-          </Card.Content>
-        </KiriofCard>
+        </Section>
       {/if}
     </aside>
   </div>

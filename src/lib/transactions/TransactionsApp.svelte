@@ -498,7 +498,7 @@
   <ButtonGroup gap="none" accessibilityLabel={`${bootstrap.i18n.action} #${row.wcOrderId}`}>
     {#if row.actions.preview}
       
-          <Button interestFor={`${actionTooltipPrefix}-${row.id}-0`}
+          <Button id={`${actionTooltipPrefix}-details-${row.id}`} interestFor={`${actionTooltipPrefix}-${row.id}-0`}
             accessibilityLabel={bootstrap.i18n.detail}
             variant="secondary"
             href={row.detailUrl}
@@ -724,6 +724,7 @@
 
   {#key visibleColumns.map((column) => column.id).join('|')}
   <DataTable
+    clickDelegate={(row) => row.actions.preview ? `${actionTooltipPrefix}-details-${row.id}` : undefined}
     rowActionsCell={actionsCell}
     rowActionsLabel={bootstrap.i18n.action}
     data={bootstrap.rows}
