@@ -298,57 +298,6 @@
   @apply [width:min(920px,100%)] [max-width:920px] [margin:0_auto];
 }
 
-.kiriof-settings-group {
-  @apply [margin:0_0_26px];
-}
-
-.kiriof-settings-group__title {
-  @apply [margin:0_0_8px] text-muted-foreground [font-size:13px] font-semibold;
-}
-
-.kiriof-settings-group__items {
-  @apply overflow-hidden border rounded-lg bg-background;
-}
-
-.kiriof-setting-item {
-  @apply box-border grid [grid-template-columns:36px_minmax(0,1fr)_auto_auto] items-center gap-3 [min-height:72px] [padding:13px_16px] border-b text-foreground no-underline;
-}
-
-.kiriof-setting-item:last-child {
-  @apply [border-bottom:0];
-}
-
-a.kiriof-setting-item:hover,
-a.kiriof-setting-item:focus-visible {
-  @apply bg-secondary text-secondary-foreground;
-}
-
-a.kiriof-setting-item:focus-visible {
-  @apply relative z-1 outline-3 outline-primary -outline-offset-3;
-}
-
-.kiriof-setting-item__icon {
-  @apply grid place-items-center [width:34px] [height:34px] rounded-md bg-secondary text-secondary-foreground;
-}
-
-.kiriof-setting-item__copy {
-  @apply grid gap-1 min-w-0;
-}
-
-.kiriof-setting-item__copy strong {
-  @apply text-sm;
-}
-
-.kiriof-setting-item__copy span {
-  @apply text-muted-foreground [line-height:1.45];
-}
-
-
-
-.kiriof-setting-item__chevron {
-  @apply text-muted-foreground;
-}
-
 .kiriof-settings-root__message {
   @apply [max-width:920px] [margin:0_0_16px] [padding:10px_12px] border-l-4 border-l-destructive bg-background text-foreground;
 }
@@ -397,17 +346,4 @@ a.kiriof-setting-item:focus-visible {
   @apply inline-flex items-center gap-1.5;
 }
 
-@media (max-width: 600px) {
 
-  .kiriof-setting-item {
-    @apply [grid-template-columns:36px_minmax(0,1fr)_auto];
-  }
-
-  .kiriof-setting-item__accessory {
-    @apply [grid-column:2_/_-1] [justify-self:start];
-  }
-
-  .kiriof-setting-item__chevron {
-    @apply [grid-column:3] [grid-row:1];
-  }
-}

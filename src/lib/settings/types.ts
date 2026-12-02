@@ -224,6 +224,11 @@ export type SettingsBootstrap = {
     enterSetupKey: string;
     connectionFailed: string;
     saveFailed: string;
+    internationalInsurance?: string;
+    domesticInsurance?: string;
+    comingSoon?: string;
+    clearDataOnUninstall?: string;
+    clearDataUnavailable?: string;
   };
 };
 import type { ToolbarConfig } from '$lib/ui/toolbar';

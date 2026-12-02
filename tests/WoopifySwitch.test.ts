@@ -36,7 +36,7 @@ describe('Direct Woopify Switch migration boundaries', () => {
         }
       });
     }
-    expect(switches).toBe(3);
+    expect(switches).toBe(4);
   });
 });
 

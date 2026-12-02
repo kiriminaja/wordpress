@@ -1,15 +1,17 @@
 <script lang="ts">
-  import { Badge } from '@yan-ad/woopify';
+  import { Badge, Section, Divider, Clickable, Icon } from '@yan-ad/woopify';
+  import { ChevronRight, UserRoundCog, Truck, ShieldCheck, CircleDollarSign, MapPin, Database, PackageSearch, Trash2 } from '@lucide/svelte';
   import { AppRoot, Page, Button as HeaderButton } from '@yan-ad/woopify';
   import { ExternalLink as WoopifyExternalLink } from '@lucide/svelte';
   import { CircleAlert, Package } from '@lucide/svelte';
   import { Banner } from '@yan-ad/woopify';
   import { Button, ButtonGroup, PasswordField, Switch } from '@yan-ad/woopify';
-  import { IconChevronRight, IconLink } from '@tabler/icons-svelte';
-  import SettingsIcon from './settings/SettingsIcon.svelte';
+  import { IconLink } from '@tabler/icons-svelte';
   import type { SettingsBootstrap } from './settings/types';
   import { postWordPressAction } from './wordpress/ajax';
   import { isInternalSettingsUrl, navigateSettings } from './settings/navigation';
+
+  const settingIcons = { account: UserRoundCog, tracking: Truck, courier: Truck, insurance: ShieldCheck, cod: CircleDollarSign, location: MapPin, technical: Database, product: PackageSearch, shipping: MapPin, webhook: Database };
 
   let { bootstrap }: { bootstrap: SettingsBootstrap } = $props();
   function initialToggle(kind: 'insurance' | 'cod'): boolean {
@@ -132,7 +134,7 @@
     </form>
   </section>
 {:else}
-  <div class="kiriof-shadcn kiriof-settings-root kiriof-settings-content">
+  <div class="grid gap-6">
     {#if error}
       <Banner tone="critical" icon={CircleAlert}>{error}</Banner>
     {/if}
@@ -149,65 +151,62 @@
         {/snippet}
       </Banner>
     {/if}
-    {#each bootstrap.groups ?? [] as group, groupIndex}
-      <section class="kiriof-settings-group" aria-labelledby={`kiriof-group-${groupIndex}`}>
-        <h2 id={`kiriof-group-${groupIndex}`} class="kiriof-settings-group__title">
-          {group.label}
-        </h2>
-        <div class="kiriof-settings-group__items">
-          {#each group.items as item}
-            {#if item.toggle}
-              <div class="kiriof-setting-item">
-                <span class="kiriof-setting-item__icon">
-                  <SettingsIcon name={item.icon} />
-                </span>
-                <span class="kiriof-setting-item__copy">
-                  <strong>{item.label}</strong>
-                  <span>{item.description}</span>
-                </span>
-                <Switch
-                  accessibilityLabel={item.label}
-                  bind:checked={() => item.toggle === 'insurance' ? insurance : cod, (checked) => { void saveToggle(item.toggle!, checked); }}
-                  disabled={saving === item.toggle}
-                />
+    <div class="grid gap-8">
+    {#each bootstrap.groups ?? [] as group}
+      <Section heading={group.label} padding="none">
+        {#each group.items as item, index}
+          {#if index > 0}<div class="px-4"><Divider /></div>{/if}
+          {#if item.toggle === 'insurance'}
+            <div class="grid grid-cols-[20px_minmax(0,1fr)] gap-3 p-4">
+              <Icon type={settingIcons[item.icon]} />
+              <div class="grid min-w-0 gap-3">
+                <div><div>{item.label}</div><div>{item.description}</div></div>
+                <div class="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-border p-4">
+                  <strong>{bootstrap.i18n.internationalInsurance || 'International Insurance'}</strong>
+                  <Badge tone="info">{bootstrap.i18n.comingSoon || 'Coming Soon'}</Badge>
+                </div>
+                <div class="flex items-center justify-between gap-3 rounded-lg border border-border p-4">
+                  <strong>{bootstrap.i18n.domesticInsurance || 'Domestic Insurance'}</strong>
+                  <Switch accessibilityLabel={item.label} bind:checked={() => insurance, (checked) => { void saveToggle('insurance', checked); }} disabled={saving === 'insurance'} />
+                </div>
               </div>
-            {:else}
-              <a
-                class="kiriof-setting-item"
-                href={item.href}
-                target={item.external ? '_blank' : undefined}
-                rel={item.external ? 'noopener noreferrer' : undefined}
-                onclick={(event) => {
-                  if (isInternalSettingsUrl(item.href)) {
-                    event.preventDefault();
-                    navigateSettings(item.href!);
-                  }
-                }}
-              >
-                <span class="kiriof-setting-item__icon">
-                  <SettingsIcon name={item.icon} />
+            </div>
+          {:else if item.toggle}
+            <div class="grid grid-cols-[20px_minmax(0,1fr)_auto] items-center gap-3 p-4">
+              <Icon type={settingIcons[item.icon]} />
+              <div class="min-w-0"><div>{item.label}</div><div>{item.description}</div></div>
+              <Switch accessibilityLabel={item.label} bind:checked={() => cod, (checked) => { void saveToggle('cod', checked); }} disabled={saving === 'cod'} />
+            </div>
+          {:else}
+            <Clickable href={item.href} target={item.external ? '_blank' : undefined} inlineSize="fill" padding="base"
+              onclick={(event) => {
+                if (isInternalSettingsUrl(item.href) && event.button === 0 && !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey) {
+                  event.preventDefault();
+                  navigateSettings(item.href!);
+                }
+              }}>
+              <span class="grid grid-cols-[20px_minmax(0,1fr)_auto] items-center gap-3">
+                <Icon type={settingIcons[item.icon]} />
+                <span class="min-w-0"><span class="block">{item.label}</span><span class="block">{item.description}</span></span>
+                <span class="flex items-center gap-3">
+                  {#if item.status}<Badge tone={item.statusTone === 'warning' ? 'warning' : 'success'}>{item.status}</Badge>{/if}
+                  <Icon type={ChevronRight} />
                 </span>
-                <span class="kiriof-setting-item__copy">
-                  <strong>{item.label}</strong>
-                  <span>{item.description}</span>
-                </span>
-                {#if item.status}
-                  <span class="kiriof-setting-item__accessory">
-                    <Badge tone={item.statusTone === 'warning' ? 'warning' : 'success'}>{item.status}</Badge>
-                  </span>
-                {/if}
-                <IconChevronRight
-                  class="kiriof-setting-item__chevron"
-                  size={18}
-                  stroke={2}
-                  aria-hidden="true"
-                />
-              </a>
-            {/if}
-          {/each}
-        </div>
-      </section>
+              </span>
+            </Clickable>
+          {/if}
+        {/each}
+        {#if group.items.some(item => item.key === 'technical')}
+          <div class="px-4"><Divider /></div>
+          <div class="grid grid-cols-[20px_minmax(0,1fr)_auto] items-center gap-3 p-4">
+            <Icon type={Trash2} />
+            <div><div>{bootstrap.i18n.clearDataOnUninstall || 'Clear Data on Uninstall'}</div><div>{bootstrap.i18n.clearDataUnavailable || 'Automatic data cleanup on uninstall is not available yet.'}</div></div>
+            <Badge tone="info">{bootstrap.i18n.comingSoon || 'Coming Soon'}</Badge>
+          </div>
+        {/if}
+      </Section>
     {/each}
+    </div>
   </div>
 {/if}
   </Page>

@@ -227,6 +227,11 @@ class SettingsPageData {
 				'enterSetupKey'       => __( 'Please enter a setup key.', 'kiriminaja-official' ),
 				'connectionFailed'    => __( 'Connection failed. Please check your setup key.', 'kiriminaja-official' ),
 				'saveFailed'          => __( 'Save failed.', 'kiriminaja-official' ),
+                'internationalInsurance' => __( 'International Insurance', 'kiriminaja-official' ),
+                'domesticInsurance' => __( 'Domestic Insurance', 'kiriminaja-official' ),
+                'comingSoon' => __( 'Coming Soon', 'kiriminaja-official' ),
+                'clearDataOnUninstall' => __( 'Clear Data on Uninstall', 'kiriminaja-official' ),
+                'clearDataUnavailable' => __( 'Automatic data cleanup on uninstall is not available yet.', 'kiriminaja-official' ),
 			),
 		);
 
