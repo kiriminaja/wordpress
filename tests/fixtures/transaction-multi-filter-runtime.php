@@ -25,20 +25,29 @@ namespace {
         public string $postmeta = 'wp_postmeta';
         public string $last_error = '';
         public array $queries = [];
+        public array $prepared = [];
         public function esc_like($value): string { return addcslashes((string) $value, '_%\\'); }
         public function prepare($sql, ...$values): string {
-            foreach ($values as $value) {
-                $type = is_int($value) ? '%d' : '%s';
-                $pos = strpos($sql, $type);
-                if (false === $pos) { $this->last_error = 'unresolved prepare argument'; continue; }
-                $replacement = '%d' === $type ? (string) $value : "'" . str_replace("'", "''", (string) $value) . "'";
-                $sql = substr_replace($sql, $replacement, $pos, 2);
+            $this->prepared[] = ['sql' => $sql, 'values' => $values];
+            $index = 0;
+            // Replace original placeholders once: user text containing %s or %d
+            // must not become a new placeholder during this fake's substitution.
+            $result = preg_replace_callback('/%[sd]/', function ($match) use ($values, &$index) {
+                if (!array_key_exists($index, $values)) {
+                    throw new \RuntimeException('Missing prepare argument');
+                }
+                $value = $values[$index++];
+                return '%d' === $match[0] ? (string) (int) $value : "'" . str_replace("'", "''", (string) $value) . "'";
+            }, $sql);
+            if ($index !== count($values)) {
+                throw new \RuntimeException('Extra prepare argument');
             }
-            if (preg_match('/%[sd]/', $sql)) { $this->last_error = 'unresolved placeholder'; }
-            return $sql;
+            // wpdb protects percent signs in prepared fragments before those
+            // fragments enter an outer prepare (placeholder_escape()).
+            return str_replace('%', '{fixture-percent}', $result);
         }
-        public function get_var($sql) { $this->queries[] = $sql; return '55'; }
-        public function get_results($sql): array { $this->queries[] = $sql; return [(object) ['wc_order_id' => 10]]; }
+        public function get_var($sql) { $this->queries[] = str_replace('{fixture-percent}', '%', $sql); return '55'; }
+        public function get_results($sql): array { $this->queries[] = str_replace('{fixture-percent}', '%', $sql); return []; }
     }
 
     $payload = json_decode($argv[1] ?? '{}', true) ?: [];
@@ -57,5 +66,5 @@ namespace {
     $query = new \KiriminAjaOfficial\Queries\WordPressTransactionListQuery($wpdb);
     $filters = $payload['filters'] ?? ['key'=>'', 'month'=>'', 'status'=>'all', 'cod'=>'', 'courier'=>'', 'print_status'=>''];
     $page = $query->getPage($filters, (int) ($payload['page'] ?? 1), (int) ($payload['per_page'] ?? 25));
-    echo json_encode(['page' => $page, 'queries' => $wpdb->queries, 'last_error' => $wpdb->last_error], JSON_THROW_ON_ERROR);
+    echo json_encode(['page' => $page, 'queries' => $wpdb->queries, 'prepared' => $wpdb->prepared, 'last_error' => $wpdb->last_error], JSON_THROW_ON_ERROR);
 }

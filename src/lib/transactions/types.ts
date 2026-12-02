@@ -45,6 +45,17 @@ export type TransactionFilters = {
   date_from?: string;
   date_to?: string;
   date_range_invalid?: boolean;
+  pickup_from?: string;
+  pickup_to?: string;
+  shipped_from?: string;
+  shipped_to?: string;
+  finished_from?: string;
+  finished_to?: string;
+  awb?: string;
+  ka_order_id?: string;
+  order_number?: string;
+  customer?: string;
+  product?: string;
   status: string;
   cod: string;
   courier: string;

@@ -219,6 +219,19 @@ class TransactionListRenderService
                 ),
             ],
             "i18n" => [
+                'shipmentStatusFilter' => __( 'Shipment status', 'kiriminaja-official' ),
+                'paymentFilter' => __( 'Payment', 'kiriminaja-official' ),
+                'printStatusFilter' => __( 'Print status', 'kiriminaja-official' ),
+                'courierFilter' => __( 'Courier', 'kiriminaja-official' ),
+                'createdAtFilter' => __( 'Created at', 'kiriminaja-official' ),
+                'pickupAtFilter' => __( 'Pickup at', 'kiriminaja-official' ),
+                'shippedAtFilter' => __( 'Shipped at', 'kiriminaja-official' ),
+                'finishedAtFilter' => __( 'Finished at', 'kiriminaja-official' ),
+                'awbFilter' => __( 'AWB', 'kiriminaja-official' ),
+                'kaOrderIdFilter' => __( 'KA Order ID', 'kiriminaja-official' ),
+                'orderNumberFilter' => __( 'Order number', 'kiriminaja-official' ),
+                'customerFilter' => __( 'Customer', 'kiriminaja-official' ),
+                'productFilter' => __( 'Product', 'kiriminaja-official' ),
                 "regularDelivery" => __("Regular Delivery", "kiriminaja-official"),
                 "instantDelivery" => __("Instant Delivery", "kiriminaja-official"),
                 "orderIssue" => __("Order Issue", "kiriminaja-official"),
@@ -526,7 +539,7 @@ class TransactionListRenderService
     {
         // phpcs:disable WordPress.Security.NonceVerification.Recommended -- Read-only admin list filters.
         $filters = [];
-        foreach (["key", "month", "status", "cod", "courier", "print_status", "delivery_type"] as $name) {
+        foreach ( array( 'key', 'month', 'status', 'cod', 'courier', 'print_status', 'delivery_type', 'awb', 'ka_order_id', 'order_number', 'customer', 'product' ) as $name ) {
             $filters[$name] = isset( $_GET[ $name ] ) && is_string( $_GET[ $name ] )
                 ? sanitize_text_field( wp_unslash( $_GET[ $name ] ) )
                 : "";
@@ -538,28 +551,39 @@ class TransactionListRenderService
         $filters["delivery_type"] = "order-issue" === $filters["status"]
             ? "express"
             : TransactionDeliveryType::normalize($filters["delivery_type"]);
-        if ("instant" === $filters["delivery_type"]) {
-            $filters["cod"] = "";
-        }
         $filters["courier"] = implode(",", WordPressTransactionListQuery::normalizeCourierFilter($filters["courier"]));
-        if (!in_array($filters["print_status"], ["0", "1"], true)) {
-            $filters["print_status"] = "";
+        foreach ( array( 'cod', 'print_status' ) as $name ) {
+            $values = array_map( 'trim', explode( ',', $filters[ $name ] ) );
+            $filters[ $name ] = implode( ',', array_intersect( array( '0', '1' ), $values ) );
         }
 
         // Sanitization must not turn malformed endpoints into valid dates.
         // phpcs:disable WordPress.Security.NonceVerification.Recommended -- Read-only list filters.
-        foreach ( array( 'date_from', 'date_to' ) as $name ) {
-            // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- Retained only to reject values altered by sanitization, never used in SQL.
-            $original = isset( $_GET[ $name ] ) ? wp_unslash( $_GET[ $name ] ) : '';
-            $clean = is_string( $original ) ? sanitize_text_field( $original ) : '';
-            $filters[ $name ] = $original === $clean ? $clean : '';
-            if ( ! is_string( $original ) || $original !== $clean ) {
-                $filters['date_range_invalid'] = true;
+        foreach ( array( 'date', 'pickup', 'shipped', 'finished' ) as $period ) {
+            $range = array(
+                'month' => 'date' === $period ? $filters['month'] : '',
+                'date_range_invalid' => false,
+            );
+            foreach ( array( 'from', 'to' ) as $endpoint ) {
+                $name = $period . '_' . $endpoint;
+                // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- Retained only to reject values altered by sanitization, never used in SQL.
+                $original = isset( $_GET[ $name ] ) ? wp_unslash( $_GET[ $name ] ) : '';
+                $clean = is_string( $original ) ? sanitize_text_field( $original ) : '';
+                $range[ 'date_' . $endpoint ] = $original === $clean ? $clean : '';
+                if ( ! is_string( $original ) || $original !== $clean ) {
+                    $range['date_range_invalid'] = true;
+                }
+            }
+            $dates = ListDateRangeFilter::normalize( $range );
+            $filters[ $period . '_from' ] = $dates['date_from'];
+            $filters[ $period . '_to' ] = $dates['date_to'];
+            $filters[ $period . '_range_invalid' ] = $dates['date_range_invalid'];
+            if ( 'date' === $period ) {
+                $filters['month'] = $dates['month'];
             }
         }
         // phpcs:enable WordPress.Security.NonceVerification.Recommended
-        $dates = ListDateRangeFilter::normalize( $filters );
-        return array_merge( $filters, $dates );
+        return $filters;
     }
 
     private function getRequestedPage(): int

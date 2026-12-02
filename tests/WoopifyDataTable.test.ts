@@ -35,7 +35,7 @@ describe('native Woopify table migration boundaries', () => {
       expect(components.filter(node => node.name === 'DataTable')).toHaveLength(1);
       expect(components.filter(node => node.name === 'Checkbox')).toHaveLength(0);
       const table = components.find(node => node.name === 'DataTable');
-      for (const prop of ['rowActionsCell', 'rowActionsSize', 'rowActionsLabel']) {
+      for (const prop of ['rowActionsCell', 'rowActionsLabel']) {
         expect(table.attributes.map((attribute: any) => attribute.name)).toContain(prop);
       }
       expect(source).not.toMatch(/id:\s*['"](?:actions|__actions)['"]/);
@@ -77,6 +77,7 @@ describe('native Woopify table migration boundaries', () => {
     expect(source).toContain("sortLabel={bootstrap.i18n.rowsPerPage || 'Rows per page'}");
     expect(source).toContain('sortBy={String(bootstrap.pagination.perPage)}');
     expect(source).toContain('columns={visibleColumns}');
+    expect(source).toContain('visible: !column.hidden');
     expect(source).not.toMatch(/courier\.(?:logo|logoUrl)|<img\b|id:\s*['"](?:select|selection|__select)['"]/);
     expect(read('src/lib/payments/PaymentsList.svelte')).toContain('selectable={false}');
   });

@@ -117,6 +117,42 @@ PHP;
         return json_decode($output, true, 512, JSON_THROW_ON_ERROR);
     }
 
+    public function test_list_schema_exposes_lifecycle_products_amounts_and_top_level_cancellation(): void {
+        $row = $this->runFixture( 'transaction-instant-ui-runtime.php', array(
+            'status' => 'canceled',
+            'wc_date_created' => '2026-01-02 08:00:00 UTC',
+            'request_pickup_at' => '2026-01-03 09:15:00 UTC',
+            'shipped_at' => '2026-01-04 10:30:00 UTC',
+            'finished_at' => '2026-01-05 11:45:00 UTC',
+            'transaction_value' => 60000,
+            'shipping_info' => json_encode( array( '_kiriof_instant_admin_fee' => 2500, 'items' => array( array( 'name' => 'Saved shirt', 'quantity' => 2 ), array( 'item_name' => 'Saved bag', 'qty' => 1 ) ) ) ),
+        ) );
+        $this->assertTrue( $row['cancelled'] );
+        $this->assertArrayNotHasKey( 'cancelled', $row['status'] );
+        $this->assertSame( 'Jan 02, 2026 08:00', $row['createdAt'] );
+        $this->assertSame( 'Jan 03, 2026 09:15', $row['pickupAt'] );
+        $this->assertSame( 'Jan 04, 2026 10:30', $row['shippedAt'] );
+        $this->assertSame( 'Jan 05, 2026 11:45', $row['finishedAt'] );
+        $this->assertSame( 'Saved shirt × 2, Saved bag × 1', $row['products'] );
+        $this->assertEquals( 60000, $row['package']['itemPrice'] );
+        $this->assertEquals( 2500, $row['package']['adminFee'] );
+
+        $live = $this->runFixture( 'transaction-instant-ui-runtime.php', array(
+            'wc_order' => array( 'status' => 'processing' ),
+            'transaction_value' => 99999,
+            'shipping_info' => '{"items":[{"name":"Stale snapshot","quantity":8}]}',
+        ) );
+        $this->assertFalse( $live['cancelled'] );
+        $this->assertSame( 'Current WC item × 1', $live['products'] );
+        $this->assertEquals( 50000, $live['package']['itemPrice'] );
+        $this->assertEquals( 0, $live['package']['adminFee'] );
+
+        $empty = $this->runFixture( 'transaction-instant-ui-runtime.php', array( 'request_pickup_at' => 'invalid', 'shipped_at' => '0000-00-00 00:00:00', 'finished_at' => '' ) );
+        foreach ( array( 'pickupAt', 'shippedAt', 'finishedAt', 'products' ) as $key ) {
+            $this->assertSame( '', $empty[$key] );
+        }
+    }
+
     public function test_unbooked_express_invalid_phone_is_an_unselectable_order_issue(): void {
         foreach ( array( '', '0812bad12345', '+628123456789012345', '+6285451111000000', '085451111000000' ) as $phone ) {
             $row = $this->runFixture( 'transaction-instant-ui-runtime.php', array( 'awb' => '', 'shipping_info' => json_encode( array( '_billing_phone' => $phone ) ) ) );

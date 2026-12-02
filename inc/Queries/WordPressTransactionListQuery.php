@@ -72,13 +72,13 @@ class WordPressTransactionListQuery implements TransactionListQueryInterface {
 
         $offset = ( $current_page - 1 ) * $per_page;
 
-        $key          = $filters['key'];
+        $key          = $filters['key'] ?? '';
         $filters      = array_merge( $filters, ListDateRangeFilter::normalize( $filters ) );
         $month        = $filters['month'];
         $status       = $this->normalizeStatusFilter( $filters['status'] ?? '' );
-        $cod          = $filters['cod'];
+        $cod          = self::normalizeBinaryFilter( $filters['cod'] ?? $filters['payment'] ?? '' );
         $courier      = $this->normalizeCourierFilter( $filters['courier'] ?? '' );
-        $print_status = $filters['print_status'];
+        $print_status = self::normalizeBinaryFilter( $filters['print_status'] ?? '' );
         $month_like   = '';
         if ( '' !== $month ) {
             $month_like = $wpdb->esc_like( $month ) . '%';
@@ -172,6 +172,9 @@ class WordPressTransactionListQuery implements TransactionListQueryInterface {
                 }
             }
         }
+
+        // Shared by every count and result branch, including payment and issue tabs.
+        $key_clause .= $this->getAdvancedFilterClause( $filters, $o );
 
         // Keep each selected status branch grouped. This prevents the processed
         // branch from weakening the shipment/status guard of regular orders.
@@ -471,6 +474,125 @@ class WordPressTransactionListQuery implements TransactionListQueryInterface {
         return ['results' => $results, 'total' => $total];
     }
 
+
+    /** A selected pair means either value, not an accidental COD-only filter. */
+    public static function normalizeBinaryFilter( $value ): string {
+        if ( ! is_string( $value ) ) {
+            return '';
+        }
+        $selected = array_values( array_intersect( array( '0', '1' ), array_map( 'trim', explode( ',', $value ) ) ) );
+        return 1 === count( $selected ) ? $selected[0] : '';
+    }
+
+    /**
+     * Normalize a text field into literal OR terms. Services can join the returned
+     * terms with commas for getPage; array-shaped request values are ignored.
+     *
+     * @param mixed $value Raw CSV text.
+     * @return string[] Unique, nonempty literal terms.
+     */
+    public static function normalizeTextFilter( $value ): array {
+        if ( ! is_string( $value ) ) {
+            return array();
+        }
+        return array_values( array_unique( array_filter( array_map( 'trim', explode( ',', $value ) ), static function ( $term ) {
+            return '' !== $term;
+        } ) ) );
+    }
+
+    /** Build advanced predicates once, before choosing the status query branch. */
+    private function getAdvancedFilterClause( array $filters, array $orders ): string {
+        $wpdb = $this->wpdb;
+        $sql  = '';
+        foreach ( array( 'pickup' => 'request_pickup_at', 'shipped' => 'shipped_at', 'finished' => 'finished_at' ) as $key => $column ) {
+            $range = ListDateRangeFilter::normalize( array(
+                'date_from' => $filters[ $key . '_from' ] ?? '',
+                'date_to'   => $filters[ $key . '_to' ] ?? '',
+                'date_range_invalid' => ! empty( $filters[ $key . '_range_invalid' ] ),
+            ) );
+            $sql .= ListDateRangeFilter::sql( $wpdb, 'kiriminaja_transactions.' . $column, $range );
+        }
+        $order_id = 'orders_tbl.' . $orders['id'];
+        $hpos     = 'id' === $orders['id'];
+        foreach ( array( 'awb', 'ka_order_id', 'order_number', 'customer', 'product' ) as $field ) {
+            $parts = array();
+            foreach ( self::normalizeTextFilter( $filters[ $field ] ?? '' ) as $term ) {
+                $like = '%' . $wpdb->esc_like( $term ) . '%';
+                if ( 'awb' === $field || 'ka_order_id' === $field ) {
+                    $column  = 'awb' === $field ? 'awb' : 'order_id';
+                    $parts[] = $wpdb->prepare( "kiriminaja_transactions.{$column} LIKE %s", $like );
+                } elseif ( 'order_number' === $field ) {
+                    $meta_table = $hpos ? $wpdb->prefix . 'wc_orders_meta' : $wpdb->postmeta;
+                    $meta_id    = $hpos ? 'order_id' : 'post_id';
+                    $parts[]    = $wpdb->prepare(
+                        "(CAST({$order_id} AS CHAR) LIKE %s OR EXISTS (SELECT 1 FROM {$meta_table} advanced_number WHERE advanced_number.{$meta_id} = {$order_id} AND advanced_number.meta_key IN ('_order_number', '_order_number_formatted', '_alg_wc_custom_order_number') AND advanced_number.meta_value LIKE %s))",
+                        $like,
+                        $like
+                    );
+                } elseif ( 'customer' === $field ) {
+                    $parts[] = $this->getCustomerSearchClause( $order_id, $hpos, $like );
+                } else {
+                    $parts[] = $this->getProductSearchClause( $order_id, $like );
+                }
+            }
+            if ( $parts ) {
+                $sql .= ' AND (' . implode( ' OR ', $parts ) . ')';
+            }
+        }
+        return $sql;
+    }
+
+    /** Invalid legacy JSON must never abort the whole list query. */
+    private function getSnapshotDocument(): string {
+        return "(CASE WHEN JSON_VALID(kiriminaja_transactions.shipping_info) THEN kiriminaja_transactions.shipping_info ELSE '{}' END)";
+    }
+
+    /** Search only recipient fields, never addresses or arbitrary snapshot values. */
+    private function getCustomerSearchClause( string $order_id, bool $hpos, string $like ): string {
+        $wpdb  = $this->wpdb;
+        $parts = array();
+        if ( $hpos ) {
+            $table   = $wpdb->prefix . 'wc_order_addresses';
+            $parts[] = $wpdb->prepare( "EXISTS (SELECT 1 FROM {$table} advanced_customer WHERE advanced_customer.order_id = {$order_id} AND advanced_customer.address_type IN ('billing', 'shipping') AND (advanced_customer.phone LIKE %s OR CONCAT_WS(' ', advanced_customer.first_name, advanced_customer.last_name) LIKE %s))", $like, $like );
+        } else {
+            foreach ( array( '_billing', '_shipping' ) as $prefix ) {
+                $parts[] = $wpdb->prepare(
+                    "EXISTS (SELECT 1 FROM {$wpdb->postmeta} advanced_customer WHERE advanced_customer.post_id = {$order_id} AND ((advanced_customer.meta_key = %s AND advanced_customer.meta_value LIKE %s) OR (advanced_customer.meta_key = %s AND CONCAT_WS(' ', advanced_customer.meta_value, (SELECT advanced_last.meta_value FROM {$wpdb->postmeta} advanced_last WHERE advanced_last.post_id = {$order_id} AND advanced_last.meta_key = %s LIMIT 1)) LIKE %s) OR (advanced_customer.meta_key = %s AND advanced_customer.meta_value LIKE %s)))",
+                    $prefix . '_phone', $like, $prefix . '_first_name', $prefix . '_last_name', $like, $prefix . '_last_name', $like
+                );
+            }
+        }
+        $document = $this->getSnapshotDocument();
+        foreach ( array( '_billing_', 'billing_', '_shipping_', 'shipping_', '' ) as $prefix ) {
+            $phone   = '$.' . $prefix . 'phone';
+            $first   = '$.' . $prefix . 'first_name';
+            $last    = '$.' . $prefix . 'last_name';
+            $parts[] = $wpdb->prepare( "(JSON_UNQUOTE(JSON_EXTRACT({$document}, %s)) LIKE %s OR CONCAT_WS(' ', NULLIF(JSON_UNQUOTE(JSON_EXTRACT({$document}, %s)), 'null'), NULLIF(JSON_UNQUOTE(JSON_EXTRACT({$document}, %s)), 'null')) LIKE %s)", $phone, $like, $first, $last, $like );
+        }
+        return '(' . implode( ' OR ', $parts ) . ')';
+    }
+
+    /** Order item names and both parent/variation SKUs work in either order store. */
+    private function getProductSearchClause( string $order_id, string $like ): string {
+        $wpdb     = $this->wpdb;
+        $items    = $wpdb->prefix . 'woocommerce_order_items';
+        $itemmeta = $wpdb->prefix . 'woocommerce_order_itemmeta';
+        $posts    = $wpdb->prefix . 'posts';
+        $parts    = array( $wpdb->prepare(
+            "EXISTS (SELECT 1 FROM {$items} advanced_item WHERE advanced_item.order_id = {$order_id} AND advanced_item.order_item_type = 'line_item' AND (advanced_item.order_item_name LIKE %s OR EXISTS (SELECT 1 FROM {$itemmeta} advanced_product LEFT JOIN {$posts} advanced_variation ON advanced_variation.ID = advanced_product.meta_value INNER JOIN {$wpdb->postmeta} advanced_sku ON (advanced_sku.post_id = advanced_product.meta_value OR advanced_sku.post_id = advanced_variation.post_parent) AND advanced_sku.meta_key = '_sku' WHERE advanced_product.order_item_id = advanced_item.order_item_id AND advanced_product.meta_key IN ('_product_id', '_variation_id') AND advanced_sku.meta_value LIKE %s)))",
+            $like,
+            $like
+        ) );
+        $document = $this->getSnapshotDocument();
+        // JSON_SEARCH applies LIKE escaping to decoded strings at explicit paths.
+        foreach ( array( 'instant_items', 'items', 'products' ) as $collection ) {
+            foreach ( array( 'name', 'item_name', 'sku' ) as $field ) {
+                $parts[] = $wpdb->prepare( "JSON_SEARCH({$document}, 'one', %s, NULL, %s) IS NOT NULL", $like, '$.' . $collection . '[*].' . $field );
+            }
+        }
+        $parts[] = $wpdb->prepare( "JSON_UNQUOTE(JSON_EXTRACT({$document}, '$.item_name')) LIKE %s", $like );
+        return '(' . implode( ' OR ', $parts ) . ')';
+    }
 
     /** Normalize CSV without accepting array-shaped request parameters. */
     public static function normalizeStatusFilter( $value ) {

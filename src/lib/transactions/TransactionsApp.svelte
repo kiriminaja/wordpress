@@ -122,10 +122,13 @@
     Boolean(
       filters.key.trim() ||
       (!isOrderIssue && filters.status && filters.status !== 'all') ||
-      (!isInstant && filters.cod && filters.cod !== 'all') ||
+      (filters.cod && filters.cod !== 'all') ||
       (filters.courier && filters.courier !== 'all') ||
       (filters.print_status && filters.print_status !== 'all') ||
-        filters.date_from || filters.date_to || (filters.month && filters.month !== 'all'),
+      filters.date_from || filters.date_to || (filters.month && filters.month !== 'all') ||
+      filters.pickup_from || filters.pickup_to || filters.shipped_from || filters.shipped_to ||
+      filters.finished_from || filters.finished_to || filters.awb || filters.ka_order_id ||
+      filters.order_number || filters.customer || filters.product,
     ),
   );
   const scopeValue = $derived(isOrderIssue ? 'order-issue' : isInstant ? 'instant' : 'regular');
@@ -287,6 +290,18 @@
       date_from: '',
       date_to: '',
       date_range_invalid: '',
+      pickup_from: '',
+      pickup_to: '',
+      shipped_from: '',
+      shipped_to: '',
+      finished_from: '',
+      finished_to: '',
+      pickup_range_invalid: '', shipped_range_invalid: '', finished_range_invalid: '',
+      awb: '',
+      ka_order_id: '',
+      order_number: '',
+      customer: '',
+      product: '',
       status: value === 'order-issue' ? 'order-issue' : 'all',
       cod: '',
       courier: '',
@@ -295,15 +310,30 @@
   }
 
   const filterFields = $derived<FilterField[]>([
-    { key: 'query', label: bootstrap.i18n.search, type: 'values', spaced: true },
-    ...(!isOrderIssue ? [{ key: 'status', label: bootstrap.i18n.status, type: 'options' as const, options: visibleStatusOptions, searchable: true }] : []),
-    ...(!isInstant ? [{ key: 'cod', label: bootstrap.i18n.allPayment, type: 'options' as const, options: [{ value: '1', label: bootstrap.i18n.cod }, { value: '0', label: bootstrap.i18n.nonCod }] }] : []),
-    { key: 'courier', label: bootstrap.i18n.allCouriers, type: 'options', options: courierOptions, searchable: true },
-    { key: 'print', label: bootstrap.i18n.allPrints, type: 'options', options: [{ value: '1', label: bootstrap.i18n.printed }, { value: '0', label: bootstrap.i18n.unprinted }] },
-    { key: 'date', label: bootstrap.i18n.allDates, type: 'dateRange' },
+    { key: 'status', label: bootstrap.i18n.shipmentStatusFilter || 'Shipment status', type: 'options', options: visibleStatusOptions, searchable: true },
+    { key: 'cod', label: bootstrap.i18n.paymentFilter || 'Payment', type: 'options', options: [{ value: '1', label: bootstrap.i18n.cod }, { value: '0', label: bootstrap.i18n.nonCod }] },
+    { key: 'print', label: bootstrap.i18n.printStatusFilter || 'Print status', type: 'options', options: [{ value: '1', label: bootstrap.i18n.printed }, { value: '0', label: bootstrap.i18n.unprinted }] },
+    { key: 'courier', label: bootstrap.i18n.courierFilter || 'Courier', type: 'options', options: courierOptions, searchable: true },
+    { key: 'date', label: bootstrap.i18n.createdAtFilter || 'Created at', type: 'dateRange' },
+    { key: 'pickup_date', label: bootstrap.i18n.pickupAtFilter || 'Pickup at', type: 'dateRange' },
+    { key: 'shipped_date', label: bootstrap.i18n.shippedAtFilter || 'Shipped at', type: 'dateRange' },
+    { key: 'finished_date', label: bootstrap.i18n.finishedAtFilter || 'Finish at', type: 'dateRange' },
+    { key: 'awb', label: bootstrap.i18n.awbFilter || 'AWB', type: 'values', spaced: false },
+    { key: 'ka_order_id', label: bootstrap.i18n.kaOrderIdFilter || 'KA Order ID', type: 'values', spaced: false },
+    // Prefer Order Number for unprefixed text without adding an unknown query field.
+    { key: 'order_number', label: bootstrap.i18n.orderNumberFilter || 'Order Number', type: 'values', spaced: false, match: () => true },
+    // Woopify's spaced mode preserves each multiword name between commas.
+    { key: 'customer', label: bootstrap.i18n.customerFilter || 'Customer', type: 'values', spaced: true },
+    { key: 'product', label: bootstrap.i18n.productFilter || 'Product', type: 'values', spaced: true },
   ]);
-  function optionValues(value: string): string[] {
-    return value && value !== 'all' ? value.split(',').filter(Boolean) : [];
+  function optionValues(value?: string): string[] {
+    return value !== 'all' ? textValues(value) : [];
+  }
+  function textValues(value?: string): string[] {
+    return value ? value.split(',').map((token) => token.trim()).filter(Boolean) : [];
+  }
+  function dateValues(from?: string, to?: string): string[] {
+    return from || to ? [from || to!, to || from!] : [];
   }
   function initialDateValues(): string[] {
     if (filters.date_from || filters.date_to) return [filters.date_from || filters.date_to!, filters.date_to || filters.date_from!];
@@ -314,20 +344,38 @@
     return [];
   }
   const filterValues = $derived<FilterValues>({
-    query: filters.key ? [filters.key] : [],
     status: isOrderIssue ? [] : optionValues(filters.status),
-    cod: isInstant ? [] : optionValues(filters.cod),
-    courier: optionValues(filters.courier),
+    cod: optionValues(filters.cod),
     print: optionValues(filters.print_status),
+    courier: optionValues(filters.courier),
     date: initialDateValues(),
+    pickup_date: dateValues(filters.pickup_from, filters.pickup_to),
+    shipped_date: dateValues(filters.shipped_from, filters.shipped_to),
+    finished_date: dateValues(filters.finished_from, filters.finished_to),
+    awb: textValues(filters.awb),
+    ka_order_id: textValues(filters.ka_order_id),
+    order_number: textValues(filters.order_number || filters.key),
+    customer: textValues(filters.customer),
+    product: textValues(filters.product),
   });
   function changeFilters(values: FilterValues, changedKey: string | null): void {
     if (refreshing) return;
-    filters.key = (values.query ?? []).join(' ');
+    filters.key = '';
     filters.status = isOrderIssue ? 'order-issue' : (values.status ?? []).join(',') || 'all';
-    filters.cod = isInstant ? '' : (values.cod ?? []).at(-1) ?? '';
+    filters.cod = (values.cod ?? []).join(',');
     filters.courier = (values.courier ?? []).join(',');
-    filters.print_status = (values.print ?? []).at(-1) ?? '';
+    filters.print_status = (values.print ?? []).join(',');
+    filters.awb = (values.awb ?? []).join(',');
+    filters.ka_order_id = (values.ka_order_id ?? []).join(',');
+    filters.order_number = (values.order_number ?? []).join(',');
+    filters.customer = (values.customer ?? []).join(',');
+    filters.product = (values.product ?? []).join(',');
+    filters.pickup_from = values.pickup_date?.[0] ?? '';
+    filters.pickup_to = values.pickup_date?.[1] ?? values.pickup_date?.[0] ?? '';
+    filters.shipped_from = values.shipped_date?.[0] ?? '';
+    filters.shipped_to = values.shipped_date?.[1] ?? values.shipped_date?.[0] ?? '';
+    filters.finished_from = values.finished_date?.[0] ?? '';
+    filters.finished_to = values.finished_date?.[1] ?? values.finished_date?.[0] ?? '';
     const dateChanged = changedKey === 'date' || changedKey === null;
     if (dateChanged) {
       filters.date_from = values.date?.[0] ?? '';
@@ -338,6 +386,14 @@
     void navigate({
       key: filters.key, status: filters.status, cod: filters.cod,
       courier: filters.courier, print_status: filters.print_status,
+      pickup_from: filters.pickup_from, pickup_to: filters.pickup_to,
+      shipped_from: filters.shipped_from, shipped_to: filters.shipped_to,
+      finished_from: filters.finished_from, finished_to: filters.finished_to,
+      ...(changedKey === 'pickup_date' || changedKey === null ? { pickup_range_invalid: '' } : {}),
+      ...(changedKey === 'shipped_date' || changedKey === null ? { shipped_range_invalid: '' } : {}),
+      ...(changedKey === 'finished_date' || changedKey === null ? { finished_range_invalid: '' } : {}),
+      awb: filters.awb, ka_order_id: filters.ka_order_id,
+      order_number: filters.order_number, customer: filters.customer, product: filters.product,
       ...(dateChanged ? { month: '', date_from: filters.date_from ?? '', date_to: filters.date_to ?? '', date_range_invalid: '' } : {}),
     });
   }
@@ -349,18 +405,6 @@
   function isCancelled(row: TransactionRow): boolean {
     return row.cancelled === true || row.status.key === 'canceled';
   }
-
-  const actionColumnSize = $derived(Math.max(44, ...bootstrap.rows.map((row) => {
-    const actions = row.actions;
-    let count = Number(Boolean(actions.preview));
-    if (row.deliveryType === 'instant' && isInstant) {
-      count += [actions.paymentUrl, actions.reconcile, actions.track, actions.cancel, actions.process, actions.print].filter(Boolean).length;
-    } else if (row.deliveryType !== 'instant') {
-      count += Number(Boolean(actions.changeOrigin));
-      count += actions.adjustDeficit ? 2 : Number(Boolean(actions.print)) + Number(Boolean(actions.cancel));
-    }
-    return count * 28 + 24;
-  })));
 
   let configuredColumns = $state<FilterColumn[]>([]);
   const columns = $derived<DataTableColumn<TransactionRow>[]>([
@@ -382,8 +426,8 @@
     { id: 'insurance', header: 'Insurance', accessor: (row: TransactionRow) => currency(row.package.insurance) },
     { id: 'codFee', header: 'COD Fee', hidden: true, accessor: (row: TransactionRow) => currency(row.package.codFee) },
     { id: 'codValue', header: 'COD Value', accessor: (row: TransactionRow) => currency(row.package.codValue) },
-    { id: 'itemPrice', header: 'Item Price', hidden: true, accessor: (row: TransactionRow) => row.package.itemPrice == null ? '—' : currency(row.package.itemPrice) },
-    { id: 'adminFee', header: 'Admin Fee', hidden: true, accessor: (row: TransactionRow) => row.package.adminFee == null ? '—' : currency(row.package.adminFee) },
+    { id: 'itemPrice', header: 'Item Price', hidden: true, accessor: (row: TransactionRow) => row.package.itemPrice === undefined ? '—' : currency(row.package.itemPrice) },
+    { id: 'adminFee', header: 'Admin Fee', hidden: true, accessor: (row: TransactionRow) => row.package.adminFee === undefined ? '—' : currency(row.package.adminFee) },
   ].map((column) => ({
     ...column,
     sortable: false,
@@ -405,7 +449,7 @@
   });
   const visibleColumns = $derived(columnOptions
     .filter((setting) => setting.visible !== false)
-    .map((setting) => columns.find((column) => column.id === setting.key)!));
+    .map((setting) => ({ ...columns.find((column) => column.id === setting.key)!, hidden: false })));
 </script>
 
   {#snippet headerMenu()}
@@ -681,7 +725,6 @@
   {#key visibleColumns.map((column) => column.id).join('|')}
   <DataTable
     rowActionsCell={actionsCell}
-    rowActionsSize={actionColumnSize}
     rowActionsLabel={bootstrap.i18n.action}
     data={bootstrap.rows}
     columns={visibleColumns}

@@ -52,12 +52,25 @@ function readdirIsDirectory(path: string): boolean {
 }
 
 const baseUrl = 'https://fixture.test/wp-admin/admin.php?page=kiriminaja-transactions&delivery_type=instant&key=parcel+42&status=processed%2Cwaiting_for_shipment&courier=gosend%2Cgrab&month=2026-01&date_from=2026-01-02&date_to=2026-01-27&per_page=50&cpage=4&print_status=0&cod=1&search_by=awb';
+const transactionHeaders = ['Order', 'Created At', 'Pickup At', 'Shipped At', 'Finished At', 'Customer Name', 'Customer Phone', 'Courier', 'Payment', 'Shipment status', 'Print status', 'AWB', 'KA Order ID', 'Products', 'Shipping fee', 'Insurance', 'COD Fee', 'COD Value', 'Item Price', 'Admin Fee'];
+const hiddenHeaders = ['Pickup At', 'Shipped At', 'Finished At', 'COD Fee', 'Item Price', 'Admin Fee'];
+const defaultHeaders = transactionHeaders.filter(header => !hiddenHeaders.includes(header));
+const advancedValues = {
+  pickup_from: '2026-01-03', pickup_to: '2026-01-04',
+  shipped_from: '2026-01-05', shipped_to: '2026-01-06',
+  finished_from: '2026-01-07', finished_to: '2026-01-08',
+  awb: 'AWB_10%,AWB2', ka_order_id: 'KA-10,KA-20', order_number: 'INV-10,INV-20',
+  customer: 'Jane Doe,John Smith', product: 'Blue shirt,Red bag',
+};
 async function fixture(deliveryType = 'instant', initialPrint = '0', rows: any[] = [], filterOverrides: Record<string, string> = {}) {
   const directory = mkdtempSync(join(root, 'node_modules', '.transaction-print-runtime-'));
   const initialUrl = new URL(baseUrl);
   initialUrl.searchParams.set('delivery_type', deliveryType);
   if (initialPrint) initialUrl.searchParams.set('print_status', initialPrint);
   else initialUrl.searchParams.delete('print_status');
+  for (const [key, value] of Object.entries(filterOverrides)) {
+    if (key in advancedValues) initialUrl.searchParams.set(key, value);
+  }
   const window = new happy.Window({ url: initialUrl.href });
   installNativeDialog(window);
   // Drive the actual AutoRefresh interval callback deterministically, without a
@@ -81,7 +94,7 @@ async function fixture(deliveryType = 'instant', initialPrint = '0', rows: any[]
     rows, couriers: [{ value: 'gosend', label: 'GoSend', count: 2 }, { value: 'grab', label: 'Grab', count: 1 }],
     statusOptions: [{ value: 'all', label: 'All', count: 3 }, { value: 'processed', label: 'Processed', count: 2 }, { value: 'waiting_for_shipment', label: 'Waiting for shipment', count: 1 }],
     deliveryCounts: { regular: 2, instant: 3, issue: 0 }, bulk: { ajaxUrl: '/ajax', nonce: 'test', printPreviewNonce: 'print' }, shipmentLocations: [],
-    i18n: { scanToPay: 'Scan to Pay', action: 'Actions', detail: 'Detail', instantRecheck: 'Recheck', instantCancel: 'Cancel Instant', liveTracking: 'Live tracking', vehicle: 'Vehicle', changeOrigin: 'Change origin', adjustDeficit: 'Adjust deficit', cancel: 'Cancel', regularDelivery: 'Regular', instantDelivery: 'Instant', orderIssue: 'Order issue', transactionScope: 'Delivery workspace', print: 'Print', processShipment: 'Process shipment', requestPickup: 'Request pickup', allDates: 'Date range', apply: 'Apply', clearFilters: 'All', clear: 'Clear filters', allPrints: 'All prints', printed: 'Printed', unprinted: 'Unprinted', allPayment: 'All payment', cod: 'COD', nonCod: 'Non COD', status: 'Status', allCouriers: 'All couriers', search: 'Search', autoRefresh: 'Refresh transactions', refreshLabels: {}, notFound: 'No transactions', items: 'items', pageOf: 'of', searchStatuses: 'Search statuses', searchCouriers: 'Search couriers', selectedFilters: 'selected', noFilterOptions: 'No options' },
+    i18n: { scanToPay: 'Scan to Pay', action: 'Actions', detail: 'Detail', instantRecheck: 'Recheck', instantCancel: 'Cancel Instant', liveTracking: 'Live tracking', vehicle: 'Vehicle', changeOrigin: 'Change origin', adjustDeficit: 'Adjust deficit', cancel: 'Cancel', regularDelivery: 'Regular', instantDelivery: 'Instant', orderIssue: 'Order issue', transactionScope: 'Delivery workspace', print: 'Print', processShipment: 'Process shipment', requestPickup: 'Request pickup', allDates: 'Date range', apply: 'Apply', clearFilters: 'All', clear: 'Clear filters', allPrints: 'Print status', printed: 'Printed', unprinted: 'Unprinted', allPayment: 'Payment', cod: 'COD', nonCod: 'Non COD', status: 'Status', allCouriers: 'All couriers', search: 'Search', autoRefresh: 'Refresh transactions', refreshLabels: {}, notFound: 'No transactions', items: 'items', pageOf: 'of', searchStatuses: 'Search statuses', searchCouriers: 'Search couriers', selectedFilters: 'selected', noFilterOptions: 'No options' },
   };
   Object.assign(bootstrap.filters, filterOverrides);
   Object.assign(bootstrap.i18n, {
@@ -119,12 +132,12 @@ async function fixture(deliveryType = 'instant', initialPrint = '0', rows: any[]
     async function finish() { completeNavigation?.(); completeNavigation = undefined; await settle(); }
     const trigger = (label: string) => target.querySelector<HTMLButtonElement>(`button[aria-label^="${label}:"]`)!;
     async function select(label: string, value: string) {
-      if (value === 'all') target.querySelector<HTMLButtonElement>('button[aria-label="Remove All prints filter"]')!.click();
+      if (value === 'all') target.querySelector<HTMLButtonElement>('button[aria-label="Remove Print status filter"]')!.click();
       else {
-        if (!window.document.querySelector('[role="group"][aria-label="All prints"]')) {
-          trigger('All prints').click(); await settle();
+        if (!window.document.querySelector('[role="group"][aria-label="Print status"]')) {
+          trigger('Print status').click(); await settle();
         }
-        const group = window.document.querySelector('[role="group"][aria-label="All prints"]')!;
+        const group = window.document.querySelector('[role="group"][aria-label="Print status"]')!;
         const text = value === '1' ? 'Printed' : 'Unprinted';
         const checkbox = [...group.querySelectorAll<HTMLInputElement>('input[type="checkbox"]')].find(input => input.closest('label')?.textContent?.trim() === text)!;
         checkbox.click();
@@ -150,13 +163,53 @@ function expectedFilterUrl(initial: URL, printStatus: string, deliveryType = 'in
   expected.searchParams.set('delivery_type', deliveryType);
   expected.searchParams.set('cpage', '1');
   expected.searchParams.delete('search_by');
-  if (deliveryType === 'instant') expected.searchParams.delete('cod');
+  expected.searchParams.delete('key');
+  expected.searchParams.set('order_number', 'parcel 42');
   if (printStatus === 'all') expected.searchParams.delete('print_status');
   else expected.searchParams.set('print_status', printStatus);
   return expected.href;
 }
 
 describe('TransactionsApp print filters (compiled production Svelte and native Woopify fields)', () => {
+  test('all thirteen native filter fields retain their schema order and text token semantics', () => {
+    const source = readFileSync(join(root, 'src/lib/transactions/TransactionsApp.svelte'), 'utf8');
+    const schema = source.slice(source.indexOf('const filterFields ='), source.indexOf('function optionValues'));
+    const fields = [...schema.matchAll(/\{ key: '([^']+)'[^\n]+type: '([^']+)'/g)].map(match => [match[1], match[2]]);
+    expect(fields).toEqual([
+      ['status', 'options'], ['cod', 'options'], ['print', 'options'], ['courier', 'options'],
+      ['date', 'dateRange'], ['pickup_date', 'dateRange'], ['shipped_date', 'dateRange'], ['finished_date', 'dateRange'],
+      ['awb', 'values'], ['ka_order_id', 'values'], ['order_number', 'values'], ['customer', 'values'], ['product', 'values'],
+    ]);
+    for (const key of ['customer', 'product']) expect(schema).toMatch(new RegExp(`key: '${key}'[^\\n]+spaced: true`));
+    for (const key of ['awb', 'ka_order_id', 'order_number']) expect(schema).toMatch(new RegExp(`key: '${key}'[^\\n]+spaced: false`));
+  });
+
+  for (const [key, label] of [['awb', 'AWB'], ['ka_order_id', 'KA Order ID'], ['order_number', 'Order Number'], ['customer', 'Customer'], ['product', 'Product']]) {
+    test(`native ${label} token removal changes only its query parameter`, async () => {
+      const h = await fixture('express', '1', [], advancedValues);
+      try {
+        expect(h.navigations).toEqual([]);
+        const input = h.target.querySelector('input.woopify-filter-input');
+        const remove = h.target.querySelector<HTMLButtonElement>(`button[aria-label="Remove ${label} filter"]`);
+        expect(remove).not.toBeNull();
+        remove!.click(); await h.settle();
+        expect(h.navigations).toHaveLength(1);
+        const url = new URL(h.navigations[0]);
+        expect(url.searchParams.has(key)).toBe(false);
+        expect(url.searchParams.get('cpage')).toBe('1');
+        expect(url.searchParams.has('search_by')).toBe(false);
+        for (const [other, value] of Object.entries(advancedValues)) {
+          if (other !== key) expect(url.searchParams.get(other)).toBe(value);
+        }
+        await h.finish();
+      expect(h.target.querySelector('input.woopify-filter-input')).toBe(input);
+      expect(h.target.querySelector('input.woopify-filter-input')).toBe(input);
+        expect(h.target.querySelector('input.woopify-filter-input')).toBe(input);
+        expect(h.navigations).toHaveLength(1);
+      } finally { await h.cleanup(); }
+    });
+  }
+
   test('mount and native pagination cause no unsolicited query and only one explicit navigation', async () => {
     const h = await fixture('express', '', [], { cod: '', print_status: '' });
     try {
@@ -183,7 +236,7 @@ describe('TransactionsApp print filters (compiled production Svelte and native W
   test('native empty state spans every flat column and keeps mount navigation-free', async () => {
     const h = await fixture();
     try {
-      expect(h.target.querySelector('tbody td[colspan]')?.getAttribute('colspan')).toBe('26');
+      expect(h.target.querySelector('tbody td[colspan]')?.getAttribute('colspan')).toBe(String(defaultHeaders.length + 2));
       expect(h.target.textContent).toContain('No transactions');
       expect(h.navigations).toEqual([]);
     } finally { await h.cleanup(); }
@@ -219,17 +272,52 @@ describe('TransactionsApp print filters (compiled production Svelte and native W
     customer: { name: 'Fixture buyer', phone: '' }, courier: { code: 'fixture', service: 'Fixture courier', paymentLabel: 'NON COD' },
     vehicle: 'motorbike', status: { code: 105, label: 'Waiting for pickup', tone: 'info' }, printStatus: 'printed',
     route: { origin: 'Warehouse', destination: 'Destination', addressLines: [] },
-    package: { weight: 1000, quantity: 1, actualShipping: 12000, paidShipping: 12000 },
+    package: { weight: 1000, quantity: 1, actualShipping: 12000, paidShipping: 12000, insurance: 500, codFee: 1500, codValue: 75000, itemPrice: 60000, adminFee: 2500 },
     selection: { disabled: true, canPickup: false, canPrint: false, title: '' },
     actions: { preview: true, paymentUrl, print: true, cancel: false, process: false, track: false, reconcile: false },
-    actionData: {}, awb: 'AWB-1', createdAt: '2026-01-02',
+    actionData: {}, awb: 'AWB-1', createdAt: 'Jan 02, 2026 08:00',
+    pickupAt: 'Jan 03, 2026 09:15', shippedAt: 'Jan 04, 2026 10:30', finishedAt: 'Jan 05, 2026 11:45', products: 'Fixture shirt × 2, Fixture bag × 1',
   });
+  test('native settings list all twenty columns in schema order with six hidden defaults', async () => {
+    const h = await fixture('express', '', [transactionRow('express', '')]);
+    try {
+      const headers = [...h.target.querySelectorAll('thead th')].map(cell => cell.textContent?.trim());
+      expect(headers.slice(1, -1)).toEqual(defaultHeaders);
+      const panel = await h.openViewOptions();
+      const settings = [...panel.querySelectorAll<HTMLButtonElement>('button[aria-label]')]
+        .map(button => button.getAttribute('aria-label')!)
+        .filter(label => /^(Show|Hide) .+ column$/.test(label));
+      expect(settings).toEqual(transactionHeaders.map(header => `${hiddenHeaders.includes(header) ? 'Show' : 'Hide'} ${header} column`));
+      expect(h.navigations).toEqual([]);
+    } finally { await h.cleanup(); }
+  });
+  for (const [header, value] of [
+    ['Pickup At', 'Jan 03, 2026 09:15'], ['Shipped At', 'Jan 04, 2026 10:30'],
+    ['Finished At', 'Jan 05, 2026 11:45'], ['COD Fee', 'Rp1.500'],
+    ['Item Price', 'Rp60.000'], ['Admin Fee', 'Rp2.500'],
+  ]) {
+    test(`native settings reveal ${header} with its actual transaction value`, async () => {
+      const h = await fixture('express', '', [transactionRow('express', '')]);
+      try {
+        const headers = () => [...h.target.querySelectorAll('thead th')].map(cell => cell.textContent?.trim());
+        expect(headers()).not.toContain(header);
+        const panel = await h.openViewOptions();
+        panel.querySelector<HTMLButtonElement>(`button[aria-label="Show ${header} column"]`)!.click();
+        await h.settle();
+        expect(headers().slice(1, -1)).toEqual(transactionHeaders.filter(label => defaultHeaders.includes(label) || label === header));
+        const cells = [...h.target.querySelectorAll('tbody tr:first-child > td')];
+        expect(cells[headers().indexOf(header)].textContent?.replace(/\s/g, ' ')).toBe(value);
+        expect(cells[headers().indexOf('Products')].textContent).toBe('Fixture shirt × 2, Fixture bag × 1');
+        expect(h.navigations).toEqual([]);
+      } finally { await h.cleanup(); }
+    });
+  }
   test('updateBootstrap refreshes native filters and rows without replacing headers or configured columns', async () => {
     const row = { ...transactionRow('express', ''), selection: { disabled: false, canPickup: true, canPrint: true, title: '' } };
     const h = await fixture('express', '0', [row]);
     try {
       const panel = await h.openViewOptions();
-      panel.querySelector<HTMLButtonElement>('button[aria-label="Hide Customer column"]')!.click();
+      panel.querySelector<HTMLButtonElement>('button[aria-label="Hide Customer Name column"]')!.click();
       await h.settle();
       h.target.querySelector<HTMLInputElement>('tbody input[type="checkbox"]')!.click();
       await h.settle();
@@ -252,8 +340,8 @@ describe('TransactionsApp print filters (compiled production Svelte and native W
       expect(h.target.querySelector('tbody')?.textContent).not.toContain('AWB-1');
       expect(h.target.querySelector('a[href="/order/99"]')).not.toBeNull();
       expect(h.target.textContent).toContain('replacement');
-      expect(h.trigger('All prints').textContent).toContain('Printed');
-      expect(h.target.querySelector('thead')?.textContent).not.toContain('Customer');
+      expect(h.trigger('Print status').textContent).toContain('Printed');
+      expect([...h.target.querySelectorAll('thead th')].map(cell => cell.textContent?.trim())).not.toContain('Customer Name');
       expect(h.target.querySelector('[data-dialog-boundary]')).toBeNull();
       expect(h.target.querySelector<HTMLInputElement>('tbody input[type="checkbox"]')!.checked).toBe(false);
       expect(h.target.querySelector<HTMLButtonElement>('#kj-print-btn')!.disabled).toBe(true);
@@ -275,11 +363,11 @@ describe('TransactionsApp print filters (compiled production Svelte and native W
       expect(h.target.textContent).not.toContain('MUTATED');
       expect(h.target.textContent).toContain('replacement');
       const options = await h.openViewOptions();
-      expect(options.querySelector('button[aria-label="Show Customer column"]')).not.toBeNull();
+      expect(options.querySelector('button[aria-label="Show Customer Name column"]')).not.toBeNull();
       expect(options.querySelector<HTMLSelectElement>('select')!.value).toBe('25');
     } finally { await h.cleanup(); }
   });
-  test('native column settings hide production headers and cells and preserve other dynamic columns', async () => {
+  test('native column settings hide production headers and cells and preserve other schema columns', async () => {
     const row = transactionRow('instant', '');
     row.route.addressLines = ['Street', 'District'];
     const h = await fixture('instant', '', [row]);
@@ -288,23 +376,23 @@ describe('TransactionsApp print filters (compiled production Svelte and native W
       const cells = () => [...h.target.querySelectorAll('tbody tr:first-child > td')].map(cell => cell.textContent?.trim());
       const originalHeaders = headers();
       const originalCells = cells();
-      const customerIndex = originalHeaders.indexOf('Customer');
+      const customerIndex = originalHeaders.indexOf('Customer Name');
       expect(originalCells[customerIndex]).toBe('Fixture buyer');
       let panel = await h.openViewOptions();
-      panel.querySelector<HTMLButtonElement>('button[aria-label="Hide Customer column"]')!.click();
+      panel.querySelector<HTMLButtonElement>('button[aria-label="Hide Customer Name column"]')!.click();
       await h.settle();
       expect(headers()).toEqual(originalHeaders.filter((_, index) => index !== customerIndex));
       expect(cells()).toEqual(originalCells.filter((_, index) => index !== customerIndex));
       panel = await h.openViewOptions();
-      expect(panel.querySelector('button[aria-label="Show Customer column"]')).not.toBeNull();
-      panel.querySelector<HTMLButtonElement>('button[aria-label="Hide Address 2 column"]')!.click();
+      expect(panel.querySelector('button[aria-label="Show Customer Name column"]')).not.toBeNull();
+      panel.querySelector<HTMLButtonElement>('button[aria-label="Hide Products column"]')!.click();
       await h.settle();
-      expect(headers()).not.toContain('Customer');
-      expect(headers()).not.toContain('Address 2');
-      expect(cells()).not.toContain('District');
-      expect(cells()[headers().indexOf('Address 1')]).toBe('Street');
+      expect(headers()).not.toContain('Customer Name');
+      expect(headers()).not.toContain('Products');
+      expect(cells()).not.toContain(row.products);
+      expect(cells()[headers().indexOf('Courier')]).toBe('Fixture courier');
       panel = await h.openViewOptions();
-      expect(panel.querySelector('button[aria-label="Show Customer column"]')).not.toBeNull();
+      expect(panel.querySelector('button[aria-label="Show Customer Name column"]')).not.toBeNull();
       expect(h.navigations).toEqual([]);
     } finally { await h.cleanup(); }
   });
@@ -317,14 +405,14 @@ describe('TransactionsApp print filters (compiled production Svelte and native W
       const cells = () => [...h.target.querySelectorAll('tbody tr:first-child > td')].map(cell => cell.textContent?.trim());
       const originalHeaders = headers();
       const originalCells = cells();
-      const customerIndex = originalHeaders.indexOf('Customer');
-      const phoneIndex = originalHeaders.indexOf('Phone');
+      const customerIndex = originalHeaders.indexOf('Customer Name');
+      const phoneIndex = originalHeaders.indexOf('Customer Phone');
       expect(customerIndex).toBeGreaterThan(0);
       expect(originalCells[customerIndex]).toBe('Fixture buyer');
       const panel = await h.openViewOptions();
       // The installed FilterBarViewOptions moves directly with arrow keys;
       // it does not require Space/Enter to start or commit a keyboard drag.
-      const handle = panel.querySelector<HTMLButtonElement>('button[aria-label="Reorder Customer"]')!;
+      const handle = panel.querySelector<HTMLButtonElement>('button[aria-label="Reorder Customer Name"]')!;
       handle.focus();
       handle.dispatchEvent(new h.window.KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true, cancelable: true }));
       await h.settle();
@@ -335,8 +423,7 @@ describe('TransactionsApp print filters (compiled production Svelte and native W
       [reorderedCells[customerIndex], reorderedCells[phoneIndex]] = [reorderedCells[phoneIndex], reorderedCells[customerIndex]];
       expect(headers()).toEqual(reorderedHeaders);
       expect(cells()).toEqual(reorderedCells);
-      expect(headers()).toContain('Address 1');
-      expect(cells()[headers().indexOf('Address 1')]).toBe('Street');
+      expect(cells()[headers().indexOf('Products')]).toBe(row.products);
       expect(h.navigations).toEqual([]);
     } finally { await h.cleanup(); }
   });
@@ -420,17 +507,19 @@ describe('TransactionsApp print filters (compiled production Svelte and native W
       expect(phoneLink.getAttribute('data-tone')).toBe('neutral');
       expect((orderLink.closest('td') as HTMLElement).style.width).toBe('80px');
 
-      expect(cells.length).toBe(28);
-      expect(cells[2].textContent).toContain('Fixture buyer');
       const headers = [...h.target.querySelectorAll('thead th')].map((header) => header.textContent?.trim());
+      expect(cells.length).toBe(defaultHeaders.length + 2);
+      expect(cells[headers.indexOf('Customer Name')].textContent).toBe('Fixture buyer');
       expect(headers).toContain('Order');
       expect(headers).toContain('Payment');
-      expect(headers).toContain('Status');
+      expect(headers).toContain('Shipment status');
       expect(headers.some(header => /^All\s/.test(header || ''))).toBe(false);
       expect(headers).not.toContain('Expedition & Service');
-      expect(cells[headers.indexOf('Service')].textContent).toBe('Fixture courier');
-      expect(cells[13].textContent).toBe('Street');
-      expect(cells[14].textContent).toBe('District');
+      expect(cells[headers.indexOf('Courier')].textContent).toBe('Fixture courier');
+      expect(cells[headers.indexOf('Products')].textContent).toBe(row.products);
+      expect(headers).not.toContain('Origin');
+      expect(headers).not.toContain('Address 1');
+      expect(headers).not.toContain('Quantity');
       expect(h.target.querySelector('tbody img')).toBeNull();
       expect(h.target.querySelector('tbody [role="group"][aria-label="Actions #42"]')?.getAttribute('data-gap')).toBe('none');
       const header = h.target.querySelector<HTMLElement>('thead th:last-child')!;
@@ -543,19 +632,19 @@ describe('TransactionsApp print filters (compiled production Svelte and native W
       } finally { await h.cleanup(); }
     }
   });
-  test('Instant selects Printed, Unprinted and All, preserves other query state and strips COD', async () => {
+  test('Instant native print tokens allow both values and preserve other query state', async () => {
     const h = await fixture(); try {
        expect(h.target.querySelectorAll('select')).toHaveLength(1);
        expect(h.target.querySelector('button[aria-label="Rows per page"]')).not.toBeNull();
-      expect(h.target.querySelector('button[aria-label^="All payment:"]')).toBeNull();
-      let label = 'All prints';
-      for (const [value, nextLabel] of [['1', 'Printed'], ['0', 'Unprinted'], ['all', 'All prints']]) {
+      expect(h.target.querySelector('button[aria-label^="Payment:"]')).not.toBeNull();
+      let label = 'Print status';
+      for (const [value, expectedValue] of [['1', '0,1'], ['0', '1'], ['all', 'all']]) {
         await h.select(label, value);
-        expect(h.navigations.at(-1)).toBe(expectedFilterUrl(h.initialUrl, value));
+        expect(h.navigations.at(-1)).toBe(expectedFilterUrl(h.initialUrl, expectedValue));
         expect(h.target.querySelector('[aria-busy="true"]')).not.toBeNull(); // async onNavigate remains in flight
         await h.finish();
         expect(h.target.querySelector('[aria-busy="true"]')).toBeNull();
-        label = 'All prints';
+        label = 'Print status';
       }
       expect(h.navigations).toHaveLength(3);
     } finally { await h.cleanup(); }
@@ -575,7 +664,8 @@ describe('TransactionsApp print filters (compiled production Svelte and native W
   });
 
   test('manual and timed refresh retain the current print filter and page without applying draft filters', async () => {
-    const h = await fixture('instant', '1'); try {
+    const h = await fixture('instant', '1', [], advancedValues); try {
+      const input = h.target.querySelector('input.woopify-filter-input');
       const expected = new URL(h.initialUrl); expected.searchParams.delete('search_by');
       const refresh = h.target.querySelector<HTMLButtonElement>('button[aria-label="Refresh transactions"]:not([data-command-for])');
       expect(refresh).not.toBeNull(); refresh!.click(); await h.settle();
@@ -592,14 +682,14 @@ describe('TransactionsApp print filters (compiled production Svelte and native W
     const h = await fixture('express'); try {
       expect(h.target.querySelectorAll('select')).toHaveLength(1);
       expect(h.target.querySelector('button[aria-label="Rows per page"]')).not.toBeNull();
-      expect(h.trigger('All payment')).toBeDefined();
-      let label = 'All prints';
-      for (const [value, nextLabel] of [['1', 'Printed'], ['0', 'Unprinted'], ['all', 'All prints']]) {
+      expect(h.trigger('Payment')).toBeDefined();
+      let label = 'Print status';
+      for (const [value, expectedValue] of [['1', '0,1'], ['0', '1'], ['all', 'all']]) {
         await h.select(label, value);
-        expect(h.navigations.at(-1)).toBe(expectedFilterUrl(h.initialUrl, value, 'express'));
-        await h.finish(); label = 'All prints';
+        expect(h.navigations.at(-1)).toBe(expectedFilterUrl(h.initialUrl, expectedValue, 'express'));
+        await h.finish(); label = 'Print status';
       }
-      expect(h.trigger('All payment').disabled).toBe(false);
+      expect(h.trigger('Payment').disabled).toBe(false);
     } finally { await h.cleanup(); }
   });
 });

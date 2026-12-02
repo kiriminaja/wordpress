@@ -144,12 +144,6 @@
     return ViewIcon;
   }
 
-  const actionColumnSize = $derived(Math.max(44, ...bootstrap.rows.map((row) =>
-    row.actions.filter((action) => action.type === 'details' ||
-      (row.status !== 'cancelled' && (action.type === 'pay' ||
-        (action.type === 'reschedule' && row.deliveryType === 'express')))).length * 28 + 24,
-  )));
-
   const columns = $derived<DataTableColumn<PaymentRow>[]>([
     { id: 'number', header: bootstrap.i18n.no, accessor: 'number', sortable: false, size: 70 },
     { id: 'identity', header: bootstrap.i18n.pickupNumber, accessor: 'identity', sortable: false },
@@ -237,7 +231,6 @@
     {/snippet}
     <DataTable
     rowActionsCell={paymentActions}
-    rowActionsSize={actionColumnSize}
     rowActionsLabel={bootstrap.i18n.action}
       data={bootstrap.rows}
       {columns}
