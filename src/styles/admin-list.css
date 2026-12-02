@@ -383,10 +383,6 @@ body:has([data-kiriof-transactions-page]) #wpbody-content {
 .kiriof-admin-list-table th {
   @apply py-2 bg-muted text-muted-foreground text-xs font-semibold whitespace-nowrap;
 }
-.kiriof-transaction-status svg,
-.kiriof-print-status svg {
-  @apply w-3.5 h-3.5 [flex:0_0_13px] [stroke-width:2];
-}
 .kiriof-transactions-table tr.is-selected td {
   @apply bg-primary/5;
 }
@@ -573,15 +569,6 @@ body:has(.kiriof-transaction-dialog-content) [data-slot='select-content'] {
 .kiriof-courier-summary__content {
   @apply min-w-0;
 }
-.kiriof-payment-type {
-  @apply flex items-center gap-1 mt-1 text-muted-foreground text-xs font-medium [line-height:1.35];
-}
-.kiriof-payment-type.is-cod {
-  @apply text-warning;
-}
-.kiriof-payment-type svg {
-  @apply w-3.5 h-3.5 [flex:0_0_14px] [stroke-width:1.9];
-}
 .kiriof-copy-field {
   @apply grid gap-0.5;
 }
@@ -677,53 +664,6 @@ body:has(.kiriof-transaction-dialog-content) [data-slot='select-content'] {
   .kiriof-row-actions[data-slot='button-group']
   > [data-slot='button']:not(:last-child) {
   @apply rounded-r-none!;
-}
-.kiriof-transaction-status,
-.kiriof-print-status {
-  @apply inline-flex items-center gap-1 [min-height:20px] [padding:1px_6px] border border-transparent rounded-md bg-muted border-border text-xs font-semibold [line-height:1.45] whitespace-nowrap;
-}
-.kiriof-transaction-status.is-info {
-  @apply bg-info-background border-info-border text-info-foreground;
-}
-.kiriof-transaction-status.is-primary {
-  @apply bg-primary/20 border-primary/60 text-primary;
-}
-.kiriof-transaction-status.is-teal {
-  @apply bg-teal-600/20 border-teal-600/60 text-teal-600;
-}
-.kiriof-transaction-status.is-success,
-.kiriof-print-status.printed {
-  @apply bg-orange-600/20 border-orange-600/60 text-orange-600;
-}
-.kiriof-transaction-status.is-warning {
-  @apply bg-warning-background border-warning-border text-warning-foreground;
-}
-.kiriof-transaction-status.is-danger,
-.kiriof-transaction-status.is-critical {
-  @apply bg-destructive/20 border-destructive/60 text-destructive;
-}
-/* color="strong": solid high-emphasis fill (e.g. deficit badge). */
-.kiriof-transaction-status.kiriof-badge--strong.is-info {
-  @apply bg-info border-info text-info-foreground;
-}
-.kiriof-transaction-status.kiriof-badge--strong.is-primary {
-  @apply bg-primary border-primary text-primary-foreground;
-}
-.kiriof-transaction-status.kiriof-badge--strong.is-teal {
-  @apply bg-teal-600 border-teal-600 text-white;
-}
-.kiriof-transaction-status.kiriof-badge--strong.is-success {
-  @apply bg-success border-success text-success-foreground;
-}
-.kiriof-transaction-status.kiriof-badge--strong.is-warning {
-  @apply bg-warning border-warning text-warning-foreground;
-}
-.kiriof-transaction-status.kiriof-badge--strong.is-danger,
-.kiriof-transaction-status.kiriof-badge--strong.is-critical {
-  @apply bg-destructive border-destructive text-destructive-foreground;
-}
-.kiriof-print-status.unprinted {
-  @apply text-secondary-foreground;
 }
 .kiriof-route-arrow {
   @apply block my-0.5 text-muted-foreground text-[10px];

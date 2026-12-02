@@ -11,8 +11,9 @@ const read = (path: string) => readFileSync(join(root, path), 'utf8');
 function files(directory: string): string[] {
   return readdirSync(join(root, directory), { withFileTypes: true }).flatMap((entry) => {
     const path = `${directory}/${entry.name}`;
-    return entry.isDirectory() ? files(path) : /\.(?:svelte|[jt]s)$/.test(path) ? [path] : [];
+    return entry.isDirectory() ? files(path) : /\.(?:svelte|[jt]s|css)$/.test(path) ? [path] : [];
   });
+
 }
 
 function visit(node: unknown, callback: (node: any) => void): void {
@@ -25,6 +26,14 @@ function visit(node: unknown, callback: (node: any) => void): void {
 }
 
 describe('Woopify badge migration boundaries', () => {
+  test('admin source and styles cannot restore legacy custom badge classes', () => {
+    const legacyBadge = /\bkiriof-(?:transaction-status|print-status|payment-type|linked-profile__badge|diagnostics?__badge)\b/;
+    for (const path of [...files('src/lib'), ...files('src/styles')]) {
+      expect(read(path), path).not.toMatch(legacyBadge);
+    }
+    expect(read('src/lib/transaction-detail/TransactionDetail.svelte')).not.toMatch(/rounded-full bg-(?:sky|amber)-100/);
+  });
+
   test('removes the obsolete badge recipe and status wrapper', () => {
     expect(existsSync(join(root, 'src/lib/components/ui/badge'))).toBe(false);
     expect(existsSync(join(root, 'src/lib/admin-list/StatusBadge.svelte'))).toBe(false);
@@ -61,7 +70,10 @@ describe('Woopify badge migration boundaries', () => {
       'src/lib/onboarding/OnboardingApp.svelte',
       'src/lib/payments/PaymentsList.svelte',
       'src/lib/pickup-detail/PickupDetail.svelte',
+      'src/lib/settings/AccountSection.svelte',
+      'src/lib/settings/TechnicalSection.svelte',
       'src/lib/transaction-detail/TransactionDetail.svelte',
+      'src/lib/transactions/TransactionsApp.svelte',
       'src/lib/ui/KiriofMultiFilter.svelte',
       'src/lib/ui/PluginUpdateDialog.svelte',
     ]);

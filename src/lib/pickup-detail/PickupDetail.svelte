@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { Banknote, CreditCard } from '@lucide/svelte';
   import { AppRoot, Page, Button as HeaderButton } from '@yan-ad/woopify';
   import PluginUpdateDialog from '$lib/ui/PluginUpdateDialog.svelte';
   import RevampAnnouncementDialog from '$lib/ui/RevampAnnouncementDialog.svelte';
@@ -138,15 +139,7 @@
                   >
                     {formatPhone(row.customer.phone)}
                   </a>{/if}
-                <span
-                  class="kiriof-payment-type {row.customer.paymentLabel === 'COD'
-                    ? 'is-cod'
-                    : 'is-non-cod'}"
-                >
-                  {#if row.customer.paymentLabel === 'COD'}<IconCash />{:else}<IconCreditCard
-                    />{/if}
-                  {row.customer.paymentLabel}
-                </span>
+                <Badge tone={row.customer.paymentLabel === 'COD' ? 'warning' : 'neutral'} icon={row.customer.paymentLabel === 'COD' ? Banknote : CreditCard}>{row.customer.paymentLabel}</Badge>
               </Table.Cell>
               <Table.Cell>
                 <div class="kiriof-courier-summary">

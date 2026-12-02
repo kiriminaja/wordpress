@@ -416,13 +416,13 @@
             <IconPackage />{i18n.detailPackageProduct ?? 'Detail Package & Product'}
           </Card.Title>
           <div class="!flex shrink-0 items-center gap-2 text-xs">
-            <span class="rounded-full bg-sky-100 px-2 py-1 font-semibold text-sky-900">
+            <Badge tone="info">
               {transaction.package.weight} g
-            </span>
-            <span class="rounded-full bg-amber-100 px-2 py-1 font-semibold text-amber-900">
+            </Badge>
+            <Badge tone="warning">
               {transaction.package.length} × {transaction.package.width} × {transaction.package
                 .height} cm
-            </span>
+            </Badge>
           </div>
         </Card.Header>
         <Card.Content class="!grid gap-3 !px-4 !py-4">

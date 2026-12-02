@@ -37,13 +37,13 @@ async function buildBundle(): Promise<Buffer> {
       <aside>Announcement</aside>
     </AppRoot>
   {/if}`);
-  put('entry.ts', "export { mount, unmount, flushSync } from 'svelte'; export { default as Host } from './Host.svelte'; export { requests } from './ajax';");
+  put('entry.ts', "import '../../src/lib/woopify-icons'; export { mount, unmount, flushSync } from 'svelte'; export { default as Host } from './Host.svelte'; export { requests } from './ajax';");
   const build = await Bun.build({
     entrypoints: [join(directory, 'entry.ts')], outdir: directory, naming: 'runtime.js',
     target: 'browser', conditions: ['browser'],
     plugins: [{ name: 'woopify-switch-runtime', setup(builder) {
       builder.onResolve({ filter: /^svelte$/ }, () => ({ path: join(root, 'node_modules/svelte/src/index-client.js') }));
-      builder.onResolve({ filter: /^(?:@tabler\/icons-svelte|@lucide\/svelte)$/ }, () => ({ path: join(directory, 'icons.ts') }));
+      builder.onResolve({ filter: /^@tabler\/icons-svelte$/ }, () => ({ path: join(directory, 'icons.ts') }));
       builder.onResolve({ filter: /(?:^|\/)(?:SettingsIcon|CourierLogo)\.svelte$/ }, () => ({ path: join(directory, 'Decoration.svelte') }));
       builder.onResolve({ filter: /wordpress\/ajax$/ }, () => ({ path: join(directory, 'ajax.ts') }));
       builder.onResolve({ filter: /^\$lib\// }, ({ path }) => {
@@ -143,6 +143,8 @@ describe('Native AppRoot and Page shell (Happy DOM, not browser E2E)', () => {
       expect(logo.getAttribute('alt')).toBe('');
       expect(logo.closest('[aria-hidden="true"]')).not.toBeNull();
       const trigger = header.querySelector('button[aria-label="Resources"]')! as any;
+      expect(trigger.querySelector('svg')).not.toBeNull();
+      expect(trigger.querySelector('svg')?.querySelectorAll('circle').length).toBe(3);
       const panel = h.window.document.getElementById(trigger.getAttribute('data-command-for'))!;
       trigger.focus();
       trigger.dispatchEvent(new h.window.KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true, cancelable: true }));

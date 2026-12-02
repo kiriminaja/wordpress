@@ -5,8 +5,8 @@
   import { Link as WoopifyLink } from '@lucide/svelte';
   import { EyeOff as WoopifyEyeOff } from '@lucide/svelte';
   import { Eye as WoopifyEye } from '@lucide/svelte';
-  import { Button, ButtonGroup, Tooltip } from '@yan-ad/woopify';
-  import { IconInfoCircle, IconLink } from '@tabler/icons-svelte';
+  import { Badge, Button, ButtonGroup, Tooltip } from '@yan-ad/woopify';
+  import { IconInfoCircle } from '@tabler/icons-svelte';
   import { Input } from '$lib/components/ui/input';
   import { courierImage } from '$lib/transactions/courier-images';
   import { postWordPressAction } from '../wordpress/ajax';
@@ -114,9 +114,7 @@
               </div>
               <span>{profile.email}</span>
             </div>
-            <span class="kiriof-linked-profile__badge">
-              <IconLink />{bootstrap.i18n.linkedAccount}
-            </span>
+            <Badge tone="success" icon={WoopifyLink}>{bootstrap.i18n.linkedAccount}</Badge>
           </div>
         {:else if connected}
           <p class="kiriof-settings-root__message is-error">

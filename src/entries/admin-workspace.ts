@@ -1,4 +1,5 @@
 import { mount, unmount } from 'svelte';
+import '../lib/woopify-icons';
 import type { Component } from 'svelte';
 import type { SettingsAppBootstrap } from '../lib/settings/types';
 import type { PaymentsBootstrap } from '../lib/payments/types';

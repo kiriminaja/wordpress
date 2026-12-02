@@ -5,7 +5,7 @@
   import { RefreshCw as WoopifyRefresh } from '@lucide/svelte';
   import { Download as WoopifyDownload } from '@lucide/svelte';
   
-  import { Button, ButtonGroup } from '@yan-ad/woopify';
+  import { Badge, Button, ButtonGroup } from '@yan-ad/woopify';
   import { getWordPressAction, postWordPressRawAction } from '../wordpress/ajax';
   import type { TechnicalBootstrap } from './types';
   import GoogleMapsIntegration from './GoogleMapsIntegration.svelte';
@@ -138,13 +138,7 @@
       <div>
         <dt>{bootstrap.i18n.status}</dt>
         <dd>
-          <span
-            class:warning={region.state !== 'ready'}
-            class:error={region.state === 'error'}
-            class="kiriof-diagnostics__badge"
-          >
-            {region.state}
-          </span>
+          <Badge tone={region.state === 'error' ? 'critical' : region.state === 'ready' ? 'success' : 'warning'}>{region.state}</Badge>
         </dd>
       </div>
       <div>
@@ -187,9 +181,9 @@
       <div>
         <dt>{bootstrap.i18n.status}</dt>
         <dd>
-          <span class:warning={!couriers.cached} class="kiriof-diagnostics__badge">
+          <Badge tone={couriers.cached ? 'success' : 'warning'}>
             {couriers.cached ? bootstrap.i18n.cached : bootstrap.i18n.notCached}
-          </span>
+          </Badge>
         </dd>
       </div>
       <div>

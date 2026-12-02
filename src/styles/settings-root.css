@@ -108,14 +108,6 @@
   @apply px-2 py-0.5 rounded-full bg-muted text-muted-foreground text-[10px] font-bold capitalize;
 }
 
-.kiriof-linked-profile__badge {
-  @apply inline-flex shrink-0 items-center gap-1 px-2 py-1 rounded-md bg-success-background text-success-foreground text-xs font-semibold;
-}
-
-.kiriof-linked-profile__badge svg {
-  @apply w-3.5 h-3.5;
-}
-
 .kiriof-connect__label span {
   @apply text-destructive;
 }
@@ -361,18 +353,6 @@
 
 .kiriof-diagnostics dd {
   @apply m-0 text-foreground;
-}
-
-.kiriof-diagnostics__badge {
-  @apply [display:inline-block] [padding:3px_8px] rounded bg-success-background text-success-foreground text-xs font-semibold;
-}
-
-.kiriof-diagnostics__badge.warning {
-  @apply bg-warning-background text-warning-foreground;
-}
-
-.kiriof-diagnostics__badge.error {
-  @apply bg-destructive/30 text-destructive;
 }
 
 .kiriof-settings-root {

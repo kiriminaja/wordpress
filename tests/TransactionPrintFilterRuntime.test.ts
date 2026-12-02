@@ -82,6 +82,7 @@ async function fixture(deliveryType = 'instant', initialPrint = '0', rows: any[]
   };
   Object.assign(bootstrap.filters, filterOverrides);
   Object.assign(bootstrap.i18n, {
+    unprintedLabel: 'Not Printed',
     emptyDescription: 'Transactions for the selected delivery type and date range will appear here.',
     emptyIssueTitle: 'No order issues found.',
     emptyIssueDescription: 'Orders with shipment issues for the selected date range will appear here.',
@@ -207,6 +208,31 @@ describe('TransactionsApp print filters (compiled production Svelte and bits-ui)
     selection: { disabled: true, canPickup: false, canPrint: false, title: '' },
     actions: { preview: true, paymentUrl, print: true, cancel: false, process: false, track: false, reconcile: false },
     actionData: {}, awb: 'AWB-1', createdAt: '2026-01-02',
+  });
+  test('Request Pickup and Not Printed use native Woopify badges with decorative icons', async () => {
+    const row = {
+      ...transactionRow('express', ''),
+      status: { code: 'new', label: 'Request Pickup', tone: 'primary' },
+      printStatus: 'unprinted',
+    };
+    const h = await fixture('express', '0', [row]);
+    try {
+      const transaction = h.target.querySelector('tbody tr')!;
+      const badges = [...transaction.querySelectorAll('.badge[data-tone]')];
+      for (const [label, tone] of [['Request Pickup', 'info'], ['Not Printed', 'neutral'], ['NON COD', 'neutral']]) {
+        const matches = badges.filter((badge) => badge.querySelector('.badge-content')?.textContent?.trim() === label);
+        expect(matches).toHaveLength(1);
+        const badge = matches[0];
+        expect(badge.getAttribute('data-tone')).toBe(tone);
+        expect(badge.getAttribute('data-color')).toBe('base');
+        expect(badge.getAttribute('data-size')).toBe('base');
+        expect(badge.classList.contains('has-icon')).toBe(true);
+        expect(badge.querySelectorAll('.badge-icon [aria-hidden="true"] svg')).toHaveLength(1);
+        expect(badge.querySelector('svg path')).not.toBeNull();
+        expect(badge.querySelector('[role="img"], [aria-label], title')).toBeNull();
+      }
+      expect(h.navigations).toEqual([]);
+    } finally { await h.cleanup(); }
   });
   test('Order issue shows the original invalid phone in red without a dial link or pickup selection', async () => {
     const reason = 'The recipient phone number is invalid. Correct the shipping or billing phone in the WooCommerce order before requesting pickup.';

@@ -828,7 +828,7 @@
                     {#if row.deliveryType !== 'instant' && row.printStatus === 'unprinted'}
                       <Tooltip content={bootstrap.i18n.unprintedLabel}>
                         {#snippet trigger()}
-                          <Badge tone={normalizeBadgeTone('warning')} icon={WoopifyPrinter}>
+                          <Badge tone={normalizeBadgeTone('neutral')} icon={WoopifyPrinter}>
                             {bootstrap.i18n.unprintedLabel}
                           </Badge>
                         {/snippet}
