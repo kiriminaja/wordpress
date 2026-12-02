@@ -322,6 +322,8 @@ class TransactionListRenderService
                 "awb" => __("AWB", "kiriminaja-official"),
                 "allDates" => __("All Dates", "kiriminaja-official"),
                 "allPayment" => __("All Payment", "kiriminaja-official"),
+                "paymentColumn" => __("Payment", "kiriminaja-official"),
+                "statusColumn" => __("Status", "kiriminaja-official"),
                 "cod" => __("COD", "kiriminaja-official"),
                 "nonCod" => __("Non-COD", "kiriminaja-official"),
                 "allCouriers" => __("All Couriers", "kiriminaja-official"),

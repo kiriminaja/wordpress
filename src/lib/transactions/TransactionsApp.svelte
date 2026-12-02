@@ -65,6 +65,18 @@
   let printPreviewOpen = $state(false);
   let printPreviewOrderIds = $state<string[]>([]);
 
+  export function updateBootstrap(next: TransactionsBootstrap): void {
+    bootstrap = structuredClone(next);
+    filters = { ...next.filters };
+    selected = {};
+    instantDialogOpen = false;
+    instantOperation = null;
+    pickupDialogOpen = false;
+    actionDialog = null;
+    printPreviewOpen = false;
+  }
+
+
   const isOrderIssue = $derived(filters.status === 'order-issue');
   const isInstant = $derived(!isOrderIssue && filters.delivery_type === 'instant');
   const readOnly = $derived(isOrderIssue);
@@ -334,6 +346,22 @@
     selected = {};
     void navigate({ cpage: String(next.pageSize === bootstrap.pagination.perPage ? next.pageIndex + 1 : 1), per_page: String(next.pageSize) });
   }
+  function isCancelled(row: TransactionRow): boolean {
+    return row.cancelled === true || row.status.key === 'canceled';
+  }
+
+  const actionColumnSize = $derived(Math.max(44, ...bootstrap.rows.map((row) => {
+    const actions = row.actions;
+    let count = Number(Boolean(actions.preview));
+    if (row.deliveryType === 'instant' && isInstant) {
+      count += [actions.paymentUrl, actions.reconcile, actions.track, actions.cancel, actions.process, actions.print].filter(Boolean).length;
+    } else if (row.deliveryType !== 'instant') {
+      count += Number(Boolean(actions.changeOrigin));
+      count += actions.adjustDeficit ? 2 : Number(Boolean(actions.print)) + Number(Boolean(actions.cancel));
+    }
+    return count * 28 + 24;
+  })));
+
   let configuredColumns = $state<FilterColumn[]>([]);
   const columns = $derived<DataTableColumn<TransactionRow>[]>([
     { id: 'order', header: 'Order', cell: orderCell },
@@ -341,8 +369,8 @@
     { id: 'phone', header: 'Phone', cell: phoneCell },
     { id: 'created', header: 'Created', accessor: (row: TransactionRow) => row.createdAt },
     { id: 'service', header: 'Service', accessor: (row: TransactionRow) => row.courier.service },
-    { id: 'payment', header: bootstrap.i18n.allPayment, cell: paymentCell },
-    { id: 'status', header: bootstrap.i18n.status, cell: statusCell },
+    { id: 'payment', header: bootstrap.i18n.paymentColumn || 'Payment', cell: paymentCell },
+    { id: 'status', header: bootstrap.i18n.statusColumn || 'Status', cell: statusCell },
     { id: 'printed', header: bootstrap.i18n.printed, cell: printedCell },
     { id: 'awb', header: bootstrap.i18n.airwaybill, cell: awbCell },
     { id: 'kaOrderId', header: bootstrap.i18n.kaOrderId, cell: kaOrderCell },
@@ -358,6 +386,7 @@
   ].map((column) => ({
     ...column,
     sortable: false,
+    cell: column.cell ?? plainTextCell,
     size: ({ order: Math.max(80, ...bootstrap.rows.map((row) => (`#${row.wcOrderId}`.length * 8) + 32)), customer: 160, phone: 160, created: 160,
       service: 150, payment: 110, status: 150,
       printed: 120, weight: 100, quantity: 100, actions: 200 } as Record<string, number>)[column.id] ?? 160,
@@ -384,13 +413,16 @@
     {/each}
   {/snippet}
 
+{#snippet plainTextCell({ row, value }: { row: TransactionRow; value: unknown })}
+  <span class:line-through={isCancelled(row)} class:opacity-75={isCancelled(row)}>{String(value ?? '')}</span>
+{/snippet}
 {#snippet orderCell({ row }: { row: TransactionRow; value: unknown })}
-  <Link href={row.wcOrderUrl} target="_blank" tone="neutral">#{row.wcOrderId}</Link>
+  <strong class:line-through={isCancelled(row)} class:opacity-75={isCancelled(row)}><Link href={row.wcOrderUrl} target="_blank" tone="neutral">#{row.wcOrderId}</Link></strong>
 {/snippet}
 {#snippet phoneCell({ row }: { row: TransactionRow; value: unknown })}
   {#if row.customer.phoneInvalid}
-    <Tooltip content={String(row.status.issue || 'Invalid phone number')}>{#snippet trigger()}<span>{row.customer.phone || '—'}</span>{/snippet}</Tooltip>
-  {:else if row.customer.phone}<Link href={`tel:${formatPhone(row.customer.phone)}`} tone="neutral">{formatPhone(row.customer.phone)}</Link>{:else}—{/if}
+    <Tooltip content={String(row.status.issue || 'Invalid phone number')}>{#snippet trigger()}<span class:line-through={isCancelled(row)} class:opacity-75={isCancelled(row)}>{row.customer.phone || '—'}</span>{/snippet}</Tooltip>
+  {:else if row.customer.phone}<span class:line-through={isCancelled(row)} class:opacity-75={isCancelled(row)}><Link href={`tel:${formatPhone(row.customer.phone)}`} tone="neutral">{formatPhone(row.customer.phone)}</Link></span>{:else}—{/if}
 {/snippet}
 {#snippet paymentCell({ row }: { row: TransactionRow; value: unknown })}
   <Badge tone={normalizeBadgeTone(row.courier.paymentLabel === 'COD' ? 'warning' : 'neutral')} icon={row.courier.paymentLabel === 'COD' ? Banknote : CreditCard}>{row.courier.paymentLabel || '—'}</Badge>
@@ -408,10 +440,14 @@
   <Badge tone={row.printStatus === 'printed' ? 'success' : 'neutral'} icon={WoopifyPrinter}>{row.printStatus === 'printed' ? bootstrap.i18n.printed : bootstrap.i18n.unprinted}</Badge>
 {/snippet}
 {#snippet awbCell({ row }: { row: TransactionRow; value: unknown })}
+  <div class={isCancelled(row) ? '[&_code]:line-through [&_code]:opacity-75' : undefined}>
   <CopyableValue label="" value={row.awb} copyLabel={bootstrap.i18n.copyAwb} copiedLabel={bootstrap.i18n.copied} />
+  </div>
 {/snippet}
 {#snippet kaOrderCell({ row }: { row: TransactionRow; value: unknown })}
+  <div class={isCancelled(row) ? '[&_code]:line-through [&_code]:opacity-75' : undefined}>
   <CopyableValue label="" value={row.kaOrderId} copyLabel={bootstrap.i18n.copyKaOrderId} copiedLabel={bootstrap.i18n.copied} />
+  </div>
 {/snippet}
 {#snippet actionsCell({ row }: { row: TransactionRow })}
   <ButtonGroup gap="none" accessibilityLabel={`${bootstrap.i18n.action} #${row.wcOrderId}`}>
@@ -644,7 +680,7 @@
   {#key visibleColumns.map((column) => column.id).join('|')}
   <DataTable
     rowActionsCell={actionsCell}
-    rowActionsSize={240}
+    rowActionsSize={actionColumnSize}
     rowActionsLabel={bootstrap.i18n.action}
     data={bootstrap.rows}
     columns={visibleColumns}

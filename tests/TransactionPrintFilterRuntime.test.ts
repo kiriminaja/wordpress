@@ -141,7 +141,7 @@ async function fixture(deliveryType = 'instant', initialPrint = '0', rows: any[]
       expect(panel.getAttribute('data-fallback')).toBe('true');
       return panel;
     }
-    return { target, window, navigations, initialUrl, settle, finish, select, trigger, openViewOptions, cleanup, tick: async (seconds: number) => { for (let i = 0; i < seconds; i++) { for (const callback of [...timers.values()]) callback(); await settle(); } } };
+    return { target, window, navigations, initialUrl, bootstrap, timers, updateBootstrap: (next: typeof bootstrap) => app.updateBootstrap(next), settle, finish, select, trigger, openViewOptions, cleanup, tick: async (seconds: number) => { for (let i = 0; i < seconds; i++) { for (const callback of [...timers.values()]) callback(); await settle(); } } };
   } catch (error) { await cleanup(); throw error; }
 }
 
@@ -223,6 +223,61 @@ describe('TransactionsApp print filters (compiled production Svelte and native W
     selection: { disabled: true, canPickup: false, canPrint: false, title: '' },
     actions: { preview: true, paymentUrl, print: true, cancel: false, process: false, track: false, reconcile: false },
     actionData: {}, awb: 'AWB-1', createdAt: '2026-01-02',
+  });
+  test('updateBootstrap refreshes native filters and rows without replacing headers or configured columns', async () => {
+    const row = { ...transactionRow('express', ''), selection: { disabled: false, canPickup: true, canPrint: true, title: '' } };
+    const h = await fixture('express', '0', [row]);
+    try {
+      const panel = await h.openViewOptions();
+      panel.querySelector<HTMLButtonElement>('button[aria-label="Hide Customer column"]')!.click();
+      await h.settle();
+      h.target.querySelector<HTMLInputElement>('tbody input[type="checkbox"]')!.click();
+      await h.settle();
+      h.target.querySelector<HTMLButtonElement>('#kj-print-btn')!.click();
+      await h.settle();
+      expect(h.target.querySelector('[data-dialog-boundary]')).not.toBeNull();
+      const table = h.target.querySelector('table');
+      const header = h.target.querySelector('thead');
+      const headers = [...h.target.querySelectorAll('thead th')];
+      const next = structuredClone(h.bootstrap);
+      next.filters = { ...next.filters, key: 'replacement', print_status: '1', status: 'processed', courier: 'grab', month: '', date_from: '', date_to: '' };
+      next.rows = [{ ...row, kaOrderId: 'KA-NEW', wcOrderId: 99, wcOrderUrl: '/order/99', awb: 'AWB-NEW' }];
+      next.pagination = { page: 1, perPage: 25, total: 1, totalPages: 1 };
+      h.updateBootstrap(next);
+      await h.settle();
+      expect(h.target.querySelector('table') === table).toBe(true);
+      expect(h.target.querySelector('thead') === header).toBe(true);
+      expect([...h.target.querySelectorAll('thead th')].every((cell, index) => cell === headers[index])).toBe(true);
+      expect(h.target.querySelector('tbody')?.textContent).toContain('AWB-NEW');
+      expect(h.target.querySelector('tbody')?.textContent).not.toContain('AWB-1');
+      expect(h.target.querySelector('a[href="/order/99"]')).not.toBeNull();
+      expect(h.target.textContent).toContain('replacement');
+      expect(h.trigger('All prints').textContent).toContain('Printed');
+      expect(h.target.querySelector('thead')?.textContent).not.toContain('Customer');
+      expect(h.target.querySelector('[data-dialog-boundary]')).toBeNull();
+      expect(h.target.querySelector<HTMLInputElement>('tbody input[type="checkbox"]')!.checked).toBe(false);
+      expect(h.target.querySelector<HTMLButtonElement>('#kj-print-btn')!.disabled).toBe(true);
+      expect(h.navigations).toEqual([]);
+      await h.tick(7);
+      const intervals = [...h.timers.entries()];
+      expect(intervals).toHaveLength(1);
+      const countdown = h.target.querySelector('button[aria-label="Refresh transactions"]')!.textContent;
+      h.updateBootstrap(next);
+      await h.settle();
+      expect([...h.timers.keys()]).toEqual(intervals.map(([id]) => id));
+      expect([...h.timers.values()].every((callback, index) => callback === intervals[index][1])).toBe(true);
+      expect(h.target.querySelector('button[aria-label="Refresh transactions"]')!.textContent).toBe(countdown);
+      // Mutating the caller's payload must not mutate the mounted workspace.
+      next.rows[0].awb = 'MUTATED';
+      next.filters.key = 'mutated';
+      await h.settle();
+      expect(h.target.querySelector('tbody')?.textContent).toContain('AWB-NEW');
+      expect(h.target.textContent).not.toContain('MUTATED');
+      expect(h.target.textContent).toContain('replacement');
+      const options = await h.openViewOptions();
+      expect(options.querySelector('button[aria-label="Show Customer column"]')).not.toBeNull();
+      expect(options.querySelector<HTMLSelectElement>('select')!.value).toBe('25');
+    } finally { await h.cleanup(); }
   });
   test('native column settings hide production headers and cells and preserve other dynamic columns', async () => {
     const row = transactionRow('instant', '');
@@ -336,6 +391,22 @@ describe('TransactionsApp print filters (compiled production Svelte and native W
     } finally { await h.cleanup(); }
   });
 
+  test('order labels are bold and only cancelled text is struck through and subdued', async () => {
+    const cancelled = { ...transactionRow('express', ''), cancelled: true };
+    const active = { ...transactionRow('express', ''), id: 2, kaOrderId: 'KA-2', wcOrderId: 43, cancelled: false };
+    const h = await fixture('express', '', [cancelled, active]);
+    try {
+      const rows = [...h.target.querySelectorAll('tbody tr')];
+      expect(rows[0].querySelector('a[href="/order/42"]')?.closest('strong')?.classList.contains('line-through')).toBe(true);
+      const cancelledText = [...rows[0].querySelectorAll('.line-through.opacity-75')];
+      expect(cancelledText.length).toBeGreaterThan(5);
+      expect(rows[1].querySelector('strong a')).not.toBeNull();
+      expect(rows[1].querySelector('.line-through')).toBeNull();
+      expect(rows[0].querySelector('.badge')?.closest('.line-through, .opacity-75')).toBeNull();
+      expect(rows[0].querySelector('button')?.closest('.line-through, .opacity-75')).toBeNull();
+    } finally { await h.cleanup(); }
+  });
+
   test('flat rows expose distinct fields without courier logos and group all actions without gaps', async () => {
     const row = transactionRow('instant', '/payment');
     row.route.addressLines = ['Street', 'District'];
@@ -353,6 +424,9 @@ describe('TransactionsApp print filters (compiled production Svelte and native W
       expect(cells[2].textContent).toContain('Fixture buyer');
       const headers = [...h.target.querySelectorAll('thead th')].map((header) => header.textContent?.trim());
       expect(headers).toContain('Order');
+      expect(headers).toContain('Payment');
+      expect(headers).toContain('Status');
+      expect(headers.some(header => /^All\s/.test(header || ''))).toBe(false);
       expect(headers).not.toContain('Expedition & Service');
       expect(cells[headers.indexOf('Service')].textContent).toBe('Fixture courier');
       expect(cells[13].textContent).toBe('Street');

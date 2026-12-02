@@ -149,7 +149,8 @@ class TransactionListViewModelFactory {
 			'instantPayment'  => array(
 				'method' => $is_express ? '' : (string) ( $row->instant_payment_method ?? '' ),
 				'status' => $is_express ? '' : (string) ( $row->instant_payment_status ?? '' ),
-				'id'     => $is_express ? '' : (string) ( $row->instant_payment_id ?? '' ),
+			'cancelled'       => in_array( (string) $row->status, array( 'canceled', 'cancelled' ), true ) || in_array( $post_status, array( 'wc-cancelled', 'cancelled' ), true ),
+			'id'     => $is_express ? '' : (string) ( $row->instant_payment_id ?? '' ),
 			),
 			'id'              => (int) ( $row->id ?? $row->wc_order_id ),
 			'wcOrderId'       => (int) $row->wc_order_id,

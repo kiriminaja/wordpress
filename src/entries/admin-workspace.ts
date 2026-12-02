@@ -95,6 +95,7 @@ const loaders = {
 };
 
 let mounted: MountedComponent[] = [];
+let mountedRoute: WorkspaceRoute | null = null;
 let controller: AbortController | null = null;
 let activeShell: HTMLElement | null = null;
 let navigationSequence = 0;
@@ -218,6 +219,7 @@ function parsePayload<T>(source: ParentNode, route: RouteDefinition): T {
 async function clearMounted(): Promise<void> {
   const components = mounted;
   mounted = [];
+  mountedRoute = null;
   await Promise.all(components.map((component) => unmount(component)));
 }
 
@@ -317,6 +319,7 @@ async function render(
     return false;
   }
   mounted = components;
+  mountedRoute = route.route;
   if (route.route === 'payments') shell?.classList.add('kiriof-payments-page--enhanced');
   clearBootSkeleton(host);
   host.removeAttribute('aria-busy');
@@ -378,12 +381,24 @@ async function navigate(value: string | URL, push = true): Promise<void> {
       await loaders[route.route]();
     }
     if (navigationId !== navigationSequence || navigationController.signal.aborted) return;
-    await clearMounted();
-    if (navigationId !== navigationSequence || navigationController.signal.aborted) return;
-    const replacement = nextShell.cloneNode(true) as HTMLElement;
-    activeShell?.replaceWith(replacement);
-    activeShell = replacement;
-    if (!(await render(document, route, url, navigationId))) return;
+    const current = mounted[0] as MountedComponent & {
+      updateBootstrap?: (bootstrap: TransactionsBootstrap | PaymentsBootstrap) => void;
+    };
+    const reuseList = mountedRoute === route.route &&
+      (route.route === 'transactions' || route.route === 'payments') &&
+      typeof current?.updateBootstrap === 'function';
+    if (reuseList) {
+      current.updateBootstrap!(parsePayload<TransactionsBootstrap | PaymentsBootstrap>(nextDocument, route));
+      const payload = activeShell?.querySelector(route.payload);
+      if (payload) payload.textContent = nextDocument.querySelector(route.payload)!.textContent;
+    } else {
+      await clearMounted();
+      if (navigationId !== navigationSequence || navigationController.signal.aborted) return;
+      const replacement = nextShell.cloneNode(true) as HTMLElement;
+      activeShell?.replaceWith(replacement);
+      activeShell = replacement;
+      if (!(await render(document, route, url, navigationId))) return;
+    }
     if (navigationId !== navigationSequence || navigationController.signal.aborted) return;
     syncPluginMenu(nextDocument);
     document.title = nextDocument.title || document.title;
@@ -391,7 +406,7 @@ async function navigate(value: string | URL, push = true): Promise<void> {
       url.searchParams.delete('adjust_deficit');
       history.pushState({ kiriofWorkspace: true }, '', url);
     }
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    if (!reuseList) window.scrollTo({ top: 0, behavior: 'smooth' });
   } catch (error) {
     if (navigationId === navigationSequence && (error as Error).name !== 'AbortError')
       window.location.assign(url);

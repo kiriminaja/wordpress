@@ -67,7 +67,7 @@ async function until(check: () => boolean, label = 'runtime update') {
   throw new Error(`Timed out waiting for ${label}`);
 }
 
-function runtime(route: Route = 'transactions', payload: object | null = {}) {
+function runtime(route: Route = 'transactions', payload: object | null = {}, supportsUpdate = true) {
   const window = new happy.Window({
     url: url(route),
     settings: { disableJavaScriptFileLoading: true, disableJavaScriptEvaluation: true },
@@ -89,6 +89,7 @@ function runtime(route: Route = 'transactions', payload: object | null = {}) {
     boot: boolean;
   }[] = [];
   const unmounts: unknown[] = [];
+  const updates: { component: string; bootstrap: object }[] = [];
   const requests: {
     url: string;
     options: RequestInit;
@@ -133,6 +134,7 @@ function runtime(route: Route = 'transactions', payload: object | null = {}) {
     loads,
     mounts,
     unmounts,
+    updates,
     requests,
     gates,
     loadCalls,
@@ -167,7 +169,12 @@ function runtime(route: Route = 'transactions', payload: object | null = {}) {
           node.dataset.runtimeComponent = component;
           options.target.append(node);
           onMount?.(component);
-          return { node };
+          return {
+            node,
+            ...(supportsUpdate && ['TransactionsApp', 'PaymentsList'].includes(component)
+              ? { updateBootstrap: (bootstrap: object) => updates.push({ component, bootstrap }) }
+              : {}),
+          };
         },
         (component: { node: HTMLElement }) => {
           unmounts.push(component);
@@ -205,6 +212,75 @@ async function ready(app: ReturnType<typeof runtime>) {
 }
 
 describe('workspace entry routing runtime (component import/mount protocol fakes)', () => {
+  for (const route of ['transactions', 'payments'] as const) {
+    test(`${route} navigation updates the mounted list and ignores stale payloads`, async () => {
+      const app = runtime(route, { revision: 'initial' });
+      try {
+        await ready(app);
+        const name = definitions[route][1];
+        const shell = app.window.document.querySelector(`[data-kiriof-${name}-page]`)!;
+        const host = app.mounts[0].target;
+        const node = host.querySelector('[data-runtime-component]');
+        const historyLength = app.window.history.length;
+        app.event(app.link(route, {}, '&key=stale'), 'click');
+        app.event(app.link(route, {}, '&key=current'), 'click');
+        expect(app.requests[0].options.signal!.aborted).toBe(true);
+        app.respond(1, route, '', { revision: 'current', rows: [{ id: 42 }] });
+        await until(() => app.window.location.href === url(route, '&key=current'));
+        expect(app.updates).toEqual([{
+          component: definitions[route][2],
+          bootstrap: { revision: 'current', rows: [{ id: 42 }] },
+        }]);
+        expect(app.window.document.querySelector(`[data-kiriof-${name}-page]`)).toBe(shell);
+        expect(host.querySelector('[data-runtime-component]')).toBe(node);
+        expect(JSON.parse(shell.querySelector(`[data-kiriof-${name}-payload]`)!.textContent!))
+          .toEqual({ revision: 'current', rows: [{ id: 42 }] });
+        expect(app.window.history.length).toBe(historyLength + 1);
+        app.respond(0, route, '', { revision: 'stale' });
+        await new Promise((resolve) => setTimeout(resolve, 20));
+        expect(app.updates).toHaveLength(1);
+        expect(app.mounts).toHaveLength(1);
+        expect(app.unmounts).toHaveLength(0);
+        expect(shell.isConnected).toBe(true);
+        expect(app.window.location.href).toBe(url(route, '&key=current'));
+        expect(app.window.history.length).toBe(historyLength + 1);
+        expect(app.window.document.title).toBe(route);
+        expect(JSON.parse(shell.querySelector(`[data-kiriof-${name}-payload]`)!.textContent!).revision).toBe('current');
+
+        const nextRoute = route === 'transactions' ? 'payments' : 'transactions';
+        app.event(app.link(nextRoute), 'click');
+        app.respond(2, nextRoute);
+        await until(() => app.window.location.href === url(nextRoute));
+        expect(shell.isConnected).toBe(false);
+        expect(app.mounts).toHaveLength(2);
+        expect(app.unmounts).toHaveLength(1);
+        expect(app.mounts[1].component).toBe(definitions[nextRoute][2]);
+        expect(app.updates).toHaveLength(1);
+      } finally {
+        app.close();
+      }
+    });
+
+    test(`${route} without an exported updater falls back to remounting`, async () => {
+      const app = runtime(route, {}, false);
+      try {
+        await ready(app);
+        const host = app.mounts[0].target;
+        app.event(app.link(route, {}, '&key=new'), 'click');
+        app.respond(0, route, '', { revision: 'new' });
+        await until(() => app.window.location.href === url(route, '&key=new'));
+        expect(host.isConnected).toBe(false);
+        expect(app.mounts).toHaveLength(2);
+        expect(app.unmounts).toHaveLength(1);
+        expect(app.updates).toEqual([]);
+        expect(app.mounts[1].props[route === 'payments' ? 'initialBootstrap' : 'bootstrap'])
+          .toEqual({ revision: 'new' });
+      } finally {
+        app.close();
+      }
+    });
+  }
+
   test('a detached startup host is not mounted when its import resolves', async () => {
     const app = runtime();
     const gate = deferred<void>();

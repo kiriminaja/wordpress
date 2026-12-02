@@ -73,6 +73,7 @@ export type TransactionActionData = {
 };
 
 export type TransactionRow = {
+  cancelled?: boolean;
   deliveryType: 'express' | 'instant';
   vehicle: string | null;
   instantPayment: { method: string; status: string; id: string };

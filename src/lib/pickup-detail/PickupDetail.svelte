@@ -42,6 +42,10 @@
     { key: 'awb', label: bootstrap.i18n.airwaybill, type: 'values' },
     { key: 'status', label: bootstrap.i18n.status, type: 'options', options: [...new Set(bootstrap.rows.map((row) => row.status.label))].map((label) => ({ value: label, label })) },
   ]);
+  const actionColumnSize = $derived(Math.max(44, ...bootstrap.rows.map((row) =>
+    (row.printUrl ? 2 : 1) * 28 + 24,
+  )));
+
   const columns = $derived<DataTableColumn<PickupDetailRow>[]>([
     { id: 'orderId', header: bootstrap.i18n.order, accessor: 'orderId', cell: orderCell },
     { id: 'number', header: bootstrap.i18n.no ?? '#', accessor: 'number', size: 70 },
@@ -150,7 +154,7 @@
 
   <DataTable
     rowActionsCell={actionCell}
-    rowActionsSize={120}
+    rowActionsSize={actionColumnSize}
     rowActionsLabel={bootstrap.i18n.action}
     data={bootstrap.rows}
     {columns}
