@@ -42,6 +42,8 @@ describe('native Woopify table migration boundaries', () => {
     expect(source).toContain('bind:selectedIds={');
     expect(source).toContain('changeSelection}');
     expect(source).toContain('showFilterBar={false}');
+    expect(source).toContain('{#snippet toolbar()}');
+    expect(source).not.toContain('class="grid gap-3"');
     expect(source).toContain('<FilterBar');
     const components: any[] = [];
     visit(parse(source, { modern: true }).fragment, node => {

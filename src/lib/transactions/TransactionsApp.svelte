@@ -653,8 +653,27 @@
 
     {/snippet}
 <div>
-  
 
+  {#key visibleColumns.map((column) => column.id).join('|')}
+  <DataTable
+    data={bootstrap.rows}
+    columns={visibleColumns}
+    getRowId={(row) => String(row.id)}
+    accessibilityLabel={bootstrap.toolbar.title}
+    selectable={!readOnly}
+    bind:selectedIds={() => bootstrap.rows.filter((row) => selected[row.kaOrderId]).map((row) => String(row.id)), changeSelection}
+    showFilterBar={false}
+    manual
+    rowCount={bootstrap.pagination.total}
+    pagination={{ pageIndex: bootstrap.pagination.page - 1, pageSize: bootstrap.pagination.perPage }}
+    onpaginationchange={changePagination}
+    onfilterchange={(values) => changeFilters(values, null)}
+    loading={refreshing}
+    emptyHeading={isOrderIssue && !hasActiveFilters ? bootstrap.i18n.emptyIssueTitle : bootstrap.i18n.notFound}
+    emptyDescription={hasActiveFilters ? bootstrap.i18n.emptyFilteredDescription : isOrderIssue ? bootstrap.i18n.emptyIssueDescription : bootstrap.i18n.emptyDescription}
+    emptyActionLabel={bootstrap.i18n.clearFilters}
+  >
+    {#snippet toolbar()}
   <FilterBar
     fields={filterFields}
     values={filterValues}
@@ -675,25 +694,8 @@
         changePagination({ pageIndex: 0, pageSize });
     }}
   />
-  {#key visibleColumns.map((column) => column.id).join('|')}
-  <DataTable
-    data={bootstrap.rows}
-    columns={visibleColumns}
-    getRowId={(row) => String(row.id)}
-    accessibilityLabel={bootstrap.toolbar.title}
-    selectable={!readOnly}
-    bind:selectedIds={() => bootstrap.rows.filter((row) => selected[row.kaOrderId]).map((row) => String(row.id)), changeSelection}
-    showFilterBar={false}
-    manual
-    rowCount={bootstrap.pagination.total}
-    pagination={{ pageIndex: bootstrap.pagination.page - 1, pageSize: bootstrap.pagination.perPage }}
-    onpaginationchange={changePagination}
-    onfilterchange={(values) => changeFilters(values, null)}
-    loading={refreshing}
-    emptyHeading={isOrderIssue && !hasActiveFilters ? bootstrap.i18n.emptyIssueTitle : bootstrap.i18n.notFound}
-    emptyDescription={hasActiveFilters ? bootstrap.i18n.emptyFilteredDescription : isOrderIssue ? bootstrap.i18n.emptyIssueDescription : bootstrap.i18n.emptyDescription}
-    emptyActionLabel={bootstrap.i18n.clearFilters}
-  />
+    {/snippet}
+  </DataTable>
   {/key}
   {#if !isInstant}
     <DeferredDialog
