@@ -688,7 +688,7 @@ class TransactionDetailPageData
             "routeEnd" => __("Recorded route end", "kiriminaja-official"),
             "sender" => __("Sender", "kiriminaja-official"),
             "recipient" => __("Recipient", "kiriminaja-official"),
-            "contactCustomer" => __("Contact Customer", "kiriminaja-official"),
+            "contactRecipient" => __("Contact Recipient", "kiriminaja-official"),
             "package" => __("Package", "kiriminaja-official"),
             "detailPackageProduct" => __(
                 "Detail Package & Product",

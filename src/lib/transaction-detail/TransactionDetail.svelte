@@ -7,7 +7,7 @@
   import { ArrowLeftRight as WoopifySwitch2 } from '@lucide/svelte';
   import { Route as WoopifyRoute } from '@lucide/svelte';
   import { Printer as WoopifyPrinter } from '@lucide/svelte';
-  import { Phone as WoopifyPhone } from '@lucide/svelte';
+  import { MessageCircle } from '@lucide/svelte';
   import { ExternalLink as WoopifyExternalLink } from '@lucide/svelte';
   import { CreditCard as WoopifyCreditCard } from '@lucide/svelte';
   import { BanknoteArrowUp as WoopifyCashBanknoteEdit } from '@lucide/svelte';
@@ -396,8 +396,8 @@
           {#snippet graphic()}<Icon type={User} />{/snippet}
           {#snippet primaryAction()}
             {#if transaction.recipient.phone}
-                <Button href={`tel:${transaction.recipient.phone}`} variant="primary" icon={WoopifyPhone}>
-                  {i18n.contactCustomer}
+                <Button href={`tel:${transaction.recipient.phone}`} variant="primary" icon={MessageCircle}>
+                  {i18n.contactRecipient}
                 </Button>
             {/if}
           {/snippet}
