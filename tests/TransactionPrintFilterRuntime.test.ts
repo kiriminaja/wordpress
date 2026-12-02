@@ -339,9 +339,16 @@ describe('TransactionsApp print filters (compiled production Svelte and native W
   test('flat rows expose distinct fields without courier logos and group all actions without gaps', async () => {
     const row = transactionRow('instant', '/payment');
     row.route.addressLines = ['Street', 'District'];
+    row.customer.phone = '082243374043';
     const h = await fixture('instant', '', [row]);
     try {
       const cells = [...h.target.querySelectorAll('tbody tr:first-child > td')];
+      const orderLink = h.target.querySelector<HTMLAnchorElement>('tbody a[href="/order/42"]')!;
+      const phoneLink = h.target.querySelector<HTMLAnchorElement>('tbody a[href^="tel:"]')!;
+      expect(orderLink.getAttribute('data-tone')).toBe('neutral');
+      expect(phoneLink.getAttribute('data-tone')).toBe('neutral');
+      expect((orderLink.closest('td') as HTMLElement).style.width).toBe('80px');
+
       expect(cells.length).toBe(28);
       expect(cells[2].textContent).toContain('Fixture buyer');
       const headers = [...h.target.querySelectorAll('thead th')].map((header) => header.textContent?.trim());

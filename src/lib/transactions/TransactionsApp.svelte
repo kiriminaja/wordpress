@@ -9,7 +9,7 @@
   import { MapPin as WoopifyMapPin } from '@lucide/svelte';
   import { Eye as WoopifyEye } from '@lucide/svelte';
   import { BanknoteArrowUp as WoopifyCashBanknoteEdit } from '@lucide/svelte';
-  import { Badge, Button, ButtonGroup, Tooltip, DataTable, FilterBar } from '@yan-ad/woopify';
+  import { Badge, Button, ButtonGroup, Tooltip, DataTable, FilterBar, Link } from '@yan-ad/woopify';
   import { TriangleAlert, Undo2, Banknote, CircleCheck, Clock, CreditCard, Package, CircleX } from '@lucide/svelte';
   import CopyableValue from '$lib/ui/CopyableValue.svelte';
   import DeferredDialog from '$lib/ui/DeferredDialog.svelte';
@@ -358,7 +358,7 @@
   ].map((column) => ({
     ...column,
     sortable: false,
-    size: ({ order: 140, customer: 160, phone: 160, created: 160,
+    size: ({ order: Math.max(80, ...bootstrap.rows.map((row) => (`#${row.wcOrderId}`.length * 8) + 32)), customer: 160, phone: 160, created: 160,
       service: 150, payment: 110, status: 150,
       printed: 120, weight: 100, quantity: 100, actions: 200 } as Record<string, number>)[column.id] ?? 160,
   })));
@@ -385,12 +385,12 @@
   {/snippet}
 
 {#snippet orderCell({ row }: { row: TransactionRow; value: unknown })}
-  <a href={row.wcOrderUrl} target="_blank" rel="noreferrer">#{row.wcOrderId}</a>
+  <Link href={row.wcOrderUrl} target="_blank" tone="neutral">#{row.wcOrderId}</Link>
 {/snippet}
 {#snippet phoneCell({ row }: { row: TransactionRow; value: unknown })}
   {#if row.customer.phoneInvalid}
     <Tooltip content={String(row.status.issue || 'Invalid phone number')}>{#snippet trigger()}<span>{row.customer.phone || '—'}</span>{/snippet}</Tooltip>
-  {:else if row.customer.phone}<a href={`tel:${formatPhone(row.customer.phone)}`}>{formatPhone(row.customer.phone)}</a>{:else}—{/if}
+  {:else if row.customer.phone}<Link href={`tel:${formatPhone(row.customer.phone)}`} tone="neutral">{formatPhone(row.customer.phone)}</Link>{:else}—{/if}
 {/snippet}
 {#snippet paymentCell({ row }: { row: TransactionRow; value: unknown })}
   <Badge tone={normalizeBadgeTone(row.courier.paymentLabel === 'COD' ? 'warning' : 'neutral')} icon={row.courier.paymentLabel === 'COD' ? Banknote : CreditCard}>{row.courier.paymentLabel || '—'}</Badge>
