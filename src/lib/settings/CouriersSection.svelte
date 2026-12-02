@@ -1,15 +1,12 @@
 <script lang="ts">
   import { AppRoot, Page, Button as HeaderButton } from '@yan-ad/woopify';
-  import PluginUpdateDialog from '$lib/ui/PluginUpdateDialog.svelte';
-  import RevampAnnouncementDialog from '$lib/ui/RevampAnnouncementDialog.svelte';
   import { X as WoopifyX } from '@lucide/svelte';
   import { RefreshCw as WoopifyRefresh } from '@lucide/svelte';
   import { Check as WoopifyCheck } from '@lucide/svelte';
-  import { ButtonGroup, Button } from '@yan-ad/woopify';
+  import { ButtonGroup, Button, SearchField } from '@yan-ad/woopify';
   import { onDestroy, onMount } from 'svelte';
   import { Alert, AlertDescription, AlertTitle } from '$lib/components/ui/alert';
-  import { IconAlertCircle, IconCheck, IconLoader2, IconSearch } from '@tabler/icons-svelte';
-  import * as InputGroup from '$lib/components/ui/input-group';
+  import { IconAlertCircle, IconCheck, IconLoader2 } from '@tabler/icons-svelte';
   import CourierServicePicker from '$lib/couriers/CourierServicePicker.svelte';
   import {
     initializeSelection,
@@ -135,25 +132,19 @@
   moreActionsLabel={bootstrap.toolbar.menu?.label}
 >
   {#snippet actions()}
-    {#if bootstrap.toolbar.update}<PluginUpdateDialog update={bootstrap.toolbar.update} />{/if}
+    {#if bootstrap.toolbar.update}{#await import('$lib/ui/PluginUpdateDialog.svelte') then dialog}<dialog.default update={bootstrap.toolbar.update} />{/await}{/if}
   {/snippet}
   <Page heading={bootstrap.toolbar.title}>
     {#snippet secondaryActions()}
 
-    <InputGroup.Root
-      class="kiriof-couriers-search !h-[34px] !w-full !min-w-0 !bg-background sm:!w-64"
-    >
-      <InputGroup.Addon align="inline-start">
-        <IconSearch class="size-4" aria-hidden="true" />
-      </InputGroup.Addon>
-      <InputGroup.Input
+    <div class="kiriof-couriers-search w-full min-w-0 sm:w-64">
+      <SearchField
         id={`${prefix}-search`}
-        type="search"
         bind:value={search}
-        aria-label={bootstrap.i18n.searchCouriers ?? 'Search couriers or services'}
+        accessibilityLabel={bootstrap.i18n.searchCouriers ?? 'Search couriers or services'}
         placeholder={bootstrap.i18n.searchCouriers ?? 'Search couriers or services'}
       />
-    </InputGroup.Root>
+    </div>
     <ButtonGroup>
       <Button
         disabled={!loaded ||
@@ -251,5 +242,5 @@
   </div>
 </div>
   </Page>
-  {#if bootstrap.toolbar.announcement}<RevampAnnouncementDialog announcement={bootstrap.toolbar.announcement} />{/if}
+  {#if bootstrap.toolbar.announcement}{#await import('$lib/ui/RevampAnnouncementDialog.svelte') then dialog}<dialog.default announcement={bootstrap.toolbar.announcement} />{/await}{/if}
 </AppRoot>

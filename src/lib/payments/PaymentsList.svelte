@@ -1,7 +1,5 @@
 <script lang="ts">
   import { AppRoot, Page, Button as HeaderButton } from '@yan-ad/woopify';
-  import PluginUpdateDialog from '$lib/ui/PluginUpdateDialog.svelte';
-  import RevampAnnouncementDialog from '$lib/ui/RevampAnnouncementDialog.svelte';
   import { CreditCard as PaymentIcon, CalendarClock as ScheduleIcon, Eye as ViewIcon } from '@lucide/svelte';
   import { X as WoopifyX } from '@lucide/svelte';
   import { QrCode as WoopifyQrcode } from '@lucide/svelte';
@@ -9,8 +7,7 @@
   import { Badge, Button, Tooltip } from '@yan-ad/woopify';
   import { onDestroy } from 'svelte';
   import { CircleCheck as BadgeCircleCheck, Clock as BadgeClock } from '@lucide/svelte';
-  import { IconSearch } from '@tabler/icons-svelte';
-  import * as InputGroup from '$lib/components/ui/input-group';
+  import { SearchField } from '@yan-ad/woopify';
   import * as Table from '$lib/components/ui/table';
   import DataTableFooter from '../admin-list/DataTableFooter.svelte';
   import KiriofCard from '$lib/ui/KiriofCard.svelte';
@@ -161,7 +158,7 @@
   moreActionsLabel={bootstrap.toolbar.menu?.label}
 >
   {#snippet actions()}
-    {#if bootstrap.toolbar.update}<PluginUpdateDialog update={bootstrap.toolbar.update} />{/if}
+    {#if bootstrap.toolbar.update}{#await import('$lib/ui/PluginUpdateDialog.svelte') then dialog}<dialog.default update={bootstrap.toolbar.update} />{/await}{/if}
   {/snippet}
   <Page heading={bootstrap.toolbar.title}>
 <div class="kiriof-shadcn kiriof-admin-list-app kiriof-payments-app">
@@ -184,22 +181,15 @@
             <label class="sr-only" for="kiriof-svelte-payment-search">
               {bootstrap.i18n.search}
             </label>
-            <InputGroup.Root
-              class="kiriof-admin-list-search"
-              data-disabled={refreshing ? 'true' : undefined}
-            >
-              <InputGroup.Addon align="inline-start">
-                <IconSearch aria-hidden="true" />
-              </InputGroup.Addon>
-              <InputGroup.Input
+            <div class="kiriof-admin-list-search">
+              <SearchField
                 id="kiriof-svelte-payment-search"
-                type="search"
                 bind:value={search}
                 placeholder={bootstrap.i18n.search}
                 disabled={refreshing}
                 oninput={scheduleSearch}
               />
-            </InputGroup.Root>
+            </div>
           </form>
           <DateRangeFilter
             dateFrom={bootstrap.filters.date_from}
@@ -412,5 +402,5 @@
   </DeferredDialog>
 </div>
   </Page>
-  {#if bootstrap.toolbar.announcement}<RevampAnnouncementDialog announcement={bootstrap.toolbar.announcement} />{/if}
+  {#if bootstrap.toolbar.announcement}{#await import('$lib/ui/RevampAnnouncementDialog.svelte') then dialog}<dialog.default announcement={bootstrap.toolbar.announcement} />{/await}{/if}
 </AppRoot>

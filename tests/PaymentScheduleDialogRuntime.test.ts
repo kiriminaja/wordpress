@@ -1,7 +1,7 @@
 import { expect, setSystemTime, test } from 'bun:test';
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
-import { compile } from 'svelte/compiler';
+import { compile, compileModule } from 'svelte/compiler';
 import { happy } from './helpers/ui-runtime';
 
 const root = resolve(import.meta.dir, '..');
@@ -23,6 +23,17 @@ test('rescheduling filters expired API slots and rechecks full-hour API selectio
       Element: window.Element,
       HTMLElement: window.HTMLElement,
       HTMLButtonElement: window.HTMLButtonElement,
+      HTMLInputElement: window.HTMLInputElement,
+      HTMLSelectElement: window.HTMLSelectElement,
+      HTMLMediaElement: window.HTMLMediaElement,
+      SVGElement: window.SVGElement,
+      DocumentFragment: window.DocumentFragment,
+      CustomEvent: window.CustomEvent,
+      MutationObserver: window.MutationObserver,
+      ResizeObserver: window.ResizeObserver,
+      getComputedStyle: window.getComputedStyle.bind(window),
+      requestAnimationFrame: window.requestAnimationFrame.bind(window),
+      cancelAnimationFrame: window.cancelAnimationFrame.bind(window),
       Text: window.Text,
       Comment: window.Comment,
       Event: window.Event,
@@ -75,7 +86,6 @@ test('rescheduling filters expired API slots and rechecks full-hour API selectio
     let source = readFileSync(join(root, 'src/lib/payments/PaymentScheduleDialog.svelte'), 'utf8');
     for (const [from, to] of Object.entries({
       '$lib/ui/KiriofDialog.svelte': './Dialog.svelte',
-      '@yan-ad/woopify': './button.ts',
       '$lib/components/ui/radio-group': './radio.ts',
       '$lib/transactions/pickup-schedule': join(root, 'src/lib/transactions/pickup-schedule.ts'),
       './payment-request': join(root, 'src/lib/payments/payment-request.ts'),
@@ -98,6 +108,10 @@ test('rescheduling filters expired API slots and rechecks full-hour API selectio
           setup(builder) {
             builder.onResolve({ filter: /^svelte$/ }, () => ({
               path: join(root, 'node_modules/svelte/src/index-client.js'),
+            }));
+            builder.onLoad({ filter: /\.svelte\.[jt]s$/ }, ({ path }) => ({
+              contents: compileModule(path.endsWith('.ts') ? new Bun.Transpiler({ loader: 'ts' }).transformSync(readFileSync(path, 'utf8')) : readFileSync(path, 'utf8'), { filename: path, generate: 'client' }).js.code,
+              loader: 'js',
             }));
             builder.onLoad({ filter: /\.svelte$/ }, ({ path }) => ({
               contents: compile(readFileSync(path, 'utf8'), { filename: path, generate: 'client' })

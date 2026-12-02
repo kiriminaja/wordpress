@@ -150,7 +150,9 @@ describe('Settings production chunk graph', () => {
     const source = readFileSync(resolve(root, 'src/lib/SettingsRoot.svelte'), 'utf8');
     expect(source).not.toContain("from 'bits-ui'");
     expect(source).toMatch(/import\s*\{[^}]*\bButton\b[^}]*\}\s*from\s*['"]@yan-ad\/woopify['"]/);
-    expect(source).toContain('<Button type="button" disabled={connecting} loading={connecting} onclick={connect} variant="primary">');
+    expect(source).toContain('<Button type="submit" disabled={connecting} loading={connecting} variant="primary">');
+    expect(source).toContain('void connect();');
+    expect(source).toContain('<PasswordField');
     expect(source).toContain('{connecting ? bootstrap.i18n.connecting : bootstrap.i18n.connect}');
     expect(source).toMatch(/<Button\s+variant="secondary"\s+href=\{bootstrap\.helpUrl\}\s+target="_blank"\s+icon=\{WoopifyExternalLink\}>/);
   });

@@ -1,8 +1,7 @@
 <script lang="ts">
   import { IconSearch } from '@tabler/icons-svelte';
-  import { Badge } from '@yan-ad/woopify';
+  import { Badge, SearchField } from '@yan-ad/woopify';
   import { Button } from '@yan-ad/woopify';
-  import * as InputGroup from '$lib/components/ui/input-group';
   import CourierLogo from '$lib/ui/CourierLogo.svelte';
   import { Switch } from '@yan-ad/woopify';
   import {
@@ -56,18 +55,14 @@
 <div class="kiriof-shadcn !grid min-w-0 gap-3" aria-busy={disabled}>
   {#if showSearch}
     <div class="!flex min-w-0 justify-end">
-      <InputGroup.Root class="!h-9 !w-full !shrink-0 !bg-background sm:!w-72">
-        <InputGroup.Addon align="inline-start">
-          <IconSearch class="size-4" aria-hidden="true" />
-        </InputGroup.Addon>
-        <InputGroup.Input
+      <div class="w-full shrink-0 sm:w-72">
+        <SearchField
           id={`${prefix}-search`}
-          type="search"
           bind:value={search}
-          aria-label={i18n.searchCouriers ?? 'Search couriers or services'}
+          accessibilityLabel={i18n.searchCouriers ?? 'Search couriers or services'}
           placeholder={i18n.searchCouriers ?? 'Search couriers or services'}
         />
-      </InputGroup.Root>
+      </div>
     </div>
   {/if}
   <div class="!grid min-w-0 gap-4 rounded-xl border border-border bg-card p-3 sm:p-4">

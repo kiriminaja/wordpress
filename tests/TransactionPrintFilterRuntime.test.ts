@@ -11,7 +11,7 @@ afterAll(() => { if (buildDirectory) rmSync(buildDirectory, { recursive: true, f
 
 // Like DateRangeFilterRuntime: compile production once, import unique bundle bytes
 // per Window so Svelte's cached native DOM getters never cross fixture boundaries.
-// TransactionsApp, Select/bits-ui, date/status/courier controls and AutoRefresh are
+// TransactionsApp, native Woopify Select, date/status/courier controls and AutoRefresh are
 // unchanged. Only unrelated heavyweight modal boundaries and SVG
 // artwork are substituted; no production filter or navigation code is extracted.
 async function buildBundle(): Promise<Buffer> {
@@ -108,20 +108,18 @@ async function fixture(deliveryType = 'instant', initialPrint = '0', rows: any[]
     await settle();
     async function finish() { completeNavigation?.(); completeNavigation = undefined; await settle(); }
     const trigger = (label: string) => {
-      const found = [...target.querySelectorAll<HTMLButtonElement>('[data-slot="select-trigger"]')].find((button) => button.textContent?.trim() === label);
-      if (!found) throw new Error(`Missing select trigger: ${label}; available: ${[...target.querySelectorAll('[data-slot="select-trigger"]')].map((button) => button.textContent?.trim()).join(', ')}`);
+      const found = [...target.querySelectorAll<HTMLButtonElement>('button.woopify-select-trigger')].find((button) => button.textContent?.trim() === label);
+      if (!found) throw new Error(`Missing select trigger: ${label}; available: ${[...target.querySelectorAll('button.woopify-select-trigger')].map((button) => button.textContent?.trim()).join(', ')}`);
       return found;
     };
     async function select(label: string, value: string) {
       const button = trigger(label);
-      // bits-ui opens mouse selects on pointerdown, not a synthetic click alone.
-      button.dispatchEvent(new window.PointerEvent('pointerdown', { bubbles: true, button: 0, pointerType: 'mouse' }));
-      button.dispatchEvent(new window.PointerEvent('pointerup', { bubbles: true, button: 0, pointerType: 'mouse' }));
       button.click(); await settle();
-      const option = window.document.querySelector<HTMLElement>(`[role="option"][data-value="${value}"]`);
-      if (!option) throw new Error(`Missing real bits-ui option ${value}; available options: ${[...window.document.querySelectorAll('[role="option"]')].map((item) => `${item.getAttribute('data-value')}: ${item.textContent?.trim()}`).join(', ') || '(none)'}`);
-      option.dispatchEvent(new window.PointerEvent('pointerdown', { bubbles: true, button: 0, pointerType: 'mouse' }));
-      option.dispatchEvent(new window.PointerEvent('pointerup', { bubbles: true, button: 0, pointerType: 'mouse' }));
+      const native = button.parentElement!.parentElement!.querySelector<HTMLSelectElement>('select')!;
+      const labelText = [...native.options].find((option) => option.value === value)?.textContent?.trim();
+      const option = [...window.document.querySelectorAll<HTMLElement>('[role="option"]')]
+        .find((item) => item.textContent?.trim() === labelText);
+      if (!option) throw new Error(`Missing native Woopify option ${value} (${labelText})`);
       option.click(); await settle();
     }
     return { target, window, navigations, initialUrl, settle, finish, select, trigger, cleanup, tick: async (seconds: number) => { for (let i = 0; i < seconds; i++) { for (const callback of [...timers.values()]) callback(); await settle(); } } };
@@ -139,7 +137,7 @@ function expectedFilterUrl(initial: URL, printStatus: string, deliveryType = 'in
   return expected.href;
 }
 
-describe('TransactionsApp print filters (compiled production Svelte and bits-ui)', () => {
+describe('TransactionsApp print filters (compiled production Svelte and native Woopify fields)', () => {
   test('empty lists use labelled shared Empty components for each workspace without creating shipment actions', async () => {
     for (const [deliveryType, status] of [['express', 'all'], ['instant', 'all'], ['express', 'order-issue']]) {
       const h = await fixture(deliveryType, '', [], { key: '', courier: '', cod: '', status });
@@ -337,7 +335,7 @@ describe('TransactionsApp print filters (compiled production Svelte and bits-ui)
   test('Instant selects Printed, Unprinted and All, preserves other query state and strips COD', async () => {
     const h = await fixture(); try {
       expect(h.target.querySelector('form')?.classList.contains('is-instant')).toBe(true);
-      expect([...h.target.querySelectorAll('[data-slot="select-trigger"]')].map((button) => button.textContent?.trim())).toEqual(['50', 'Unprinted']);
+      expect([...h.target.querySelectorAll('button.woopify-select-trigger')].map((button) => button.textContent?.trim())).toEqual(['50', 'Unprinted']);
       let label = 'Unprinted';
       for (const [value, nextLabel] of [['1', 'Printed'], ['0', 'Unprinted'], ['all', 'All prints']]) {
         await h.select(label, value);

@@ -1,9 +1,7 @@
 <script lang="ts">
   import { AppRoot, Page, Button as HeaderButton } from '@yan-ad/woopify';
-  import PluginUpdateDialog from '$lib/ui/PluginUpdateDialog.svelte';
-  import RevampAnnouncementDialog from '$lib/ui/RevampAnnouncementDialog.svelte';
   import { ExternalLink as WoopifyExternalLink } from '@lucide/svelte';
-  import { Button, ButtonGroup, Switch } from '@yan-ad/woopify';
+  import { Button, ButtonGroup, PasswordField, Switch } from '@yan-ad/woopify';
   import { IconChevronRight, IconLink } from '@tabler/icons-svelte';
   import SettingsIcon from './settings/SettingsIcon.svelte';
   import type { SettingsBootstrap } from './settings/types';
@@ -88,7 +86,7 @@
   moreActionsLabel={bootstrap.toolbar.menu?.label}
 >
   {#snippet actions()}
-    {#if bootstrap.toolbar.update}<PluginUpdateDialog update={bootstrap.toolbar.update} />{/if}
+    {#if bootstrap.toolbar.update}{#await import('$lib/ui/PluginUpdateDialog.svelte') then dialog}<dialog.default update={bootstrap.toolbar.update} />{/await}{/if}
   {/snippet}
   <Page heading={bootstrap.toolbar.title}>
 {#if bootstrap.mode === 'unconfigured'}
@@ -104,29 +102,31 @@
       <span class="kiriof-connect__brand">K</span>
     </div>
     <h2 id="kiriof-connect-title">KiriminAja</h2>
-    <label class="kiriof-connect__label" for="kiriof-setup-key">
-      {bootstrap.i18n.setupKey}
-    </label>
-    <input
-      id="kiriof-setup-key"
-      class="kiriof-connect__input"
-      type="text"
-      bind:value={setupKey}
-      placeholder={bootstrap.i18n.setupKeyPlaceholder}
-      autocomplete="off"
-      onkeydown={(event) => event.key === 'Enter' && connect()}
-    />
-    {#if error}
-      <p class="kiriof-settings-root__message is-error" role="alert">{error}</p>
-    {/if}
-    <ButtonGroup>
-      <Button type="button" disabled={connecting} loading={connecting} onclick={connect} variant="primary">
-        {connecting ? bootstrap.i18n.connecting : bootstrap.i18n.connect}
-      </Button>
-      <Button variant="secondary" href={bootstrap.helpUrl} target="_blank" icon={WoopifyExternalLink}>
-        {bootstrap.i18n.howToConnect}
-      </Button>
-    </ButtonGroup>
+    <form
+      onsubmit={(event) => {
+        event.preventDefault();
+        void connect();
+      }}
+    >
+      <PasswordField
+        id="kiriof-setup-key"
+        label={bootstrap.i18n.setupKey}
+        bind:value={setupKey}
+        placeholder={bootstrap.i18n.setupKeyPlaceholder}
+        autocomplete="off"
+      />
+      {#if error}
+        <p class="kiriof-settings-root__message is-error" role="alert">{error}</p>
+      {/if}
+      <ButtonGroup>
+        <Button type="submit" disabled={connecting} loading={connecting} variant="primary">
+          {connecting ? bootstrap.i18n.connecting : bootstrap.i18n.connect}
+        </Button>
+        <Button variant="secondary" href={bootstrap.helpUrl} target="_blank" icon={WoopifyExternalLink}>
+          {bootstrap.i18n.howToConnect}
+        </Button>
+      </ButtonGroup>
+    </form>
   </section>
 {:else}
   <div class="kiriof-shadcn kiriof-settings-root kiriof-settings-content">
@@ -222,5 +222,5 @@
   </div>
 {/if}
   </Page>
-  {#if bootstrap.toolbar.announcement}<RevampAnnouncementDialog announcement={bootstrap.toolbar.announcement} />{/if}
+  {#if bootstrap.toolbar.announcement}{#await import('$lib/ui/RevampAnnouncementDialog.svelte') then dialog}<dialog.default announcement={bootstrap.toolbar.announcement} />{/await}{/if}
 </AppRoot>

@@ -1,8 +1,9 @@
 <script lang="ts">
+  import { TextArea } from '@yan-ad/woopify';
   import { IconAlertTriangle, IconArrowDown, IconArrowUp, IconExternalLink } from '@tabler/icons-svelte';
   import KiriofCheckbox from '$lib/ui/KiriofCheckbox.svelte';
   import * as Alert from '$lib/components/ui/alert';
-  import KiriofInput from '$lib/ui/KiriofInput.svelte';
+  import { MoneyField } from '@yan-ad/woopify';
   import KiriofDialog from '$lib/ui/KiriofDialog.svelte';
   import ShipmentLocationCombobox from './ShipmentLocationCombobox.svelte';
   import CourierOptionCombobox from './CourierOptionCombobox.svelte';
@@ -530,14 +531,14 @@
     onPrimary={() => void adjustDeficit()}
   >
     <label class="!grid gap-1.5 text-sm font-medium text-foreground" for="kiriof-cod-value">
-      {i18n.codValue ?? 'COD value'}<KiriofInput
+      {i18n.codValue ?? 'COD value'}<MoneyField
         id="kiriof-cod-value"
-        type="text"
-        inputmode="numeric"
+        currencyCode="IDR"
+        locale="id-ID"
+        step={1}
         min={minimumCod}
         max={maximumCod || undefined}
         bind:value={codValue}
-        formatNumber
         disabled={loading}
       />
     </label>
@@ -670,14 +671,14 @@
     onSecondary={close}
     onPrimary={() => void cancelTransaction()}
   >
-    <label class="!grid gap-1.5 text-sm font-medium text-foreground" for="kiriof-cancel-reason">
-      {i18n.cancelReason ?? 'Cancellation reason'}<textarea
-        id="kiriof-cancel-reason"
-        class="min-h-24 w-full rounded-lg border border-border bg-background px-2.5 py-2 text-sm outline-none focus-visible:border-ring focus-visible:ring-3"
-        bind:value={cancelReason}
-        disabled={loading}
-        maxlength="500"></textarea>
-    </label>
+    <TextArea
+      id="kiriof-cancel-reason"
+      label={i18n.cancelReason ?? 'Cancellation reason'}
+      bind:value={cancelReason}
+      disabled={loading}
+      maxLength={500}
+      rows={4}
+    />
     <p class="text-xs text-muted-foreground">
       {i18n.cancelReasonHint ?? 'Enter at least 4 characters.'}
     </p>

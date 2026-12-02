@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { ButtonGroup, Button } from '@yan-ad/woopify';
+  import { ButtonGroup, Button, Select } from '@yan-ad/woopify';
   import * as Dialog from '$lib/components/ui/dialog';
   import * as Field from '$lib/components/ui/field';
   import CreditPinInput from '$lib/payments/CreditPinInput.svelte';
@@ -15,7 +15,6 @@
     requiresPickupPayment,
     type PickupDate,
   } from './pickup-schedule';
-  import KiriofSelect from '$lib/ui/KiriofSelect.svelte';
 
   type Summary = {
     count_non_cod?: number | string;
@@ -410,13 +409,12 @@
             <Field.FieldLabel for="kiriof-pickup-date">
               {label('pickupDate', 'Pickup Date')}
             </Field.FieldLabel>
-            <KiriofSelect
+            <Select
               id="kiriof-pickup-date"
-              value={selectedDate}
+              bind:value={() => selectedDate, selectDate}
               options={pickupDates}
               placeholder={label('selectDatePlaceholder', 'Select a pickup date')}
               disabled={submitting}
-              onChange={selectDate}
             />
           </Field.Field>
 
@@ -424,7 +422,7 @@
             <Field.FieldLabel for="kiriof-pickup-time">
               {label('pickupTime', 'Pickup Time')}
             </Field.FieldLabel>
-            <KiriofSelect
+            <Select
               id="kiriof-pickup-time"
               bind:value={selectedTime}
               options={availableTimes}

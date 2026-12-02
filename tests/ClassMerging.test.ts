@@ -12,7 +12,6 @@ const recipes = [
   'alert/alert',
   'empty/empty-media',
   'field/field',
-  'input-group/input-group-addon',
   'tabs/tabs-list',
 ];
 

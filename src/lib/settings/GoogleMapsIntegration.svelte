@@ -1,13 +1,10 @@
 <script lang="ts">
   import { RefreshCw as WoopifyRefresh } from '@lucide/svelte';
-  import { EyeOff as WoopifyEyeOff } from '@lucide/svelte';
-  import { Eye as WoopifyEye } from '@lucide/svelte';
   import { onMount } from 'svelte';
   import { IconCheck } from '@tabler/icons-svelte';
-  import { Button, ButtonGroup } from '@yan-ad/woopify';
+  import { Button, ButtonGroup, PasswordField } from '@yan-ad/woopify';
   import { Spinner } from '$lib/components/ui/spinner';
   import * as Field from '$lib/components/ui/field';
-  import * as InputGroup from '$lib/components/ui/input-group';
   import * as Alert from '$lib/components/ui/alert';
   import { postWordPressAction } from '../wordpress/ajax';
   import { mapsCheckResult, mapsCheckUrl, type MapsCheckCode } from './google-maps-check';
@@ -22,7 +19,6 @@
   let busy = $state(false);
   let message = $state('');
   let failed = $state(false);
-  let reveal = $state(false);
   let preview = $state<HTMLIFrameElement>();
   let probe = $state<{ url: string; channel: string; origin: string } | null>(null);
   let checkState = $state<'idle' | 'checking' | 'ready' | 'error'>('idle');
@@ -130,7 +126,6 @@
       message = bootstrap.i18n.failed;
     } finally {
       key = '';
-      reveal = false;
       busy = false;
       if (mounted) checkBrowser();
     }
@@ -158,36 +153,20 @@
       }}
     >
       <Field.FieldGroup class="gap-3">
-        <Field.Field data-disabled={busy} data-invalid={failed}>
-          <Field.FieldLabel for="kiriof-google-maps-key">
-            {bootstrap.i18n.keyLabel}
-          </Field.FieldLabel>
+        <div>
           <div class="flex min-w-0 flex-wrap items-center gap-2">
-            <InputGroup.Root class="min-w-0 basis-full sm:basis-64 sm:flex-1">
-              <InputGroup.Input
+            <div class="min-w-0 basis-full sm:basis-64 sm:flex-1">
+              <PasswordField
                 id="kiriof-google-maps-key"
-                type={reveal ? 'text' : 'password'}
+                label={bootstrap.i18n.keyLabel}
                 bind:value={key}
                 autocomplete="new-password"
-                spellcheck="false"
-                autocapitalize="none"
                 placeholder={bootstrap.i18n.placeholder}
                 disabled={busy}
-                aria-invalid={failed}
-                aria-describedby="kiriof-google-maps-key-hint"
+                error={failed ? bootstrap.i18n.failed : undefined}
+                details={`${bootstrap.i18n.placeholder} ${bootstrap.i18n.keyHint}`}
               />
-              <InputGroup.Addon align="inline-end">
-                <Button
-                  type="button"
-                  disabled={busy}
-                  accessibilityLabel={reveal ? bootstrap.i18n.hideKey : bootstrap.i18n.showKey}
-                  onclick={() => {
-                    reveal = !reveal;
-                  }}
-                  icon={reveal ? WoopifyEyeOff : WoopifyEye}
-                />
-              </InputGroup.Addon>
-            </InputGroup.Root>
+            </div>
             <ButtonGroup gap="base">
               <Button type="submit" disabled={busy} variant="primary" loading={busy}>
                 {busy
@@ -204,11 +183,7 @@
                 </Button>{/if}
             </ButtonGroup>
           </div>
-          <span id="kiriof-google-maps-key-hint" hidden>
-            {bootstrap.i18n.placeholder}
-            {bootstrap.i18n.keyHint}
-          </span>
-        </Field.Field>
+        </div>
         {#if message}
           {#if failed}
             <Alert.Root variant="destructive" role="alert" id="kiriof-google-maps-save-message">

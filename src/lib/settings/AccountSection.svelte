@@ -1,13 +1,8 @@
 <script lang="ts">
   import { AppRoot, Page, Button as HeaderButton } from '@yan-ad/woopify';
-  import PluginUpdateDialog from '$lib/ui/PluginUpdateDialog.svelte';
-  import RevampAnnouncementDialog from '$lib/ui/RevampAnnouncementDialog.svelte';
   import { Link as WoopifyLink } from '@lucide/svelte';
-  import { EyeOff as WoopifyEyeOff } from '@lucide/svelte';
-  import { Eye as WoopifyEye } from '@lucide/svelte';
-  import { Badge, Button, ButtonGroup, Tooltip } from '@yan-ad/woopify';
+  import { Badge, Button, ButtonGroup, PasswordField, Tooltip } from '@yan-ad/woopify';
   import { IconInfoCircle } from '@tabler/icons-svelte';
-  import { Input } from '$lib/components/ui/input';
   import { courierImage } from '$lib/transactions/courier-images';
   import { postWordPressAction } from '../wordpress/ajax';
   import type { AccountBootstrap } from './types';
@@ -27,7 +22,6 @@
   let connected = $state(initialAccount.connected);
   let profile = $state(initialAccount.profile);
   let profileError = $state(initialAccount.profileError);
-  let revealSetupKey = $state(false);
 
   async function updateConnection(): Promise<void> {
     if (!setupKey.trim()) {
@@ -70,7 +64,7 @@
   moreActionsLabel={bootstrap.toolbar.menu?.label}
 >
   {#snippet actions()}
-    {#if bootstrap.toolbar.update}<PluginUpdateDialog update={bootstrap.toolbar.update} />{/if}
+    {#if bootstrap.toolbar.update}{#await import('$lib/ui/PluginUpdateDialog.svelte') then dialog}<dialog.default update={bootstrap.toolbar.update} />{/await}{/if}
   {/snippet}
   <Page heading={bootstrap.toolbar.title}>
 <div class="kiriof-account kiriof-settings-content">
@@ -122,27 +116,14 @@
           </p>
         {/if}
 
-        <label class="kiriof-connect__label" for="kiriof-account-key">
-          {bootstrap.i18n.setupKey}
-          <span aria-hidden="true">*</span>
-        </label>
-        <div class="kiriof-setup-key-field">
-          <Input
-            id="kiriof-account-key"
-            class="kiriof-setup-key-input"
-            type={revealSetupKey ? 'text' : 'password'}
-            bind:value={setupKey}
-            placeholder={bootstrap.i18n.setupKeyPlaceholder}
-            autocomplete="off"
-          />
-          <Button
-            variant="tertiary"
-            type="button"
-            onclick={() => (revealSetupKey = !revealSetupKey)}
-            accessibilityLabel={revealSetupKey ? 'Hide setup key' : 'Show setup key'}
-            icon={revealSetupKey ? WoopifyEyeOff : WoopifyEye}
-          />
-        </div>
+        <PasswordField
+          id="kiriof-account-key"
+          label={bootstrap.i18n.setupKey}
+          required
+          bind:value={setupKey}
+          placeholder={bootstrap.i18n.setupKeyPlaceholder}
+          autocomplete="off"
+        />
 
         <div class="kiriof-connection-consent">
           <IconInfoCircle />
@@ -199,5 +180,5 @@
   </section>
 </div>
   </Page>
-  {#if bootstrap.toolbar.announcement}<RevampAnnouncementDialog announcement={bootstrap.toolbar.announcement} />{/if}
+  {#if bootstrap.toolbar.announcement}{#await import('$lib/ui/RevampAnnouncementDialog.svelte') then dialog}<dialog.default announcement={bootstrap.toolbar.announcement} />{/await}{/if}
 </AppRoot>

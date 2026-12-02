@@ -234,7 +234,11 @@ test('all nine routed views directly own the native AppRoot/Page contract, not a
     expect(components.filter((node) => node.name === 'Page'), path).toHaveLength(1);
     expect(source, path).toContain('moreActions={bootstrap.toolbar.menu?.items.length ? headerMenu : undefined}');
     expect(source, path).toContain('{#snippet actions()}');
-    expect(source, path).toContain('<PluginUpdateDialog update={bootstrap.toolbar.update} />');
-    expect(source.indexOf('<RevampAnnouncementDialog'), path).toBeGreaterThan(source.indexOf('</Page>'));
+    expect(source, path).not.toMatch(/import\s+\w+\s+from ['"][^'"]*(?:PluginUpdateDialog|RevampAnnouncementDialog)\.svelte['"]/);
+    expect(source, path).toContain("{#if bootstrap.toolbar.update}{#await import('$lib/ui/PluginUpdateDialog.svelte') then dialog}");
+    expect(source, path).toContain('<dialog.default update={bootstrap.toolbar.update} />');
+    expect(source, path).toContain("{#if bootstrap.toolbar.announcement}{#await import('$lib/ui/RevampAnnouncementDialog.svelte') then dialog}");
+    expect(source, path).toContain('<dialog.default announcement={bootstrap.toolbar.announcement} />');
+    expect(source.indexOf("import('$lib/ui/RevampAnnouncementDialog.svelte')"), path).toBeGreaterThan(source.indexOf('</Page>'));
   }
 });

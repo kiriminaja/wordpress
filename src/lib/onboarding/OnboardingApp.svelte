@@ -6,7 +6,7 @@
   import { ChevronRight as WoopifyChevronRight } from '@lucide/svelte';
   import { ChevronLeft as WoopifyChevronLeft } from '@lucide/svelte';
   import { Check as WoopifyCheck } from '@lucide/svelte';
-  import { Button, Tooltip } from '@yan-ad/woopify';
+  import { Button, PasswordField, SearchField, TextArea, TextField, Tooltip } from '@yan-ad/woopify';
   import { onDestroy, onMount } from 'svelte';
   import type * as L from 'leaflet';
   import { preloadedLeaflet } from '../transaction-detail/instant-route-map';
@@ -29,8 +29,6 @@
     FieldLabel,
     FieldSet,
   } from '$lib/components/ui/field';
-  import * as InputGroup from '$lib/components/ui/input-group';
-  import { Input } from '$lib/components/ui/input';
   import { Separator } from '$lib/components/ui/separator';
 
   import {
@@ -41,10 +39,9 @@
     type CourierPayload,
     type SelectionState,
   } from '$lib/couriers/selection';
-  import { Textarea } from '$lib/components/ui/textarea';
   import DeferredStep from './DeferredStep.svelte';
 
-  import { IconAlertCircle, IconCheck, IconExternalLink, IconLoader2, IconPlugConnected, IconSearch } from '@tabler/icons-svelte';
+  import { IconAlertCircle, IconCheck, IconExternalLink, IconLoader2, IconPlugConnected } from '@tabler/icons-svelte';
   import type { OnboardingBootstrap, OnboardingCourier, OnboardingStep } from './types';
 
   type Step = OnboardingStep;
@@ -743,16 +740,14 @@
             </div>
           {:else}
             <FieldGroup>
-              <Field>
-                <FieldLabel for="setup-key">{account.i18n.setupKey}</FieldLabel>
-                <Input
-                  id="setup-key"
-                  bind:value={setupKey}
-                  placeholder={account.i18n.setupKeyPlaceholder}
-                  autocomplete="off"
-                  spellcheck="false"
-                />
-                <FieldDescription class="text-xs">
+              <PasswordField
+                id="setup-key"
+                label={account.i18n.setupKey}
+                bind:value={setupKey}
+                placeholder={account.i18n.setupKeyPlaceholder}
+                autocomplete="off"
+              >
+                {#snippet details()}
                   {account.i18n.findKey}
                   <a
                     href={account.helpUrl}
@@ -763,47 +758,39 @@
                     {account.i18n.learnHow}
                     <IconExternalLink class="inline h-3 w-3" />
                   </a>
-                </FieldDescription>
-              </Field>
+                {/snippet}
+              </PasswordField>
             </FieldGroup>
           {/if}
         {:else if current === 'address'}
           <FieldSet>
             <FieldGroup class="space-y-2.5">
               <div class="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
-                <Field>
-                  <FieldLabel for="origin-name">
-                    {bootstrap.address.i18n.senderName}
-                  </FieldLabel>
-                  <Input id="origin-name" bind:value={address.origin_name} />
-                </Field>
-                <Field>
-                  <FieldLabel for="origin-phone">
-                    {bootstrap.address.i18n.senderPhone}
-                  </FieldLabel>
-                  <Input id="origin-phone" bind:value={address.origin_phone} />
-                </Field>
+                <TextField
+                  id="origin-name"
+                  label={bootstrap.address.i18n.senderName}
+                  bind:value={address.origin_name}
+                />
+                <TextField
+                  id="origin-phone"
+                  label={bootstrap.address.i18n.senderPhone}
+                  bind:value={address.origin_phone}
+                />
               </div>
 
-              <Field>
-                <FieldLabel for="origin-address">
-                  {bootstrap.address.i18n.address}
-                </FieldLabel>
-                <Textarea
-                  id="origin-address"
-                  bind:value={address.origin_address}
-                  rows={3}
-                  class="min-h-20 resize-none"
-                />
-              </Field>
+              <TextArea
+                id="origin-address"
+                label={bootstrap.address.i18n.address}
+                bind:value={address.origin_address}
+                rows={3}
+              />
 
               <div class="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
-                <Field>
-                  <FieldLabel for="origin-zip">
-                    {bootstrap.address.i18n.zipcode}
-                  </FieldLabel>
-                  <Input id="origin-zip" bind:value={address.origin_zip_code} />
-                </Field>
+                <TextField
+                  id="origin-zip"
+                  label={bootstrap.address.i18n.zipcode}
+                  bind:value={address.origin_zip_code}
+                />
                 <Field>
                   <FieldLabel>{bootstrap.address.i18n.subdistrict}</FieldLabel>
                   <DeferredStep
@@ -874,19 +861,15 @@
           </div>
         {:else if current === 'couriers'}
           <div class="mb-4 flex min-w-0 flex-wrap items-center gap-2">
-            <InputGroup.Root class="!h-8 !w-full !min-w-0 !bg-background sm:!w-auto sm:!flex-1">
-              <InputGroup.Addon align="inline-start">
-                <IconSearch class="size-4" aria-hidden="true" />
-              </InputGroup.Addon>
-              <InputGroup.Input
+            <div class="w-full min-w-0 sm:w-auto sm:flex-1">
+              <SearchField
                 id={`${prefix}-courier-search`}
-                type="search"
                 bind:value={courierSearch}
-                aria-label={bootstrap.couriers.i18n.searchCouriers ?? 'Search couriers or services'}
+                accessibilityLabel={bootstrap.couriers.i18n.searchCouriers ?? 'Search couriers or services'}
                 placeholder={bootstrap.couriers.i18n.searchCouriers ??
                   'Search couriers or services'}
               />
-            </InputGroup.Root>
+            </div>
             <Button
               variant="secondary"
               disabled={busy ||

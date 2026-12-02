@@ -41,14 +41,6 @@ async function buildBundle(): Promise<Buffer> {
     `<script>let {children, open} = $props();</script>{#if open}{@render children?.()}{/if}`,
   );
   put(
-    'Button.svelte',
-    `<script>let {children, variant, loading, icon, ...rest} = $props();</script><button {...rest} aria-busy={loading}>{@render children?.()}</button>`,
-  );
-  put(
-    'Select.svelte',
-    `<script>let {value = $bindable(''), options = [], onChange, ...rest} = $props();</script><select {...rest} bind:value onchange={() => onChange?.(value)}>{#each options as option}<option value={option.value}>{option.label}</option>{/each}</select>`,
-  );
-  put(
     'dialog.ts',
     `export {default as Root} from './Root.svelte'; export {default as Content, default as Header, default as Title, default as Description, default as Footer} from './Container.svelte';`,
   );
@@ -56,13 +48,10 @@ async function buildBundle(): Promise<Buffer> {
     'field.ts',
     `export {default as Field, default as FieldGroup, default as FieldLabel, default as FieldDescription} from './Container.svelte';`,
   );
-  put('button.ts', `export {default as Button} from './Button.svelte'; export {default as ButtonGroup} from './Container.svelte';`);
   let source = readFileSync(join(root, 'src/lib/transactions/RequestPickupDialog.svelte'), 'utf8');
   const replacements = {
     '$lib/components/ui/dialog': './dialog.ts',
     '$lib/components/ui/field': './field.ts',
-    '@yan-ad/woopify': './button.ts',
-    '$lib/ui/KiriofSelect.svelte': './Select.svelte',
     './pickup-schedule': join(root, 'src/lib/transactions/pickup-schedule.ts'),
     '$lib/components/ui/radio-group': join(root, 'src/lib/components/ui/radio-group/index.ts'),
     '$lib/components/ui/input-otp': join(root, 'src/lib/components/ui/input-otp/index.ts'),
@@ -96,7 +85,7 @@ async function buildBundle(): Promise<Buffer> {
               join(root, 'src/lib', path.slice('$lib/'.length)) +
               (path.endsWith('.svelte') ? '' : '.ts'),
           }));
-          // Only the parent's scheduling fields are mocked; shared payment components use real shadcn UI.
+          // Native Woopify scheduling controls and shared PIN components stay real.
           builder.onResolve({ filter: /^\$lib\/components\/ui\// }, ({ path }) => ({
             path: join(
               root,
@@ -118,7 +107,7 @@ async function buildBundle(): Promise<Buffer> {
             loader: 'js',
           }));
           builder.onLoad({ filter: /\.svelte$/ }, ({ path }) => ({
-            contents: compile(readFileSync(path, 'utf8'), { filename: path, generate: 'client' }).js
+            contents: compile(path.endsWith('/woopify/dist/components/feedback/Spinner.svelte') ? '<span aria-hidden="true"></span>' : readFileSync(path, 'utf8'), { filename: path, generate: 'client' }).js
               .code,
             loader: 'js',
           }));
@@ -253,12 +242,35 @@ async function fixture({
 }
 
 describe('Express pickup KA Credit (compiled Svelte with shared payment components)', () => {
+  test('native pickup Select exposes labelled comboboxes and commits an option through its real popup', async () => {
+    const h = await fixture();
+    try {
+      const trigger = h.target.querySelector<HTMLButtonElement>('#kiriof-pickup-time')!;
+      expect(trigger.getAttribute('role')).toBe('combobox');
+      expect(trigger.getAttribute('aria-haspopup')).toBe('listbox');
+      expect(h.target.querySelector('[for="kiriof-pickup-time"]')?.textContent).toContain('Pickup Time');
+      const data = trigger.closest('.field')!.querySelector('select')!;
+      expect(data.hidden).toBe(true);
+      const nextIndex = [...data.options].findIndex(option => option.value !== data.value && !option.disabled);
+      const next = data.options[nextIndex];
+      const nextLabel = next.textContent!.trim();
+      expect(next).toBeDefined();
+      trigger.click(); await h.settle();
+      expect(trigger.getAttribute('aria-expanded')).toBe('true');
+      const option = h.target.ownerDocument.querySelector<HTMLElement>(`#kiriof-pickup-time-option-${nextIndex}`)!;
+      expect(option).toBeDefined(); option.click(); await h.settle();
+      expect(data.value).toBe(next.value);
+      expect(trigger.textContent).toContain(nextLabel);
+      expect(trigger.getAttribute('aria-expanded')).toBe('false');
+      expect(h.requests.some(request => request.get('action') === 'kiriof_request_pickup_transaction')).toBe(false);
+    } finally { await h.cleanup(); }
+  });
   for (const phase of ['schedule', 'pin', 'qris']) {
     test(`expired ${phase} selection refreshes options without submitting`, async () => {
       setSystemTime(new Date('2026-09-30T07:00:00+07:00'));
       const h = await fixture({ hasPin: phase !== 'qris' });
       try {
-        expect((h.target.querySelector('#kiriof-pickup-time') as HTMLSelectElement).value).toBe(
+        expect((h.target.querySelector('#kiriof-pickup-time')!.closest('.field')!.querySelector('select') as HTMLSelectElement).value).toBe(
           '08:00',
         );
         if (phase === 'pin') {
@@ -280,8 +292,8 @@ describe('Express pickup KA Credit (compiled Svelte with shared payment componen
         expect(h.target.querySelector('[role="alert"]')?.textContent).toContain(
           'no longer available',
         );
-        expect(h.target.querySelector('input')).toBeNull();
-        const select = h.target.querySelector('#kiriof-pickup-time') as HTMLSelectElement;
+        expect(h.target.querySelector('#kiriof-pickup-pin')).toBeNull();
+        const select = h.target.querySelector('#kiriof-pickup-time')!.closest('.field')!.querySelector('select') as HTMLSelectElement;
         expect(select.value).toBe('11:00');
         expect([...select.options].map((option) => option.value)).not.toContain('08:00');
         if (phase !== 'qris') {
@@ -301,7 +313,7 @@ describe('Express pickup KA Credit (compiled Svelte with shared payment componen
     try {
       setSystemTime(new Date('2026-09-30T07:00:01+07:00'));
       await h.reply();
-      expect((h.target.querySelector('#kiriof-pickup-time') as HTMLSelectElement).value).toBe(
+      expect((h.target.querySelector('#kiriof-pickup-time')!.closest('.field')!.querySelector('select') as HTMLSelectElement).value).toBe(
         '11:00',
       );
     } finally {
@@ -416,7 +428,7 @@ describe('Express pickup KA Credit (compiled Svelte with shared payment componen
       expect(h.target.querySelector('#kiriof-pickup-pin')).toBeNull();
       expect(h.target.querySelector('.kiriof-pickup-summary')?.textContent).toContain('Rp50.000');
       expect(h.credit().getAttribute('aria-checked')).toBe('true');
-      expect(actionButton(h.target, false)?.textContent).toBe('Close');
+      expect(actionButton(h.target, false)?.textContent?.trim()).toBe('Close');
       expect(h.requests).toHaveLength(before);
       (actionButton(h.target) as HTMLButtonElement).click();
       await h.settle();
@@ -510,7 +522,7 @@ describe('Express pickup KA Credit (compiled Svelte with shared payment componen
       ).toBe(true);
       expect(h.target.querySelectorAll('[data-slot="input-otp-separator"]')).toHaveLength(0);
       expect(input.hasAttribute('data-pin-input-input')).toBe(true);
-      expect(actionButton(h.target, false)?.textContent).toBe(
+      expect(actionButton(h.target, false)?.textContent?.trim()).toBe(
         'Back to Summary',
       );
       const submit = actionButton(h.target) as HTMLButtonElement;

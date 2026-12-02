@@ -1,8 +1,6 @@
 <script lang="ts">
   import { Banknote, CreditCard } from '@lucide/svelte';
   import { AppRoot, Page, Button as HeaderButton } from '@yan-ad/woopify';
-  import PluginUpdateDialog from '$lib/ui/PluginUpdateDialog.svelte';
-  import RevampAnnouncementDialog from '$lib/ui/RevampAnnouncementDialog.svelte';
   import { Truck as WoopifyTruck } from '@lucide/svelte';
   import { Printer as WoopifyPrinter } from '@lucide/svelte';
   import { Eye as WoopifyEye } from '@lucide/svelte';
@@ -55,7 +53,7 @@
   moreActionsLabel={bootstrap.toolbar.menu?.label}
 >
   {#snippet actions()}
-    {#if bootstrap.toolbar.update}<PluginUpdateDialog update={bootstrap.toolbar.update} />{/if}
+    {#if bootstrap.toolbar.update}{#await import('$lib/ui/PluginUpdateDialog.svelte') then dialog}<dialog.default update={bootstrap.toolbar.update} />{/await}{/if}
   {/snippet}
   <Page heading={bootstrap.toolbar.title}>
     {#snippet secondaryActions()}
@@ -267,5 +265,5 @@
   </KiriofCard>
 </div>
   </Page>
-  {#if bootstrap.toolbar.announcement}<RevampAnnouncementDialog announcement={bootstrap.toolbar.announcement} />{/if}
+  {#if bootstrap.toolbar.announcement}{#await import('$lib/ui/RevampAnnouncementDialog.svelte') then dialog}<dialog.default announcement={bootstrap.toolbar.announcement} />{/await}{/if}
 </AppRoot>

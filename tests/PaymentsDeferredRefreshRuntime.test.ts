@@ -346,6 +346,24 @@ async function assertResumedRefresh(h: Awaited<ReturnType<typeof fixture>>) {
 }
 
 describe('PaymentsList deferred dialogs pause the real AutoRefresh', () => {
+  test('native SearchField keeps its native search input and binds typed text', async () => {
+    const h = await fixture(scenarios[0]);
+    try {
+      const input = h.target.querySelector<HTMLInputElement>('#kiriof-svelte-payment-search')!;
+      expect(input).not.toBeNull();
+      expect(input.type).toBe('search');
+      expect(input.value).toBe('parcel');
+      expect(input.placeholder).toBe('Search');
+      input.value = 'tracking-42';
+      input.dispatchEvent(new h.window.Event('input', { bubbles: true }));
+      await h.settle();
+      expect(input.value).toBe('tracking-42');
+      // Use native form submission instead of racing the debounce timer.
+      input.closest('form')!.dispatchEvent(new h.window.Event('submit', { bubbles: true, cancelable: true }));
+      await h.settle();
+      expect(new URL(h.navigations.at(-1)!).searchParams.get('key')).toBe('tracking-42');
+    } finally { await h.cleanup(); }
+  });
   for (const scenario of scenarios) {
     test(`${scenario.name}: pending close resumes refresh; loaded dialog stays paused until closed`, async () => {
       const h = await fixture(scenario);

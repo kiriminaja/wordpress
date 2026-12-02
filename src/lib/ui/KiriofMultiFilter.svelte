@@ -1,11 +1,9 @@
 <script lang="ts">
   import { ChevronDown as WoopifyChevronDown } from '@lucide/svelte';
   import { tick, untrack } from 'svelte';
-  import { IconSearch } from '@tabler/icons-svelte';
-  import { Button, type IconSource, Popover } from '@yan-ad/woopify';
+  import { Button, type IconSource, Popover, SearchField } from '@yan-ad/woopify';
   import KiriofCheckbox from '$lib/ui/KiriofCheckbox.svelte';
   import { Badge } from '@yan-ad/woopify';
-  import * as InputGroup from '$lib/components/ui/input-group';
   import {
     parseFilterSelection,
     serializeFilterSelection,
@@ -112,17 +110,11 @@
   onshow={() => changeOpen(true)}
 >
   <div class="p-2">
-    <InputGroup.Root>
-      <InputGroup.Addon align="inline-start">
-        <IconSearch class="size-4" aria-hidden="true" />
-      </InputGroup.Addon>
-      <InputGroup.Input
-        type="search"
-        bind:value={query}
-        aria-label={searchLabel}
-        placeholder={searchLabel}
-      />
-    </InputGroup.Root>
+    <SearchField
+      bind:value={query}
+      accessibilityLabel={searchLabel}
+      placeholder={searchLabel}
+    />
   </div>
   <div class="border-y border-border p-2">
     <div class="!flex items-center gap-2 rounded-md px-2 py-2 hover:bg-muted">

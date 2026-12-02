@@ -1,7 +1,5 @@
 <script lang="ts">
   import { AppRoot, Page, Button as HeaderButton } from '@yan-ad/woopify';
-  import PluginUpdateDialog from '$lib/ui/PluginUpdateDialog.svelte';
-  import RevampAnnouncementDialog from '$lib/ui/RevampAnnouncementDialog.svelte';
   import { SlidersHorizontal as WoopifyAdjustmentsHorizontal } from '@lucide/svelte';
   import { X as WoopifyX } from '@lucide/svelte';
   import { Truck as WoopifyTruck } from '@lucide/svelte';
@@ -13,13 +11,11 @@
   import { MapPin as WoopifyMapPin } from '@lucide/svelte';
   import { Eye as WoopifyEye } from '@lucide/svelte';
   import { BanknoteArrowUp as WoopifyCashBanknoteEdit } from '@lucide/svelte';
-  import { Badge, Button, ButtonGroup, Tooltip } from '@yan-ad/woopify';
+  import { Badge, Button, ButtonGroup, Tooltip, SearchField, Select } from '@yan-ad/woopify';
   import { TriangleAlert, Undo2, Banknote, CircleCheck, Clock, CreditCard, Package, CircleX } from '@lucide/svelte';
   import { onDestroy } from 'svelte';
-  import { IconCash, IconCircleCheck, IconPackage, IconPrinter, IconSearch, IconListNumbers, IconChevronDown } from '@tabler/icons-svelte';
+  import { IconCircleCheck, IconPackage, IconSearch } from '@tabler/icons-svelte';
   import KiriofCheckbox from '$lib/ui/KiriofCheckbox.svelte';
-  import * as InputGroup from '$lib/components/ui/input-group';
-  import * as Select from '$lib/components/ui/select';
   import * as Table from '$lib/components/ui/table';
   import * as Empty from '$lib/components/ui/empty';
   import WorkspaceTabs from '$lib/ui/WorkspaceTabs.svelte';
@@ -126,20 +122,6 @@
   );
   const selectedPrintCount = $derived(selectedRows.filter((row) => row.selection.canPrint).length);
   const selectedCount = $derived(selectedRows.length);
-  const paymentLabel = $derived(
-    filters.cod === '1'
-      ? bootstrap.i18n.cod
-      : filters.cod === '0'
-        ? bootstrap.i18n.nonCod
-        : bootstrap.i18n.allPayment,
-  );
-  const printLabel = $derived(
-    filters.print_status === '1'
-      ? bootstrap.i18n.printed
-      : filters.print_status === '0'
-        ? bootstrap.i18n.unprinted
-        : bootstrap.i18n.allPrints,
-  );
   const courierOptions = $derived(bootstrap.couriers);
   const visibleStatusOptions = $derived(
     bootstrap.statusOptions.filter(
@@ -380,7 +362,7 @@
   moreActionsLabel={bootstrap.toolbar.menu?.label}
 >
   {#snippet actions()}
-    {#if bootstrap.toolbar.update}<PluginUpdateDialog update={bootstrap.toolbar.update} />{/if}
+    {#if bootstrap.toolbar.update}{#await import('$lib/ui/PluginUpdateDialog.svelte') then dialog}<dialog.default update={bootstrap.toolbar.update} />{/await}{/if}
   {/snippet}
   <Page heading={bootstrap.toolbar.title}>
     {#snippet secondaryActions()}
@@ -451,23 +433,12 @@
               void navigate({ ...range, date_range_invalid: '' });
             }}
           />
-          <Select.Root
-            type="single"
-            value={String(bootstrap.pagination.perPage)}
+          <Select
+            accessibilityLabel={bootstrap.i18n.perPage ?? 'Rows per page'}
+            options={['10', '25', '50', '100'].map((value) => ({ value, label: value }))}
+            bind:value={() => String(bootstrap.pagination.perPage), (value) => void navigate({ per_page: value || '25' })}
             disabled={refreshing}
-            onValueChange={(value: string) => void navigate({ per_page: value || '25' })}
-          >
-            <Select.Trigger hideIcon>
-              <IconListNumbers /><Select.Value>
-                {bootstrap.pagination.perPage}
-              </Select.Value><IconChevronDown class="kiriof-select-chevron" />
-            </Select.Trigger>
-            <Select.Content class="kiriof-shadcn">
-              {#each ['10', '25', '50', '100'] as size}<Select.Item value={size}>
-                  {size}
-                </Select.Item>{/each}
-            </Select.Content>
-          </Select.Root>
+          />
           <AutoRefresh
             storageKey="kiriof-transactions-refresh-interval"
             loading={refreshing}
@@ -494,38 +465,29 @@
           applyFilters();
         }}
       >
-        <InputGroup.Root
-          class="kiriof-admin-list-search kiriof-transactions-search"
-          data-disabled={refreshing ? 'true' : undefined}
-        >
-          <InputGroup.Addon align="inline-start">
-            <IconSearch />
-          </InputGroup.Addon>
-          <InputGroup.Input
+        <div class="kiriof-admin-list-search kiriof-transactions-search">
+          <SearchField
             bind:value={filters.key}
+            accessibilityLabel={bootstrap.i18n.search}
             placeholder={bootstrap.i18n.search}
             disabled={refreshing}
             oninput={scheduleSearch}
           />
-        </InputGroup.Root>
+        </div>
         {#if !isInstant}
-          <Select.Root
-            type="single"
-            bind:value={filters.cod}
+          <Select
+            accessibilityLabel={bootstrap.i18n.allPayment}
+            options={[
+              { value: 'all', label: bootstrap.i18n.allPayment },
+              { value: '1', label: bootstrap.i18n.cod },
+              { value: '0', label: bootstrap.i18n.nonCod },
+            ]}
+            bind:value={() => filters.cod || 'all', (value) => {
+              filters.cod = value;
+              applySelectFilter();
+            }}
             disabled={refreshing}
-            onValueChange={applySelectFilter}
-          >
-            <Select.Trigger hideIcon>
-              <IconCash /><Select.Value>
-                {paymentLabel}
-              </Select.Value><IconChevronDown class="kiriof-select-chevron" />
-            </Select.Trigger>
-            <Select.Content class="kiriof-shadcn">
-              <Select.Item value="all">{bootstrap.i18n.allPayment}</Select.Item>
-              <Select.Item value="1">{bootstrap.i18n.cod}</Select.Item>
-              <Select.Item value="0">{bootstrap.i18n.nonCod}</Select.Item>
-            </Select.Content>
-          </Select.Root>
+          />
         {/if}
         {#if !isOrderIssue}
           <KiriofMultiFilter
@@ -544,23 +506,19 @@
             }}
            prefix={WoopifyAdjustmentsHorizontal} />
         {/if}
-        <Select.Root
-          type="single"
-          bind:value={filters.print_status}
+        <Select
+          accessibilityLabel={bootstrap.i18n.allPrints}
+          options={[
+            { value: 'all', label: bootstrap.i18n.allPrints },
+            { value: '1', label: bootstrap.i18n.printed },
+            { value: '0', label: bootstrap.i18n.unprinted },
+          ]}
+          bind:value={() => filters.print_status || 'all', (value) => {
+            filters.print_status = value;
+            applySelectFilter();
+          }}
           disabled={refreshing}
-          onValueChange={applySelectFilter}
-        >
-          <Select.Trigger hideIcon>
-            <IconPrinter /><Select.Value>
-              {printLabel}
-            </Select.Value><IconChevronDown class="kiriof-select-chevron" />
-          </Select.Trigger>
-          <Select.Content class="kiriof-shadcn">
-            <Select.Item value="all">{bootstrap.i18n.allPrints}</Select.Item>
-            <Select.Item value="1">{bootstrap.i18n.printed}</Select.Item>
-            <Select.Item value="0">{bootstrap.i18n.unprinted}</Select.Item>
-          </Select.Content>
-        </Select.Root>
+        />
         <KiriofMultiFilter
           value={filters.courier}
           options={courierOptions}
@@ -1196,5 +1154,5 @@
   </DeferredDialog>
 </div>
   </Page>
-  {#if bootstrap.toolbar.announcement}<RevampAnnouncementDialog announcement={bootstrap.toolbar.announcement} />{/if}
+  {#if bootstrap.toolbar.announcement}{#await import('$lib/ui/RevampAnnouncementDialog.svelte') then dialog}<dialog.default announcement={bootstrap.toolbar.announcement} />{/await}{/if}
 </AppRoot>
