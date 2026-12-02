@@ -471,36 +471,6 @@ body:has([data-kiriof-transactions-page]) #wpbody-content {
 .kiriof-courier-summary__content {
   @apply min-w-0;
 }
-.kiriof-copy-field {
-  @apply grid gap-0.5;
-}
-.kiriof-copy-field + .kiriof-copy-field {
-  @apply mt-2;
-}
-.kiriof-copy-field--inline {
-  @apply flex items-center gap-1.5;
-}
-.kiriof-copy-field--inline + .kiriof-copy-field--inline {
-  @apply [margin-top:6px];
-}
-.kiriof-copy-field--inline .kiriof-row-label {
-  @apply shrink-0;
-}
-.kiriof-copy-field__value {
-  @apply inline-flex items-center gap-1.5 min-w-0 mt-0.5 py-0.5 px-1 rounded-md bg-muted text-foreground text-xs!;
-}
-.kiriof-copy-field__value code {
-  @apply bg-transparent! text-inherit! text-[10px];
-}
-.kiriof-copy-button {
-  @apply inline-flex w-5 h-5 items-center justify-center p-0 border-0 rounded bg-transparent text-muted-foreground cursor-pointer;
-}
-.kiriof-copy-button:hover {
-  @apply bg-muted text-primary;
-}
-.kiriof-copy-button svg {
-  @apply w-3.5 h-3.5;
-}
 .kiriof-package-fees {
   @apply grid [min-width:165px] gap-1;
 }

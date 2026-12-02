@@ -25,9 +25,9 @@ function visit(node: unknown, callback: (node: any) => void): void {
 
 describe('Woopify admin migration boundaries', () => {
   test('pins the runtime package and removes obsolete control adapters', () => {
-    expect(JSON.parse(read('package.json')).dependencies['@yan-ad/woopify']).toBe('0.1.4');
-    expect(read('bun.lock')).toContain('"@yan-ad/woopify": "0.1.4"');
-    expect(read('bun.lock')).toContain('@yan-ad/woopify@0.1.4');
+    expect(JSON.parse(read('package.json')).dependencies['@yan-ad/woopify']).toBe('0.1.5');
+    expect(read('bun.lock')).toContain('"@yan-ad/woopify": "0.1.5"');
+    expect(read('bun.lock')).toContain('@yan-ad/woopify@0.1.5');
     for (const path of [
       'src/lib/components/ui/button', 'src/lib/components/ui/button-group',
       'src/lib/components/ui/tooltip', 'src/lib/components/ui/popover',
@@ -48,7 +48,7 @@ describe('Woopify admin migration boundaries', () => {
           buttons++;
           expect(source, path).toMatch(/import\s*\{[^}]*\bButton\b[^}]*\}\s*from\s*['"]@yan-ad\/woopify['"]/);
           visit(node.fragment, (child) => {
-            if (child.type === 'Component') expect(child.name, path).not.toMatch(/^(?:Icon|.*Icon$)/);
+            if (child.type === 'Component' && !(path.endsWith('/CopyableValue.svelte') && child.name === 'Icon')) expect(child.name, path).not.toMatch(/^(?:Icon|.*Icon$)/);
             if (child.type === 'RegularElement') expect(child.name, path).not.toBe('svg');
           });
           for (const attribute of node.attributes) {

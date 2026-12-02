@@ -485,12 +485,12 @@
   <Badge tone={row.printStatus === 'printed' ? 'success' : 'neutral'} icon={WoopifyPrinter}>{row.printStatus === 'printed' ? bootstrap.i18n.printed : bootstrap.i18n.unprinted}</Badge>
 {/snippet}
 {#snippet awbCell({ row }: { row: TransactionRow; value: unknown })}
-  <div class={isCancelled(row) ? '[&_code]:line-through [&_code]:opacity-75' : undefined}>
+  <div class={isCancelled(row) ? '[&_[data-copy-value]]:line-through [&_[data-copy-value]]:opacity-75' : undefined}>
   <CopyableValue label="" value={row.awb} copyLabel={bootstrap.i18n.copyAwb} copiedLabel={bootstrap.i18n.copied} />
   </div>
 {/snippet}
 {#snippet kaOrderCell({ row }: { row: TransactionRow; value: unknown })}
-  <div class={isCancelled(row) ? '[&_code]:line-through [&_code]:opacity-75' : undefined}>
+  <div class={isCancelled(row) ? '[&_[data-copy-value]]:line-through [&_[data-copy-value]]:opacity-75' : undefined}>
   <CopyableValue label="" value={row.kaOrderId} copyLabel={bootstrap.i18n.copyKaOrderId} copiedLabel={bootstrap.i18n.copied} />
   </div>
 {/snippet}
