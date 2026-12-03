@@ -66,7 +66,6 @@
     onExpire: () => {
       if (open && quote && !result && !busy) {
         pricesExpired = true;
-        void review(true);
       }
     },
   });
@@ -664,7 +663,11 @@
         {/each}
       {/if}
       {#if !result}
-        {#if step === 'pin' && !dispatchAttempted}
+        {#if pricesExpired && !dispatchAttempted}
+          <Button variant="primary" disabled={busy} loading={busy} onclick={() => void review(true)}>
+            {text('instantRefreshPrices')}
+          </Button>
+        {:else if step === 'pin' && !dispatchAttempted}
           <Button
             disabled={!canDispatch}
             onclick={() => void validatePinAndDispatch()}

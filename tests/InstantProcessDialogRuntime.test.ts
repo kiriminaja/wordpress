@@ -312,7 +312,11 @@ describe('InstantProcessDialog compiled Svelte 5 lifecycle (real DOM)', () => {
       await h.click(previousDetails.querySelector('summary'));
       expect(previousDetails.open).toBe(true);
       expect(h.target.querySelectorAll('[data-order-id]')).toHaveLength(6);
-      await h.advance(120000); expect(h.query('[data-loading-layout="instant"]')).toBeTruthy();
+      await h.advance(120000);
+      expect(h.requests).toHaveLength(1);
+      expect(h.query('details.woopify-collapsible')).toBe(previousDetails);
+      await h.click(h.button('instantRefreshPrices'));
+      expect(h.query('[data-loading-layout="instant"]')).toBeTruthy();
       expect(h.target.querySelectorAll('[data-order-id]')).toHaveLength(0);
       await h.reply(h.quote('refresh')); expect(h.query('[data-loading-layout]')).toBeNull();
       expect(h.query('details.woopify-collapsible')).not.toBe(previousDetails);
@@ -503,6 +507,8 @@ describe('InstantProcessDialog compiled Svelte 5 lifecycle (real DOM)', () => {
   runtimeTest('busy refresh blocks user Close, while external close aborts and ignores stale responses without timers', async () => {
     const h = await fixture(); try {
       await h.reply(h.quote()); await h.advance(120000);
+      expect(h.requests).toHaveLength(1);
+      await h.click(h.button('instantRefreshPrices'));
       expect(h.requests).toHaveLength(2);
       expect(h.query('[role="status"]')).not.toBeNull();
       expect(h.button('instantClose').disabled).toBe(true);
@@ -526,10 +532,14 @@ describe('InstantProcessDialog compiled Svelte 5 lifecycle (real DOM)', () => {
       const notice = () => [...h.target.querySelectorAll('.banner[data-tone="critical"]')].find(node => node.textContent?.includes('instantQuoteExpired'));
       expect(notice()).toBeDefined();
       expect(notice()?.querySelector('svg.lucide-circle-alert')).not.toBeNull();
+      expect(h.button('instantRefreshPrices').disabled).toBe(false);
+      await h.click(h.button('instantRefreshPrices'));
       expect(h.target.querySelector<HTMLButtonElement>('footer button[data-variant="primary"]')?.disabled).toBe(true);
       await h.reply({ ...h.quote('invalid-refresh'), token: '' }, 1);
       expect(notice()).toBeDefined();
-      await h.click(h.button('instantReview'));
+      expect(h.button('instantRefreshPrices').disabled).toBe(false);
+      expect(h.button('instantReview')).toBeUndefined();
+      await h.click(h.button('instantRefreshPrices'));
       expect(notice()).toBeDefined();
       await h.reply(h.quote('fresh-prices'), 2);
       expect(notice()).toBeUndefined();
@@ -538,9 +548,11 @@ describe('InstantProcessDialog compiled Svelte 5 lifecycle (real DOM)', () => {
     } finally { await h.cleanup(); }
   });
 
-  for (const invalid of ['missing token', 'invalid rows', 'invalid methods', 'invalid expiry', 'expired', 'same token'] as const) runtimeTest(`automatic refresh rejects ${invalid} response once without an infinite loop`, async () => {
+  for (const invalid of ['missing token', 'invalid rows', 'invalid methods', 'invalid expiry', 'expired', 'same token'] as const) runtimeTest(`manual refresh rejects ${invalid} response once without an automatic retry`, async () => {
     const h = await fixture(); try {
       await h.reply(h.quote()); await h.advance(120000);
+      expect(h.requests).toHaveLength(1);
+      await h.click(h.button('instantRefreshPrices'));
       const response = h.quote('quote-b');
       if (invalid === 'missing token') response.token = '';
       if (invalid === 'invalid rows') response.rows = null as any;
@@ -551,14 +563,17 @@ describe('InstantProcessDialog compiled Svelte 5 lifecycle (real DOM)', () => {
       await h.reply(response, 1);
       expect(h.query('[role="alert"]').textContent.trim()).toBe('instantQuoteRefreshFailed');
       expect(h.target.querySelectorAll('details')).toHaveLength(0);
-      expect(h.button('instantReview').disabled).toBe(false);
-      expect(h.button('instantContinuePayment').disabled).toBe(true);
+      expect(h.target.textContent).toContain('instantQuoteExpired');
+      expect(h.button('instantRefreshPrices').disabled).toBe(false);
+      expect(h.button('instantReview')).toBeUndefined();
+      expect(h.button('instantContinuePayment')).toBeUndefined();
       await h.advance(600000);
       expect(h.requests).toHaveLength(2); expect(h.timers.size).toBe(0);
-      await h.click(h.button('instantReview'));
+      await h.click(h.button('instantRefreshPrices'));
       expect(h.requests).toHaveLength(3);
       await h.reply(h.quote('recovered'));
       expect(h.query('[role="alert"]')).toBeNull();
+      expect(h.target.textContent).not.toContain('instantQuoteExpired');
       expect([...h.target.querySelectorAll('details.woopify-collapsible')].every((node: any) => !node.open)).toBe(true);
     } finally { await h.cleanup(); }
   });
@@ -592,11 +607,13 @@ describe('InstantProcessDialog compiled Svelte 5 lifecycle (real DOM)', () => {
       expect(h.query('[role="alert"]')).toBeNull();
       expect(h.query('.banner[data-tone="info"]')).toBeNull();
       await h.advance(119000); expect(h.requests).toHaveLength(2);
-      await h.advance(1000); expect(h.requests).toHaveLength(3);
+      await h.advance(1000); expect(h.requests).toHaveLength(2);
+      await h.click(h.button('instantRefreshPrices'));
+      expect(h.requests).toHaveLength(3);
       expect(h.requests[2].values).toEqual({ order_ids: '["7"]' });
     } finally { await h.cleanup(); }
   });
-  runtimeTest('server 120-second deadline requotes once without dispatch and clears credit PIN', async () => {
+  runtimeTest('server 120-second deadline waits for manual refresh, retains the quote and clears credit PIN', async () => {
     const h = await fixture(); try {
       await h.reply(h.quote('quote-a', ['credit']));
       expect(h.button('instantContinuePayment').textContent).toContain('(120s)');
@@ -605,9 +622,39 @@ describe('InstantProcessDialog compiled Svelte 5 lifecycle (real DOM)', () => {
       await h.change('#instant-credit-pin', '123456');
       expect(h.button('instantValidatePin').disabled).toBe(false);
       await h.advance(119000); expect(h.requests).toHaveLength(1); expect(h.button('instantValidatePin').textContent).toContain('(1s)');
-      await h.advance(1000); expect(h.requests).toHaveLength(2); expect(h.requests[1].action).toBe('kiriof_instant_quote');
+      await h.advance(1000);
+      expect(h.requests).toHaveLength(1);
+      expect(h.query('#instant-credit-pin')).toBeNull();
+      expect(h.target.querySelectorAll('details.woopify-collapsible')).toHaveLength(6);
+      expect(h.target.textContent).toContain('Rp6.000');
+      expect(h.target.textContent).toContain('instantQuoteExpired');
+      expect(h.query('[data-loading-layout]')).toBeNull();
+      expect(h.button('instantContinuePayment')).toBeUndefined();
+      expect(h.button('instantValidatePin')).toBeUndefined();
+      expect(h.button('instantClose').disabled).toBe(false);
+      expect(h.button('instantRefreshPrices').disabled).toBe(false);
+      await h.advance(600000);
+      expect(h.requests).toHaveLength(1);
+      expect(h.target.querySelectorAll('details.woopify-collapsible')).toHaveLength(6);
+      expect(h.button('instantClose').disabled).toBe(false);
+      expect(h.button('instantRefreshPrices').disabled).toBe(false);
+      expect(h.button('instantContinuePayment')).toBeUndefined();
+      const refresh = h.button('instantRefreshPrices');
+      await h.click(refresh);
+      expect(h.requests).toHaveLength(2);
+      expect(h.requests[1].action).toBe('kiriof_instant_quote');
+      expect(refresh.disabled).toBe(true);
+      expect(refresh.getAttribute('aria-busy')).toBe('true');
+      expect(refresh.querySelector('[role="status"] canvas')).not.toBeNull();
+      expect(h.button('instantClose').disabled).toBe(true);
+      await h.click(refresh); await h.click(refresh);
       await h.advance(5000); expect(h.requests).toHaveLength(2);
+      expect(h.target.textContent).toContain('instantQuoteExpired');
       await h.reply(h.quote('quote-b', ['credit']));
+      expect(h.target.textContent).not.toContain('instantQuoteExpired');
+      expect(h.button('instantRefreshPrices')).toBeUndefined();
+      expect(h.button('instantContinuePayment').disabled).toBe(false);
+      expect(h.button('instantContinuePayment').textContent).toContain('(120s)');
       expect(h.query('#instant-credit-pin')).toBeNull();
       await h.click(h.button('instantContinuePayment'));
       expect(h.query('#instant-credit-pin').value).toBe('');
@@ -615,14 +662,22 @@ describe('InstantProcessDialog compiled Svelte 5 lifecycle (real DOM)', () => {
       expect(h.target.querySelectorAll('input[type="checkbox"]')).toHaveLength(0);
     } finally { await h.cleanup(); }
   });
-  runtimeTest('failed automatic refresh makes a single request and exposes explicit review recovery, without loops', async () => {
+  runtimeTest('failed manual refresh keeps the expiry notice and Refresh retry without automatic requests', async () => {
     const h = await fixture(); try {
       await h.reply(h.quote()); await h.advance(120000);
+      expect(h.requests).toHaveLength(1);
+      await h.click(h.button('instantRefreshPrices'));
       h.requests[1].reject(new Error('Refresh unavailable')); await h.settle();
       expect(h.query('[role="alert"]').textContent.trim()).toBe('Refresh unavailable');
       await h.advance(600000); expect(h.requests).toHaveLength(2); expect(h.timers.size).toBe(0);
-      await h.click(h.button('instantReview')); expect(h.requests).toHaveLength(3);
+      expect(h.target.textContent).toContain('instantQuoteExpired');
+      expect(h.button('instantRefreshPrices').disabled).toBe(false);
+      expect(h.button('instantClose').disabled).toBe(false);
+      expect(h.button('instantReview')).toBeUndefined();
+      expect(h.button('instantContinuePayment')).toBeUndefined();
+      await h.click(h.button('instantRefreshPrices')); expect(h.requests).toHaveLength(3);
       await h.reply(h.quote('recovered')); expect(h.query('[role="alert"]')).toBeNull();
+      expect(h.target.textContent).not.toContain('instantQuoteExpired');
     } finally { await h.cleanup(); }
   });
   for (const action of ['close', 'destroy'] as const) runtimeTest(`${action} before quote response aborts and prevents stale DOM commit or timers`, async () => {

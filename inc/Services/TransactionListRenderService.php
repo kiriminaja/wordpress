@@ -256,6 +256,7 @@ class TransactionListRenderService
                 "instantTotalShipment" => __("Total Shipment", "kiriminaja-official"),
                 "instantTotalScope" => __("Totals include selected eligible shipments only and include the customer-paid admin fee. Checkout insurance is not included.", "kiriminaja-official"),
                 "instantQuoteRefreshFailed" => __("Prices could not be refreshed. Review prices again to continue; no shipment has been booked.", "kiriminaja-official"),
+                "instantRefreshPrices" => __( "Refresh", "kiriminaja-official" ),
                 "instantRefreshingPrices" => __("Refreshing prices…", "kiriminaja-official"),
                 "instantContinuePayment" => __("Continue to Payment", "kiriminaja-official"),
                 "instantQuoteExpired" => __("It's taking too long to process your order. Please refresh to see the latest prices.", "kiriminaja-official"),
