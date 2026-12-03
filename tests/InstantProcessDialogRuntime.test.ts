@@ -29,7 +29,6 @@ async function buildBundle(): Promise<Buffer> {
     '$lib/utils': join(root, 'src/lib/utils.ts'),
     '$lib/payments/PaymentMethodSelector.svelte': join(root, 'src/lib/payments/PaymentMethodSelector.svelte'),
     '$lib/wordpress/ajax': './ajax.ts',
-    '$lib/components/ui/collapsible': join(root, 'src/lib/components/ui/collapsible/index.ts'),
     '$lib/payments/ShipmentSummarySkeleton.svelte': join(root, 'src/lib/payments/ShipmentSummarySkeleton.svelte'),
     '$lib/payments/ShipmentOperationProgress.svelte': join(root, 'src/lib/payments/ShipmentOperationProgress.svelte'),
     './instant-process-session': join(root, 'src/lib/transactions/instant-process-session.ts'),
@@ -155,6 +154,26 @@ describe('InstantProcessDialog compiled Svelte 5 lifecycle (real DOM)', () => {
       await h.settle();
       expect(h.query('dialog[open]') === dialog).toBe(true);
       expect(h.requests[0].options.signal.aborted).toBe(false);
+    } finally { await h.cleanup(); }
+  });
+  runtimeTest('native row bodies retain amounts and shipment metadata while closed and after toggling', async () => {
+    const h = await fixture(); try {
+      const q = h.quote();
+      q.rows[0] = { ...q.rows[0], courier: 'jne', service: 'REG', origin_label: 'Jakarta origin', destination_label: 'Bandung recipient' };
+      await h.reply(q);
+      const body = h.query('[data-order-id="1"]');
+      const details = body.closest('details.woopify-collapsible');
+      expect(details.open).toBe(false);
+      expect(body.textContent).toContain('Rp1.000');
+      expect([...body.querySelectorAll('dt')].map((node: any) => node.textContent.trim())).toEqual(['instantCourierService', 'instantOrigin', 'instantRecipient']);
+      expect([...body.querySelectorAll('dd')].map((node: any) => node.textContent.trim().replace(/\s+/g, ' '))).toEqual(['jne REG', 'Jakarta origin', 'Bandung recipient']);
+      await h.click(details.querySelector('summary'));
+      expect(details.open).toBe(true);
+      await h.click(details.querySelector('summary'));
+      expect(details.open).toBe(false);
+      expect(h.query('[data-order-id="1"]')).toBe(body);
+      expect(body.textContent).toContain('Bandung recipient');
+      expect(h.requests).toHaveLength(1);
     } finally { await h.cleanup(); }
   });
   runtimeTest('idle native header close restores focus and clears quote timers', async () => {
@@ -289,11 +308,15 @@ describe('InstantProcessDialog compiled Svelte 5 lifecycle (real DOM)', () => {
       expect(h.target.querySelectorAll('input[type="radio"]')).toHaveLength(0);
       expect(h.target.querySelectorAll('[data-order-id]')).toHaveLength(0);
       await h.reply(h.quote()); expect(h.query('[data-loading-layout]')).toBeNull();
-      await h.click(h.query('button[aria-label="instantOrderInformation"]')); expect(h.target.querySelectorAll('[data-order-id]')).toHaveLength(6);
+      const previousDetails = h.query('details.woopify-collapsible');
+      await h.click(previousDetails.querySelector('summary'));
+      expect(previousDetails.open).toBe(true);
+      expect(h.target.querySelectorAll('[data-order-id]')).toHaveLength(6);
       await h.advance(120000); expect(h.query('[data-loading-layout="instant"]')).toBeTruthy();
       expect(h.target.querySelectorAll('[data-order-id]')).toHaveLength(0);
       await h.reply(h.quote('refresh')); expect(h.query('[data-loading-layout]')).toBeNull();
-      expect(h.query('[data-slot="collapsible"]').getAttribute('data-state')).toBe('open');
+      expect(h.query('details.woopify-collapsible')).not.toBe(previousDetails);
+      expect([...h.target.querySelectorAll('details.woopify-collapsible')].every((node: any) => !node.open)).toBe(true);
       expect(h.target.querySelectorAll('[data-order-id]')).toHaveLength(6);
       await h.close(); expect(h.target.querySelector('dialog[open]')).toBeNull();
     } finally { await h.cleanup(); }
@@ -356,40 +379,45 @@ describe('InstantProcessDialog compiled Svelte 5 lifecycle (real DOM)', () => {
       expect(h.target.querySelector('dialog[open]')).toBeNull();
     } finally { await h.cleanup(); }
   });
-  runtimeTest('TOP has no payment selector or checkbox; real Collapsible starts closed and unchanged summary stays compact', async () => {
+  runtimeTest('TOP has no payment selector or checkbox; native order disclosures start closed and expand independently', async () => {
     const h = await fixture(); try {
       await h.reply(h.quote());
       expect(h.query('#instant-payment-method')).toBeNull(); expect(h.query('#instant-pin')).toBeNull();
       expect(h.target.querySelectorAll('input[type="checkbox"]')).toHaveLength(0);
-      expect(h.target.querySelectorAll('details')).toHaveLength(0);
       expect(h.query('.banner')).not.toBeNull();
-      expect(h.query('[data-slot="collapsible"]').getAttribute('data-state')).toBe('closed');
-      const trigger = h.query('button[aria-label="instantOrderInformation"]');
-      expect(trigger.tagName).toBe('BUTTON');
-      expect(trigger.type).toBe('button');
-      expect(trigger.getAttribute('aria-label')).toBe('instantOrderInformation');
-      expect(trigger.textContent).toContain('instantOrderInformation');
+      const details = [...h.target.querySelectorAll('details.woopify-collapsible')] as any[];
+      expect(details).toHaveLength(6);
+      expect(details.every(node => !node.open)).toBe(true);
+      expect(details.map(node => node.querySelector('summary .heading').textContent.trim())).toEqual(
+        Array.from({ length: 6 }, (_, index) => `${index + 1} (#WC-${index + 1})`),
+      );
+      const trigger = details[0].querySelector('summary');
+      expect(trigger.tagName).toBe('SUMMARY');
       expect(trigger.querySelector('button')).toBeNull();
       expect(trigger.querySelector('h3')).toBeNull();
-      expect(trigger.querySelector('svg')).not.toBeNull();
-      expect(trigger.querySelector('svg').classList.contains('size-4')).toBe(false);
-      expect(h.query('[data-slot="collapsible-content"]').getAttribute('data-state')).toBe('closed');
-      expect(h.query('[data-slot="collapsible-content"]').hidden).toBe(true);
-      expect(h.target.querySelectorAll('[data-order-id]')).toHaveLength(0);
+      expect(trigger.querySelector('.chevron').getAttribute('aria-hidden')).toBe('true');
+      expect(h.target.querySelectorAll('[data-order-id]')).toHaveLength(6);
+      const body = details[0].querySelector('[data-order-id="1"]');
+      expect(body.textContent).toContain('Rp1.000');
       const totals = h.query('section[aria-label="instantShippingInformation"]');
       expect([...totals.querySelectorAll('dd')].map((node: any) => node.textContent)).toEqual(['Rp6.000']);
       expect(h.target.textContent).not.toContain('instantOrdersChanged');
       expect(h.target.textContent).not.toContain('instantPriceGap');
       expect(h.target.textContent).not.toContain('instantQuoteValidity');
       expect(h.button('confirmProcess').disabled).toBe(false);
-      await h.click(h.query('button[aria-label="instantOrderInformation"]'));
-      expect(h.query('[data-slot="collapsible"]').getAttribute('data-state')).toBe('open');
-      expect(h.query('[data-slot="collapsible-content"]').hidden).toBe(false);
-      expect(h.target.querySelectorAll('[data-order-id]')).toHaveLength(6);
+      trigger.focus();
+      expect(h.target.ownerDocument.activeElement).toBe(trigger);
+      // Native summary activation (including browser keyboard activation) uses
+      // click's default action; do not replace details behavior with a mock.
+      await h.click(trigger);
+      expect(details.map(node => node.open)).toEqual([true, false, false, false, false, false]);
+      await h.click(details[1].querySelector('summary'));
+      expect(details.map(node => node.open)).toEqual([true, true, false, false, false, false]);
       expect(h.target.textContent).not.toContain('→');
-      await h.click(h.query('button[aria-label="instantOrderInformation"]'));
-      expect(h.query('[data-slot="collapsible"]').getAttribute('data-state')).toBe('closed');
-      expect(h.target.querySelectorAll('[data-order-id]')).toHaveLength(0);
+      await h.click(trigger);
+      expect(details.map(node => node.open)).toEqual([false, true, false, false, false, false]);
+      expect(details[0].querySelector('[data-order-id="1"]')).toBe(body);
+      expect(h.target.querySelectorAll('input[type="checkbox"]')).toHaveLength(0);
       expect(totals.textContent).toContain('Rp6.000');
       expect(h.requests).toHaveLength(1);
     } finally { await h.cleanup(); }
@@ -398,7 +426,17 @@ describe('InstantProcessDialog compiled Svelte 5 lifecycle (real DOM)', () => {
     const h = await fixture(); try {
       const q = h.quote(); q.rows[1] = { ...q.rows[1], eligible: false, after: null, error: 'Unavailable' };
       await h.reply(q);
-      expect(h.query('[role="alert"]').textContent).toContain('Unavailable');
+      const alert = h.query('[role="alert"]');
+      expect(alert.textContent).toContain('Unavailable');
+      expect(alert.textContent).toContain('2 (#WC-2)');
+      expect(alert.closest('details')).toBeNull();
+      const details = h.query('[data-order-id="2"]').closest('details');
+      expect(details.open).toBe(false);
+      expect(details.textContent).toContain('instantUnavailable');
+      await h.click(details.querySelector('summary'));
+      expect(details.open).toBe(true);
+      expect(details.querySelector('[data-order-id="2"]').textContent).toContain('instantUnavailable');
+      expect(alert.textContent).toContain('Unavailable');
       expect(h.button('confirmProcess').disabled).toBe(true);
       expect(h.target.querySelectorAll('input[type="checkbox"]')).toHaveLength(0);
       await h.click(h.button('confirmProcess')); expect(h.requests).toHaveLength(1);
@@ -413,7 +451,7 @@ describe('InstantProcessDialog compiled Svelte 5 lifecycle (real DOM)', () => {
       expect(h.query('[aria-label="instantShippingInformation"]').textContent).toContain('Rp72.000');
       expect(h.target.textContent).not.toContain('instantOrdersChanged');
       expect(h.target.textContent).not.toContain('instantPriceGap');
-      await h.click(h.query('button[aria-label="instantOrderInformation"]'));
+      await h.click(h.query('details.woopify-collapsible summary'));
       expect(h.target.textContent).not.toContain('→');
       expect(h.target.textContent).toContain('Rp12.000');
     } finally { await h.cleanup(); }
@@ -426,7 +464,7 @@ describe('InstantProcessDialog compiled Svelte 5 lifecycle (real DOM)', () => {
       await h.reply(q);
       expect(h.query('[aria-label="instantShippingInformation"]').textContent).toContain('Rp72.500');
       expect(h.target.textContent).toContain('Rp500');
-      await h.click(h.query('button[aria-label="instantOrderInformation"]'));
+      await h.click(h.query('details.woopify-collapsible summary'));
       expect(h.target.textContent).toMatch(/Rp12\.000 →\s*Rp12\.500/);
     } finally { await h.cleanup(); }
   });
@@ -437,7 +475,7 @@ describe('InstantProcessDialog compiled Svelte 5 lifecycle (real DOM)', () => {
       expect(h.target.textContent).toContain('instantOrdersChanged');
       expect(h.target.textContent).toContain('instantPriceGap');
       expect(h.button('confirmProcess').disabled).toBe(false);
-      await h.click(h.query('button[aria-label="instantOrderInformation"]'));
+      await h.click(h.query('details.woopify-collapsible summary'));
       expect(h.target.textContent).toMatch(/Rp1\.000 →\s*Rp1\.200/);
       await h.click(h.button('confirmProcess'));
       expect(h.requests[1].values).toEqual({ token: 'quote-a', order_ids: '["1","2","3","4","5","6"]', method: 'top', pin: '', confirmed: 'yes' });
@@ -479,6 +517,27 @@ describe('InstantProcessDialog compiled Svelte 5 lifecycle (real DOM)', () => {
       expect(h.requests).toHaveLength(2);
     } finally { await h.cleanup(); }
   });
+  runtimeTest('expired shipping prices show critical refresh guidance until a valid fresh quote arrives', async () => {
+    const h = await fixture();
+    try {
+      await h.reply(h.quote());
+      expect(h.target.textContent).not.toContain('instantQuoteExpired');
+      await h.advance(120000);
+      const notice = () => [...h.target.querySelectorAll('.banner[data-tone="critical"]')].find(node => node.textContent?.includes('instantQuoteExpired'));
+      expect(notice()).toBeDefined();
+      expect(notice()?.querySelector('svg.lucide-circle-alert')).not.toBeNull();
+      expect(h.target.querySelector<HTMLButtonElement>('footer button[data-variant="primary"]')?.disabled).toBe(true);
+      await h.reply({ ...h.quote('invalid-refresh'), token: '' }, 1);
+      expect(notice()).toBeDefined();
+      await h.click(h.button('instantReview'));
+      expect(notice()).toBeDefined();
+      await h.reply(h.quote('fresh-prices'), 2);
+      expect(notice()).toBeUndefined();
+      expect(h.target.querySelector('[role="alert"]')).toBeNull();
+      expect(h.requests.every(request => request.action === 'kiriof_instant_quote')).toBe(true);
+    } finally { await h.cleanup(); }
+  });
+
   for (const invalid of ['missing token', 'invalid rows', 'invalid methods', 'invalid expiry', 'expired', 'same token'] as const) runtimeTest(`automatic refresh rejects ${invalid} response once without an infinite loop`, async () => {
     const h = await fixture(); try {
       await h.reply(h.quote()); await h.advance(120000);
@@ -500,7 +559,7 @@ describe('InstantProcessDialog compiled Svelte 5 lifecycle (real DOM)', () => {
       expect(h.requests).toHaveLength(3);
       await h.reply(h.quote('recovered'));
       expect(h.query('[role="alert"]')).toBeNull();
-      expect(h.query('[data-slot="collapsible"]').getAttribute('data-state')).toBe('closed');
+      expect([...h.target.querySelectorAll('details.woopify-collapsible')].every((node: any) => !node.open)).toBe(true);
     } finally { await h.cleanup(); }
   });
   for (const staleFirst of [true, false]) runtimeTest(`external orderIds change aborts pending quote, starts a new quote and ignores stale response ${staleFirst ? 'before' : 'after'} replacement`, async () => {
@@ -522,8 +581,11 @@ describe('InstantProcessDialog compiled Svelte 5 lifecycle (real DOM)', () => {
       }
       await h.reply(nextQuote, 1);
       if (!staleFirst) await h.reply(oldQuote, 0);
-      expect(h.query('[data-slot="collapsible"]').getAttribute('data-state')).toBe('closed');
-      await h.click(h.query('button[aria-label="instantOrderInformation"]'));
+      expect(h.target.querySelectorAll('details.woopify-collapsible')).toHaveLength(1);
+      expect(h.query('details.woopify-collapsible').open).toBe(false);
+      expect(h.query('details.woopify-collapsible summary .heading').textContent.trim()).toBe('7 (#NEW-7)');
+      expect(h.target.textContent).not.toContain('WC-1');
+      await h.click(h.query('details.woopify-collapsible summary'));
       expect(h.query('[data-order-id="7"]')).not.toBeNull();
       expect(h.query('[data-order-id="1"]')).toBeNull();
       expect(h.target.textContent).toContain('NEW-7');

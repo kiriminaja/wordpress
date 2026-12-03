@@ -5,7 +5,7 @@ import { compile, compileModule } from 'svelte/compiler';
 import { happy } from './helpers/ui-runtime';
 
 const root = resolve(import.meta.dir, '..');
-const removed = ['tabs', 'spinner', 'separator', 'label', 'field', 'empty', 'radio-group'];
+const removed = ['tabs', 'spinner', 'separator', 'label', 'field', 'empty', 'collapsible', 'radio-group'];
 function sources(directory: string): string[] {
   return readdirSync(directory, { withFileTypes: true }).flatMap(entry => {
     const path = join(directory, entry.name);

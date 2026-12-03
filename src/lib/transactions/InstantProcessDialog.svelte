@@ -3,12 +3,11 @@
   import { guardModalDismissal } from '$lib/ui/modal-dismissal';
   const guardedModalId = $props.id();
   guardModalDismissal(guardedModalId, () => busy);
-  import { CircleAlert, TriangleAlert, ChevronDown as WoopifyChevronDown } from '@lucide/svelte';
-  import { Modal, Banner, PinInput, ButtonGroup, Button } from '@yan-ad/woopify';
+  import { CircleAlert, TriangleAlert } from '@lucide/svelte';
+  import { Modal, Banner, PinInput, ButtonGroup, Button, Section, Stack, Collapsible, Badge } from '@yan-ad/woopify';
   import { onDestroy, untrack } from 'svelte';
   import { IconArrowUp, IconArrowDown } from '@tabler/icons-svelte';
   import { qr } from '@svelte-put/qr/svg';
-  import * as Collapsible from '$lib/components/ui/collapsible';
   import PaymentMethodSelector from '$lib/payments/PaymentMethodSelector.svelte';
   import ShipmentSummarySkeleton from '$lib/payments/ShipmentSummarySkeleton.svelte';
   import ShipmentOperationProgress from '$lib/payments/ShipmentOperationProgress.svelte';
@@ -55,7 +54,7 @@
   let checkingPayments = $state(false);
   let pollPhases = $state<Record<string, PaymentPollPhase>>({});
   let remaining = $state(0);
-  let orderInformationOpen = $state(false);
+  let pricesExpired = $state(false);
   let dispatchAttempted = $state(false);
   let displayRows = $state<InstantQuote['rows']>([]);
   let generation = 0;
@@ -65,7 +64,10 @@
       remaining = value;
     },
     onExpire: () => {
-      if (open && quote && !result && !busy) void review(true);
+      if (open && quote && !result && !busy) {
+        pricesExpired = true;
+        void review(true);
+      }
     },
   });
   const session = new InstantProcessSession();
@@ -237,6 +239,7 @@
     if (!open || busy) return;
     const completed = result !== null || dispatchAttempted;
     open = false;
+    pricesExpired = false;
     cleanup();
     result = null;
     if (completed) onComplete?.();
@@ -264,7 +267,6 @@
     busy = true;
     error = '';
     if (!refresh) {
-      orderInformationOpen = false;
       displayRows = [];
     }
     try {
@@ -286,6 +288,7 @@
         !matchesSelection(data)
       )
         throw new Error(text('instantQuoteRefreshFailed'));
+      pricesExpired = false;
       previousToken = data.token;
       quote = data;
       displayRows = data.rows;
@@ -395,6 +398,7 @@
     const identity = open ? orderIds.join('|') : '';
     if (identity)
       untrack(() => {
+        pricesExpired = false;
         previousToken = '';
         dispatchAttempted = false;
         result = null;
@@ -456,6 +460,7 @@
             : text('instantRefreshingPrices')}
       />{/if}
     {#if error}<Banner tone="critical" icon={CircleAlert}>{error}</Banner>{/if}
+    {#if pricesExpired && !result}<Banner tone="critical" icon={CircleAlert}>{text('instantQuoteExpired')}</Banner>{/if}
     {#if quote && step === 'summary'}
       <Banner tone="warning" icon={TriangleAlert} heading={text('instantRatesTitle')}>
         {text('instantRatesNotice')}
@@ -463,25 +468,18 @@
       {#each quote.rows.filter((row) => row.error) as row (row.id)}
         <Banner tone="critical" icon={CircleAlert} heading={orderLabel(row.id)}>{row.error}</Banner>
       {/each}
-      <Collapsible.Root bind:open={orderInformationOpen} class="grid gap-2 rounded-xl border p-3">
-        <Button variant="secondary" accessibilityLabel={text('instantOrderInformation')} onclick={() => { orderInformationOpen = !orderInformationOpen; }} icon={WoopifyChevronDown}>
-          {text('instantOrderInformation')}
-          {#if changedCount > 0}<span>{changedCount} / {quote?.rows.length ?? 0} {text('instantOrdersChanged')}</span>{/if}
-        </Button>
-        <Collapsible.Content class="grid gap-2">
-          {#if orderInformationOpen}
+      <Section heading={text('instantOrderInformation')}>
+        {#snippet accessory()}
+          {#if changedCount > 0}<Badge tone="warning">{changedCount} / {quote?.rows.length ?? 0} {text('instantOrdersChanged')}</Badge>{/if}
+        {/snippet}
+        <Stack gap="base">
+          {#key quote.token}
             {#each quote.rows as row (row.id)}
-              <div class="grid gap-2 rounded-lg border p-3 text-sm" data-order-id={row.id}>
-                <div class="flex items-center justify-between gap-2">
-                  <span class="min-w-0 break-words font-medium">
-                    {orderLabel(row.id)}
+              <Collapsible heading={orderLabel(row.id)}>
+                <div class="grid gap-3" data-order-id={row.id}>
+                  <span class="tabular-nums">
+                    {#if row.changed}{kiriof_money_format(row.before)} → {kiriof_money_format(row.after)}{:else}{kiriof_money_format(row.after)}{/if}
                   </span>
-                  <span class="shrink-0 tabular-nums">
-                    {#if row.changed}{kiriof_money_format(row.before)} → {kiriof_money_format(row.after)}{:else}{kiriof_money_format(
-                        row.after,
-                      )}{/if}
-                  </span>
-                </div>
                 <dl class="m-0 grid gap-2">
                   {#if row.courier}<div class="flex flex-wrap justify-between gap-2">
                       <dt class="text-muted-foreground">
@@ -514,11 +512,12 @@
                   </span>{:else if row.changed}<span class="text-xs text-warning">
                     {text('instantChanged')}
                   </span>{/if}
-              </div>
+                </div>
+              </Collapsible>
             {/each}
-          {/if}
-        </Collapsible.Content>
-      </Collapsible.Root>
+          {/key}
+        </Stack>
+      </Section>
       {#if summary}
         <section
           class="grid gap-2 rounded-xl border p-3"
