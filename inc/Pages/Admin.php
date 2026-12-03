@@ -222,11 +222,11 @@ class Admin extends BaseInit{
             return $submenu_file;
         });
 
-        // Replace the default admin footer text on KiriminAja pages.
+        // Native KiriminAja workspaces do not render footer branding or version text.
         add_filter( 'admin_footer_text', function ( $text ) {
             $screen = get_current_screen();
             if ( $screen && false !== strpos( $screen->id, 'kiriminaja' ) ) {
-                return esc_html__( 'Thank you for choosing KiriminAja', 'kiriminaja-official' );
+                return '';
             }
             return $text;
         });
@@ -234,7 +234,7 @@ class Admin extends BaseInit{
         add_filter( 'update_footer', function ( $text ) {
             $screen = get_current_screen();
             if ( $screen && false !== strpos( $screen->id, 'kiriminaja' ) ) {
-                return 'v' . esc_html( KIRIOF_VERSION );
+                return '';
             }
             return $text;
         }, 11 );

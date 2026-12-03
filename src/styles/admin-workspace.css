@@ -24,3 +24,8 @@
     @apply ![transition-duration:1ms];
   }
 }
+
+/* Native app pages own their chrome and have no WordPress footer. */
+body:has(.woopify-app-root) #wpfooter {
+  display: none;
+}
