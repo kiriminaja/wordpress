@@ -124,7 +124,7 @@
   {#snippet actions()}
     {#if bootstrap.toolbar.update}{#await import('$lib/ui/PluginUpdateDialog.svelte') then dialog}<dialog.default update={bootstrap.toolbar.update} />{/await}{/if}
   {/snippet}
-  <Page heading={bootstrap.toolbar.title}>
+  <Page heading={bootstrap.toolbar.title} inlineSize="small">
 <div class="kiriof-technical kiriof-settings-content">
   {#if bootstrap.googleMaps}
     <GoogleMapsIntegration bootstrap={bootstrap.googleMaps} />
@@ -134,12 +134,12 @@
     {#snippet primaryAction()}
       <Button disabled={regionBusy} loading={regionBusy} onclick={refreshRegion} variant="primary" icon={WoopifyRefresh}>
         <span>
-          {regionBusy ? bootstrap.i18n.refreshing : bootstrap.i18n.refreshRegion}
+          {bootstrap.i18n.refreshRegion}
         </span>
         </Button>
     {/snippet}
     {#snippet supplemental()}
-      <Badge tone={region.state === 'error' ? 'critical' : region.state === 'ready' ? 'success' : 'warning'}>{region.state}</Badge>
+      <Badge tone={region.state === 'ready' ? 'success' : 'warning'}>{region.state === 'ready' ? bootstrap.i18n.cached : bootstrap.i18n.notCached}</Badge>
     {/snippet}
     <dl class="kiriof-diagnostics">
       <div>
@@ -175,7 +175,7 @@
     {#snippet primaryAction()}
       <Button disabled={courierBusy} loading={courierBusy} onclick={refreshCouriers} variant="primary" icon={WoopifyRefresh}>
         <span>
-          {courierBusy ? bootstrap.i18n.flushing : bootstrap.i18n.flushCouriers}
+          {bootstrap.i18n.flushCouriers}
         </span>
         </Button>
     {/snippet}
