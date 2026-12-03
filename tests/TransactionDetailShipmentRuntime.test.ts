@@ -106,7 +106,7 @@ describe('TransactionDetail shipment (compiled production Svelte)', () => {
       test(`${deliveryType} print flag ${print} and URL ${printUrl} control the toolbar`, async () => {
         const h = await fixture({ deliveryType, print, printUrl });
         try {
-          const buttons = [...h.target.querySelectorAll('.app-header button')].filter(button => button.textContent?.trim() === 'Print Label');
+          const buttons = [...h.target.querySelectorAll('.app-header button')].filter(button => button.getAttribute('aria-label') === 'Print Label');
           expect(buttons).toHaveLength(visible ? 1 : 0);
         } finally { await h.cleanup(); }
       });
@@ -224,11 +224,13 @@ describe('TransactionDetail shipment (compiled production Svelte)', () => {
     const h = await fixture({ deliveryType, cancel: true, print: true, printUrl: '/print/42' });
     try {
       const header = h.target.querySelector('.app-header')!;
-      const print = [...header.querySelectorAll('button')].find(button => button.textContent?.trim() === 'Print Label')!;
-      const cancel = [...header.querySelectorAll('button')].find(button => button.textContent?.trim() === 'Cancel')!;
+      const print = [...header.querySelectorAll('button')].find(button => button.getAttribute('aria-label') === 'Print Label')!;
+      const cancel = [...header.querySelectorAll('button')].find(button => button.getAttribute('aria-label') === 'Cancel')!;
       expect(print.getAttribute('data-variant')).toBe('secondary');
       expect(cancel.getAttribute('data-variant')).toBe('secondary');
       expect(cancel.getAttribute('data-tone')).toBe('critical');
+      expect(print.getAttribute('data-icon-only')).toBe('true');
+      expect(cancel.getAttribute('data-icon-only')).toBe('true');
       expect(cancel.querySelector('svg.lucide-circle-x')).not.toBeNull();
       expect(print.closest('[role="group"]')).toBe(cancel.closest('[role="group"]'));
       expect(print.closest('[role="group"]')?.getAttribute('data-gap')).toBe('none');

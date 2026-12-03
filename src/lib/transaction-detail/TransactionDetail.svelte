@@ -2,6 +2,7 @@
     import { kiriof_money_format } from "$lib/wordpress/money";
     import {
         CircleX,
+        RefreshCw,
         Store,
         UserRound,
         Package,
@@ -219,21 +220,21 @@
                         onclick={() => (printPreviewOpen = true)}
                         variant="secondary"
                         icon={WoopifyPrinter}
-                    >
-                        {i18n.printLabel}
-                    </Button>
+                        accessibilityLabel={i18n.printLabel}
+                    />
                 {/if}
                 {#if transaction.deliveryType === "instant"}
                     {#if transaction.actions.reconcile}<Button
                             variant="secondary"
                             onclick={() => (instantOperation = "reconcile")}
-                        >
-                            {i18n.instantRecheck}
-                        </Button>{/if}
+                            icon={RefreshCw}
+                            accessibilityLabel={i18n.instantRecheck}
+                        />{/if}
                     {#if transaction.actions.track}
                         <Button
                             variant="secondary"
                             onclick={() => (instantOperation = "tracking")}
+                            icon={WoopifyRoute}
                         >
                             {i18n.liveTracking}
                         </Button>
@@ -250,9 +251,8 @@
                                 data: transaction.actions.data,
                             })}
                         icon={CircleX}
-                    >
-                        {i18n.cancel}
-                    </Button>
+                        accessibilityLabel={i18n.cancel}
+                    />
                 {/if}
                 {#if transaction.actions.cancel}
                     <Button
@@ -268,9 +268,8 @@
                                 };
                         }}
                         icon={CircleX}
-                    >
-                        {i18n.cancel}
-                    </Button>
+                        accessibilityLabel={i18n.cancel}
+                    />
                 {/if}
             </ButtonGroup>
         {/snippet}
