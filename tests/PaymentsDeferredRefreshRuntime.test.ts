@@ -18,8 +18,6 @@ async function buildBundle(): Promise<Buffer> {
     join(root, 'node_modules', '.payments-refresh-build-'),
   ));
   const put = (name: string, source: string) => writeFileSync(join(directory, name), source);
-  put('Boundary.svelte', '<script>let { children } = $props();</script>{@render children?.()}');
-  put('Empty.svelte', '');
   put(
     'Icon.svelte',
     '<script>let props = $props();</script><svg aria-hidden="true" {...props}></svg>',
@@ -65,16 +63,6 @@ async function buildBundle(): Promise<Buffer> {
       {
         name: 'payments-deferred-refresh-production',
         setup(builder) {
-          builder.onResolve(
-            {
-              filter:
-                /(?:Toolbar|WorkspaceTabs|DateRangeFilter|DataTableFooter)\.svelte$/,
-            },
-            () => ({ path: join(directory, 'Empty.svelte') }),
-          );
-          builder.onResolve({ filter: /(?:KiriofCard)\.svelte$/ }, () => ({
-            path: join(directory, 'Boundary.svelte'),
-          }));
           builder.onResolve({ filter: /^@tabler\/icons-svelte$/ }, () => ({
             path: join(directory, 'icons.ts'),
           }));
@@ -102,9 +90,7 @@ async function buildBundle(): Promise<Buffer> {
             loader: 'js',
           }));
           builder.onLoad({ filter: /\.svelte$/ }, ({ path }) => {
-            // Canvas decoration only; all native Woopify control behavior stays real.
-            let source = path.endsWith('/woopify/dist/components/feedback/Spinner.svelte')
-              ? '<span data-test-spinner aria-hidden="true"></span>' : readFileSync(path, 'utf8');
+            let source = readFileSync(path, 'utf8');
             // Only module transport is controlled. The page handlers, DeferredDialog,
             // loading Modal and AutoRefresh execute their production code.
             if (path === join(root, 'src/lib/payments/PaymentsList.svelte')) {
@@ -167,6 +153,10 @@ async function fixture(scenario: Scenario, deepLink = false) {
     );
   }
   const window = new happy.Window({ url: url.href });
+  // Happy DOM has no drawing surface; preserve the native Spinner lifecycle.
+  window.HTMLCanvasElement.prototype.getContext = (() => Object.fromEntries(
+    ['scale', 'clearRect', 'save', 'restore', 'beginPath', 'arc', 'fill', 'translate', 'rotate', 'moveTo', 'lineTo', 'closePath'].map(name => [name, () => {}]),
+  )) as any;
   installNativeDialog(window);
   const timers = new Map<number, () => void>();
   let timerId = 0;
@@ -192,6 +182,7 @@ async function fixture(scenario: Scenario, deepLink = false) {
     HTMLButtonElement: window.HTMLButtonElement,
     HTMLInputElement: window.HTMLInputElement,
     HTMLSelectElement: window.HTMLSelectElement,
+    HTMLCanvasElement: window.HTMLCanvasElement,
     HTMLMediaElement: window.HTMLMediaElement,
     SVGElement: window.SVGElement,
     DocumentFragment: window.DocumentFragment,

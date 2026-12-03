@@ -2,8 +2,7 @@
   import { guardModalDismissal } from '$lib/ui/modal-dismissal';
   const guardedModalId = $props.id();
   guardModalDismissal(guardedModalId, () => submitting);
-  import { Modal, Banner, PinInput, ButtonGroup, Button, Select } from '@yan-ad/woopify';
-  import * as Field from '$lib/components/ui/field';
+  import { Modal, Banner, PinInput, ButtonGroup, Button, Select, Stack } from '@yan-ad/woopify';
   import { CircleAlert } from '@lucide/svelte';
   import PaymentMethodSelector from '$lib/payments/PaymentMethodSelector.svelte';
   import ShipmentSummarySkeleton from '$lib/payments/ShipmentSummarySkeleton.svelte';
@@ -380,7 +379,7 @@
     />
     {#if errorMessage}<Banner tone="critical" icon={CircleAlert}>{errorMessage}</Banner>{/if}
   {:else}
-    <Field.FieldGroup>
+    <Stack gap="base">
       <div class="kiriof-pickup-summary grid gap-2 rounded-lg border p-3 text-sm">
         <div class="flex items-center justify-between gap-4">
           <span>{label('codCharges', 'COD Package Charges')}</span><strong>
@@ -399,33 +398,25 @@
         </div>
       </div>
 
-      <Field.FieldGroup class="kiriof-pickup-datetime">
-        <Field.Field>
-          <Field.FieldLabel for="kiriof-pickup-date">
-            {label('pickupDate', 'Pickup Date')}
-          </Field.FieldLabel>
-          <Select
-            id="kiriof-pickup-date"
-            bind:value={() => selectedDate, selectDate}
-            options={pickupDates}
-            placeholder={label('selectDatePlaceholder', 'Select a pickup date')}
-            disabled={submitting}
-          />
-        </Field.Field>
+      <Stack gap="base">
+        <Select
+          id="kiriof-pickup-date"
+          label={label('pickupDate', 'Pickup Date')}
+          bind:value={() => selectedDate, selectDate}
+          options={pickupDates}
+          placeholder={label('selectDatePlaceholder', 'Select a pickup date')}
+          disabled={submitting}
+        />
 
-        <Field.Field>
-          <Field.FieldLabel for="kiriof-pickup-time">
-            {label('pickupTime', 'Pickup Time')}
-          </Field.FieldLabel>
-          <Select
-            id="kiriof-pickup-time"
-            bind:value={selectedTime}
-            options={availableTimes}
-            placeholder={label('selectTimePlaceholder', 'Select a pickup time')}
-            disabled={submitting}
-          />
-        </Field.Field>
-      </Field.FieldGroup>
+        <Select
+          id="kiriof-pickup-time"
+          label={label('pickupTime', 'Pickup Time')}
+          bind:value={selectedTime}
+          options={availableTimes}
+          placeholder={label('selectTimePlaceholder', 'Select a pickup time')}
+          disabled={submitting}
+        />
+      </Stack>
 
       {#if paymentRequired && paymentOptions.length >= 1}
         <PaymentMethodSelector
@@ -444,7 +435,7 @@
             {label('noPaymentRequired', 'No payment method is required for this pickup.')}
           </p>{/if}
       {/if}
-    </Field.FieldGroup>
+    </Stack>
     {#if errorMessage}<Banner tone="critical" icon={CircleAlert}>{errorMessage}</Banner>{/if}
   {/if}
 

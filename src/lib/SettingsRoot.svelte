@@ -1,11 +1,11 @@
 <script lang="ts">
-  import { Badge, Section, Divider, Clickable, Icon } from '@yan-ad/woopify';
-  import { ChevronRight, UserRoundCog, Truck, ShieldCheck, CircleDollarSign, MapPin, Database, PackageSearch, Trash2 } from '@lucide/svelte';
+  import { Badge, Section, Divider, Clickable, Icon, Text, Box, Stack } from '@yan-ad/woopify';
+  import { ChevronRight, UserRoundCog, Truck, ShieldCheck, CircleDollarSign, MapPin, Database, PackageSearch } from '@lucide/svelte';
   import { AppRoot, Page, Button as HeaderButton } from '@yan-ad/woopify';
   import { ExternalLink as WoopifyExternalLink } from '@lucide/svelte';
   import { CircleAlert, Package } from '@lucide/svelte';
   import { Banner } from '@yan-ad/woopify';
-  import { Button, ButtonGroup, PasswordField, Switch } from '@yan-ad/woopify';
+  import { Button, ButtonGroup, PasswordField, SaveBar, Switch, useToast } from '@yan-ad/woopify';
   import { IconLink } from '@tabler/icons-svelte';
   import type { SettingsBootstrap } from './settings/types';
   import { postWordPressAction } from './wordpress/ajax';
@@ -22,7 +22,17 @@
   let error = $state('');
   let insurance = $state(initialToggle('insurance'));
   let cod = $state(initialToggle('cod'));
-  let saving = $state<'insurance' | 'cod' | null>(null);
+  let savedInsurance = $state(initialToggle('insurance'));
+  let savedCod = $state(initialToggle('cod'));
+  let saving = $state(false);
+  const toast = useToast();
+  let saveBar: SaveBar | undefined = $state();
+  export async function guardNavigation(navigate: () => void | Promise<void>): Promise<boolean> {
+    if (!dirty) { await navigate(); return true; }
+    await saveBar?.guardNavigation(() => {});
+    return false;
+  }
+  const dirty = $derived(insurance !== savedInsurance || cod !== savedCod);
 
   async function connect(): Promise<void> {
     const key = setupKey.trim();
@@ -46,33 +56,45 @@
     }
   }
 
-  async function saveToggle(kind: 'insurance' | 'cod', checked: boolean): Promise<void> {
-    const previous = kind === 'insurance' ? insurance : cod;
-    if (kind === 'insurance') {
-      insurance = checked;
-    } else {
-      cod = checked;
-    }
-    saving = kind;
+  async function save(): Promise<boolean> {
+    if (saving) return false;
+    const nextInsurance = insurance;
+    const nextCod = cod;
+    saving = true;
     error = '';
+    const toastId = toast.show('Saving changes…', { loading: true });
 
     try {
-      await postWordPressAction(
-        kind === 'insurance' ? 'kiriof_store_insurance_data' : 'kiriof_store_config_data',
-        kind === 'insurance'
-          ? { enable_insurance: checked ? 'yes' : 'no' }
-          : { enable_cod: checked ? 'yes' : 'no' },
-      );
-    } catch (requestError) {
-      if (kind === 'insurance') {
-        insurance = previous;
-      } else {
-        cod = previous;
+      if (nextInsurance !== savedInsurance) {
+        await postWordPressAction('kiriof_store_insurance_data', {
+          enable_insurance: nextInsurance ? 'yes' : 'no',
+        });
+        savedInsurance = nextInsurance;
       }
+      if (nextCod !== savedCod) {
+        await postWordPressAction('kiriof_store_config_data', {
+          enable_cod: nextCod ? 'yes' : 'no',
+        });
+        savedCod = nextCod;
+      }
+      toast.update(toastId, 'Changes saved', { loading: false, isError: false });
+      return true;
+    } catch (requestError) {
       error = requestError instanceof Error ? requestError.message : bootstrap.i18n.saveFailed;
+      toast.update(toastId, error, { loading: false, isError: true });
+      return false;
     } finally {
-      saving = null;
+      saving = false;
     }
+  }
+
+  function discard(): boolean {
+    if (saving) return false;
+    insurance = savedInsurance;
+    cod = savedCod;
+    error = '';
+    toast.show('Changes discarded');
+    return true;
   }
 </script>
 
@@ -93,7 +115,9 @@
   {#snippet actions()}
     {#if bootstrap.toolbar.update}{#await import('$lib/ui/PluginUpdateDialog.svelte') then dialog}<dialog.default update={bootstrap.toolbar.update} />{/await}{/if}
   {/snippet}
-  <Page heading={bootstrap.toolbar.title}>
+  <Page heading={bootstrap.toolbar.title} inlineSize="base">
+    <div class="grid justify-items-center">
+    <Box inlineSize="100%" maxInlineSize="1200px">
 {#if bootstrap.mode === 'unconfigured'}
   <section
     class="kiriof-shadcn kiriof-connect kiriof-settings-content"
@@ -134,7 +158,7 @@
     </form>
   </section>
 {:else}
-  <div class="grid gap-6">
+  <div class="grid">
     {#if error}
       <Banner tone="critical" icon={CircleAlert}>{error}</Banner>
     {/if}
@@ -151,31 +175,28 @@
         {/snippet}
       </Banner>
     {/if}
-    <div class="grid gap-8">
+    <div class="grid">
     {#each bootstrap.groups ?? [] as group}
       <Section heading={group.label} padding="none">
+        <Stack direction="block" gap="none">
         {#each group.items as item, index}
           {#if index > 0}<div class="px-4"><Divider /></div>{/if}
           {#if item.toggle === 'insurance'}
             <div class="grid grid-cols-[20px_minmax(0,1fr)] gap-3 p-4">
               <Icon type={settingIcons[item.icon]} />
               <div class="grid min-w-0 gap-3">
-                <div><div>{item.label}</div><div>{item.description}</div></div>
-                <div class="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-border p-4">
-                  <strong>{bootstrap.i18n.internationalInsurance || 'International Insurance'}</strong>
-                  <Badge tone="info">{bootstrap.i18n.comingSoon || 'Coming Soon'}</Badge>
-                </div>
+                <div><div><Text fontWeight="semibold">{item.label}</Text></div><div>{item.description}</div></div>
                 <div class="flex items-center justify-between gap-3 rounded-lg border border-border p-4">
-                  <strong>{bootstrap.i18n.domesticInsurance || 'Domestic Insurance'}</strong>
-                  <Switch accessibilityLabel={item.label} bind:checked={() => insurance, (checked) => { void saveToggle('insurance', checked); }} disabled={saving === 'insurance'} />
+                  <Text fontWeight="semibold">{bootstrap.i18n.domesticInsurance || 'Domestic Insurance'}</Text>
+                  <Switch accessibilityLabel={item.label} bind:checked={insurance} disabled={saving} />
                 </div>
               </div>
             </div>
           {:else if item.toggle}
             <div class="grid grid-cols-[20px_minmax(0,1fr)_auto] items-center gap-3 p-4">
               <Icon type={settingIcons[item.icon]} />
-              <div class="min-w-0"><div>{item.label}</div><div>{item.description}</div></div>
-              <Switch accessibilityLabel={item.label} bind:checked={() => cod, (checked) => { void saveToggle('cod', checked); }} disabled={saving === 'cod'} />
+              <div class="min-w-0"><div><Text fontWeight="semibold">{item.label}</Text></div><div>{item.description}</div></div>
+              <Switch accessibilityLabel={item.label} bind:checked={cod} disabled={saving} />
             </div>
           {:else}
             <Clickable href={item.href} target={item.external ? '_blank' : undefined} inlineSize="fill" padding="base"
@@ -187,7 +208,7 @@
               }}>
               <span class="grid grid-cols-[20px_minmax(0,1fr)_auto] items-center gap-3">
                 <Icon type={settingIcons[item.icon]} />
-                <span class="min-w-0"><span class="block">{item.label}</span><span class="block">{item.description}</span></span>
+                <span class="min-w-0"><span class="block"><Text fontWeight="semibold">{item.label}</Text></span><span class="block">{item.description}</span></span>
                 <span class="flex items-center gap-3">
                   {#if item.status}<Badge tone={item.statusTone === 'warning' ? 'warning' : 'success'}>{item.status}</Badge>{/if}
                   <Icon type={ChevronRight} />
@@ -196,19 +217,15 @@
             </Clickable>
           {/if}
         {/each}
-        {#if group.items.some(item => item.key === 'technical')}
-          <div class="px-4"><Divider /></div>
-          <div class="grid grid-cols-[20px_minmax(0,1fr)_auto] items-center gap-3 p-4">
-            <Icon type={Trash2} />
-            <div><div>{bootstrap.i18n.clearDataOnUninstall || 'Clear Data on Uninstall'}</div><div>{bootstrap.i18n.clearDataUnavailable || 'Automatic data cleanup on uninstall is not available yet.'}</div></div>
-            <Badge tone="info">{bootstrap.i18n.comingSoon || 'Coming Soon'}</Badge>
-          </div>
-        {/if}
+        </Stack>
       </Section>
     {/each}
     </div>
   </div>
 {/if}
+    </Box>
+    </div>
   </Page>
+  <SaveBar bind:this={saveBar} open={dirty} onSave={save} onDiscard={discard} />
   {#if bootstrap.toolbar.announcement}{#await import('$lib/ui/RevampAnnouncementDialog.svelte') then dialog}<dialog.default announcement={bootstrap.toolbar.announcement} />{/await}{/if}
 </AppRoot>

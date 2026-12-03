@@ -6,7 +6,19 @@
   import { ChevronRight as WoopifyChevronRight } from '@lucide/svelte';
   import { ChevronLeft as WoopifyChevronLeft } from '@lucide/svelte';
   import { Check as WoopifyCheck } from '@lucide/svelte';
-  import { Button, PasswordField, SearchField, TextArea, TextField, Tooltip } from '@yan-ad/woopify';
+  import {
+    Box,
+    Button,
+    Divider,
+    PasswordField,
+    SearchField,
+    Spinner,
+    Stack,
+    Text,
+    TextArea,
+    TextField,
+    Tooltip,
+  } from '@yan-ad/woopify';
   import { onDestroy, onMount } from 'svelte';
   import type * as L from 'leaflet';
   import { preloadedLeaflet } from '../transaction-detail/instant-route-map';
@@ -16,14 +28,6 @@
   import { CircleAlert, CircleCheck, Circle, MapPin, Plug, Truck } from '@lucide/svelte';
   import { Badge } from '@yan-ad/woopify';
   import { Icon, Section } from '@yan-ad/woopify';
-  import {
-    Field,
-    FieldDescription,
-    FieldGroup,
-    FieldLabel,
-    FieldSet,
-  } from '$lib/components/ui/field';
-  import { Separator } from '$lib/components/ui/separator';
 
   import {
     initializeSelection,
@@ -35,7 +39,7 @@
   } from '$lib/couriers/selection';
   import DeferredStep from './DeferredStep.svelte';
 
-  import { IconExternalLink, IconLoader2 } from '@tabler/icons-svelte';
+  import { IconExternalLink } from '@tabler/icons-svelte';
   import type { OnboardingBootstrap, OnboardingCourier, OnboardingStep } from './types';
 
   type Step = OnboardingStep;
@@ -711,7 +715,7 @@
               {/snippet}
             </Section>
           {:else}
-            <FieldGroup>
+            <Stack gap="base">
               <PasswordField
                 id="setup-key"
                 label={account.i18n.setupKey}
@@ -732,11 +736,12 @@
                   </a>
                 {/snippet}
               </PasswordField>
-            </FieldGroup>
+            </Stack>
           {/if}
         {:else if current === 'address'}
-          <FieldSet>
-            <FieldGroup class="space-y-2.5">
+          <fieldset class="m-0 min-w-0 border-0 p-0">
+            <legend class="sr-only">{bootstrap.address.title}</legend>
+            <Stack gap="small">
               <div class="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
                 <TextField
                   id="origin-name"
@@ -763,33 +768,31 @@
                   label={bootstrap.address.i18n.zipcode}
                   bind:value={address.origin_zip_code}
                 />
-                <Field>
-                  <FieldLabel>{bootstrap.address.i18n.subdistrict}</FieldLabel>
-                  <DeferredStep
-                    compact
-                    load={loadSubdistrictCombobox}
-                    i18n={bootstrap.address.i18n}
-                  >
-                    {#snippet children(loaded)}
-                      <loaded.default
-                        value={subdistrictQuery || address.origin_sub_district_name || ''}
-                        areas={subdistricts}
-                        loading={subdistrictLoading}
-                        placeholder={bootstrap.address.i18n.searchSubdistrict}
-                        loadingText={bootstrap.i18n.subdistrictLoading}
-                        noResultsText={bootstrap.i18n.subdistrictNoResults}
-                        typeMoreText={bootstrap.i18n.subdistrictTypeMore}
-                        onSearch={searchSubdistrict}
-                        onSelect={selectSubdistrict}
-                      />
-                    {/snippet}
-                  </DeferredStep>
-                </Field>
+                <DeferredStep
+                  compact
+                  load={loadSubdistrictCombobox}
+                  i18n={bootstrap.address.i18n}
+                >
+                  {#snippet children(loaded)}
+                    <loaded.default
+                      label={bootstrap.address.i18n.subdistrict}
+                      value={subdistrictQuery || address.origin_sub_district_name || ''}
+                      areas={subdistricts}
+                      loading={subdistrictLoading}
+                      placeholder={bootstrap.address.i18n.searchSubdistrict}
+                      loadingText={bootstrap.i18n.subdistrictLoading}
+                      noResultsText={bootstrap.i18n.subdistrictNoResults}
+                      typeMoreText={bootstrap.i18n.subdistrictTypeMore}
+                      onSearch={searchSubdistrict}
+                      onSelect={selectSubdistrict}
+                    />
+                  {/snippet}
+                </DeferredStep>
               </div>
-            </FieldGroup>
-          </FieldSet>
+            </Stack>
+          </fieldset>
 
-          <Separator class="my-3" />
+          <Box paddingBlock="base"><Divider /></Box>
 
           <div class="space-y-1.5">
             <div class="relative isolate overflow-hidden rounded-lg border border-border">
@@ -820,16 +823,14 @@
                 />
               </div>
             </div>
-            <FieldDescription
-              class="flex items-center justify-between text-xs text-muted-foreground"
-            >
-              <span>{bootstrap.address.i18n.mapHelp}</span>
-              <span class="font-mono text-[11px] text-muted-foreground">
+            <Stack direction="inline" justifyContent="space-between" gap="small">
+              <Text color="subdued" fontSize="small">{bootstrap.address.i18n.mapHelp}</Text>
+              <Text color="subdued" fontSize="small" fontVariantNumeric="tabular-nums">
                 {address.origin_latitude
                   ? `${Number(address.origin_latitude).toFixed(4)}, ${Number(address.origin_longitude).toFixed(4)}`
                   : ''}
-              </span>
-            </FieldDescription>
+              </Text>
+            </Stack>
           </div>
         {:else if current === 'couriers'}
           <div class="mb-4 flex min-w-0 flex-wrap items-center gap-2">
@@ -873,7 +874,7 @@
               role="status"
               aria-live="polite"
             >
-              <IconLoader2 class="h-6 w-6 animate-spin text-primary" aria-hidden="true" />
+              <Spinner accessibilityLabel={bootstrap.couriers.i18n.loading || 'Loading couriers…'} />
               <span>
                 {bootstrap.couriers.i18n.loading || 'Loading couriers…'}
               </span>

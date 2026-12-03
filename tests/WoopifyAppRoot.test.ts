@@ -3,6 +3,7 @@ import { existsSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync 
 import { join, resolve } from 'node:path';
 import { compile, compileModule, parse } from 'svelte/compiler';
 import { happy } from './helpers/ui-runtime';
+import { installNativeDialog } from './helpers/native-dialog';
 
 const root = resolve(import.meta.dir, '..');
 const read = (path: string) => readFileSync(join(root, path), 'utf8');
@@ -108,8 +109,9 @@ async function fixture(props: Record<string, unknown>) {
     ['scale', 'clearRect', 'save', 'restore', 'beginPath', 'arc', 'fill', 'translate', 'rotate', 'moveTo', 'lineTo', 'closePath'].map(name => [name, () => {}]),
   )) as any;
 
+  installNativeDialog(window);
   const saved = new Map<string, PropertyDescriptor | undefined>();
-  const globals = { HTMLAnchorElement: window.HTMLAnchorElement, window, document: window.document, navigator: window.navigator, Node: window.Node, Element: window.Element, HTMLElement: window.HTMLElement, HTMLInputElement: window.HTMLInputElement, HTMLButtonElement: window.HTMLButtonElement, HTMLMediaElement: window.HTMLMediaElement, SVGElement: window.SVGElement, DocumentFragment: window.DocumentFragment, Text: window.Text, Comment: window.Comment, Event: window.Event, CustomEvent: window.CustomEvent, MutationObserver: window.MutationObserver, ResizeObserver: window.ResizeObserver, getComputedStyle: window.getComputedStyle.bind(window), requestAnimationFrame: window.requestAnimationFrame.bind(window), cancelAnimationFrame: window.cancelAnimationFrame.bind(window) };
+  const globals = { history: window.history, location: window.location, CSS: window.CSS, HTMLDialogElement: window.HTMLDialogElement, HTMLDivElement: window.HTMLDivElement, HTMLFormElement: window.HTMLFormElement, HTMLCanvasElement: window.HTMLCanvasElement, HTMLAnchorElement: window.HTMLAnchorElement, window, document: window.document, navigator: window.navigator, Node: window.Node, Element: window.Element, HTMLElement: window.HTMLElement, HTMLInputElement: window.HTMLInputElement, HTMLButtonElement: window.HTMLButtonElement, HTMLMediaElement: window.HTMLMediaElement, SVGElement: window.SVGElement, DocumentFragment: window.DocumentFragment, Text: window.Text, Comment: window.Comment, Event: window.Event, CustomEvent: window.CustomEvent, MutationObserver: window.MutationObserver, ResizeObserver: window.ResizeObserver, getComputedStyle: window.getComputedStyle.bind(window), requestAnimationFrame: window.requestAnimationFrame.bind(window), cancelAnimationFrame: window.cancelAnimationFrame.bind(window) };
   for (const [key, value] of Object.entries(globals)) {
     saved.set(key, Object.getOwnPropertyDescriptor(globalThis, key));
     Object.defineProperty(globalThis, key, { configurable: true, writable: true, value });
@@ -172,25 +174,18 @@ describe('Native AppRoot and Page shell (Happy DOM, not browser E2E)', () => {
           expect(link.getAttribute('class') ?? '').not.toContain('kiriof-setting');
           expect(link.querySelector('[class*="kiriof-setting"], [class*="bg-"]')).toBeNull();
         }
-        expect(body.querySelectorAll('[role="separator"][aria-orientation="horizontal"]')).toHaveLength(group.items.length - 1 + (group.label === 'Others' ? 1 : 0));
+        expect(body.querySelectorAll('[role="separator"][aria-orientation="horizontal"]')).toHaveLength(group.items.length - 1);
       }
       const shipping = sections[2];
       const insurance = shipping.querySelector('[role="switch"][aria-label="Shipping Insurance"]')!;
       const domestic = insurance.closest('div.border')!;
       expect(domestic.textContent).toContain(data.i18n.domesticInsurance);
-      const international = domestic.previousElementSibling!;
-      expect(international.textContent).toContain(data.i18n.internationalInsurance);
-      expect(international.querySelector('.badge')?.textContent).toContain(data.i18n.comingSoon);
-      expect(international.querySelector('input, button, a, [role="switch"]')).toBeNull();
+      expect(shipping.textContent).not.toContain(data.i18n.internationalInsurance);
+      expect(shipping.textContent).not.toContain(data.i18n.comingSoon);
       expect(domestic.parentElement?.textContent).not.toContain('Cash on Delivery');
       expect(shipping.querySelectorAll('[role="switch"]')).toHaveLength(2);
-      const cleanup = sections[3].querySelector('.body')!.lastElementChild!;
-      expect(cleanup.textContent).toContain(data.i18n.clearDataOnUninstall);
-      expect(cleanup.textContent).toContain(data.i18n.clearDataUnavailable);
-      expect(cleanup.querySelector('.badge')?.textContent).toContain(data.i18n.comingSoon);
-      expect(cleanup.querySelector('input, button, a, [role="switch"]')).toBeNull();
-      cleanup.dispatchEvent(new h.window.MouseEvent('click', { bubbles: true, cancelable: true }));
-      await h.settle();
+      expect(sections[3].textContent).not.toContain(data.i18n.clearDataOnUninstall);
+      expect(sections[3].textContent).not.toContain(data.i18n.clearDataUnavailable);
       expect(h.runtime.requests).toHaveLength(0);
       expect(h.target.querySelectorAll('[role="switch"]')).toHaveLength(2);
     } finally { await h.cleanup(); }

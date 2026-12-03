@@ -2,10 +2,9 @@
   import { guardModalDismissal } from '$lib/ui/modal-dismissal';
   const guardedModalId = $props.id();
   guardModalDismissal(guardedModalId, () => busy && mode !== 'tracking');
-  import { Modal, Banner, ButtonGroup, Button } from '@yan-ad/woopify';
+  import { Modal, Banner, ButtonGroup, Button, EmptyState } from '@yan-ad/woopify';
   import { CircleAlert, Info } from '@lucide/svelte';
   import { onMount, onDestroy } from 'svelte';
-  import * as Empty from '$lib/components/ui/empty';
   import { IconMapPinOff } from '@tabler/icons-svelte';
   import { postWordPressAction } from '$lib/wordpress/ajax';
   import {
@@ -162,21 +161,17 @@
         mode === 'tracking' &&
         (row.status === 'tracking_unavailable' || (row.status === 'tracked' && !trackingUrl))}
       {#if mode === 'tracking' && !hasTracking}
-        <Empty.Root class="box-border">
-          <Empty.Header>
-            <Empty.Media variant="icon">
-              <IconMapPinOff aria-hidden="true" />
-            </Empty.Media>
-            <Empty.Title>
-              {row.status === 'unknown'
-                ? i18n.instantTrackingErrorTitle
-                : i18n.instantTrackingUnavailableTitle}
-            </Empty.Title>
-            <Empty.Description>
-              {i18n.instantTrackingDescription}
-            </Empty.Description>
-          </Empty.Header>
-          <Empty.Content>
+        <EmptyState
+          heading={row.status === 'unknown'
+            ? i18n.instantTrackingErrorTitle
+            : i18n.instantTrackingUnavailableTitle}
+          graphicType="icon"
+        >
+          {#snippet graphic()}
+            <IconMapPinOff aria-hidden="true" />
+          {/snippet}
+          {#snippet subheading()}
+            <p>{i18n.instantTrackingDescription}</p>
             <Banner
               tone={row.status === 'unknown' ? 'critical' : 'info'}
               icon={row.status === 'unknown' ? CircleAlert : Info}
@@ -189,8 +184,8 @@
                     ? i18n.instantTrackingUnavailable
                     : row.message || i18n.instantTrackingUnavailable}
             </Banner>
-          </Empty.Content>
-        </Empty.Root>
+          {/snippet}
+        </EmptyState>
       {:else if mode !== 'tracking'}
         {@const failed = row.status === 'unknown' || row.status === 'cancel_rejected'}
         <Banner

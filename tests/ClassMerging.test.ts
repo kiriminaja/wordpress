@@ -9,9 +9,6 @@ import { cn } from '../src/lib/utils';
 
 const root = resolve(import.meta.dir, '..');
 const recipes = [
-  'empty/empty-media',
-  'field/field',
-  'tabs/tabs-list',
 ];
 
 function classOverrides(): string[] {

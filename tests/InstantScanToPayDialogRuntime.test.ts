@@ -45,6 +45,10 @@ async function build(){
 }
 async function fixture(){
  const win=new happy.Window({url:'https://fixture.test'});
+ // Shim only canvas drawing, not the native Spinner component.
+ win.HTMLCanvasElement.prototype.getContext = (() => Object.fromEntries(
+  ['scale', 'clearRect', 'save', 'restore', 'beginPath', 'arc', 'fill', 'translate', 'rotate', 'moveTo', 'lineTo', 'closePath'].map(name => [name, () => {}]),
+ )) as any;
  installNativeDialog(win);
  const saved=new Map<string,PropertyDescriptor|undefined>();
  const requests:any[]=[];const timers=new Map<number,{at:number,fn:()=>void}>();let now=1700000000000,counter=0;

@@ -20,34 +20,22 @@ async function buildBundle(): Promise<Buffer> {
   const directory = buildDirectory = mkdtempSync(join(root, 'node_modules', '.instant-dialog-build-'));
   bundleBuildCount++;
   const put = (name: string, source: string) => writeFileSync(join(directory, name), source);
-  // Only UI/transport boundaries are doubled. The production script, effects,
-  // event handlers, markup, clock, token session and payment poller run unchanged.
-  put('Container.svelte', `<script>let {children, ...rest} = $props();</script><div {...rest}>{@render children?.()}</div>`);
-  put('Label.svelte', `<script>let {children, ...rest} = $props();</script><label {...rest}>{@render children?.()}</label>`);
-  put('Button.svelte', `<script>let {children, loading, variant, ...rest} = $props();</script><button {...rest}>{@render children?.()}</button>`);
-  put('Checkbox.svelte', `<script>let {checked = $bindable(false), onCheckedChange, ...rest} = $props();</script><input type="checkbox" {...rest} {checked} onchange={(event) => {checked = event.currentTarget.checked; onCheckedChange?.(checked);}} />`);
-  put('Icon.svelte', `<script>let {...rest} = $props();</script><svg {...rest}></svg>`);
-  put('field.ts', `export {default as Field} from './Container.svelte'; export {default as Label} from './Label.svelte';`);
+  // Keep native controls and icons real; replace only transport and QR encoding.
   put('ajax.ts', `export function postWordPressAction(...args) { return globalThis.__instantDialogAjax(...args); }`);
-  put('icons.ts', `export {default as IconAlertTriangle, default as IconChevronDown, default as IconArrowUp, default as IconArrowDown, default as IconLoader2, default as IconCreditCard, default as IconQrcode, default as IconMinus, default as IconLoader} from './Icon.svelte';`);
   put('qr.ts', `export function qr(node, options) { node.setAttribute('data-test-qr', options.data); return {update(next) { node.setAttribute('data-test-qr', next.data); }, destroy() {}}; }`);
   let source = readFileSync(join(root, 'src/lib/transactions/InstantProcessDialog.svelte'), 'utf8');
   const substitutions: Record<string, string> = {
-    '@tabler/icons-svelte': './icons.ts', '@svelte-put/qr/svg': './qr.ts',
-    '$lib/components/ui/field': join(root, 'src/lib/components/ui/field/index.ts'),
-    '$lib/components/ui/radio-group': join(root, 'src/lib/components/ui/radio-group/index.ts'),
+    '@svelte-put/qr/svg': './qr.ts',
     '$lib/utils': join(root, 'src/lib/utils.ts'),
     '$lib/payments/PaymentMethodSelector.svelte': join(root, 'src/lib/payments/PaymentMethodSelector.svelte'),
     '$lib/wordpress/ajax': './ajax.ts',
     '$lib/components/ui/collapsible': join(root, 'src/lib/components/ui/collapsible/index.ts'),
-    '$lib/components/ui/spinner': join(root, 'src/lib/components/ui/spinner/index.ts'),
     '$lib/payments/ShipmentSummarySkeleton.svelte': join(root, 'src/lib/payments/ShipmentSummarySkeleton.svelte'),
     '$lib/payments/ShipmentOperationProgress.svelte': join(root, 'src/lib/payments/ShipmentOperationProgress.svelte'),
     './instant-process-session': join(root, 'src/lib/transactions/instant-process-session.ts'),
     './instant-payment-poller': join(root, 'src/lib/transactions/instant-payment-poller.ts'),
   };
   for (const [from, to] of Object.entries(substitutions)) source = source.replace(`'${from}'`, `'${to}'`);
-  source = source.replace("import { Checkbox } from '$lib/components/ui/checkbox';", "import Checkbox from './Checkbox.svelte';");
   put('Production.svelte', source);
   put('Host.svelte', `<script>import Production from './Production.svelte'; let {props} = $props(); let open = $state(true); let orderIds = $state(props.orderIds); export function setOpen(value) {open = value;} export function setOrderIds(value) {orderIds = value;}</script><Production {...props} {orderIds} bind:open />`);
   put('entry.ts', `export {mount, unmount, flushSync} from 'svelte'; export {default as Host} from './Host.svelte';`);
@@ -55,15 +43,13 @@ async function buildBundle(): Promise<Buffer> {
     builder.onResolve({ filter: /^\$lib\/utils\.js$/ }, () => ({ path: join(root, 'src/lib/utils.ts') }));
     builder.onResolve({ filter: /^\$lib\/utils$/ }, () => ({ path: join(root, 'src/lib/utils.ts') }));
     builder.onResolve({ filter: /^\$lib\/components\/ui\// }, (args) => ({ path: join(root, 'src/lib/components/ui', args.path.split('/')[3]!, 'index.ts') }));
-    builder.onResolve({ filter: /^@tabler\/icons-svelte$/ }, () => ({ path: join(directory, 'icons.ts') }));
     builder.onResolve({ filter: /^svelte$/ }, () => ({ path: join(root, 'node_modules/svelte/src/index-client.js') }));
     builder.onLoad({ filter: /\.svelte\.[jt]s$/ }, async ({ path }) => {
       const input = readFileSync(path, 'utf8');
       const js = path.endsWith('.ts') ? new Bun.Transpiler({ loader: 'ts' }).transformSync(input) : input;
       return { contents: compileModule(js, { filename: path, generate: 'client' }).js.code, loader: 'js' };
     });
-    // Happy DOM has no canvas renderer; replace decorative Spinner only, not Button.
-    builder.onLoad({ filter: /\.svelte$/ }, async ({ path }) => ({ contents: compile(path.endsWith('/woopify/dist/components/feedback/Spinner.svelte') ? '<span data-test-spinner aria-hidden="true"></span>' : readFileSync(path, 'utf8'), { filename: path, generate: 'client' }).js.code, loader: 'js' }));
+    builder.onLoad({ filter: /\.svelte$/ }, async ({ path }) => ({ contents: compile(readFileSync(path, 'utf8'), { filename: path, generate: 'client' }).js.code, loader: 'js' }));
   } }] });
   if (!build.success) throw new Error(build.logs.join('\n'));
   return readFileSync(join(directory, 'runtime.js'));
@@ -78,6 +64,10 @@ async function fixture(failSetup?: (stage: string, directory: string) => void) {
   const bundle = await compiledBundle();
   const directory = mkdtempSync(join(root, 'node_modules', '.instant-dialog-runtime-'));
   const window = new happy.Window({ url: 'https://fixture.test' });
+  // Shim drawing only: keep the native Spinner and its lifecycle real.
+  window.HTMLCanvasElement.prototype.getContext = (() => Object.fromEntries(
+    ['scale', 'clearRect', 'save', 'restore', 'beginPath', 'arc', 'fill', 'translate', 'rotate', 'moveTo', 'lineTo', 'closePath'].map(name => [name, () => {}]),
+  )) as any;
   installNativeDialog(window);
   const saved = new Map<string, PropertyDescriptor | undefined>();
   let now = 1_700_000_000_000, timerId = 0;
@@ -296,7 +286,7 @@ describe('InstantProcessDialog compiled Svelte 5 lifecycle (real DOM)', () => {
       expect(loader.querySelector('[data-loading-section="payment-methods"]')).toBeTruthy();
       expect(loader.querySelector('[data-loading-section="schedule"]')).toBeNull();
       expect(loader.querySelectorAll('[data-slot="skeleton"]').length).toBeGreaterThan(10);
-      expect(h.target.querySelectorAll('[role="radio"]')).toHaveLength(0);
+      expect(h.target.querySelectorAll('input[type="radio"]')).toHaveLength(0);
       expect(h.target.querySelectorAll('[data-order-id]')).toHaveLength(0);
       await h.reply(h.quote()); expect(h.query('[data-loading-layout]')).toBeNull();
       await h.click(h.query('button[aria-label="instantOrderInformation"]')); expect(h.target.querySelectorAll('[data-order-id]')).toHaveLength(6);
@@ -311,14 +301,14 @@ describe('InstantProcessDialog compiled Svelte 5 lifecycle (real DOM)', () => {
   runtimeTest('payment radio cards show the 4B balance and guard genuinely insufficient or unknown credit', async () => {
     const h = await fixture(); try {
       await h.reply(h.quote('balance', ['qris','credit']));
-      expect([...h.target.querySelectorAll('[role="radio"]')].map((radio: any)=>radio.id)).toEqual(['instant-method-credit','instant-method-qris']);
-      expect(h.query('#instant-method-credit').getAttribute('aria-checked')).toBe('true');
+      expect([...h.target.querySelectorAll('input[type="radio"]')].map((radio: any)=>radio.id)).toEqual(['instant-method-credit','instant-method-qris']);
+      expect(h.query('#instant-method-credit').checked).toBe(true);
       expect(h.target.textContent).toContain('Remaining Credit Rp4.000.724.100');
       expect(h.query('select')).toBeNull(); expect(h.query('[role="radiogroup"]')).toBeTruthy();
       expect(h.target.textContent).toContain('Rp4.000.724.100');
       expect(h.query('#instant-credit-pin')).toBeNull();
       await h.click(h.query('#instant-method-credit'));
-      expect(h.query('#instant-method-credit').getAttribute('aria-checked')).toBe('true');
+      expect(h.query('#instant-method-credit').checked).toBe(true);
       expect(h.button('instantContinuePayment').disabled).toBe(false);
       await h.click(h.button('instantContinuePayment')); await h.change('#instant-credit-pin', '123456');
       await h.click(h.button('instantBackSummary'));
@@ -333,7 +323,7 @@ describe('InstantProcessDialog compiled Svelte 5 lifecycle (real DOM)', () => {
         await h.reply({ ...h.quote('balance', ['credit','qris']), credit_balance: balance });
         expect(h.query('#instant-method-credit').disabled).toBe(true);
         expect(h.query('#instant-method-qris').disabled).toBe(false);
-        expect(h.query('#instant-method-qris').getAttribute('aria-checked')).toBe('true');
+        expect(h.query('#instant-method-qris').checked).toBe(true);
         expect(h.query('#instant-credit-pin')).toBeNull();
       } finally { await h.cleanup(); }
     }
@@ -349,7 +339,7 @@ describe('InstantProcessDialog compiled Svelte 5 lifecycle (real DOM)', () => {
       expect(h.query('[data-loading-layout]')).toBeNull();
       expect(h.target.querySelectorAll('[data-pin-slot]')).toHaveLength(6);
       expect(h.button('instantPinValidating').getAttribute('aria-busy')).toBe('true');
-      expect(h.button('instantPinValidating').querySelector('[data-test-spinner]')).not.toBeNull();
+      expect(h.button('instantPinValidating').querySelector('[role="status"] canvas')).not.toBeNull();
       h.requests[1].reject(new Error('PIN validation failed')); await h.settle();
       expect(h.query('#instant-credit-pin').value).toBe('');
       expect(h.target.textContent).toContain('PIN validation failed');

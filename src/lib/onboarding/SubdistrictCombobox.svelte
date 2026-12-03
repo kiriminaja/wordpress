@@ -9,6 +9,7 @@
     areas,
     loading,
     placeholder,
+    label,
     loadingText,
     noResultsText,
     typeMoreText,
@@ -19,6 +20,7 @@
     areas: Area[];
     loading: boolean;
     placeholder: string;
+    label?: string;
     loadingText: string;
     noResultsText: string;
     typeMoreText: string;
@@ -71,10 +73,11 @@
 </script>
 
 <Combobox
+  {label}
   bind:value={() => selectedValue, select}
   {options}
   {placeholder}
-  accessibilityLabel={placeholder}
+  accessibilityLabel={label || placeholder}
   details={loading ? loadingText : undefined}
   emptyMessage={loading ? loadingText : query.trim().length < 3 ? typeMoreText : noResultsText}
   oninput={(event) => {

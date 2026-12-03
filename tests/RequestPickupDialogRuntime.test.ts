@@ -43,9 +43,7 @@ async function buildBundle(): Promise<Buffer> {
   );
   let source = readFileSync(join(root, 'src/lib/transactions/RequestPickupDialog.svelte'), 'utf8');
   const replacements = {
-    '$lib/components/ui/field': './field.ts',
     './pickup-schedule': join(root, 'src/lib/transactions/pickup-schedule.ts'),
-    '$lib/components/ui/radio-group': join(root, 'src/lib/components/ui/radio-group/index.ts'),
   };
   for (const [from, to] of Object.entries(replacements))
     source = source.replace(`'${from}'`, `'${to}'`);
@@ -98,7 +96,7 @@ async function buildBundle(): Promise<Buffer> {
             loader: 'js',
           }));
           builder.onLoad({ filter: /\.svelte$/ }, ({ path }) => ({
-            contents: compile(path.endsWith('/woopify/dist/components/feedback/Spinner.svelte') ? '<span aria-hidden="true"></span>' : readFileSync(path, 'utf8'), { filename: path, generate: 'client' }).js
+            contents: compile(readFileSync(path, 'utf8'), { filename: path, generate: 'client' }).js
               .code,
             loader: 'js',
           }));
@@ -122,6 +120,10 @@ async function fixture({
 }: any = {}) {
   const directory = mkdtempSync(join(root, 'node_modules', '.pickup-dialog-runtime-'));
   const window = new happy.Window({ url: 'https://fixture.test' });
+  // Shim drawing only: keep the native Spinner and its lifecycle real.
+  window.HTMLCanvasElement.prototype.getContext = (() => Object.fromEntries(
+    ['scale', 'clearRect', 'save', 'restore', 'beginPath', 'arc', 'fill', 'translate', 'rotate', 'moveTo', 'lineTo', 'closePath'].map(name => [name, () => {}]),
+  )) as any;
   installNativeDialog(window);
   const saved = new Map<string, PropertyDescriptor | undefined>();
   const requests: URLSearchParams[] = [];
@@ -212,7 +214,7 @@ async function fixture({
     requests,
     settle,
     credit: () =>
-      target.querySelector('[role="radio"][aria-label="KA Credit"]') as HTMLButtonElement,
+      target.querySelector('#pickup-method-credit') as HTMLInputElement,
     close: async () => {
       host.close();
       await settle();
@@ -289,7 +291,7 @@ describe('Express pickup KA Credit (compiled Svelte with shared payment componen
         if (phase === 'pin') {
           (actionButton(h.target) as HTMLButtonElement).click();
           await h.settle();
-          const input = h.target.querySelector('input') as HTMLInputElement;
+          const input = h.target.querySelector('#kiriof-pickup-pin') as HTMLInputElement;
           input.value = '123456';
           input.dispatchEvent(new Event('input', { bubbles: true }));
           await h.settle();
@@ -312,7 +314,7 @@ describe('Express pickup KA Credit (compiled Svelte with shared payment componen
         if (phase !== 'qris') {
           (actionButton(h.target) as HTMLButtonElement).click();
           await h.settle();
-          expect((h.target.querySelector('input') as HTMLInputElement).value).toBe('');
+          expect((h.target.querySelector('#kiriof-pickup-pin') as HTMLInputElement).value).toBe('');
         }
       } finally {
         await h.cleanup();
@@ -407,7 +409,7 @@ describe('Express pickup KA Credit (compiled Svelte with shared payment componen
       expect(first.target.textContent).toContain('Rp70.000');
       (actionButton(first.target) as HTMLButtonElement).click();
       await first.settle();
-      const input = first.target.querySelector('input') as HTMLInputElement;
+      const input = first.target.querySelector('#kiriof-pickup-pin') as HTMLInputElement;
       input.value = '654321';
       input.dispatchEvent(new Event('input', { bubbles: true }));
       await first.settle();
@@ -418,7 +420,7 @@ describe('Express pickup KA Credit (compiled Svelte with shared payment componen
     const second = await fixture({ balance: 90000 });
     try {
       expect(second.target.ownerDocument).not.toBe(firstDocument!);
-      expect(second.target.querySelector('input')).toBeNull();
+      expect(second.target.querySelector('#kiriof-pickup-pin')).toBeNull();
       expect(second.target.querySelector('[data-loading-layout]')).toBeNull();
       expect(second.target.textContent).toContain('Rp90.000');
       expect(second.target.textContent).not.toContain('Rp70.000');
@@ -426,7 +428,7 @@ describe('Express pickup KA Credit (compiled Svelte with shared payment componen
       expect(bundleBuildCount).toBe(1);
       (actionButton(second.target) as HTMLButtonElement).click();
       await second.settle();
-      expect((second.target.querySelector('input') as HTMLInputElement).value).toBe('');
+      expect((second.target.querySelector('#kiriof-pickup-pin') as HTMLInputElement).value).toBe('');
     } finally {
       await second.cleanup();
     }
@@ -445,7 +447,7 @@ describe('Express pickup KA Credit (compiled Svelte with shared payment componen
       await h.settle();
       expect(h.target.querySelector('#kiriof-pickup-pin')).toBeNull();
       expect(h.target.querySelector('.kiriof-pickup-summary')?.textContent).toContain('Rp50.000');
-      expect(h.credit().getAttribute('aria-checked')).toBe('true');
+      expect(h.credit().checked).toBe(true);
       expect(actionButton(h.target, false)?.textContent?.trim()).toBe('Close');
       expect(h.requests).toHaveLength(before);
       (actionButton(h.target) as HTMLButtonElement).click();
@@ -490,12 +492,12 @@ describe('Express pickup KA Credit (compiled Svelte with shared payment componen
       expect(h.target.querySelectorAll('.kiriof-pickup-summary > div')).toHaveLength(3);
       expect(h.target.querySelectorAll('select')).toHaveLength(2);
       expect(
-        [...h.target.querySelectorAll('[role="radio"]')].map((radio) =>
-          radio.getAttribute('aria-label'),
+        [...h.target.querySelectorAll<HTMLInputElement>('input[type="radio"]')].map((radio) =>
+          radio.value,
         ),
-      ).toEqual(['KA Credit', 'QRIS']);
+      ).toEqual(['credit', 'qris']);
       expect(h.target.textContent).toContain('Rp50.000');
-      expect(h.credit().getAttribute('aria-checked')).toBe('true');
+      expect(h.credit().checked).toBe(true);
     } finally {
       await h.cleanup();
     }
@@ -517,7 +519,7 @@ describe('Express pickup KA Credit (compiled Svelte with shared payment componen
       expect(h.target.querySelector('label[for="pickup-method-qris"]')).not.toBeNull();
       (actionButton(h.target) as HTMLButtonElement).click();
       await h.settle();
-      const input = h.target.querySelector('input') as HTMLInputElement;
+      const input = h.target.querySelector('#kiriof-pickup-pin') as HTMLInputElement;
       expect(input.id).toBe('kiriof-pickup-pin');
       expect(input.type).toBe('password');
       expect(input.getAttribute('pattern')).toBe('[0-9]{6}');
@@ -616,7 +618,7 @@ describe('Express pickup KA Credit (compiled Svelte with shared payment componen
     try {
       expect(h.target.textContent).toContain('Sisa Saldo Rp4.000.000.000');
       expect(h.credit().disabled).toBe(false);
-      expect(h.credit().getAttribute('aria-checked')).toBe('true');
+      expect(h.credit().checked).toBe(true);
       expect(h.requests[2].get('nonce')).toBe('nonce');
       expect(h.requests[2].has('data[nonce]')).toBe(false);
     } finally {
@@ -631,17 +633,16 @@ describe('Express pickup KA Credit (compiled Svelte with shared payment componen
         expect(
           h.target
             .querySelector('label[for="pickup-method-credit"]')
-            ?.getAttribute('aria-disabled'),
-        ).toBe('true');
+            ?.classList.contains('disabled'),
+        ).toBe(true);
         expect(h.target.textContent).toContain(
           `Remaining Credit Rp${options.balance === 40000 ? '40.000' : '4.000.000.000'}`,
         );
         expect(h.target.textContent).toContain(
           options.hasPin === false ? 'Set a PIN' : 'Insufficient credit',
         );
-        const descriptions = h.target.querySelectorAll(
-          '.kiriof-payment-method-card p[data-slot="field-description"]',
-        );
+        expect(h.credit().getAttribute('aria-describedby')).toBe('pickup-method-credit-details');
+        const descriptions = h.target.querySelectorAll('#pickup-method-credit-details p');
         expect(descriptions.length).toBeGreaterThan(0);
         for (const description of descriptions)
           expect(description.classList.contains('m-0')).toBe(true);
@@ -667,8 +668,8 @@ describe('Express pickup KA Credit (compiled Svelte with shared payment componen
         expect(h.credit().disabled).toBe(true);
         expect(h.target.textContent).toContain('Unable to verify credit balance.');
         expect(h.target.textContent).not.toContain('Remaining Credit');
-        expect(h.target.querySelector('[aria-label="QRIS"]')?.getAttribute('aria-checked')).toBe(
-          'true',
+        expect(h.target.querySelector<HTMLInputElement>('#pickup-method-qris')?.checked).toBe(
+          true,
         );
       } finally {
         await h.cleanup();

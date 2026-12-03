@@ -142,7 +142,8 @@ describe('Settings production chunk graph', () => {
     // Keep the existing 18-request / 81,500-byte limits: no increase is needed.
     // Native Section adds one shared layout request; gzip budget remains unchanged.
     // Native Clickable/Divider and Lucide settings graphics produce 23 shared requests.
-    expect(files.size).toBeLessThanOrEqual(23);
+    // Native SaveBar/Toast and primitive extraction add four shared requests.
+    expect(files.size).toBeLessThanOrEqual(27);
     expect(bytes).toBeLessThan(81_500);
   });
 

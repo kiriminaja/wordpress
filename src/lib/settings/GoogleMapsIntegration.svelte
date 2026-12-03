@@ -2,9 +2,7 @@
   import { MapPin, CircleAlert, CircleCheck, RefreshCw as WoopifyRefresh } from '@lucide/svelte';
   import { onMount } from 'svelte';
   import { IconCheck } from '@tabler/icons-svelte';
-  import { Section, Icon, Badge, Button, PasswordField } from '@yan-ad/woopify';
-  import { Spinner } from '$lib/components/ui/spinner';
-  import * as Field from '$lib/components/ui/field';
+  import { Section, Icon, Badge, Button, PasswordField, Spinner, Stack, Text } from '@yan-ad/woopify';
   import { Banner } from '@yan-ad/woopify';
   import { postWordPressAction } from '../wordpress/ajax';
   import { mapsCheckResult, mapsCheckUrl, type MapsCheckCode } from './google-maps-check';
@@ -167,7 +165,7 @@
         {bootstrap.i18n.checkAgain}
       </Button>
     {/snippet}
-    <div class="flex min-w-0 flex-col gap-3">
+    <Stack gap="base">
       {#if summary.configured}
         <p class="m-0! flex flex-wrap items-center gap-x-2 gap-y-1">
           {bootstrap.i18n.configured}:
@@ -176,24 +174,17 @@
       {:else}
         <p class="m-0!">{bootstrap.i18n.notConfigured}</p>
       {/if}
-      <Field.FieldGroup class="gap-3">
-        <div>
-          <div class="flex min-w-0 flex-wrap items-center gap-2">
-            <div class="min-w-0 basis-full sm:basis-64 sm:flex-1">
-              <PasswordField
-                id="kiriof-google-maps-key"
-                label={bootstrap.i18n.keyLabel}
-                bind:value={key}
-                autocomplete="new-password"
-                placeholder={bootstrap.i18n.placeholder}
-                disabled={busy}
-                error={failed ? bootstrap.i18n.failed : undefined}
-                details={`${bootstrap.i18n.placeholder} ${bootstrap.i18n.keyHint}`}
-              />
-            </div>
-
-          </div>
-        </div>
+      <Stack gap="base">
+        <PasswordField
+          id="kiriof-google-maps-key"
+          label={bootstrap.i18n.keyLabel}
+          bind:value={key}
+          autocomplete="new-password"
+          placeholder={bootstrap.i18n.placeholder}
+          disabled={busy}
+          error={failed ? bootstrap.i18n.failed : undefined}
+          details={`${bootstrap.i18n.placeholder} ${bootstrap.i18n.keyHint}`}
+        />
         {#if message}
           {#if failed}
             <Banner tone="critical" icon={CircleAlert} id="kiriof-google-maps-save-message">
@@ -205,7 +196,7 @@
             </Banner>
           {/if}
         {/if}
-      </Field.FieldGroup>
+      </Stack>
       <div class="flex min-w-0 flex-wrap items-center justify-between gap-x-3 gap-y-1">
         <div
           class="min-w-0 basis-full sm:basis-64 sm:flex-1"
@@ -219,24 +210,22 @@
               {checkMessage}
             </Banner>
           {:else}
-            <p class="m-0! flex items-center gap-2">
+            <Stack direction="inline" alignItems="center" gap="small">
               {#if checkState === 'checking'}<Spinner
-                  aria-hidden="true"
+                  accessibilityLabel={bootstrap.i18n.checking}
                 />{:else if checkState === 'ready'}<IconCheck
                   class="size-4 shrink-0"
                   aria-hidden="true"
                 />{/if}
-              {checkMessage}
-            </p>
+              <Text>{checkMessage}</Text>
+            </Stack>
           {/if}
         </div>
 
       </div>
-      <div class="flex min-w-0 flex-col gap-3">
-        <p class="m-0! text-muted-foreground">{bootstrap.i18n.guidance}</p>
-        <p class="m-0! text-muted-foreground">
-          {bootstrap.i18n.browserCheckGuidance}
-        </p>
+      <Stack gap="base">
+        <Text color="subdued">{bootstrap.i18n.guidance}</Text>
+        <Text color="subdued">{bootstrap.i18n.browserCheckGuidance}</Text>
         {#if testedOrigin}<p class="m-0!">
             {bootstrap.i18n.originLabel}:
             <span class="break-all">{testedOrigin}</span>
@@ -253,7 +242,7 @@
             ></iframe>
           {/key}
         {/if}
-      </div>
-    </div>
+      </Stack>
+    </Stack>
   </Section>
 </form>

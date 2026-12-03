@@ -21,7 +21,6 @@ async function buildBundle(): Promise<Buffer> {
   const put = (name: string, source: string) => writeFileSync(join(directory, name), source);
   // Only the HTTP boundary is doubled. The real Woopify Modal and button,
   // markup, lifecycle and safeInstantTrackingUrl from types.ts remain unchanged.
-  put('Container.svelte', `<script>let {children, ...rest} = $props();</script><div {...rest}>{@render children?.()}</div>`);
   put('ajax.ts', `export function postWordPressAction(...args) {return globalThis.__instantOperationAjax(...args);}`);
   let source = readFileSync(join(root, 'src/lib/transactions/InstantOperationDialog.svelte'), 'utf8');
   for (const [from, to] of Object.entries({
@@ -56,6 +55,10 @@ async function fixture(orderIds = ['42'], mode = 'reconcile', failSetup?: (stage
   const bundle = await compiledBundle();
   const directory = mkdtempSync(join(root, 'node_modules', '.instant-operation-runtime-'));
   const window = new happy.Window({ url: 'https://fixture.test' });
+  // Happy DOM does not render canvas; compile the native Spinner unchanged.
+  window.HTMLCanvasElement.prototype.getContext = (() => Object.fromEntries(
+    ['scale', 'clearRect', 'save', 'restore', 'beginPath', 'arc', 'fill', 'translate', 'rotate', 'moveTo', 'lineTo', 'closePath'].map(name => [name, () => {}]),
+  )) as any;
   installNativeDialog(window);
   const saved = new Map<string, PropertyDescriptor | undefined>();
   const requests: any[] = [];
@@ -261,7 +264,7 @@ describe('InstantOperationDialog recheck compiled production Svelte (real DOM)',
     const h = await fixture(['42'], 'tracking'); try {
       await h.reply([{ id: '42', status: 'tracking_unavailable', tracking_url: '', message: '' }]);
       expect(h.target.textContent).toContain('The courier has not provided a live tracking link');
-      expect(h.query('[data-slot=empty]')).not.toBeNull();
+      expect(h.query('.empty-state')).not.toBeNull();
       expect(h.query('.banner').getAttribute('role')).toBe('status');
       expect(h.query('iframe')).toBeNull(); await h.settle(); expect(h.requests).toHaveLength(1);
       await h.click(h.button('Refresh tracking')); expect(h.requests).toHaveLength(2);
@@ -308,7 +311,7 @@ describe('InstantOperationDialog recheck compiled production Svelte (real DOM)',
         await h.reply([{ id: '42', status: mode === 'cancel' ? 'cancel_requested' : 'unknown', tracking_url: 'https://courier.test/map', message: '' }]);
         expect(h.query('iframe')).toBeNull(); expect(h.query('a')).toBeNull();
         if (mode === 'tracking') {
-          expect(h.query('[data-slot=empty]')).not.toBeNull();
+          expect(h.query('.empty-state')).not.toBeNull();
           expect(h.query('.banner').getAttribute('role')).toBe('alert');
           expect(h.target.textContent).toContain('Live tracking could not be loaded');
           expect(h.target.textContent).not.toContain('Unknown result');

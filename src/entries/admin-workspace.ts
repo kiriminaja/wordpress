@@ -347,7 +347,14 @@ function syncPluginMenu(source: Document): void {
   if (currentSubmenu && nextSubmenu) currentSubmenu.replaceWith(nextSubmenu.cloneNode(true));
 }
 
-async function navigate(value: string | URL, push = true): Promise<void> {
+async function navigate(value: string | URL, push = true, guarded = false): Promise<void> {
+  const currentPage = mounted[0] as MountedComponent & {
+    guardNavigation?: (navigate: () => Promise<void>) => Promise<boolean>;
+  };
+  if (!guarded && typeof currentPage?.guardNavigation === 'function') {
+    await currentPage.guardNavigation(() => navigate(value, push, true));
+    return;
+  }
   const url = new URL(value, window.location.href);
   if (!isWorkspaceUrl(url)) {
     startLoadingIndicator();

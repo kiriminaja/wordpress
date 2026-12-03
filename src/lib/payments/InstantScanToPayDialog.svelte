@@ -1,9 +1,8 @@
 <script lang="ts">
   import { untrack } from 'svelte';
   import { qr } from '@svelte-put/qr/svg';
-  import { Banner, Modal, Button } from '@yan-ad/woopify';
+  import { Banner, Modal, Button, Spinner } from '@yan-ad/woopify';
   import { CircleAlert } from '@lucide/svelte';
-  import { Spinner } from '$lib/components/ui/spinner';
   import { postWordPressAction } from '$lib/wordpress/ajax';
   import { createInstantPaymentPoller, paymentTerminal, type PollPayment, type PaymentPollPhase } from '$lib/transactions/instant-payment-poller';
 
@@ -62,7 +61,7 @@
   <div class="grid gap-3">
     <p class="m-0 text-sm text-muted-foreground">{i18n.scanDescription ?? 'Scan this QR with your banking or e-wallet app. Payment status is checked automatically.'}</p>
     {#if !payment && checking}
-      <div class="grid min-h-40 place-items-center gap-3 text-sm text-muted-foreground" role="status"><Spinner aria-hidden="true" role="presentation" /><span>{i18n.processing ?? 'Processing…'}</span></div>
+      <div class="grid min-h-40 place-items-center gap-3 text-sm text-muted-foreground"><Spinner accessibilityLabel={i18n.processing ?? 'Processing…'} /><span>{i18n.processing ?? 'Processing…'}</span></div>
     {/if}
     {#if payment}
       <div class="grid justify-items-center gap-3 text-center">
