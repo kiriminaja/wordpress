@@ -178,6 +178,22 @@ function expectedFilterUrl(initial: URL, printStatus: string, deliveryType = 'in
 }
 
 describe('TransactionsApp print filters (compiled production Svelte and native Woopify fields)', () => {
+  test('scope labels show inline global counts including zero, without badges', async () => {
+    const h = await fixture();
+    try {
+      const scope = [...h.target.querySelectorAll<HTMLButtonElement>('button')].find(button => button.textContent?.trim() === 'Regular (2)' || button.textContent?.trim() === 'Instant (3)')!;
+      expect(scope).toBeDefined();
+      scope.click(); await h.settle();
+      const menu = h.window.document.getElementById(scope.getAttribute('data-command-for')!)!;
+      const labels = [...menu.querySelectorAll('button')].map(option => option.textContent?.trim());
+      expect(labels).toContain('Regular (2)');
+      expect(labels).toContain('Instant (3)');
+      expect(labels).toContain('Order issue (0)');
+      expect(menu.querySelector('.badge')).toBeNull();
+      expect(h.navigations).toEqual([]);
+    } finally { await h.cleanup(); }
+  });
+
   test('all thirteen native filter fields retain their schema order and text token semantics', () => {
     const source = readFileSync(join(root, 'src/lib/transactions/TransactionsApp.svelte'), 'utf8');
     const ast = parse(source, { modern: true });

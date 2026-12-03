@@ -196,19 +196,16 @@
     const scopeTabs = $derived([
         {
             value: "regular",
-            label: bootstrap.i18n.regularDelivery,
-            count: bootstrap.deliveryCounts?.regular ?? 0,
+            label: `${bootstrap.i18n.regularDelivery} (${bootstrap.deliveryCounts?.regular ?? 0})`,
         },
         {
             value: "instant",
-            label: bootstrap.i18n.instantDelivery,
-            count: bootstrap.deliveryCounts?.instant ?? 0,
+            label: `${bootstrap.i18n.instantDelivery} (${bootstrap.deliveryCounts?.instant ?? 0})`,
         },
         // Order Issue remains an Express-only local status workspace.
         {
             value: "order-issue",
-            label: bootstrap.i18n.orderIssue,
-            count: bootstrap.deliveryCounts?.issue ?? 0,
+            label: `${bootstrap.i18n.orderIssue} (${bootstrap.deliveryCounts?.issue ?? 0})`,
         },
     ]);
 

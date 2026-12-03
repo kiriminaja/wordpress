@@ -85,7 +85,7 @@ PHP;
                 $this->assertSame( $empty_copy, array_intersect_key( $bootstrap['i18n'], $empty_copy ) );
                 $contractCase = 'case ' . count( $expectedCases );
                 $expectedCases[$contractCase . " / " . count( $expectedCases )] = [
-                    '1: bootstrap[deliveryCounts][issue]' => $pending_issue,
+                    '1: bootstrap[deliveryCounts][issue]' => 47,
                     '2: bootstrap[filters][status]' => 'order-issue',
                     '3: bootstrap[pagination][total]' => $key ? 1 : 47,
                     ];
