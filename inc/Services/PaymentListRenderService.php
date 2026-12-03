@@ -183,7 +183,7 @@ class PaymentListRenderService {
     public function render(): void {
         ( new \KiriminAjaOfficial\Repositories\PaymentRepository() )->reconcileCancelledPayments();
         $filters        = $this->getFilters();
-        $items_per_page = 20;
+        $items_per_page = 50;
         $page_data      = $this->query->getPage( $filters, $this->getRequestedPage(), $items_per_page );
         $results        = $page_data['results'];
         $page           = $page_data['page'];
