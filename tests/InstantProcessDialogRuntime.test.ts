@@ -695,7 +695,13 @@ describe('InstantProcessDialog compiled Svelte 5 lifecycle (real DOM)', () => {
       expect(h.target.querySelectorAll('[data-pin-slot]')).toHaveLength(6);
       expect(h.target.querySelectorAll('[data-slot="input-otp-group"]')).toHaveLength(0);
       expect(h.query('label[for="instant-credit-pin"]').textContent).toBe('instantPin');
-      expect(h.query('#instant-credit-pin-details').textContent).toBe('instantPinDescription');
+      expect(h.target.textContent).toContain('instantPinDescription');
+      expect(h.query('dialog[open]').getAttribute('data-size')).toBe('small');
+      expect(h.query('dialog[open] h1').textContent).toBe('instantPinTitle');
+      expect(h.query('.slots').getAttribute('data-gap')).toBe('base');
+      expect(h.target.querySelector('.slots .separator')).toBeNull();
+      expect(h.target.textContent).not.toContain('instantTotalShipment');
+      expect(h.target.textContent).not.toContain('instantPinStep');
       expect(h.target.querySelectorAll('[data-slot="input-otp-separator"]')).toHaveLength(0);
       expect(h.query('#instant-credit-pin').getAttribute('pattern')).toBe('[0-9]{6}');
       expect(h.query('dialog[open] > footer').querySelectorAll('button')).toHaveLength(2);
@@ -706,7 +712,7 @@ describe('InstantProcessDialog compiled Svelte 5 lifecycle (real DOM)', () => {
       expect(h.query('#instant-credit-pin').type).toBe('password'); expect(h.target.textContent).not.toContain('123456');
       expect([...h.target.querySelectorAll('[data-pin-slot]')].map(slot => slot.querySelector('.masked-filled') ? '•' : (slot.querySelector('.digit') ?? slot).textContent.trim())).toEqual(Array(6).fill('•'));
       expect(h.query('#instant-credit-pin').autocomplete).toBe('off');
-      expect(h.query(`#${h.query('#instant-credit-pin').getAttribute('aria-describedby')}`)).toBeTruthy();
+      expect(h.query('#instant-credit-pin').getAttribute('aria-describedby')).toBeNull();
       await h.click(h.button('instantValidatePin')); expect(h.requests).toHaveLength(2);
       expect(h.requests[1].action).toBe('kiriof_instant_validate_credit');
       expect(h.requests[1].values).toEqual({ token: 'credit-token', order_ids: '["1","2","3","4","5","6"]', pin: '123456' });

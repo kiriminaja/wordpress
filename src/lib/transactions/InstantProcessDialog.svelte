@@ -4,7 +4,7 @@
   const guardedModalId = $props.id();
   guardModalDismissal(guardedModalId, () => busy);
   import { CircleAlert, TriangleAlert } from '@lucide/svelte';
-  import { Modal, Banner, PinInput, ButtonGroup, Button, Section, Stack, Collapsible, Badge } from '@yan-ad/woopify';
+  import { Modal, Banner, PinInput, ButtonGroup, Button, Section, Stack, Collapsible, Badge, Text } from '@yan-ad/woopify';
   import { onDestroy, untrack } from 'svelte';
   import { IconArrowUp, IconArrowDown } from '@tabler/icons-svelte';
   import { qr } from '@svelte-put/qr/svg';
@@ -202,7 +202,7 @@
       if (quoteExpired(quote)) {
         pin = '';
         step = 'summary';
-        void review(true);
+        pricesExpired = true;
       } else await dispatch();
     }
   }
@@ -443,8 +443,8 @@
       if (!busy) close();
     } else open = value;
   }}
-  heading={text('processShipment')}
-  size="base"
+  heading={step === 'pin' && !result ? text('instantPinTitle') : text('processShipment')}
+  size={step === 'pin' && !result ? 'small' : 'base'}
 >
   <div class="grid max-h-[60vh] gap-3 overflow-y-auto">
     {#if busy && !quote && !dispatching}<ShipmentSummarySkeleton
@@ -458,7 +458,7 @@
             ? text('instantPinValidating')
             : text('instantRefreshingPrices')}
       />{/if}
-    {#if error}<Banner tone="critical" icon={CircleAlert}>{error}</Banner>{/if}
+    {#if error}<Banner tone="critical" icon={CircleAlert} heading={step === 'pin' ? text('instantPinErrorTitle') : undefined}>{error}</Banner>{/if}
     {#if pricesExpired && !result}<Banner tone="critical" icon={CircleAlert}>{text('instantQuoteExpired')}</Banner>{/if}
     {#if quote && step === 'summary'}
       <Banner tone="warning" icon={TriangleAlert} heading={text('instantRatesTitle')}>
@@ -585,22 +585,23 @@
       {/if}
     {/if}
     {#if quote && step === 'pin'}
-      <p class="m-0" role="status">{text('instantPinStep')}</p>
-      <p class="m-0">
-        {text('instantTotalShipment')}: {kiriof_money_format(summary?.after ?? null)}
-      </p>
-      <PinInput
-        length={6}
-        mode="pin"
-        masked
-        characterSet="numeric"
-        id="instant-credit-pin"
-        bind:value={pin}
-        disabled={busy || expired}
-        error={error ? (text('instantPinInvalid') || text('instantPinDescription') || 'Enter a valid 6-digit PIN.') : undefined}
-        label={text('instantPin')}
-        details={text('instantPinDescription')}
-      />
+      <Stack direction="block" alignItems="center" gap="large">
+        <p class="m-0 text-center"><Text color="subdued">{text('instantPinDescription')}</Text></p>
+        <PinInput
+          length={6}
+          mode="pin"
+          masked
+          characterSet="numeric"
+          groupSize={0}
+          gap="base"
+          id="instant-credit-pin"
+          bind:value={pin}
+          disabled={busy || expired}
+          label={text('instantPin')}
+          labelAccessibilityVisibility="exclusive"
+          error={error ? text('instantPinInvalid') : undefined}
+        />
+      </Stack>
     {/if}
     {#if result}
       {#each result.rows as row (row.id)}<div class="rounded-md border p-3">
