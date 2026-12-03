@@ -275,7 +275,7 @@ async function render(
   if (typeof layout?.updatePage === 'function') {
     await layout.updatePage(page);
   } else {
-    const component = mount(AdminLayout, { target: host, props: { initialPage: page } });
+    const component = mount(AdminLayout, { target: host, props: { initialPage: page, onNavigate: navigate } });
     if (!isCurrent()) { await unmount(component); return false; }
     mounted = [component];
   }
@@ -292,7 +292,7 @@ function isWorkspaceUrl(value: string | URL): value is string | URL {
   const url = new URL(value, window.location.href);
   return (
     url.origin === window.location.origin &&
-    url.pathname === window.location.pathname &&
+    url.pathname === new URL('admin.php', window.location.href).pathname &&
     workspacePages.has(url.searchParams.get('page') ?? '')
   );
 }
@@ -410,7 +410,8 @@ function clickIsNavigable(event: MouseEvent, anchor: HTMLAnchorElement): boolean
     !event.ctrlKey &&
     !event.shiftKey &&
     !event.altKey &&
-    !anchor.target &&
+    (!anchor.target || anchor.target === '_self') &&
+    !anchor.hasAttribute('data-native-navigation') &&
     !anchor.hasAttribute('download')
   );
 }

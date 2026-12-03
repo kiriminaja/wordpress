@@ -253,6 +253,92 @@ async function ready(app: ReturnType<typeof runtime>) {
 }
 
 describe('workspace entry routing runtime (component import/mount protocol fakes)', () => {
+  test('the layout receives the entry navigation callback and routes without remounting the shell', async () => {
+    const app = runtime();
+    try {
+      await ready(app);
+      const layout = app.layoutMounts[0];
+      expect(typeof layout.props.onNavigate).toBe('function');
+      expect(layout.props.onNavigate).toBe(app.mounts[0].props.onNavigate);
+      const navigation = layout.props.onNavigate(new URL(url('payments')));
+      await until(() => app.requests.length === 1, 'layout navigation fetch');
+      expect(app.requests[0].url).toBe(url('payments'));
+      app.respond(0, 'payments');
+      await navigation;
+      expect(app.window.location.href).toBe(url('payments'));
+      expect(app.guards).toEqual(['TransactionsApp']);
+      expect(app.layoutMounts).toHaveLength(1);
+      expect(app.layoutUnmounts).toHaveLength(0);
+      expect(app.window.document.querySelector('[data-runtime-app-root]')).toBe(layout.node);
+    } finally {
+      app.close();
+    }
+  });
+
+  test('workspace fallback matches admin.php rather than the current admin pathname', async () => {
+    const app = runtime();
+    try {
+      await ready(app);
+      app.window.history.replaceState(null, '', '/wp-admin/edit.php?page=kiriminaja-transaction');
+      const unrelated = app.link('pickup', { href: '/wp-admin/edit.php?page=kiriminaja-request-pickup-detail' });
+      let intercepted: boolean | undefined;
+      app.window.document.addEventListener('click', (event) => {
+        intercepted = event.defaultPrevented;
+        event.preventDefault();
+      }, { once: true });
+      app.event(unrelated, 'click');
+      expect(intercepted).toBe(false);
+      expect(app.requests).toHaveLength(0);
+      expect(app.event(app.link('pickup'), 'click').defaultPrevented).toBe(true);
+      expect(app.requests).toHaveLength(1);
+      app.respond(0, 'pickup');
+      await until(() => app.window.location.href === url('pickup'));
+      expect(app.layoutMounts).toHaveLength(1);
+    } finally {
+      app.close();
+    }
+  });
+
+  test('data-native-navigation excludes ordinary and _self workspace clicks from routing', async () => {
+    const app = runtime();
+    try {
+      await ready(app);
+      for (const attributes of [
+        { 'data-native-navigation': '' },
+        { 'data-native-navigation': '', target: '_self' },
+      ]) {
+        const anchor = app.link('pickup', attributes);
+        let intercepted: boolean | undefined;
+        app.window.document.addEventListener('click', (event) => {
+          intercepted = event.defaultPrevented;
+          event.preventDefault();
+        }, { once: true });
+        app.event(anchor, 'click');
+        expect(intercepted).toBe(false);
+      }
+      expect(app.requests).toHaveLength(0);
+      expect(app.guards).toEqual([]);
+      expect(app.mounts).toHaveLength(1);
+    } finally {
+      app.close();
+    }
+  });
+
+  test('explicit _self workspace anchors are intercepted', async () => {
+    const app = runtime();
+    try {
+      await ready(app);
+      expect(app.event(app.link('pickup', { target: '_self' }), 'click').defaultPrevented).toBe(true);
+      expect(app.requests).toHaveLength(1);
+      expect(app.requests[0].url).toBe(url('pickup'));
+      app.respond(0, 'pickup');
+      await until(() => app.window.location.href === url('pickup'));
+      expect(app.layoutMounts).toHaveLength(1);
+    } finally {
+      app.close();
+    }
+  });
+
   test('starting the entry twice retains one layout and child without duplicate navigation listeners', async () => {
     const app = runtime();
     try {

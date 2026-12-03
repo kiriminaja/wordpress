@@ -4,7 +4,10 @@
   import type { ToolbarConfig } from '$lib/ui/toolbar';
   import type { LayoutNavigation, LayoutPage, LayoutPageInstance } from './types';
 
-  let { initialPage }: { initialPage: LayoutPage } = $props();
+  let { initialPage, onNavigate }: {
+    initialPage: LayoutPage;
+    onNavigate?: (url: URL) => Promise<void>;
+  } = $props();
   let page = $state.raw<LayoutPage>(untrack(() => initialPage));
   let pageInstance: LayoutPageInstance | Record<string, unknown> | undefined = $state();
   let outlet = $state.raw<LayoutPage | null>(untrack(() => page));
@@ -61,6 +64,8 @@
     : []}
   moreActions={page.toolbar.menu?.items.length ? headerMenu : undefined}
   moreActionsLabel={page.toolbar.menu?.label}
+  navigationPages={['kiriminaja-transaction', 'kiriminaja-transaction-detail', 'kiriminaja-request-pickup', 'kiriminaja-request-pickup-detail', 'kiriminaja-setting']}
+  onnavigate={onNavigate ? (_page, url) => onNavigate(url) : undefined}
 >
   {#snippet actions()}
     {#if page.toolbar.update}

@@ -68,7 +68,7 @@ async function buildBundle() {
   return readFileSync(join(directory, 'runtime.js'));
 }
 
-async function fixture() {
+async function fixture(onNavigate?: (url: URL) => Promise<void>) {
   const directory = mkdtempSync(join(root, 'node_modules/.persistent-layout-runtime-'));
   const window = new happy.Window({ url: 'https://fixture.test/wp-admin/admin.php?page=kiriminaja-setting' });
   installNativeDialog(window);
@@ -111,11 +111,53 @@ async function fixture() {
     const events: string[] = [];
     const toolbar = (title: string) => ({ title, rootLabel: 'KiriminAja', rootUrl: '/wp-admin/admin.php?page=kiriminaja-setting', logoUrl: '/logo.svg', menu: { label: `${title} resources`, items: [{ label: `${title} docs`, href: `https://example.test/${title}` }] } });
     const page = (name: 'List' | 'Detail', key = name, blocked = false) => ({ component: runtime[name], key, toolbar: toolbar(name), props: { bootstrap: { heading: `${name} heading`, value: `${name} rows`, blocked }, events } });
-    app = runtime.mount(runtime.Layout, { target, props: { initialPage: page('List') } });
+    app = runtime.mount(runtime.Layout, { target, props: { initialPage: page('List'), onNavigate } });
     await settle();
     return { target, window, runtime, events, page, toolbar, layout: app, settle, unmount, cleanup };
   } catch (error) { await cleanup(); throw error; }
 }
+
+test('real AdminLayout routes ordinary breadcrumb clicks once without replacing the native shell, but leaves modified and external clicks native', async () => {
+  const navigations: URL[] = [];
+  const h = await fixture(async (url) => { navigations.push(url); });
+  try {
+    const shell = h.target.querySelector('.woopify-app-root')!;
+    const header = h.target.querySelector('.app-header')!;
+    const breadcrumbs = header.querySelector('[aria-label="Breadcrumbs"]')!;
+    const anchor = breadcrumbs.querySelector('a')!;
+    expect(anchor).not.toBeNull();
+    const destination = new URL(anchor.href);
+    const click = new h.window.MouseEvent('click', { bubbles: true, cancelable: true, button: 0 });
+    anchor.dispatchEvent(click);
+    expect(click.defaultPrevented).toBe(true);
+    await h.settle();
+    expect(navigations).toHaveLength(1);
+    expect(navigations[0]).toBeInstanceOf(URL);
+    expect(navigations[0].href).toBe(destination.href);
+    expect(destination.href).toBe('https://fixture.test/wp-admin/admin.php?page=kiriminaja-setting');
+    expect(h.target.querySelector('.woopify-app-root')).toBe(shell);
+    expect(h.target.querySelector('.app-header')).toBe(header);
+    expect(header.querySelector('[aria-label="Breadcrumbs"]')).toBe(breadcrumbs);
+
+    // Observe production handling before suppressing happy-dom's native default.
+    const nativeClick = async (ctrlKey = false) => {
+      let intercepted: boolean | undefined;
+      h.window.document.addEventListener('click', (event) => {
+        intercepted = event.defaultPrevented;
+        event.preventDefault();
+      }, { once: true });
+      anchor.dispatchEvent(new h.window.MouseEvent('click', { bubbles: true, cancelable: true, button: 0, ctrlKey }));
+      await h.settle();
+      expect(intercepted).toBe(false);
+      expect(navigations).toHaveLength(1);
+    };
+    await nativeClick(true);
+    anchor.href = 'https://external.test/wp-admin/admin.php?page=kiriminaja-setting';
+    await nativeClick();
+    expect(h.target.querySelector('.woopify-app-root')).toBe(shell);
+    expect(h.target.querySelector('.app-header')).toBe(header);
+  } finally { await h.cleanup(); }
+});
 
 test('real AdminLayout retains root/header identity while keyed Page bodies replace actions and metadata, and releases everything on unmount', async () => {
   const h = await fixture();
