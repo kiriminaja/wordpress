@@ -12,7 +12,7 @@ import { nativeAddress, placeNativePin } from './native-address';
 import type { Point } from '../map/types';
 import type { MapProviderInput } from '../types/pin';
 import type { SelectorBridge } from '../types/selector';
-import type * as Leaflet from 'leaflet';
+import type * as Leaflet from '../../leaflet';
 
 export interface ClassicPinConfig extends ClassicPinTransportConfig {
   savedPinDrafts?: Partial<Record<'billing' | 'shipping', Point | null>>;

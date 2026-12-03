@@ -326,10 +326,10 @@ class Enqueue extends BaseInit{
         $leaflet = 'leaflet' === ( new \KiriminAjaOfficial\Services\GoogleMapsSettings() )->config()['provider'];
         if ( $leaflet ) {
             if ( ! wp_script_is( 'kiriof-leaflet', 'registered' ) ) {
-                wp_register_script( 'kiriof-leaflet', $this->plugin_url . 'assets/lib/leaflet/leaflet.js', array(), '1.9.4', true );
+                wp_register_script( 'kiriof-leaflet', $this->plugin_url . 'assets/lib/leaflet/leaflet.js', array(), '2.0.0-beta.5', true );
             }
             if ( ! wp_style_is( 'kiriof-leaflet', 'registered' ) ) {
-                wp_register_style( 'kiriof-leaflet', $this->plugin_url . 'assets/lib/leaflet/leaflet.css', array(), '1.9.4' );
+                wp_register_style( 'kiriof-leaflet', $this->plugin_url . 'assets/lib/leaflet/leaflet.css', array(), '2.0.0-beta.5' );
             }
         }
         if ( ! wp_script_is( 'kiriof-map-provider', 'registered' ) ) {
@@ -731,8 +731,8 @@ class Enqueue extends BaseInit{
         $needs_leaflet = 'leaflet' === ( new \KiriminAjaOfficial\Services\GoogleMapsSettings() )->config()['provider'] && ( in_array( $page, array( 'kiriminaja-setting', 'kiriminaja-transaction', 'kiriminaja-transaction-detail' ), true ) || $is_wc_warehouses_settings || $is_wc_general_settings );
 
         if ( $needs_leaflet ) {
-            wp_enqueue_style( 'kiriof-leaflet-style', $this->plugin_url . 'assets/lib/leaflet/leaflet.css', array(), '1.9.4' );
-            wp_enqueue_script( 'kiriof-leaflet-script', $this->plugin_url . 'assets/lib/leaflet/leaflet.js', array(), '1.9.4', true );
+            wp_enqueue_style( 'kiriof-leaflet-style', $this->plugin_url . 'assets/lib/leaflet/leaflet.css', array(), '2.0.0-beta.5' );
+            wp_enqueue_script( 'kiriof-leaflet-script', $this->plugin_url . 'assets/lib/leaflet/leaflet.js', array(), '2.0.0-beta.5', true );
         }
 
         $kiriof_script_dependencies = array( 'jquery', 'select2' );

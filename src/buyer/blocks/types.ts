@@ -1,4 +1,4 @@
-import type * as Leaflet from 'leaflet';
+import type * as Leaflet from '../../leaflet';
 import type { MapProviderInput } from '../types/pin';
 import type { Point } from '../map/types';
 

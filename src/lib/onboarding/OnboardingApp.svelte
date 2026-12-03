@@ -20,7 +20,7 @@
     Tooltip,
   } from '@yan-ad/woopify';
   import { onDestroy, onMount } from 'svelte';
-  import type * as L from 'leaflet';
+  import type * as L from '../../leaflet';
   import { preloadedLeaflet } from '../transaction-detail/instant-route-map';
   import { resolveMapConfig } from '../../buyer/map/config';
   import type { MapSession } from '../../buyer/map/types';
