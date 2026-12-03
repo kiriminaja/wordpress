@@ -1,9 +1,9 @@
 <script lang="ts">
   import { AppRoot, Page, Section, Icon, Button as HeaderButton } from '@yan-ad/woopify';
-  import { Database, Truck, Webhook, FileText, RefreshCw as WoopifyRefresh } from '@lucide/svelte';
+  import { Database, Webhook, FileText, RefreshCw as WoopifyRefresh } from '@lucide/svelte';
   import { Download as WoopifyDownload } from '@lucide/svelte';
   
-  import { Badge, Button } from '@yan-ad/woopify';
+  import { DataTable, Banner, Button } from '@yan-ad/woopify';
   import { getWordPressAction, postWordPressRawAction } from '../wordpress/ajax';
   import type { TechnicalBootstrap } from './types';
   import GoogleMapsIntegration from './GoogleMapsIntegration.svelte';
@@ -17,6 +17,8 @@
     province_count: number;
     city_count: number;
   };
+
+  type CacheRow = { id: 'region' | 'couriers'; name: string; cached: boolean; entries: string; updated: string; validUntil: string; busy: boolean };
 
   type CourierRefresh = { count: number };
 
@@ -35,6 +37,18 @@
   let courierMessage = $state('');
   let regionError = $state(false);
   let courierError = $state(false);
+
+  const cacheRows = $derived<CacheRow[]>([
+    { id: 'region', name: bootstrap.i18n.regionTitle, cached: region.state === 'ready', entries: `${region.provinceCount} ${bootstrap.i18n.provinces}, ${region.cityCount} ${bootstrap.i18n.cities}`, updated: region.updated, validUntil: region.validUntil, busy: regionBusy },
+    { id: 'couriers', name: bootstrap.i18n.courierTitle, cached: couriers.cached, entries: `${couriers.count} ${bootstrap.i18n.couriers}`, updated: couriers.updated, validUntil: couriers.validUntil, busy: courierBusy },
+  ]);
+  const cacheColumns = $derived<import('@yan-ad/woopify').DataTableColumn<CacheRow>[]>([
+    { id: 'name', header: bootstrap.i18n.cacheName || 'Name', accessor: 'name', sortable: false },
+    { id: 'status', header: bootstrap.i18n.status, accessor: 'cached', sortable: false, badge: (_, row) => ({ label: row.cached ? bootstrap.i18n.cached : bootstrap.i18n.notCached, tone: row.cached ? 'success' : 'warning' }) },
+    { id: 'entries', header: bootstrap.i18n.cacheEntries || 'Entries', accessor: 'entries', sortable: false },
+    { id: 'updated', header: bootstrap.i18n.lastUpdated, accessor: (row) => row.updated || '—', sortable: false },
+    { id: 'validUntil', header: bootstrap.i18n.validUntil, accessor: (row) => row.validUntil || '—', sortable: false },
+  ]);
 
   function formatDate(date: Date): string {
     return date.toLocaleString('sv-SE');
@@ -129,84 +143,28 @@
   {#if bootstrap.googleMaps}
     <GoogleMapsIntegration bootstrap={bootstrap.googleMaps} />
   {/if}
-  <Section heading={bootstrap.i18n.regionTitle} subheading={bootstrap.i18n.regionDescription}>
+  <Section heading={bootstrap.i18n.cacheTitle || 'Cache'} padding="none">
     {#snippet graphic()}<Icon type={Database} />{/snippet}
-    {#snippet primaryAction()}
-      <Button disabled={regionBusy} loading={regionBusy} onclick={refreshRegion} variant="primary" icon={WoopifyRefresh}>
-        <span>
-          {bootstrap.i18n.refreshRegion}
-        </span>
-        </Button>
-    {/snippet}
-    {#snippet supplemental()}
-      <Badge tone={region.state === 'ready' ? 'success' : 'warning'}>{region.state === 'ready' ? bootstrap.i18n.cached : bootstrap.i18n.notCached}</Badge>
-    {/snippet}
-    <dl class="kiriof-diagnostics">
-      <div>
-        <dt>{bootstrap.i18n.provinces}</dt>
-        <dd>{region.provinceCount}</dd>
-      </div>
-      <div>
-        <dt>{bootstrap.i18n.cities}</dt>
-        <dd>{region.cityCount}</dd>
-      </div>
-      <div>
-        <dt>{bootstrap.i18n.lastUpdated}</dt>
-        <dd>{region.updated}</dd>
-      </div>
-      <div>
-        <dt>{bootstrap.i18n.validUntil}</dt>
-        <dd>{region.validUntil}</dd>
-      </div>
-    </dl>
-
-    {#if regionMessage}<span
-        class:error={regionError}
-        class="kiriof-section-message"
-        role={regionError ? 'alert' : 'status'}
-      >
-        {regionMessage}
-      </span>{/if}
-
-  </Section>
-
-  <Section heading={bootstrap.i18n.courierTitle} subheading={bootstrap.i18n.courierDescription}>
-    {#snippet graphic()}<Icon type={Truck} />{/snippet}
-    {#snippet primaryAction()}
-      <Button disabled={courierBusy} loading={courierBusy} onclick={refreshCouriers} variant="primary" icon={WoopifyRefresh}>
-        <span>
-          {bootstrap.i18n.flushCouriers}
-        </span>
-        </Button>
-    {/snippet}
-    {#snippet supplemental()}
-      <Badge tone={couriers.cached ? 'success' : 'warning'}>
-        {couriers.cached ? bootstrap.i18n.cached : bootstrap.i18n.notCached}
-      </Badge>
-    {/snippet}
-    <dl class="kiriof-diagnostics">
-      <div>
-        <dt>{bootstrap.i18n.couriers}</dt>
-        <dd>{couriers.count}</dd>
-      </div>
-      <div>
-        <dt>{bootstrap.i18n.lastUpdated}</dt>
-        <dd>{couriers.updated}</dd>
-      </div>
-      <div>
-        <dt>{bootstrap.i18n.validUntil}</dt>
-        <dd>{couriers.validUntil}</dd>
-      </div>
-    </dl>
-
-    {#if courierMessage}<span
-        class:error={courierError}
-        class="kiriof-section-message"
-        role={courierError ? 'alert' : 'status'}
-      >
-        {courierMessage}
-      </span>{/if}
-
+    <DataTable
+      data={cacheRows}
+      columns={cacheColumns}
+      getRowId={(row) => row.id}
+      accessibilityLabel={bootstrap.i18n.cacheTitle || 'Cache'}
+      selectable={false}
+      showFilterBar={false}
+      viewOptions={false}
+      rowActionsLabel={bootstrap.i18n.cacheAction || 'Action'}
+    >
+      {#snippet rowActionsCell({ row })}
+        <Button variant="tertiary" icon={WoopifyRefresh}
+          accessibilityLabel={`${bootstrap.i18n.refreshRegion}: ${row.name}`}
+          disabled={row.busy} loading={row.busy}
+          onclick={() => row.id === 'region' ? refreshRegion() : refreshCouriers()}
+        />
+      {/snippet}
+    </DataTable>
+    {#if regionMessage}<Banner tone={regionError ? 'critical' : 'info'}>{regionMessage}</Banner>{/if}
+    {#if courierMessage}<Banner tone={courierError ? 'critical' : 'info'}>{courierMessage}</Banner>{/if}
   </Section>
 
   <Section heading={bootstrap.i18n.callbacksTitle} subheading={bootstrap.i18n.callbacksDescription}>

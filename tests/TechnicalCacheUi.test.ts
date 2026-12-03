@@ -6,8 +6,12 @@ const bootstrap = readFileSync(new URL('../inc/Services/SettingsPageData.php', i
 
 test('Technical uses native small Page and consistent cache controls', () => {
   expect(component).toContain('<Page heading={bootstrap.toolbar.title} inlineSize="small">');
-  expect(component).toContain("region.state === 'ready' ? bootstrap.i18n.cached : bootstrap.i18n.notCached");
-  expect(component).toContain('couriers.cached ? bootstrap.i18n.cached : bootstrap.i18n.notCached');
+  expect(component).toContain("cached: region.state === 'ready'");
+  expect(component).toContain('row.cached ? bootstrap.i18n.cached : bootstrap.i18n.notCached');
+  expect(component).toContain('<DataTable');
+  expect(component).toContain('{#snippet rowActionsCell({ row })}');
+  expect(component).toContain("heading={bootstrap.i18n.cacheTitle || 'Cache'}");
+  expect(component).not.toContain('<dl class="kiriof-diagnostics">');
   expect(component).not.toContain('>{region.state}</Badge>');
   expect(component).not.toContain('regionBusy ? bootstrap.i18n.refreshing');
   expect(component).not.toContain('courierBusy ? bootstrap.i18n.flushing');

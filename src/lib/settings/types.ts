@@ -78,6 +78,10 @@ export type TechnicalBootstrap = {
     validUntil: string;
   };
   i18n: {
+    cacheTitle?: string;
+    cacheName?: string;
+    cacheEntries?: string;
+    cacheAction?: string;
     regionTitle: string;
     regionDescription: string;
     courierTitle: string;

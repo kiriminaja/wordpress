@@ -359,7 +359,11 @@ class SettingsPageData {
 				'validUntil' => $technical['courierValidUntil'],
 			),
 			'i18n'           => array(
-				'regionTitle'        => __( 'Region Coverage Cache', 'kiriminaja-official' ),
+				'cacheTitle'         => __( 'Cache', 'kiriminaja-official' ),
+                'cacheName'          => __( 'Name', 'kiriminaja-official' ),
+                'cacheEntries'       => __( 'Entries', 'kiriminaja-official' ),
+                'cacheAction'        => __( 'Action', 'kiriminaja-official' ),
+                'regionTitle'        => __( 'Region Coverage Cache', 'kiriminaja-official' ),
 				'regionDescription'  => __( 'Province and city data used for coupon area restrictions. Re-validate to fetch the latest data from the KiriminAja API.', 'kiriminaja-official' ),
 				'courierTitle'       => __( 'Courier List Cache', 'kiriminaja-official' ),
 				'courierDescription' => __( 'Courier names and types fetched from the KiriminAja API. Used for proper labelling in the transactions filter and coupon courier restrictions. Cached for 24 hours.', 'kiriminaja-official' ),
