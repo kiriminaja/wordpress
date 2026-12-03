@@ -159,8 +159,8 @@
     onSave={save}
     onDiscard={discard}
   />
-  <Page heading={bootstrap.toolbar.title}>
-    <div class="!grid w-full min-w-0 gap-4">
+  <Page heading={bootstrap.toolbar.title} inlineSize="small">
+    <div class="grid! w-full min-w-0 gap-4">
       {#if loading}
         <div
           class="flex min-h-40 flex-col items-center justify-center gap-3 text-sm text-muted-foreground"

@@ -140,7 +140,7 @@ describe('Production native domain Combobox fields (Happy DOM, not browser E2E)'
       { service_code: 'OLD', service_name: 'Retired', raw_price: 9000, disabled: true },
       { service_code: 'REG', service_name: 'Regular', price: 'Rp 12.345' },
       { service_code: 'EXP', service_name: 'Express', raw_price: 25000 },
-      { service_code: 'FREE', service_name: 'Free' },
+      { service_code: 'FREE', service_name: 'Free', raw_price: 0 },
     ] });
     try {
       await h.key('ArrowDown');
