@@ -29,45 +29,9 @@
 .kiriof-payment-methods {
   @apply !grid !gap-2.5;
 }
-.kiriof-payment-method-card {
-  @apply !grid !w-full !box-border [grid-template-columns:42px_minmax(0,1fr)_18px] !items-center !gap-3 ![padding:11px_12px] !border !border-solid !border-border !rounded-lg !bg-background !text-foreground !cursor-pointer !ring-0 !shadow-none [transition:border-color_120ms_ease,background-color_120ms_ease,box-shadow_120ms_ease];
-}
-.kiriof-payment-method-card:hover {
-  @apply !border-ring !bg-accent;
-}
-.kiriof-payment-method-card.is-disabled {
-  @apply cursor-not-allowed opacity-60;
-}
-.kiriof-payment-method-card.is-selected {
-  @apply !border-primary ![box-shadow:inset_0_0_0_1px_var(--primary)];
-}
-.kiriof-payment-method-card:has(:focus-visible) {
-  @apply !outline-2 !outline-solid !outline-ring !outline-offset-2;
-}
-.kiriof-payment-method-card > .kiriof-payment-method-option[data-slot='field'] {
-  @apply !contents !p-0;
-}
 .kiriof-instant-process-dialog [data-slot='collapsible-content'][hidden],
 .kiriof-instant-process-dialog [data-slot='collapsible-content'][data-state='closed'] {
   @apply !hidden;
-}
-.kiriof-payment-method-card__icon {
-  @apply grid [width:40px] [height:40px] place-items-center border border-border rounded-lg bg-muted text-primary;
-}
-.kiriof-payment-method-card__icon svg {
-  @apply [width:21px] [height:21px];
-}
-.kiriof-payment-method-card__copy {
-  @apply grid [gap:2px];
-}
-.kiriof-payment-method-card__copy strong {
-  @apply [font-size:13px];
-}
-.kiriof-payment-method-card__copy span {
-  @apply text-muted-foreground text-xs [line-height:1.4];
-}
-.kiriof-payment-method-card [data-slot='radio-group-item'] {
-  @apply !m-0;
 }
 .kiriof-admin-list-card:has(.kiriof-admin-list-search[data-disabled='true'])::after {
   @apply absolute inset-0 z-20 bg-background/40 cursor-progress pointer-events-none;

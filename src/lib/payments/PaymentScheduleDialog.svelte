@@ -5,9 +5,8 @@
   guardModalDismissal(guardedModalId, () => submitting);
   import { isValidPickupSchedule } from '$lib/transactions/pickup-schedule';
   import { untrack } from 'svelte';
-  import { Banner, Button, Modal } from '@yan-ad/woopify';
-  import { CircleAlert } from '@lucide/svelte';
-  import * as RadioGroup from '$lib/components/ui/radio-group';
+  import { Banner, Button, Modal, ChoiceList, Icon } from '@yan-ad/woopify';
+  import { CircleAlert, CircleCheck } from '@lucide/svelte';
 
   import { CancelledPaymentError, requestPayment } from './payment-request';
 
@@ -187,22 +186,22 @@
           </strong>
         </div>
       </div>
-      <RadioGroup.Root bind:value={selectedSchedule} class="!grid gap-2">
-        {#each schedules as schedule (schedule.clock)}
-          <label
-            class="!flex cursor-pointer !items-center gap-3 rounded-lg border border-border p-3 has-[[data-state=checked]]:border-primary has-[[data-state=checked]]:bg-primary/5"
-          >
-            <RadioGroup.Item value={schedule.clock} />
-            <span class="text-sm font-medium text-foreground">
-              {schedule.label}
-            </span>
-          </label>
-        {:else}
-          <p class="m-0 text-sm text-muted-foreground">
-            {i18n.noSchedule ?? 'No pickup schedule is available.'}
-          </p>
-        {/each}
-      </RadioGroup.Root>
+      {#if schedules.length}
+        <ChoiceList
+          variant="card"
+          label={i18n.schedule ?? 'Pickup schedule'}
+          name="pickup-schedule"
+          required
+          disabled={submitting}
+          bind:value={selectedSchedule}
+          bind:values={() => selectedSchedule ? [selectedSchedule] : [], (next) => { selectedSchedule = next[0] ?? ''; }}
+          options={schedules.map((schedule) => ({ value: schedule.clock, label: schedule.label }))}
+        >
+          {#snippet checkIcon({ selected })}{#if selected}<Icon type={CircleCheck} />{/if}{/snippet}
+        </ChoiceList>
+      {:else}
+        <p>{i18n.noSchedule ?? 'No pickup schedule is available.'}</p>
+      {/if}
     {/if}
     {#if error}<div class="!grid gap-2">
         <Banner tone="critical" icon={CircleAlert}>{error}</Banner>

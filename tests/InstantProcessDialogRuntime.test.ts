@@ -301,14 +301,14 @@ describe('InstantProcessDialog compiled Svelte 5 lifecycle (real DOM)', () => {
   runtimeTest('payment radio cards show the 4B balance and guard genuinely insufficient or unknown credit', async () => {
     const h = await fixture(); try {
       await h.reply(h.quote('balance', ['qris','credit']));
-      expect([...h.target.querySelectorAll('input[type="radio"]')].map((radio: any)=>radio.id)).toEqual(['instant-method-credit','instant-method-qris']);
-      expect(h.query('#instant-method-credit').checked).toBe(true);
+      expect([...h.target.querySelectorAll('input[type="radio"]')].map((radio: any)=>radio.value)).toEqual(['credit','qris']);
+      expect(h.query('input[type="radio"][value="credit"]').checked).toBe(true);
       expect(h.target.textContent).toContain('Remaining Credit 4.000.724.100');
       expect(h.query('select')).toBeNull(); expect(h.query('[role="radiogroup"]')).toBeTruthy();
       expect(h.target.textContent).toContain('4.000.724.100');
       expect(h.query('#instant-credit-pin')).toBeNull();
-      await h.click(h.query('#instant-method-credit'));
-      expect(h.query('#instant-method-credit').checked).toBe(true);
+      await h.click(h.query('input[type="radio"][value="credit"]'));
+      expect(h.query('input[type="radio"][value="credit"]').checked).toBe(true);
       expect(h.button('instantContinuePayment').disabled).toBe(false);
       await h.click(h.button('instantContinuePayment')); await h.change('#instant-credit-pin', '123456');
       await h.click(h.button('instantBackSummary'));
@@ -321,9 +321,13 @@ describe('InstantProcessDialog compiled Svelte 5 lifecycle (real DOM)', () => {
     for (const balance of [null, 0, 5999, '4000724100', -1, Infinity]) {
       const h = await fixture(); try {
         await h.reply({ ...h.quote('balance', ['credit','qris']), credit_balance: balance });
-        expect(h.query('#instant-method-credit').disabled).toBe(true);
-        expect(h.query('#instant-method-qris').disabled).toBe(false);
-        expect(h.query('#instant-method-qris').checked).toBe(true);
+        expect(h.query('input[type="radio"][value="credit"]').disabled).toBe(true);
+        expect(h.query('input[type="radio"][value="qris"]').disabled).toBe(false);
+        expect(h.query('input[type="radio"][value="qris"]').checked).toBe(true);
+        await h.click(h.query('input[type="radio"][value="credit"]'));
+        expect(h.query('input[type="radio"][value="credit"]').checked).toBe(false);
+        expect(h.query('input[type="radio"][value="qris"]').checked).toBe(true);
+        expect(h.requests).toHaveLength(1);
         expect(h.query('#instant-credit-pin')).toBeNull();
       } finally { await h.cleanup(); }
     }

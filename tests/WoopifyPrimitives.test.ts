@@ -5,7 +5,7 @@ import { compile, compileModule } from 'svelte/compiler';
 import { happy } from './helpers/ui-runtime';
 
 const root = resolve(import.meta.dir, '..');
-const removed = ['tabs', 'spinner', 'separator', 'label', 'field', 'empty'];
+const removed = ['tabs', 'spinner', 'separator', 'label', 'field', 'empty', 'radio-group'];
 function sources(directory: string): string[] {
   return readdirSync(directory, { withFileTypes: true }).flatMap(entry => {
     const path = join(directory, entry.name);
@@ -16,7 +16,7 @@ function sources(directory: string): string[] {
 test('removed primitive directories stay absent and source consumers cannot import them', () => {
   for (const name of removed) expect(existsSync(join(root, 'src/lib/components/ui', name)), name).toBe(false);
   for (const path of sources(join(root, 'src'))) {
-    expect(readFileSync(path, 'utf8'), path).not.toMatch(/components\/ui\/(?:tabs|spinner|separator|label|field|empty)(?:[/'"]|$)/);
+    expect(readFileSync(path, 'utf8'), path).not.toMatch(/components\/ui\/(?:tabs|spinner|separator|label|field|empty|radio-group)(?:[/'"]|$)/);
   }
 });
 
@@ -87,27 +87,44 @@ describe('real ChoiceList payment controls (Happy DOM, not browser layout)', () 
     try {
       const group = h.target.querySelector('fieldset[role="radiogroup"]')!;
       expect(h.target.querySelector(`#${group.getAttribute('aria-labelledby')}`)?.textContent).toContain('Payment method');
-      expect(group.getAttribute('aria-required')).toBe('true');
+      expect(group.getAttribute('data-variant')).toBe('card');
       expect(group.getAttribute('aria-invalid')).toBe('true');
       expect([...h.target.querySelectorAll<HTMLInputElement>('input[type="radio"]')].map(node => node.value)).toEqual(['credit', 'qris']);
       for (const value of ['credit', 'qris']) {
         const input = h.radio(value);
         expect(input.required).toBe(true);
-        expect(input.getAttribute('aria-invalid')).toBe('true');
+        expect(input.getAttribute('data-error')).toBe('true');
         expect(input.name).toBe('payment');
         expect(h.target.querySelector(`label[for="${input.id}"]`)).not.toBeNull();
-        expect(input.getAttribute('aria-describedby')).toBe(`${input.id}-details`);
-        expect(h.target.querySelector(`#${input.id}-details`)).not.toBeNull();
+        const descriptions = input.getAttribute('aria-describedby')!.split(/\s+/);
+        expect(descriptions.length).toBe(2);
+        for (const id of descriptions) expect(h.target.ownerDocument.getElementById(id)).not.toBeNull();
+        expect(descriptions).toContain(group.getAttribute('aria-describedby')!);
+        const label = h.target.querySelector(`label[for="${input.id}"]`)!;
+        expect(input.closest('.woopify-choice-card')).not.toBeNull();
+        expect(label.querySelector(`.graphic svg[data-payment-icon="${value === 'credit' ? 'ka-credit' : 'qris'}"]`)).not.toBeNull();
+        expect(label.querySelector('.check-icon svg')).toBeNull();
       }
+      expect(h.target.ownerDocument.getElementById(group.getAttribute('aria-describedby')!)?.textContent).toContain('Payment method');
       expect(h.target.textContent).toContain('Balance 4.000.724.100');
       h.radio('qris').click(); await h.settle();
       expect(h.host.selection()).toBe('qris'); expect(h.host.callbacks()).toEqual(['qris']);
+      expect(h.radio('qris').closest('label')?.querySelector('.check-icon svg.lucide-circle-check')).not.toBeNull();
+      const ids = [...h.target.querySelectorAll('svg [id]')].map(node => node.id);
+      expect(new Set(ids).size).toBe(ids.length);
+      for (const node of h.target.querySelectorAll('svg [fill], svg [clip-path]')) {
+        const reference = (node.getAttribute('fill') || node.getAttribute('clip-path') || '').match(/^url\(#(.+)\)$/);
+        if (reference) expect([...node.closest('svg')!.querySelectorAll('[id]')].some(target => target.id === reference[1])).toBe(true);
+      }
+
       h.radio('credit').click(); await h.settle();
       expect(h.host.selection()).toBe('credit'); expect(h.host.callbacks()).toEqual(['qris', 'credit']);
       expect(h.radio('qris').checked).toBe(false);
+      expect(h.radio('qris').closest('label')?.querySelector('.check-icon svg')).toBeNull();
+      expect(h.radio('credit').closest('label')?.querySelector('.check-icon svg.lucide-circle-check')).not.toBeNull();
       h.host.update({ required: false, invalid: false }); await h.settle();
-      expect(group.getAttribute('aria-required')).toBe('false'); expect(group.hasAttribute('aria-invalid')).toBe(false);
-      expect(h.radio('credit').required).toBe(false); expect(h.radio('credit').hasAttribute('aria-invalid')).toBe(false);
+      expect(group.hasAttribute('aria-invalid')).toBe(false);
+      expect(h.radio('credit').required).toBe(false); expect(h.radio('credit').hasAttribute('data-error')).toBe(false);
       h.host.update({ disabled: true }); await h.settle();
       expect((group as HTMLFieldSetElement).disabled).toBe(true);
       expect(h.radio('qris').disabled).toBe(true);

@@ -4,7 +4,7 @@
   const guardedModalId = $props.id();
   guardModalDismissal(guardedModalId, () => submitting);
   import { Modal, Banner, PinInput, ButtonGroup, Button, Select, Stack } from '@yan-ad/woopify';
-  import { CircleAlert } from '@lucide/svelte';
+  import { CircleAlert, Info } from '@lucide/svelte';
   import PaymentMethodSelector from '$lib/payments/PaymentMethodSelector.svelte';
   import ShipmentSummarySkeleton from '$lib/payments/ShipmentSummarySkeleton.svelte';
   import ShipmentOperationProgress from '$lib/payments/ShipmentOperationProgress.svelte';
@@ -342,15 +342,9 @@
     if (!nextOpen && submitting) return;
     open = nextOpen;
   }}
-  heading={label('schedulePickupTitle', 'Schedule for Pickup')}
+  heading={label('processShipment', 'Process Shipment')}
   size="base"
 >
-  <p class="m-0">
-    {label(
-      'schedulePickupDescription',
-      'Choose a pickup date and time for the selected transactions.',
-    )}
-  </p>
 
   {#if submitting}<ShipmentOperationProgress label={label('processing', 'Processing…')} />{/if}
   {#if phase === 'loading'}
@@ -427,11 +421,9 @@
           required
         />
       {:else}
-        {#if !paymentRequired}<p
-            class="m-0 rounded-md bg-muted px-3 py-2 text-sm text-muted-foreground"
-          >
+        {#if !paymentRequired}<Banner tone="info" icon={Info}>
             {label('noPaymentRequired', 'No payment method is required for this pickup.')}
-          </p>{/if}
+          </Banner>{/if}
       {/if}
     </Stack>
     {#if errorMessage}<Banner tone="critical" icon={CircleAlert}>{errorMessage}</Banner>{/if}
@@ -440,11 +432,11 @@
   {#snippet secondaryActions()}
     <ButtonGroup>
       {#if phase === 'pin'}
-        <Button variant="tertiary" disabled={submitting} onclick={backToSummary}>
+        <Button variant="secondary" disabled={submitting} onclick={backToSummary}>
           {label('instantBackSummary', 'Back to Summary')}
         </Button>
       {:else}
-        <Button variant="tertiary" disabled={submitting} onclick={close}>
+        <Button variant="secondary" disabled={submitting} onclick={close}>
           {label('close', 'Close')}
         </Button>
       {/if}

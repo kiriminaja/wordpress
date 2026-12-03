@@ -112,6 +112,7 @@ async function fixture({
   balance = 4000000000,
   fee = 50000,
   hasPin = true,
+  top = false,
   status = 200,
   reject = false,
   pending = false,
@@ -157,7 +158,7 @@ async function fixture({
       if (action === 'kiriof_request_pickup_summary')
         data = { transaction_summary: { count_non_cod: 1, sum_fee_non_cod: fee } };
       if (action === 'kiriof_get_payment_method_config')
-        data = { is_top: false, ka_credit_enabled: true, has_pin: hasPin };
+        data = { is_top: top, ka_credit_enabled: true, has_pin: hasPin };
       if (action === 'kiriof_get_credit_balance') {
         if (pending)
           await new Promise<void>((resolve) => {
@@ -214,7 +215,7 @@ async function fixture({
     requests,
     settle,
     credit: () =>
-      target.querySelector('#pickup-method-credit') as HTMLInputElement,
+      target.querySelector('input[type="radio"][value="credit"]') as HTMLInputElement,
     close: async () => {
       host.close();
       await settle();
@@ -239,7 +240,7 @@ describe('Express pickup KA Credit (compiled Svelte with shared payment componen
   for (const dismissal of ['close button', 'escape']) test(`submitting pickup stays open after native ${dismissal}`, async () => {
     const h = await fixture(); try {
       const dialog = h.target.querySelector('dialog[open]')!;
-      expect(dialog.querySelector('h1')?.textContent).toBe('Schedule for Pickup');
+      expect(dialog.querySelector('h1')?.textContent).toBe('Process Shipment');
       h.credit().click(); await h.settle();
       actionButton(h.target).click(); await h.settle();
       const input = h.target.querySelector<HTMLInputElement>('#kiriof-pickup-pin') ?? h.target.querySelector<HTMLInputElement>('input[type="password"]')!;
@@ -257,7 +258,22 @@ describe('Express pickup KA Credit (compiled Svelte with shared payment componen
       expect(h.target.querySelector('[role="alert"]')?.textContent).toContain('Invalid PIN');
     } finally { await h.cleanup(); }
   });
+  test('Process Shipment uses secondary Close and native informational no-payment feedback', async () => {
+    const h = await fixture({ top: true });
+    try {
+      expect(h.target.querySelector('dialog h1')?.textContent).toBe('Process Shipment');
+      expect(h.target.textContent).not.toContain('Choose a pickup date and time for the selected transactions.');
+      const notice = [...h.target.querySelectorAll('.banner')].find(node => node.textContent?.includes('No payment method is required'))!;
+      expect(notice).toBeDefined();
+      expect(notice.getAttribute('data-tone')).toBe('info');
+      expect(notice.querySelector('svg.lucide-info')).not.toBeNull();
+      const close = [...h.target.querySelectorAll('footer button')].find(button => button.textContent?.trim() === 'Close')!;
+      expect(close.getAttribute('data-variant')).toBe('secondary');
+    } finally { await h.cleanup(); }
+  });
+
   test('native pickup Select exposes labelled comboboxes and commits an option through its real popup', async () => {
+    setSystemTime(new Date('2026-09-30T07:00:00+07:00'));
     const h = await fixture();
     try {
       const trigger = h.target.querySelector<HTMLButtonElement>('#kiriof-pickup-time')!;
@@ -515,8 +531,9 @@ describe('Express pickup KA Credit (compiled Svelte with shared payment componen
       expect(
         h.target.querySelector(`#${group.getAttribute('aria-labelledby')}`)?.textContent,
       ).toContain('Metode pembayaran');
-      expect(h.target.querySelector('label[for="pickup-method-credit"]')).not.toBeNull();
-      expect(h.target.querySelector('label[for="pickup-method-qris"]')).not.toBeNull();
+      for (const radio of h.target.querySelectorAll<HTMLInputElement>('input[type="radio"]')) {
+        expect(h.target.querySelector(`label[for="${radio.id}"]`)).not.toBeNull();
+      }
       (actionButton(h.target) as HTMLButtonElement).click();
       await h.settle();
       const input = h.target.querySelector('#kiriof-pickup-pin') as HTMLInputElement;
@@ -632,7 +649,7 @@ describe('Express pickup KA Credit (compiled Svelte with shared payment componen
         expect(h.credit().disabled).toBe(true);
         expect(
           h.target
-            .querySelector('label[for="pickup-method-credit"]')
+            .querySelector(`label[for="${h.credit().id}"]`)
             ?.classList.contains('disabled'),
         ).toBe(true);
         expect(h.target.textContent).toContain(
@@ -641,11 +658,13 @@ describe('Express pickup KA Credit (compiled Svelte with shared payment componen
         expect(h.target.textContent).toContain(
           options.hasPin === false ? 'Set a PIN' : 'Insufficient credit',
         );
-        expect(h.credit().getAttribute('aria-describedby')).toBe('pickup-method-credit-details');
-        const descriptions = h.target.querySelectorAll('#pickup-method-credit-details p');
-        expect(descriptions.length).toBeGreaterThan(0);
-        for (const description of descriptions)
-          expect(description.classList.contains('m-0')).toBe(true);
+        const describedBy = h.credit().getAttribute('aria-describedby')!;
+        expect(describedBy).toBeTruthy();
+        for (const id of describedBy.split(/\s+/)) {
+          expect(h.target.ownerDocument.getElementById(id)?.textContent).toContain('Remaining Credit');
+        }
+        h.credit().click(); await h.settle();
+        expect(h.credit().checked).toBe(false);
       } finally {
         await h.cleanup();
       }
@@ -668,9 +687,13 @@ describe('Express pickup KA Credit (compiled Svelte with shared payment componen
         expect(h.credit().disabled).toBe(true);
         expect(h.target.textContent).toContain('Unable to verify credit balance.');
         expect(h.target.textContent).not.toContain('Remaining Credit');
-        expect(h.target.querySelector<HTMLInputElement>('#pickup-method-qris')?.checked).toBe(
+        expect(h.target.querySelector<HTMLInputElement>('input[type="radio"][value="qris"]')?.checked).toBe(
           true,
         );
+        h.credit().click(); await h.settle();
+        expect(h.credit().checked).toBe(false);
+        expect(h.target.querySelector<HTMLInputElement>('input[type="radio"][value="qris"]')?.checked).toBe(true);
+        expect(h.requests.some(request => request.get('action') === 'kiriof_request_pickup_transaction')).toBe(false);
       } finally {
         await h.cleanup();
       }

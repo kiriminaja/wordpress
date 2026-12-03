@@ -69,23 +69,8 @@ test('rescheduling filters expired API slots and rechecks full-hour API selectio
       Object.defineProperty(globalThis, key, { configurable: true, writable: true, value });
     }
     const put = (name: string, source: string) => writeFileSync(join(directory, name), source);
-    put(
-      'Root.svelte',
-      `<script>let {children, value = $bindable('')} = $props();</script><div>{@render children?.()}</div>`,
-    );
-    put('Item.svelte', `<script>let {value} = $props();</script><input type="radio" {value} />`);
-    put(
-      'Button.svelte',
-      `<script>let {children, onclick} = $props();</script><button {onclick}>{@render children?.()}</button>`,
-    );
-    put(
-      'radio.ts',
-      `export {default as Root} from './Root.svelte'; export {default as Item} from './Item.svelte';`,
-    );
-    put('button.ts', `export {default as Button} from './Button.svelte';`);
     let source = readFileSync(join(root, 'src/lib/payments/PaymentScheduleDialog.svelte'), 'utf8');
     for (const [from, to] of Object.entries({
-      '$lib/components/ui/radio-group': './radio.ts',
       '$lib/transactions/pickup-schedule': join(root, 'src/lib/transactions/pickup-schedule.ts'),
       './payment-request': join(root, 'src/lib/payments/payment-request.ts'),
     }))
@@ -141,6 +126,18 @@ test('rescheduling filters expired API slots and rechecks full-hour API selectio
       '2026-09-30 10:00:00',
       '2026-09-30 21:00:00',
     ]);
+    const group = target.querySelector('fieldset[role="radiogroup"]')!;
+    expect(group.getAttribute('data-variant')).toBe('card');
+    const radios = [...group.querySelectorAll<HTMLInputElement>('input[type="radio"]')];
+    expect(radios.every(radio => radio.required)).toBe(true);
+    expect(radios[0].checked).toBe(true);
+    expect(radios[0].closest('label')?.querySelector('.check-icon svg.lucide-circle-check')).not.toBeNull();
+    expect(radios[1].closest('label')?.querySelector('.check-icon svg')).toBeNull();
+    radios[1].click(); await settle();
+    expect(radios[1].checked).toBe(true);
+    expect(radios[1].closest('label')?.querySelector('.check-icon svg.lucide-circle-check')).not.toBeNull();
+    expect(radios[0].closest('label')?.querySelector('.check-icon svg')).toBeNull();
+    radios[0].click(); await settle();
     setSystemTime(new Date('2026-09-30T09:00:01+07:00'));
     (Array.from(target.querySelectorAll('button')).at(-1) as HTMLButtonElement).click();
     await settle();
@@ -153,6 +150,7 @@ test('rescheduling filters expired API slots and rechecks full-hour API selectio
     await settle();
     expect(requests).toHaveLength(2);
     expect(requests[1].get('data[schedule]')).toBe('2026-09-30 21:00:00');
+    expect((target.querySelector('input[type="radio"]') as HTMLInputElement).disabled).toBe(true);
     const dialog = target.querySelector('dialog[open]')!;
     expect(dialog.querySelector('h1')?.textContent).toBe('Schedule for Pickup');
     (dialog.querySelector('header button') as HTMLButtonElement).click();

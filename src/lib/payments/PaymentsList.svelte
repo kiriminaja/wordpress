@@ -3,8 +3,8 @@
   import { Page } from '@yan-ad/woopify';
   import { CreditCard as PaymentIcon, CalendarClock as ScheduleIcon, Eye as ViewIcon, Truck, Zap } from '@lucide/svelte';
   import { X as WoopifyX } from '@lucide/svelte';
-  import { QrCode as WoopifyQrcode } from '@lucide/svelte';
-  import { Landmark as WoopifyBuildingBank } from '@lucide/svelte';
+  import QRISIcon from './icons/QRISIcon.svelte';
+  import KACreditIcon from './icons/KACreditIcon.svelte';
   import { Button, Tooltip } from '@yan-ad/woopify';
   import { CircleCheck as BadgeCircleCheck, Clock as BadgeClock } from '@lucide/svelte';
   import { DataTable, ButtonGroup } from '@yan-ad/woopify';
@@ -158,7 +158,7 @@
     { id: 'deliveryType', header: bootstrap.i18n.deliveryType, accessor: 'deliveryType', sortable: false, badge: (_, row) => ({ label: row.deliveryType === 'instant' ? bootstrap.i18n.instant : bootstrap.i18n.regular, tone: row.deliveryType === 'instant' ? 'info' : 'neutral', icon: row.deliveryType === 'instant' ? Zap : Truck }) },
     { id: 'fees', header: bootstrap.i18n.fees, accessor: 'fees', sortable: false },
     { id: 'orders', header: bootstrap.i18n.orders, accessor: 'orders', sortable: false },
-    { id: 'method', header: bootstrap.i18n.paymentMethod, accessor: 'method', sortable: false, badge: (value, row) => ({ label: String(value), tone: row.method === 'QRIS' ? 'info' : 'neutral', icon: row.method === 'QRIS' ? WoopifyQrcode : WoopifyBuildingBank }) },
+    { id: 'method', header: bootstrap.i18n.paymentMethod, accessor: 'method', sortable: false, badge: (value, row) => ({ label: String(value), tone: row.method === 'QRIS' ? 'info' : 'neutral', icon: row.method === 'QRIS' ? QRISIcon : KACreditIcon }) },
     { id: 'status', header: bootstrap.i18n.paymentStatus, accessor: 'status', sortable: false, badge: (_, row) => ({ label: bootstrap.statusTabs.find((tab) => tab.value === row.status)?.label ?? row.status, tone: row.status === 'cancelled' ? 'critical' : row.status === 'paid' ? 'success' : 'warning', icon: row.status === 'cancelled' ? WoopifyX : row.status === 'paid' ? BadgeCircleCheck : BadgeClock }) },
   ]);
 </script>

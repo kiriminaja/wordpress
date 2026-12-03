@@ -443,7 +443,6 @@
   heading={text('processShipment')}
   size="base"
 >
-  <p class="m-0">{text('instantReviewDescription')}</p>
   <div class="grid max-h-[60vh] gap-3 overflow-y-auto">
     {#if busy && !quote && !dispatching}<ShipmentSummarySkeleton
         variant="instant"
@@ -645,7 +644,7 @@
           {text('instantBackSummary')}
         </Button>
       {:else}
-        <Button variant="tertiary" disabled={busy} onclick={close}>
+        <Button variant="secondary" disabled={busy} onclick={close}>
           {text('instantClose')}
         </Button>
       {/if}
