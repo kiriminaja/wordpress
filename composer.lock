@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "851f9fc8230673687a3ee69a72282cd5",
+    "content-hash": "f1d0bd5f3a75315a0f73a4c78c07c216",
     "packages": [
         {
             "name": "clue/stream-filter",
@@ -62,16 +62,16 @@
         },
         {
             "name": "kiriminaja/kiriminaja-php",
-            "version": "2.1.7",
+            "version": "2.1.9",
             "source": {
                 "type": "git",
                 "url": "https://github.com/kiriminaja/php.git",
-                "reference": "980d4618ae1b4a07dae9e1004be683522ced3978"
+                "reference": "d786a73d1d4555baa09e1251ff4a5358e42bf361"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/kiriminaja/php/zipball/980d4618ae1b4a07dae9e1004be683522ced3978",
-                "reference": "980d4618ae1b4a07dae9e1004be683522ced3978",
+                "url": "https://api.github.com/repos/kiriminaja/php/zipball/d786a73d1d4555baa09e1251ff4a5358e42bf361",
+                "reference": "d786a73d1d4555baa09e1251ff4a5358e42bf361",
                 "shasum": ""
             },
             "require": {
@@ -79,6 +79,19 @@
                 "nyholm/psr7": "^1.8",
                 "php": ">=8.1",
                 "php-http/curl-client": "^2.4"
+            },
+            "require-dev": {
+                "brianium/paratest": "^7.3 <7.9",
+                "illuminate/config": "^10.0||^11.0||^12.0",
+                "illuminate/container": "^10.0||^11.0||^12.0",
+                "illuminate/contracts": "^10.0||^11.0||^12.0",
+                "illuminate/support": "^10.0||^11.0||^12.0",
+                "mockery/mockery": "^1.6"
+            },
+            "suggest": {
+                "codeigniter4/framework": "Required for the CodeIgniter 4 cache adapter and bootstrap helper",
+                "illuminate/contracts": "Required for Laravel cache store integration",
+                "illuminate/support": "Required for Laravel service provider integration"
             },
             "type": "library",
             "extra": {
@@ -90,11 +103,10 @@
             },
             "autoload": {
                 "psr-4": {
-                    "KiriminAja\\": [
-                        "src/"
-                    ]
+                    "KiriminAja\\": "src/"
                 }
             },
+            "notification-url": "https://packagist.org/downloads/",
             "license": [
                 "MIT"
             ],
@@ -119,9 +131,9 @@
             ],
             "support": {
                 "issues": "https://github.com/kiriminaja/php/issues",
-                "source": "https://github.com/kiriminaja/php/tree/2.1.7"
+                "source": "https://github.com/kiriminaja/php/tree/2.1.9"
             },
-            "time": "2026-10-21T10:14:46+00:00"
+            "time": "2026-12-03T08:30:27+00:00"
         },
         {
             "name": "nyholm/psr7",

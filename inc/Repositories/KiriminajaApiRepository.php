@@ -211,17 +211,80 @@ class KiriminajaApiRepository extends KiriminAjaApi {
     }
 
     public function processSetupKey( $payload ) {
-        return $this->post(
-            '/api/service/api-request/integrate',
+        // Pairing bootstraps credentials. Keep it independent of SDK cache and
+        // use WordPress's certificate bundle, proxy configuration and HTTP hooks.
+        global $wp_version;
+        $agent = sprintf(
+            'KiriminAjaOfficial/%s WordPress/%s WooCommerce/%s PHP/%s; %s',
+            defined( 'KIRIOF_VERSION' ) ? KIRIOF_VERSION : 'unknown',
+            $wp_version ?? 'unknown',
+            defined( 'WC_VERSION' ) ? WC_VERSION : 'unknown',
+            PHP_VERSION,
+            get_bloginfo( 'url' )
+        );
+        try {
+            $response = wp_remote_post(
+                $this->base_url . '/api/service/api-request/integrate',
+                array(
+                    'timeout'             => 30,
+                    // Do not forward the setup key through a redirect.
+                    'redirection'         => 0,
+                    'sslverify'           => true,
+                    'limit_response_size' => 1048576,
+                    'user-agent'          => 'wordpress',
+                    'headers'             => array(
+                        'Content-Type' => 'application/json',
+                        'Accept'       => 'application/json',
+                        'User-Agent'   => 'wordpress',
+                        'X-WP-Agent'   => $agent,
+                    ),
+                    'body'                => wp_json_encode(
+                        array(
+                            'setup_key'    => $payload['setup_key'],
+                            'callback_url' => $payload['callback_url'],
+                        )
+                    ),
+                )
+            );
+            if ( is_wp_error( $response ) ) {
+                return $this->setup_failure( 'transport_error' );
+            }
+            $http_status = (int) wp_remote_retrieve_response_code( $response );
+            $body = json_decode( wp_remote_retrieve_body( $response ) );
+            if ( $http_status < 200 || $http_status >= 300 ) {
+                return $this->setup_failure( 'http_error', $http_status );
+            }
+            if ( ! is_object( $body ) || ! isset( $body->status ) || ! is_bool( $body->status ) ) {
+                return $this->setup_failure( 'invalid_response', $http_status );
+            }
+            if ( ! $body->status ) {
+                return $this->setup_failure( 'setup_rejected', $http_status );
+            }
+            if ( ! isset( $body->result ) || ! is_object( $body->result )
+                || ! is_string( $body->result->api_key ?? null ) || '' === trim( $body->result->api_key )
+                || ! is_string( $body->result->oid_prefix ?? null ) || '' === trim( $body->result->oid_prefix ) ) {
+                return $this->setup_failure( 'invalid_response', $http_status );
+            }
+            return array( 'status' => true, 'data' => $body );
+        } catch ( \Throwable $throwable ) {
+            // Exceptions and response bodies may contain setup keys or tokens.
+            return $this->setup_failure( 'transport_error' );
+        }
+    }
+
+    /** Record only fixed diagnostics; never log pairing payloads or responses. */
+    private function setup_failure( string $code, ?int $http_status = null ): array {
+        kiriof_log(
+            'error',
+            'KiriminAja account pairing failed.',
             array(
-                'setup_key'    => $payload['setup_key'],
-                'callback_url' => $payload['callback_url'],
-            ),
-            array(
-                'source'    => 'kiriminaja_settings',
-                'operation' => 'process_setup_key',
+                'source'      => 'kiriminaja_settings',
+                'operation'   => 'process_setup_key',
+                'error_code'  => $code,
+                'http_status' => $http_status,
             )
         );
+        return array( 'status' => false, 'data' => null, 'error_code' => $code, 'http_status' => $http_status );
     }
 
     public function getPayment( $payload ) {
