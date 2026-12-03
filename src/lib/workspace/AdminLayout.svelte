@@ -75,10 +75,10 @@
     {/if}
   {/snippet}
 
-  {#if outlet}
-    {@const PageComponent = outlet.component}
-    <PageComponent bind:this={pageInstance} {...outlet.props} />
-  {/if}
+  {#each outlet ? [outlet] : [] as route (route.key)}
+    {@const PageComponent = route.component}
+    <PageComponent bind:this={pageInstance} {...route.props} />
+  {/each}
 
   {#if page.toolbar.announcement}
     {#await import('$lib/ui/RevampAnnouncementDialog.svelte') then dialog}

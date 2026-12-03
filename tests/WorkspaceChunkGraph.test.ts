@@ -65,8 +65,9 @@ test('workspace statically owns its persistent layout rather than loading per-ro
   expect(source).toContain("from '@yan-ad/woopify'");
   expect(source.match(/<AppRoot\b/g) ?? []).toHaveLength(1);
   expect(source).not.toContain('{#key page.key}');
-  expect(source).toContain('{#if outlet}');
-  expect(source).toContain('<PageComponent bind:this={pageInstance} {...outlet.props} />');
+  expect(source).toContain('{#each outlet ? [outlet] : [] as route (route.key)}');
+  expect(source).toContain('<PageComponent bind:this={pageInstance} {...route.props} />');
+  expect(source).not.toContain('{...outlet.props}');
 });
 
 function chunk(key: string): ManifestChunk {
