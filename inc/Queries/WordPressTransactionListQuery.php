@@ -136,7 +136,7 @@ class WordPressTransactionListQuery implements TransactionListQueryInterface {
         $o = $this->getOrdersTable();
         // Preserve existing date semantics: HPOS uses GMT; legacy posts use post_date.
         $date_clause = ListDateRangeFilter::sql( $wpdb, "orders_tbl.{$o['date']}", $filters );
-        $shippable_order_clause = $this->getShippableOrderExistsSql( "orders_tbl.{$o['id']}" );
+        $shippable_order_clause = $this->getShippableOrderExistsSql( "orders_tbl.{$o['id']}" ) . $this->getVisibleOrderClause( 'orders_tbl', $o );
 
         $key_clause = '';
         if ('' !== $key) {
@@ -648,7 +648,7 @@ class WordPressTransactionListQuery implements TransactionListQueryInterface {
         }
         $issue_clause = $this->getPhoneIssueClause( 't', true, $phone_issue_ids );
         $express_clause = $this->getDeliveryTypeClause( 't', 'express' );
-        $shippable_clause = $this->getShippableOrderExistsSql( "p.{$o['id']}" );
+        $shippable_clause = $this->getShippableOrderExistsSql( "p.{$o['id']}" ) . $this->getVisibleOrderClause( 'p', $o );
         $not_trash = "p.{$o['trash_field']} NOT IN ('trash','auto-draft')";
         $processed_clause = 'instant' === $this->delivery_type
             ? $this->getInstantProcessedClause( 't' )
@@ -692,7 +692,7 @@ class WordPressTransactionListQuery implements TransactionListQueryInterface {
     }
 
     public function getCouriers(): array {
-        $cache_key = 'kiriof_distinct_couriers_' . $this->delivery_type;
+        $cache_key = 'kiriof_distinct_couriers_visible_v2_' . $this->delivery_type;
         if ( function_exists( 'get_transient' ) ) {
             $cached = get_transient( $cache_key );
             if ( false !== $cached ) {
@@ -701,7 +701,8 @@ class WordPressTransactionListQuery implements TransactionListQueryInterface {
         }
 
         $table = $this->wpdb->prefix . 'kiriminaja_transactions';
-        $clause = $this->getShippableOrderExistsSql( 't.wp_wc_order_stat_order_id' );
+        $orders = $this->getOrdersTable();
+        $clause = $this->getShippableOrderExistsSql( 't.wp_wc_order_stat_order_id' ) . " AND EXISTS (SELECT 1 FROM {$orders['table']} visible_order WHERE visible_order.{$orders['id']} = t.wp_wc_order_stat_order_id" . $this->getVisibleOrderClause( 'visible_order', $orders ) . ')';
         $results = $this->wpdb->get_results( "SELECT DISTINCT service FROM {$table} t WHERE service IS NOT NULL AND service != '' {$this->getDeliveryTypeClause( 't' )} {$clause} ORDER BY service ASC" );
         $this->logDatabaseError();
         if ( empty( $this->wpdb->last_error ) && function_exists( 'set_transient' ) ) {
@@ -712,7 +713,8 @@ class WordPressTransactionListQuery implements TransactionListQueryInterface {
 
     public function getOldestCreatedAt(): ?string {
         $table = $this->wpdb->prefix . 'kiriminaja_transactions';
-        $clause = $this->getShippableOrderExistsSql( 'wp_wc_order_stat_order_id' );
+        $orders = $this->getOrdersTable();
+        $clause = $this->getShippableOrderExistsSql( 'wp_wc_order_stat_order_id' ) . " AND EXISTS (SELECT 1 FROM {$orders['table']} visible_order WHERE visible_order.{$orders['id']} = {$table}.wp_wc_order_stat_order_id" . $this->getVisibleOrderClause( 'visible_order', $orders ) . ')';
         $created_at = $this->wpdb->get_var( "SELECT created_at FROM {$table} WHERE created_at IS NOT NULL {$clause} ORDER BY created_at ASC LIMIT 1" );
         $this->logDatabaseError();
         return null === $created_at || '' === (string) $created_at ? null : (string) $created_at;
@@ -724,6 +726,11 @@ class WordPressTransactionListQuery implements TransactionListQueryInterface {
             return array( 'table' => "{$prefix}wc_orders", 'id' => 'id', 'date' => 'date_created_gmt', 'status' => 'status', 'type_col' => 'type', 'type_value' => 'shop_order', 'trash_field' => 'status' );
         }
         return array( 'table' => "{$prefix}posts", 'id' => 'ID', 'date' => 'post_date', 'status' => 'post_status', 'type_col' => 'post_type', 'type_value' => 'shop_order', 'trash_field' => 'post_status' );
+    }
+
+    /** Apply the same authoritative WooCommerce order visibility to all list branches. */
+    private function getVisibleOrderClause( string $alias, array $orders ): string {
+        return " AND {$alias}.{$orders['type_col']} = 'shop_order' AND {$alias}.{$orders['status']} NOT IN ('trash','wc-trash','auto-draft','wc-auto-draft','draft','wc-draft','checkout-draft','wc-checkout-draft')";
     }
 
     private function getShippableOrderExistsSql( string $order_id_expression ): string {
@@ -785,7 +792,7 @@ class WordPressTransactionListQuery implements TransactionListQueryInterface {
         do {
             // Keyset batches bound memory; only new Express rows without booking evidence hydrate orders.
             $rows = $this->wpdb->get_results( $this->wpdb->prepare(
-                "SELECT t.id, t.wp_wc_order_stat_order_id, t.shipping_info FROM {$table} t INNER JOIN {$o['table']} p ON p.{$o['id']} = t.wp_wc_order_stat_order_id WHERE t.id > %d AND t.delivery_type = %s AND t.status = %s AND TRIM(COALESCE(t.awb, '')) = '' AND TRIM(COALESCE(t.pickup_number, '')) = '' AND p.{$o['trash_field']} NOT IN ('trash','auto-draft') {$clause} ORDER BY t.id ASC LIMIT 200",
+                "SELECT t.id, t.wp_wc_order_stat_order_id, t.shipping_info FROM {$table} t INNER JOIN {$o['table']} p ON p.{$o['id']} = t.wp_wc_order_stat_order_id WHERE t.id > %d AND t.delivery_type = %s AND t.status = %s AND TRIM(COALESCE(t.awb, '')) = '' AND TRIM(COALESCE(t.pickup_number, '')) = '' AND p.{$o['trash_field']} NOT IN ('trash','auto-draft') {$clause} {$this->getVisibleOrderClause( 'p', $o )} ORDER BY t.id ASC LIMIT 200",
                 $cursor,
                 'express',
                 'new'

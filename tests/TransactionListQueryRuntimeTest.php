@@ -23,6 +23,29 @@ require_once PLUGIN_DIR . '/inc/Repositories/TransactionRepository.php';
 
 final class TransactionListQueryRuntimeTest extends TestCase
 {
+    #[Test]
+    public function visible_order_predicate_is_shared_by_every_list_count_and_auxiliary_query(): void {
+        foreach ( array( false, true ) as $hpos ) {
+            foreach ( array( 'express', 'instant' ) as $delivery ) {
+                foreach ( array( 'all', 'processed', 'wc-cancelled', 'order-issue', 'wc-processing,processed,wc-cancelled', 'wc-processing', 'wc-on-hold', 'wc-pending' ) as $status ) {
+                    $result = $this->advancedFixture( array( 'mode' => 'visibility', 'hpos' => $hpos, 'filters' => array( 'status' => $status, 'month' => '', 'delivery_type' => $delivery ) ) );
+                    // One phone-candidate scan, count/list pair, status aggregate,
+                    // courier options and oldest date must all retain visibility.
+                    $this->assertCount( 6, $result['queries'], $delivery . '/' . $status );
+                    foreach ( $result['queries'] as $sql ) {
+                        $alias = str_contains( $sql, 'visible_order' ) ? 'visible_order' : ( str_contains( $sql, 'orders_tbl' ) ? 'orders_tbl' : 'p' );
+                        $type = $hpos ? 'type' : 'post_type';
+                        $state = $hpos ? 'status' : 'post_status';
+                        $this->assertStringContainsString( "{$alias}.{$type} = 'shop_order' AND {$alias}.{$state} NOT IN ('trash','wc-trash','auto-draft','wc-auto-draft','draft','wc-draft','checkout-draft','wc-checkout-draft')", $sql, $delivery . '/' . $status );
+                        if ( 'visible_order' === $alias ) {
+                            $this->assertStringContainsString( 'EXISTS (SELECT 1 FROM wp_' . ( $hpos ? 'wc_orders' : 'posts' ) . ' visible_order WHERE visible_order.' . ( $hpos ? 'id' : 'ID' ) . ' = ', $sql );
+                        }
+                    }
+                }
+            }
+        }
+    }
+
     private function advancedFixture( array $payload ): array {
         $output = array();
         $status = 1;

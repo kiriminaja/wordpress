@@ -24,3 +24,18 @@ test('other workspace pages retain native outer layout sizing', () => {
   const payments = readFileSync(new URL('../src/styles/payments-list.css', import.meta.url), 'utf8');
   expect(payments).not.toMatch(/body:has\(\[data-kiriof-payments-page\]\) #wp(?:content|body-content)\s*\{/);
 });
+
+
+test('detail responsive columns resolve to valid wide and narrow layouts through Woopify', async () => {
+  const { layout } = await import('../node_modules/@yan-ad/woopify/dist/components/layout/layout.js');
+  const source = readFileSync(new URL('../src/lib/transaction-detail/TransactionDetail.svelte', import.meta.url), 'utf8');
+  const expression = source.match(/gridTemplateColumns="([^"]+)"/)![1];
+  for (const [width, expected] of [[1400, '2fr 1fr'], [600, '1fr']] as const) {
+    const styles = new Map<string, string>();
+    const container = { getBoundingClientRect: () => ({ width }) };
+    const node = { parentElement: { closest: () => container }, style: { setProperty: (key: string, value: string) => styles.set(key, value) } };
+    const action = layout(node as any, { gridTemplateColumns: expression });
+    expect(styles.get('grid-template-columns')).toBe(expected);
+    action.destroy();
+  }
+});

@@ -2,6 +2,7 @@
     import { kiriof_money_format } from "$lib/wordpress/money";
     import {
         CircleX,
+        Info,
         RefreshCw,
         Store,
         UserRound,
@@ -283,7 +284,7 @@
             {/if}
 
             <QueryContainer>
-              <Grid gridTemplateColumns="@container (inline-size >= 960px) minmax(0, 2fr) minmax(0, 1fr), minmax(0, 1fr)" gap="base" alignItems="start">
+              <Grid gridTemplateColumns="@container (inline-size >= 960px) 2fr 1fr, 1fr" gap="base" alignItems="start">
                 <main class="grid! min-w-0">
                     <Section
                         heading={`${i18n.detail || "Detail"}: ${transaction.orderNumber}`}
@@ -868,6 +869,8 @@
                                         </li>{/each}
                                 </ol>{/if}
                         </Section>
+                    {:else}
+                        <Banner tone="info" icon={Info}>{i18n.trackingUnavailable || 'Tracking not available'}</Banner>
                     {/if}
                 </div>
               </Grid>

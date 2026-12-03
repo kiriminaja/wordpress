@@ -19,6 +19,10 @@ namespace {
 
     function sanitize_text_field($value): string { return trim(strip_tags((string) $value)); }
     function wp_unslash($value) { return $value; }
+    if ( 'visibility' === ( json_decode( $argv[1] ?? '{}', true )['mode'] ?? '' ) ) {
+        require_once ABSPATH . 'inc/Services/TransactionProcessServices/RecipientDataResolver.php';
+        function wc_get_order( $id ) { return false; }
+    }
 
     final class TransactionMultiFilterRuntimeWpdb {
         public string $prefix = 'wp_';
@@ -47,6 +51,7 @@ namespace {
             return str_replace('%', '{fixture-percent}', $result);
         }
         public function get_var($sql) { $this->queries[] = str_replace('{fixture-percent}', '%', $sql); return '55'; }
+        public function get_row($sql) { $this->queries[] = str_replace('{fixture-percent}', '%', $sql); return (object) []; }
         public function get_results($sql): array { $this->queries[] = str_replace('{fixture-percent}', '%', $sql); return []; }
     }
 
@@ -66,5 +71,10 @@ namespace {
     $query = new \KiriminAjaOfficial\Queries\WordPressTransactionListQuery($wpdb);
     $filters = $payload['filters'] ?? ['key'=>'', 'month'=>'', 'status'=>'all', 'cod'=>'', 'courier'=>'', 'print_status'=>''];
     $page = $query->getPage($filters, (int) ($payload['page'] ?? 1), (int) ($payload['per_page'] ?? 25));
+    if ( 'visibility' === ( $payload['mode'] ?? '' ) ) {
+        $query->getStatusCounts();
+        $query->getCouriers();
+        $query->getOldestCreatedAt();
+    }
     echo json_encode(['page' => $page, 'queries' => $wpdb->queries, 'prepared' => $wpdb->prepared, 'last_error' => $wpdb->last_error], JSON_THROW_ON_ERROR);
 }

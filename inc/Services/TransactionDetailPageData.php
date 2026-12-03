@@ -730,6 +730,7 @@ class TransactionDetailPageData
             "total" => __("Total", "kiriminaja-official"),
             "codValue" => __("COD value", "kiriminaja-official"),
             "tracking" => __("Tracking history", "kiriminaja-official"),
+            "trackingUnavailable" => __( "Tracking not available", "kiriminaja-official" ),
             "trackingEmpty" => __(
                 "No tracking history is available yet.",
                 "kiriminaja-official",
