@@ -57,9 +57,16 @@ class SettingService extends BaseService
             ];
             $repo = $this->api_repository->processSetupKey($setupPayload);
             $arrayRepo = (array) $repo;
-            $arrayRepoData = (array) $arrayRepo['data'];
-            if (!@$arrayRepo['status'] || !@$arrayRepoData['status']) {
-                return self::error([], 'Invalid Setup Key');
+            $arrayRepoData = (array) ( $arrayRepo['data'] ?? null );
+            if ( empty( $arrayRepo['status'] ) || empty( $arrayRepoData['status'] ) ) {
+                $code = $arrayRepo['error_code'] ?? 'invalid_response';
+                $message = __( 'Could not connect to KiriminAja. Please try again or check the connection logs.', 'kiriminaja-official' );
+                if ( 'setup_rejected' === $code ) {
+                    $message = __( 'KiriminAja rejected the setup key. Please generate a new key and try again.', 'kiriminaja-official' );
+                } elseif ( 'invalid_response' === $code ) {
+                    $message = __( 'KiriminAja returned an invalid connection response. Please try again.', 'kiriminaja-official' );
+                }
+                return self::error( array(), $message, 400, 'setup_connection_failed' );
             }
             /** Storing result to DB*/
             $arrayRepoDataData = (array) $arrayRepoData['result'];
