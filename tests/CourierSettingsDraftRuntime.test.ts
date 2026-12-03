@@ -297,4 +297,7 @@ test('courier summaries and layout use native Section/Text semantics', () => {
   expect(expanded.indexOf('<Switch')).toBeLessThan(expanded.indexOf('<label'));
   expect(expanded).toContain('ml-[76px]');
   expect(source).toContain('<Stack direction="block" gap="none">');
+  const page = readFileSync(join(root, 'src/lib/settings/CouriersSection.svelte'), 'utf8');
+  expect(page).toContain('inlineSize="small"');
+  expect(page).toContain('<Box inlineSize="100%" maxInlineSize="720px">');
 });

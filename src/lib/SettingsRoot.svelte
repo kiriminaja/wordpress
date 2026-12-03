@@ -150,247 +150,204 @@
     }
 </script>
 
-    <Page heading={bootstrap.toolbar.title} inlineSize="small">
-        <div class="grid justify-items-center">
-            <Box inlineSize="100%" maxInlineSize="1200px">
-                {#if bootstrap.mode === "unconfigured"}
-                    <section
-                        class="kiriof-shadcn kiriof-connect kiriof-settings-content"
-                        aria-labelledby="kiriof-connect-title"
-                    >
-                        <div
-                            class="kiriof-connect__identity"
-                            aria-hidden="true"
-                        >
-                            <span>W</span>
-                            <span class="kiriof-connect__link">
-                                <IconLink size={18} stroke={2} />
-                            </span>
-                            <span class="kiriof-connect__brand">K</span>
-                        </div>
-                        <h2 id="kiriof-connect-title">KiriminAja</h2>
-                        <form
-                            onsubmit={(event) => {
-                                event.preventDefault();
-                                void connect();
-                            }}
-                        >
-                            <PasswordField
-                                id="kiriof-setup-key"
-                                label={bootstrap.i18n.setupKey}
-                                bind:value={setupKey}
-                                placeholder={bootstrap.i18n.setupKeyPlaceholder}
-                                autocomplete="off"
-                            />
-                            {#if error}
-                                <Banner tone="critical" icon={CircleAlert}>
-                                    {error}
-                                </Banner>
-                            {/if}
-                            <ButtonGroup>
-                                <Button
-                                    type="submit"
-                                    disabled={connecting}
-                                    loading={connecting}
-                                    variant="primary"
-                                >
-                                    {connecting
-                                        ? bootstrap.i18n.connecting
-                                        : bootstrap.i18n.connect}
-                                </Button>
-                                <Button
-                                    variant="secondary"
-                                    href={bootstrap.helpUrl}
-                                    target="_blank"
-                                    icon={WoopifyExternalLink}
-                                >
-                                    {bootstrap.i18n.howToConnect}
-                                </Button>
-                            </ButtonGroup>
-                        </form>
-                    </section>
-                {:else}
-                    <div class="grid">
-                        {#if error}
-                            <Banner tone="critical" icon={CircleAlert}>
-                                {error}
-                            </Banner>
-                        {/if}
-                        {#if bootstrap.productAlert}
-                            {@const productAlert = bootstrap.productAlert}
-                            <Banner
-                                tone={productAlert.tone === "warning"
-                                    ? "warning"
-                                    : "info"}
-                                heading={productAlert.title}
-                                icon={Package}
-                            >
-                                {productAlert.description}
-                                {#snippet secondaryActions()}
-                                    <a href={productAlert.href}>
-                                        {productAlert.status}
-                                    </a>
-                                {/snippet}
-                            </Banner>
-                        {/if}
-                        <div class="grid">
-                            {#each bootstrap.groups ?? [] as group}
-                                <Section heading={group.label} padding="none">
-                                    <Stack direction="block" gap="none">
-                                        {#each group.items as item, index}
-                                            {#if index > 0}<div class="px-4">
-                                                    <Divider />
-                                                </div>{/if}
-                                            {#if item.toggle === "insurance"}
-                                                <div
-                                                    class="grid grid-cols-[20px_minmax(0,1fr)] gap-3 p-4"
-                                                >
-                                                    <Icon
-                                                        type={settingIcons[
-                                                            item.icon
-                                                        ]}
-                                                    />
-                                                    <div
-                                                        class="grid min-w-0 gap-3"
-                                                    >
-                                                        <div>
-                                                            <div>
-                                                                <Text
-                                                                    fontWeight="semibold"
-                                                                >
-                                                                    {item.label}
-                                                                </Text>
-                                                            </div>
-                                                            <div>
-                                                                {item.description}
-                                                            </div>
-                                                        </div>
-                                                        <div
-                                                            class="flex items-center justify-between gap-3 rounded-lg border border-border p-4"
-                                                        >
-                                                            <Text
-                                                                fontWeight="semibold"
-                                                            >
-                                                                {bootstrap.i18n
-                                                                    .domesticInsurance ||
-                                                                    "Domestic Insurance"}
-                                                            </Text>
-                                                            <Switch
-                                                                accessibilityLabel={item.label}
-                                                                bind:checked={
-                                                                    insurance
-                                                                }
-                                                                disabled={saving}
-                                                            />
-                                                        </div>
-                                                    </div>
-                                                </div>
-                                            {:else if item.toggle}
-                                                <div
-                                                    class="grid grid-cols-[20px_minmax(0,1fr)_auto] items-center gap-3 p-4"
-                                                >
-                                                    <Icon
-                                                        type={settingIcons[
-                                                            item.icon
-                                                        ]}
-                                                    />
-                                                    <div class="min-w-0">
-                                                        <div>
-                                                            <Text
-                                                                fontWeight="semibold"
-                                                            >
-                                                                {item.label}
-                                                            </Text>
-                                                        </div>
-                                                        <div>
-                                                            {item.description}
-                                                        </div>
-                                                    </div>
-                                                    <Switch
-                                                        accessibilityLabel={item.label}
-                                                        bind:checked={cod}
-                                                        disabled={saving}
-                                                    />
-                                                </div>
-                                            {:else}
-                                                <Clickable
-                                                    href={item.href}
-                                                    target={item.external
-                                                        ? "_blank"
-                                                        : undefined}
-                                                    inlineSize="fill"
-                                                    padding="base"
-                                                    onclick={(event) => {
-                                                        if (
-                                                            isInternalSettingsUrl(
-                                                                item.href,
-                                                            ) &&
-                                                            event.button ===
-                                                                0 &&
-                                                            !event.metaKey &&
-                                                            !event.ctrlKey &&
-                                                            !event.shiftKey &&
-                                                            !event.altKey
-                                                        ) {
-                                                            event.preventDefault();
-                                                            navigateSettings(
-                                                                item.href!,
-                                                            );
-                                                        }
-                                                    }}
-                                                >
-                                                    <span
-                                                        class="grid grid-cols-[20px_minmax(0,1fr)_auto] items-center gap-3"
-                                                    >
-                                                        <Icon
-                                                            type={settingIcons[
-                                                                item.icon
-                                                            ]}
-                                                        />
-                                                        <span class="min-w-0">
-                                                            <span class="block">
-                                                                <Text
-                                                                    fontWeight="semibold"
-                                                                >
-                                                                    {item.label}
-                                                                </Text>
-                                                            </span><span
-                                                                class="block"
-                                                            >
-                                                                {item.description}
-                                                            </span>
-                                                        </span>
-                                                        <span
-                                                            class="flex items-center gap-3"
-                                                        >
-                                                            {#if item.status}<Badge
-                                                                    tone={item.statusTone ===
-                                                                    "warning"
-                                                                        ? "warning"
-                                                                        : "success"}
-                                                                >
-                                                                    {item.status}
-                                                                </Badge>{/if}
-                                                            <Icon
-                                                                type={ChevronRight}
-                                                            />
-                                                        </span>
-                                                    </span>
-                                                </Clickable>
-                                            {/if}
-                                        {/each}
-                                    </Stack>
-                                </Section>
-                            {/each}
-                        </div>
-                    </div>
+<Page heading={bootstrap.toolbar.title} inlineSize="small">
+    {#if bootstrap.mode === "unconfigured"}
+        <section
+            class="kiriof-shadcn kiriof-connect kiriof-settings-content"
+            aria-labelledby="kiriof-connect-title"
+        >
+            <div class="kiriof-connect__identity" aria-hidden="true">
+                <span>W</span>
+                <span class="kiriof-connect__link">
+                    <IconLink size={18} stroke={2} />
+                </span>
+                <span class="kiriof-connect__brand">K</span>
+            </div>
+            <h2 id="kiriof-connect-title">KiriminAja</h2>
+            <form
+                onsubmit={(event) => {
+                    event.preventDefault();
+                    void connect();
+                }}
+            >
+                <PasswordField
+                    id="kiriof-setup-key"
+                    label={bootstrap.i18n.setupKey}
+                    bind:value={setupKey}
+                    placeholder={bootstrap.i18n.setupKeyPlaceholder}
+                    autocomplete="off"
+                />
+                {#if error}
+                    <Banner tone="critical" icon={CircleAlert}>
+                        {error}
+                    </Banner>
                 {/if}
-            </Box>
+                <ButtonGroup>
+                    <Button
+                        type="submit"
+                        disabled={connecting}
+                        loading={connecting}
+                        variant="primary"
+                    >
+                        {connecting
+                            ? bootstrap.i18n.connecting
+                            : bootstrap.i18n.connect}
+                    </Button>
+                    <Button
+                        variant="secondary"
+                        href={bootstrap.helpUrl}
+                        target="_blank"
+                        icon={WoopifyExternalLink}
+                    >
+                        {bootstrap.i18n.howToConnect}
+                    </Button>
+                </ButtonGroup>
+            </form>
+        </section>
+    {:else}
+        <div class="grid">
+            {#if error}
+                <Banner tone="critical" icon={CircleAlert}>
+                    {error}
+                </Banner>
+            {/if}
+            {#if bootstrap.productAlert}
+                {@const productAlert = bootstrap.productAlert}
+                <Banner
+                    tone={productAlert.tone === "warning" ? "warning" : "info"}
+                    heading={productAlert.title}
+                    icon={Package}
+                >
+                    {productAlert.description}
+                    {#snippet secondaryActions()}
+                        <a href={productAlert.href}>
+                            {productAlert.status}
+                        </a>
+                    {/snippet}
+                </Banner>
+            {/if}
+            <div class="grid">
+                {#each bootstrap.groups ?? [] as group}
+                    <Section heading={group.label} padding="none">
+                        <Stack direction="block" gap="none">
+                            {#each group.items as item, index}
+                                {#if index > 0}<div class="px-4">
+                                        <Divider />
+                                    </div>{/if}
+                                {#if item.toggle === "insurance"}
+                                    <div
+                                        class="grid grid-cols-[20px_minmax(0,1fr)] gap-3 p-4"
+                                    >
+                                        <Icon type={settingIcons[item.icon]} />
+                                        <div class="grid min-w-0 gap-3">
+                                            <div>
+                                                <div>
+                                                    <Text fontWeight="semibold">
+                                                        {item.label}
+                                                    </Text>
+                                                </div>
+                                                <div>
+                                                    {item.description}
+                                                </div>
+                                            </div>
+                                            <div
+                                                class="flex items-center justify-between gap-3 rounded-lg border border-border p-4"
+                                            >
+                                                <Text fontWeight="semibold">
+                                                    {bootstrap.i18n
+                                                        .domesticInsurance ||
+                                                        "Domestic Insurance"}
+                                                </Text>
+                                                <Switch
+                                                    accessibilityLabel={item.label}
+                                                    bind:checked={insurance}
+                                                    disabled={saving}
+                                                />
+                                            </div>
+                                        </div>
+                                    </div>
+                                {:else if item.toggle}
+                                    <div
+                                        class="grid grid-cols-[20px_minmax(0,1fr)_auto] items-center gap-3 p-4"
+                                    >
+                                        <Icon type={settingIcons[item.icon]} />
+                                        <div class="min-w-0">
+                                            <div>
+                                                <Text fontWeight="semibold">
+                                                    {item.label}
+                                                </Text>
+                                            </div>
+                                            <div>
+                                                {item.description}
+                                            </div>
+                                        </div>
+                                        <Switch
+                                            accessibilityLabel={item.label}
+                                            bind:checked={cod}
+                                            disabled={saving}
+                                        />
+                                    </div>
+                                {:else}
+                                    <Clickable
+                                        href={item.href}
+                                        target={item.external
+                                            ? "_blank"
+                                            : undefined}
+                                        inlineSize="fill"
+                                        padding="base"
+                                        onclick={(event) => {
+                                            if (
+                                                isInternalSettingsUrl(
+                                                    item.href,
+                                                ) &&
+                                                event.button === 0 &&
+                                                !event.metaKey &&
+                                                !event.ctrlKey &&
+                                                !event.shiftKey &&
+                                                !event.altKey
+                                            ) {
+                                                event.preventDefault();
+                                                navigateSettings(item.href!);
+                                            }
+                                        }}
+                                    >
+                                        <span
+                                            class="grid grid-cols-[20px_minmax(0,1fr)_auto] items-center gap-3"
+                                        >
+                                            <Icon
+                                                type={settingIcons[item.icon]}
+                                            />
+                                            <span class="min-w-0">
+                                                <span class="block">
+                                                    <Text fontWeight="semibold">
+                                                        {item.label}
+                                                    </Text>
+                                                </span><span class="block">
+                                                    {item.description}
+                                                </span>
+                                            </span>
+                                            <span
+                                                class="flex items-center gap-3"
+                                            >
+                                                {#if item.status}<Badge
+                                                        tone={item.statusTone ===
+                                                        "warning"
+                                                            ? "warning"
+                                                            : "success"}
+                                                    >
+                                                        {item.status}
+                                                    </Badge>{/if}
+                                                <Icon type={ChevronRight} />
+                                            </span>
+                                        </span>
+                                    </Clickable>
+                                {/if}
+                            {/each}
+                        </Stack>
+                    </Section>
+                {/each}
+            </div>
         </div>
-    </Page>
-    <SaveBar
-        bind:this={saveBar}
-        open={dirty}
-        onSave={save}
-        onDiscard={discard}
-    />
+    {/if}
+</Page>
+<SaveBar bind:this={saveBar} open={dirty} onSave={save} onDiscard={discard} />
