@@ -38,7 +38,7 @@
     "@lucide/svelte": "1.85.0",
     "@svelte-put/qr": "^2.1.3",
     "@tabler/icons-svelte": "^3.47.0",
-    "@yan-ad/woopify": "0.1.11",
+    "@yan-ad/woopify": "0.1.12",
     "bits-ui": "^2.19.2",
     "cn": "^0.5.2",
     "leaflet": "^1.9.4",

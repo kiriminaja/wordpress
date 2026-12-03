@@ -441,7 +441,7 @@
     } else open = value;
   }}
   heading={text('processShipment')}
-  size="large"
+  size="base"
 >
   <p class="m-0">{text('instantReviewDescription')}</p>
   <div class="grid max-h-[60vh] gap-3 overflow-y-auto">

@@ -57,7 +57,7 @@
     bind:open={() => active && !handoff, (next) => { if (!next && !handoff && loaded === undefined && !disposed) onClose(); }}
     onafterhide={finishHandoff}
     heading={failed ? (i18n.actionError || 'Unable to load the workspace.') : (i18n.loading || 'Loading…')}
-    size="small"
+    size="base"
   >
     {#snippet secondaryActions()}
       <Button variant="secondary" onclick={onClose}>{i18n.close || 'Close'}</Button>

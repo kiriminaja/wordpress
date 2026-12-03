@@ -192,14 +192,12 @@ body:has([data-kiriof-transactions-page]) #wpbody-content {
   @apply min-w-0;
 }
 
-
 .kiriof-action-count {
   @apply min-w-4.5 justify-center px-1.5 py-0.5 rounded-full bg-white/20 text-[10px] font-bold;
 }
 .kiriof-admin-list-card {
   @apply relative overflow-hidden border rounded-xl bg-card shadow;
 }
-
 
 .kiriof-admin-list-filterbar {
   @apply grid gap-2.5 [padding:14px] border-b bg-white;
@@ -560,8 +558,7 @@ body:has([data-kiriof-transactions-page]) #wpbody-content {
   .kiriof-data-table-footer {
     @apply items-start flex-col;
   }
-  
-  
+
   .kiriof-transactions-filterrow,
   .kiriof-transactions-filterrow:has(.kiriof-clear-filters) {
     @apply [grid-template-columns:minmax(0,1fr)] max-w-none;

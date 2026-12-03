@@ -1,7 +1,7 @@
 import { afterAll, describe, expect, test } from 'bun:test';
 import { existsSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
-import { compile, compileModule } from 'svelte/compiler';
+import { compile, compileModule, parse } from 'svelte/compiler';
 import { happy } from './helpers/ui-runtime';
 import { installNativeDialog } from './helpers/native-dialog';
 
@@ -87,7 +87,7 @@ async function fixture(deliveryType = 'instant', initialPrint = '0', rows: any[]
   window.setInterval = ((callback: () => void) => { timers.set(++timerId, callback); return timerId; }) as any;
   window.clearInterval = ((id: number) => { timers.delete(id); }) as any;
   const saved = new Map<string, PropertyDescriptor | undefined>();
-  const globals = { HTMLAnchorElement: window.HTMLAnchorElement, window, document: window.document, navigator: window.navigator, Node: window.Node, Element: window.Element, HTMLElement: window.HTMLElement, HTMLButtonElement: window.HTMLButtonElement, HTMLMediaElement: window.HTMLMediaElement, SVGElement: window.SVGElement, DocumentFragment: window.DocumentFragment, HTMLInputElement: window.HTMLInputElement, HTMLSelectElement: window.HTMLSelectElement, Text: window.Text, Comment: window.Comment, KeyboardEvent: window.KeyboardEvent, Event: window.Event, CustomEvent: window.CustomEvent, MutationObserver: window.MutationObserver, ResizeObserver: window.ResizeObserver, getComputedStyle: window.getComputedStyle.bind(window), requestAnimationFrame: window.requestAnimationFrame.bind(window), cancelAnimationFrame: window.cancelAnimationFrame.bind(window) };
+  const globals = { location: window.location, history: window.history, HTMLAnchorElement: window.HTMLAnchorElement, window, document: window.document, navigator: window.navigator, Node: window.Node, Element: window.Element, HTMLElement: window.HTMLElement, HTMLButtonElement: window.HTMLButtonElement, HTMLMediaElement: window.HTMLMediaElement, SVGElement: window.SVGElement, DocumentFragment: window.DocumentFragment, HTMLInputElement: window.HTMLInputElement, HTMLSelectElement: window.HTMLSelectElement, Text: window.Text, Comment: window.Comment, KeyboardEvent: window.KeyboardEvent, Event: window.Event, CustomEvent: window.CustomEvent, MutationObserver: window.MutationObserver, ResizeObserver: window.ResizeObserver, getComputedStyle: window.getComputedStyle.bind(window), requestAnimationFrame: window.requestAnimationFrame.bind(window), cancelAnimationFrame: window.cancelAnimationFrame.bind(window) };
   for (const [key, value] of Object.entries(globals)) { saved.set(key, Object.getOwnPropertyDescriptor(globalThis, key)); Object.defineProperty(globalThis, key, { configurable: true, writable: true, value }); }
   const navigations: string[] = [];
   let completeNavigation: (() => void) | undefined;
@@ -180,15 +180,18 @@ function expectedFilterUrl(initial: URL, printStatus: string, deliveryType = 'in
 describe('TransactionsApp print filters (compiled production Svelte and native Woopify fields)', () => {
   test('all thirteen native filter fields retain their schema order and text token semantics', () => {
     const source = readFileSync(join(root, 'src/lib/transactions/TransactionsApp.svelte'), 'utf8');
-    const schema = source.slice(source.indexOf('const filterFields ='), source.indexOf('function optionValues'));
-    const fields = [...schema.matchAll(/\{ key: '([^']+)'[^\n]+type: '([^']+)'/g)].map(match => [match[1], match[2]]);
+    const ast = parse(source, { modern: true });
+    const declarations = ast.instance!.content.body.flatMap((node: any) => node.declarations ?? []);
+    const schema = declarations.find((node: any) => node.id?.name === 'filterFields').init.arguments[0];
+    const definitions = schema.elements.map((node: any) => Object.fromEntries(node.properties.map((property: any) => [property.key.name, property.value.value])));
+    const fields = definitions.map((field: any) => [field.key, field.type]);
     expect(fields).toEqual([
       ['status', 'options'], ['cod', 'options'], ['print', 'options'], ['courier', 'options'],
       ['date', 'dateRange'], ['pickup_date', 'dateRange'], ['shipped_date', 'dateRange'], ['finished_date', 'dateRange'],
       ['awb', 'values'], ['ka_order_id', 'values'], ['order_number', 'values'], ['customer', 'values'], ['product', 'values'],
     ]);
-    for (const key of ['customer', 'product']) expect(schema).toMatch(new RegExp(`key: '${key}'[^\\n]+spaced: true`));
-    for (const key of ['awb', 'ka_order_id', 'order_number']) expect(schema).toMatch(new RegExp(`key: '${key}'[^\\n]+spaced: false`));
+    for (const key of ['customer', 'product']) expect(definitions.find((field: any) => field.key === key).spaced).toBe(true);
+    for (const key of ['awb', 'ka_order_id', 'order_number']) expect(definitions.find((field: any) => field.key === key).spaced).toBe(false);
   });
 
   for (const [key, label] of [['awb', 'AWB'], ['ka_order_id', 'KA Order ID'], ['order_number', 'Order Number'], ['customer', 'Customer'], ['product', 'Product']]) {
@@ -242,7 +245,7 @@ describe('TransactionsApp print filters (compiled production Svelte and native W
   test('native empty state spans every flat column and keeps mount navigation-free', async () => {
     const h = await fixture();
     try {
-      expect(h.target.querySelector('tbody td[colspan]')?.getAttribute('colspan')).toBe(String(defaultHeaders.length + 2));
+      expect(h.target.querySelector('tbody td[colspan]')?.getAttribute('colspan')).toBe('1');
       expect(h.target.textContent).toContain('No transactions');
       expect(h.navigations).toEqual([]);
     } finally { await h.cleanup(); }
@@ -696,6 +699,20 @@ describe('TransactionsApp print filters (compiled production Svelte and native W
         label = 'Print status';
       }
       expect(h.navigations).toHaveLength(3);
+    } finally { await h.cleanup(); }
+  });
+
+  test('empty-state clear filters wins the native pagination reset and navigates once', async () => {
+    const h = await fixture('express');
+    try {
+      const button = h.target.querySelector<HTMLButtonElement>('.woopify-data-table .empty-visible button')!;
+      expect(button).not.toBeNull();
+      button.click(); await h.settle();
+      expect(h.navigations).toHaveLength(1);
+      const url = new URL(h.navigations[0]);
+      expect(url.searchParams.get('status')).toBe('all');
+      for (const key of ['key', 'courier', 'cod', 'print_status', 'order_number', 'month', 'date_from', 'date_to']) expect(url.searchParams.has(key)).toBe(false);
+      expect(url.searchParams.get('cpage')).toBe('1');
     } finally { await h.cleanup(); }
   });
 

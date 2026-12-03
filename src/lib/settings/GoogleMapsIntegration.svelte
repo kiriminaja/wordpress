@@ -2,7 +2,7 @@
   import { MapPin, CircleAlert, CircleCheck, Trash2, RefreshCw as WoopifyRefresh } from '@lucide/svelte';
   import { onMount } from 'svelte';
   import { IconCheck } from '@tabler/icons-svelte';
-  import { Section, Icon, Badge, Button, TextField, PasswordField, Spinner, Stack, Text } from '@yan-ad/woopify';
+  import { Section, Icon, Badge, Button, TextField, PasswordField, Spinner, Stack, Grid, Text } from '@yan-ad/woopify';
   import { Banner } from '@yan-ad/woopify';
   import { postWordPressAction } from '../wordpress/ajax';
   import { mapsCheckResult, mapsCheckUrl, type MapsCheckCode } from './google-maps-check';
@@ -128,7 +128,7 @@
   }
 </script>
 
-<form
+<form class="min-w-0 w-full"
   onsubmit={(event) => {
     event.preventDefault();
     void update('save');
@@ -160,11 +160,12 @@
         accessibilityLabel={bootstrap.i18n.checkAgain}
       />
     {/snippet}
-    <Stack gap="base">
+    <!-- A fixed single track avoids wrapped-column intrinsic widths from error banners. -->
+    <Grid gap="base" gridTemplateColumns="minmax(0, 1fr)">
       {#if summary.configured}
         <TextField id="kiriof-google-maps-saved-key" label={bootstrap.i18n.configured} value={safeMask(summary.maskedKey)} disabled />
       {/if}
-      <Stack gap="base">
+      <Stack gap="base" inlineSize="100%" minInlineSize="0">
         <PasswordField
           id="kiriof-google-maps-key"
           label={bootstrap.i18n.keyLabel}
@@ -197,7 +198,7 @@
         >
           {#if checkState === 'error'}
             <Banner tone="critical" icon={CircleAlert}>
-              {checkMessage}
+              <span class="break-words">{checkMessage}</span>
             </Banner>
           {:else}
             <Stack direction="inline" alignItems="center" gap="small">
@@ -213,7 +214,7 @@
         </div>
 
       </div>
-      <Stack gap="base">
+      <Stack gap="base" inlineSize="100%" minInlineSize="0">
         <Text color="subdued">{bootstrap.i18n.guidance}</Text>
         {#if probe}
           {#key probe.channel}
@@ -228,6 +229,6 @@
           {/key}
         {/if}
       </Stack>
-    </Stack>
+    </Grid>
   </Section>
 </form>

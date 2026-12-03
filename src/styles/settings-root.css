@@ -5,7 +5,6 @@
   @apply grid gap-2;
 }
 
-
 .kiriof-callback-endpoints code {
   @apply block [padding:9px_11px] [overflow-wrap:anywhere] border rounded-md bg-muted text-foreground text-xs [line-height:1.5];
 }
@@ -233,7 +232,7 @@
 }
 
 .kiriof-technical {
-  @apply grid gap-4;
+  @apply grid min-w-0 grid-cols-1 gap-4;
 }
 
 .kiriof-section-actions {
@@ -333,5 +332,3 @@
 .kiriof-connect__actions .button {
   @apply inline-flex items-center gap-1.5;
 }
-
-

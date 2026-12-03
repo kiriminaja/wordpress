@@ -1,5 +1,25 @@
 import { configureIcons } from '@yan-ad/woopify';
-import { ChevronLeft, ChevronRight, ChevronDown, ChevronsUpDown, Check, CircleAlert, Ellipsis, Eye, EyeOff, CircleCheck, Info, Minus, X, Columns3, ArrowUpDown, GripVertical, Search, CirclePlus, CircleX } from '@lucide/svelte';
+import {
+  ChevronLeft,
+  ChevronRight,
+  ChevronDown,
+  ChevronsUpDown,
+  Check,
+  CircleAlert,
+  Ellipsis,
+  Eye,
+  EyeOff,
+  CircleCheck,
+  Info,
+  Minus,
+  X,
+  Columns3,
+  ArrowUpDown,
+  GripVertical,
+  Search,
+  CirclePlus,
+  CircleX,
+} from '@lucide/svelte';
 
 // AppRoot uses named icons internally; application controls pass components directly.
 configureIcons({

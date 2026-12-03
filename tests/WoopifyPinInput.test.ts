@@ -77,7 +77,7 @@ async function fixture() {
     const target = window.document.createElement('main'); window.document.body.append(target);
     host = runtime.mount(runtime.Host, { target }); await settle();
     const input = target.querySelector('input') as HTMLInputElement;
-    const slots = () => [...target.querySelectorAll('[data-pin-slot]')].map(node => node.textContent?.trim());
+    const slots = () => [...target.querySelectorAll('[data-pin-slot]')].map(node => node.querySelector('.masked-filled') ? '•' : (node.querySelector('.digit') ?? node).textContent?.trim());
     async function type(value: string, position = value.length) {
       input.value = value; input.setSelectionRange(position, position);
       input.dispatchEvent(new window.Event('input', { bubbles: true })); await settle();
@@ -91,7 +91,7 @@ async function fixture() {
   } catch (error) { await cleanup(); throw error; }
 }
 
-test('native PIN normalizes numeric typing to six digits and masks every occupied slot immediately', async () => {
+test('native PIN normalizes numeric input to six digits and renders CSS masks for occupied slots', async () => {
   const h = await fixture(); try {
     expect(h.slots()).toEqual(Array(6).fill(''));
     expect(h.input.type).toBe('password');
@@ -113,6 +113,47 @@ test('native PIN normalizes numeric typing to six digits and masks every occupie
     await h.type('letters only');
     expect(h.input.value).toBe('');
     expect(h.slots()).toEqual(Array(6).fill(''));
+  } finally { await h.cleanup(); }
+});
+
+test('native typing briefly reveals only the latest digit and conceals it on blur, paste or disable', async () => {
+  const h = await fixture(); try {
+    h.input.focus(); await h.settle();
+    for (let count = 1; count <= 6; count++) {
+      const value = '123456'.slice(0, count);
+      h.input.value = value;
+      h.input.setSelectionRange(count, count);
+      h.input.dispatchEvent(new h.window.InputEvent('input', {
+        bubbles: true, inputType: 'insertText', data: value.at(-1),
+      }));
+      await h.settle();
+      expect(h.input.type).toBe('password');
+      expect(h.input.value).toBe(value);
+      expect(h.slots()).toEqual([
+        ...Array(count - 1).fill('•'), value.at(-1), ...Array(6 - count).fill(''),
+      ]);
+      expect(h.target.querySelectorAll('[data-pin-slot] .masked-filled')).toHaveLength(count - 1);
+      expect(h.target.textContent).not.toContain('123456');
+    }
+    h.input.blur(); await h.settle();
+    expect(h.slots()).toEqual(Array(6).fill('•'));
+    h.input.focus(); await h.settle();
+    expect(h.slots()).toEqual(Array(6).fill('•'));
+    h.input.setSelectionRange(0, 6);
+    await h.paste('654321');
+    expect(h.input.value).toBe('654321');
+    expect(h.slots()).toEqual(Array(6).fill('•'));
+    h.input.setSelectionRange(5, 6);
+    h.input.value = '654329'; h.input.setSelectionRange(6, 6);
+    h.input.dispatchEvent(new h.window.InputEvent('input', {
+      bubbles: true, inputType: 'insertText', data: '9',
+    }));
+    await h.settle();
+    expect(h.slots()).toEqual(['•', '•', '•', '•', '•', '9']);
+    h.host.setDisabled(true); await h.settle();
+    expect(h.input.disabled).toBe(true);
+    expect(h.slots()).toEqual(Array(6).fill('•'));
+    expect(h.target.textContent).not.toMatch(/[0-9]/);
   } finally { await h.cleanup(); }
 });
 

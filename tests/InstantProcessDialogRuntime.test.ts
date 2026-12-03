@@ -583,7 +583,7 @@ describe('InstantProcessDialog compiled Svelte 5 lifecycle (real DOM)', () => {
       for (const value of ['12345', '12a456']) { await h.change('#instant-credit-pin', value); expect(h.button('instantValidatePin').disabled).toBe(true); }
       await h.change('#instant-credit-pin', '123456'); expect(h.button('instantValidatePin').disabled).toBe(false);
       expect(h.query('#instant-credit-pin').type).toBe('password'); expect(h.target.textContent).not.toContain('123456');
-      expect([...h.target.querySelectorAll('[data-pin-slot]')].map(slot => slot.textContent.trim())).toEqual(Array(6).fill('•'));
+      expect([...h.target.querySelectorAll('[data-pin-slot]')].map(slot => slot.querySelector('.masked-filled') ? '•' : (slot.querySelector('.digit') ?? slot).textContent.trim())).toEqual(Array(6).fill('•'));
       expect(h.query('#instant-credit-pin').autocomplete).toBe('off');
       expect(h.query(`#${h.query('#instant-credit-pin').getAttribute('aria-describedby')}`)).toBeTruthy();
       await h.click(h.button('instantValidatePin')); expect(h.requests).toHaveLength(2);

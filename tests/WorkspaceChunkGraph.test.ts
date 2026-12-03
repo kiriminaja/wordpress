@@ -152,7 +152,8 @@ describe('Settings production chunk graph', () => {
     );
     // Measure the entire entry + route static closure, including persistent chrome.
     // Moving AppRoot to AdminLayout must not exempt its bytes from this budget.
-    expect(files.size).toBeLessThanOrEqual(27);
+    // Updated native feedback/layout graph measured one additional shared request.
+    expect(files.size).toBeLessThanOrEqual(28);
     expect(bytes).toBeLessThan(81_500);
   });
 

@@ -336,7 +336,7 @@ describe('Express pickup KA Credit (compiled Svelte with shared payment componen
       setSystemTime();
     }
   });
-  test('every PIN digit stays masked during typing, navigation, blur, paste and submission', async () => {
+  test('PIN stays masked for bulk input, navigation, blur, paste and submission', async () => {
     const h = await fixture();
     try {
       (actionButton(h.target) as HTMLButtonElement).click();
@@ -345,7 +345,7 @@ describe('Express pickup KA Credit (compiled Svelte with shared payment componen
       const win = input.ownerDocument.defaultView!;
       const characters = () =>
         [...h.target.querySelectorAll('[data-pin-slot]')].map((cell) =>
-          cell.textContent?.trim(),
+          cell.querySelector('.masked-filled') ? '•' : (cell.querySelector('.digit') ?? cell).textContent?.trim(),
         );
       async function type(value: string) {
         input.value = value;
@@ -562,7 +562,7 @@ describe('Express pickup KA Credit (compiled Svelte with shared payment componen
       expect(submit.disabled).toBe(false);
       expect(
         [...h.target.querySelectorAll('[data-pin-slot]')].map((cell) =>
-          cell.textContent?.trim(),
+          cell.querySelector('.masked-filled') ? '•' : (cell.querySelector('.digit') ?? cell).textContent?.trim(),
         ),
       ).toEqual(Array(6).fill('•'));
       submit.click();
@@ -585,7 +585,7 @@ describe('Express pickup KA Credit (compiled Svelte with shared payment componen
       expect(h.target.querySelectorAll('[data-pin-slot]')).toHaveLength(6);
       expect(
         [...h.target.querySelectorAll('[data-pin-slot]')].map((cell) =>
-          cell.textContent?.trim(),
+          cell.querySelector('.masked-filled') ? '•' : (cell.querySelector('.digit') ?? cell).textContent?.trim(),
         ),
       ).toEqual(Array(6).fill('•'));
       expect(h.target.querySelector('[data-loading-layout]')).toBeNull();

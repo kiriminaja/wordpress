@@ -261,22 +261,49 @@ async function render(
     const bootstrap = parsePayload<SettingsAppBootstrap>(source, route);
     const { default: component } = await loaders.settings(bootstrap.view);
     if (!isCurrent()) return false;
-    page = { component: component as Component<any>, props: { bootstrap }, toolbar: bootstrap.toolbar, key: `${route.route}:${bootstrap.view}:${navigationId}` };
+    page = {
+      component: component as Component<any>,
+      props: { bootstrap },
+      toolbar: bootstrap.toolbar,
+      key: `${route.route}:${bootstrap.view}:${navigationId}`,
+    };
   } else {
-    const bootstrap = parsePayload<TransactionsBootstrap | PaymentsBootstrap | TransactionDetailBootstrap | PickupDetailBootstrap>(source, route);
+    const bootstrap = parsePayload<
+      TransactionsBootstrap | PaymentsBootstrap | TransactionDetailBootstrap | PickupDetailBootstrap
+    >(source, route);
     const { default: component } = await loaders[route.route]();
     if (!isCurrent()) return false;
-    const props = route.route === 'payments'
-      ? { initialBootstrap: bootstrap, onNavigate: navigate }
-      : { bootstrap, onNavigate: navigate, ...(route.route === 'transaction-detail' ? { openAdjustDeficit: url.searchParams.get('adjust_deficit') === '1' } : {}) };
-    page = { component: component as Component<any>, props, toolbar: bootstrap.toolbar, key: `${route.route}:${navigationId}` };
+    const props =
+      route.route === 'payments'
+        ? { initialBootstrap: bootstrap, onNavigate: navigate }
+        : {
+            bootstrap,
+            onNavigate: navigate,
+            ...(route.route === 'transaction-detail'
+              ? { openAdjustDeficit: url.searchParams.get('adjust_deficit') === '1' }
+              : {}),
+          };
+    page = {
+      component: component as Component<any>,
+      props,
+      toolbar: bootstrap.toolbar,
+      key: `${route.route}:${navigationId}`,
+    };
   }
-  const layout = mounted[0] as MountedComponent & { updatePage?: (page: LayoutPage) => Promise<void> };
+  const layout = mounted[0] as MountedComponent & {
+    updatePage?: (page: LayoutPage) => Promise<void>;
+  };
   if (typeof layout?.updatePage === 'function') {
     await layout.updatePage(page);
   } else {
-    const component = mount(AdminLayout, { target: host, props: { initialPage: page, onNavigate: navigate } });
-    if (!isCurrent()) { await unmount(component); return false; }
+    const component = mount(AdminLayout, {
+      target: host,
+      props: { initialPage: page, onNavigate: navigate },
+    });
+    if (!isCurrent()) {
+      await unmount(component);
+      return false;
+    }
     mounted = [component];
   }
   if (!isCurrent()) return false;
@@ -353,29 +380,41 @@ async function navigate(value: string | URL, push = true, guarded = false): Prom
       updateBootstrap?: (bootstrap: TransactionsBootstrap | PaymentsBootstrap) => Promise<void>;
       canUpdateBootstrap?: () => boolean;
     };
-    const reuseList = mountedRoute === route.route &&
+    const reuseList =
+      mountedRoute === route.route &&
       (route.route === 'transactions' || route.route === 'payments') &&
-      typeof current?.updateBootstrap === 'function' && current.canUpdateBootstrap?.() === true;
+      typeof current?.updateBootstrap === 'function' &&
+      current.canUpdateBootstrap?.() === true;
     if (reuseList) {
-      await current.updateBootstrap!(parsePayload<TransactionsBootstrap | PaymentsBootstrap>(nextDocument, route));
+      await current.updateBootstrap!(
+        parsePayload<TransactionsBootstrap | PaymentsBootstrap>(nextDocument, route),
+      );
       const payload = activeShell?.querySelector(route.payload);
       if (payload) payload.textContent = nextDocument.querySelector(route.payload)!.textContent;
     } else {
       // Keep the server host and native AppRoot intact; only the routed child changes.
       // render() resolves its page against the retained host, not the detached fetched shell.
       const nextPayload = nextDocument.querySelector(route.payload)!;
-      let payload = activeShell?.querySelector<HTMLScriptElement>('script[type="application/json"]');
+      let payload = activeShell?.querySelector<HTMLScriptElement>(
+        'script[type="application/json"]',
+      );
       if (!payload) {
         payload = document.createElement('script');
         payload.type = 'application/json';
         activeShell?.append(payload);
       }
-      for (const name of payload.getAttributeNames().filter((name) => name.startsWith('data-kiriof-'))) payload.removeAttribute(name);
+      for (const name of payload
+        .getAttributeNames()
+        .filter((name) => name.startsWith('data-kiriof-')))
+        payload.removeAttribute(name);
       const payloadAttribute = route.payload.slice(1, -1);
       payload.setAttribute(payloadAttribute, '');
       payload.textContent = nextPayload.textContent;
-      const host = activeShell?.querySelector<HTMLElement>('.is-mounted') ??
-        routes.map((definition) => activeShell?.querySelector<HTMLElement>(definition.root)).find((element) => Boolean(element));
+      const host =
+        activeShell?.querySelector<HTMLElement>('.is-mounted') ??
+        routes
+          .map((definition) => activeShell?.querySelector<HTMLElement>(definition.root))
+          .find((element) => Boolean(element));
       if (!host) throw new Error('Missing mounted workspace host.');
       for (const definition of routes) host.removeAttribute(definition.root.slice(1, -1));
       host.setAttribute(route.root.slice(1, -1), '');

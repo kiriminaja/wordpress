@@ -50,7 +50,7 @@
 <Modal
   bind:open={() => open, (next) => { open = next; if (!next) poller?.stop(); }}
   heading={i18n.scanToPay ?? 'Scan to Pay'}
-  size="small"
+  size="base"
 >
   {#snippet secondaryActions()}
     <Button variant="secondary" onclick={() => { poller?.stop(); open = false; }}>{i18n.cancel ?? 'Cancel'}</Button>

@@ -59,7 +59,7 @@
 <Modal
   bind:open={() => open, (next) => { open = next; if (!next) session?.stop(); }}
   heading={i18n.scanToPay ?? 'Scan to Pay'}
-  size="small"
+  size="base"
 >
   {#snippet secondaryActions()}
     <Button variant="secondary" onclick={() => { session?.stop(); open = false; }}>{i18n.cancel ?? 'Cancel'}</Button>

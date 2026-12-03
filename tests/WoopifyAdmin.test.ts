@@ -25,9 +25,9 @@ function visit(node: unknown, callback: (node: any) => void): void {
 
 describe('Woopify admin migration boundaries', () => {
   test('pins the runtime package and removes obsolete control adapters', () => {
-    expect(JSON.parse(read('package.json')).dependencies['@yan-ad/woopify']).toBe('0.1.7');
-    expect(read('bun.lock')).toContain('"@yan-ad/woopify": "0.1.7"');
-    expect(read('bun.lock')).toContain('@yan-ad/woopify@0.1.7');
+    expect(JSON.parse(read('package.json')).dependencies['@yan-ad/woopify']).toBe('0.1.12');
+    expect(read('bun.lock')).toContain('"@yan-ad/woopify": "0.1.12"');
+    expect(read('bun.lock')).toContain('@yan-ad/woopify@0.1.12');
     for (const path of [
       'src/lib/components/ui/button', 'src/lib/components/ui/button-group',
       'src/lib/components/ui/tooltip', 'src/lib/components/ui/popover',

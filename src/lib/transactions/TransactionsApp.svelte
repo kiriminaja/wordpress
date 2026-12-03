@@ -613,14 +613,19 @@
                 next.pageSize === bootstrap.pagination.perPage)
         )
             return;
-        selected = {};
-        void navigate({
+        // DataTable resets pagination immediately before emitting filter changes.
+        // Let that filter callback win instead of starting a stale-page request.
+        queueMicrotask(() => {
+          if (refreshing) return;
+          selected = {};
+          void navigate({
             cpage: String(
                 next.pageSize === bootstrap.pagination.perPage
                     ? next.pageIndex + 1
                     : 1,
             ),
             per_page: String(next.pageSize),
+          });
         });
     }
     function isCancelled(row: TransactionRow): boolean {

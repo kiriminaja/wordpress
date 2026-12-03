@@ -9,7 +9,17 @@ import {
 
 export type InstantStatusPresentation = {
   label: string;
-  tone: 'auto' | 'neutral' | 'info' | 'success' | 'caution' | 'warning' | 'danger' | 'critical' | 'primary' | 'teal';
+  tone:
+    | 'auto'
+    | 'neutral'
+    | 'info'
+    | 'success'
+    | 'caution'
+    | 'warning'
+    | 'danger'
+    | 'critical'
+    | 'primary'
+    | 'teal';
   key?: string;
   tooltip?: string | null;
   issue?: string | boolean | null;

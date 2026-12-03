@@ -343,7 +343,7 @@
     open = nextOpen;
   }}
   heading={label('schedulePickupTitle', 'Schedule for Pickup')}
-  size="large"
+  size="base"
 >
   <p class="m-0">
     {label(
