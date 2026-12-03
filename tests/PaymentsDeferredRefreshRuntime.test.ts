@@ -353,6 +353,20 @@ describe('PaymentsList deferred dialogs pause the real AutoRefresh', () => {
     } finally { await h.cleanup(); }
   });
 
+  for (const scenario of scenarios.slice(0, 2)) test(`${scenario.deliveryType} payment uses compact numbering and native delivery badges`, async () => {
+    const h = await fixture(scenario);
+    try {
+      const headers = [...h.target.querySelectorAll('thead th')];
+      const cells = [...h.target.querySelectorAll('tbody tr:first-child td')];
+      expect(headers[0].style.width).toBe('44px');
+      const index = headers.findIndex(header => header.textContent?.trim() === 'Delivery type');
+      const badge = cells[index].querySelector('.badge')!;
+      expect(badge.textContent?.trim()).toBe(scenario.deliveryType === 'instant' ? 'Instant' : 'Regular');
+      expect(badge.getAttribute('data-tone')).toBe(scenario.deliveryType === 'instant' ? 'info' : 'neutral');
+      expect(badge.querySelector('svg')).not.toBeNull();
+    } finally { await h.cleanup(); }
+  });
+
   test('native actions column stays pinned and renders real gapless buttons without custom styles', async () => {
     const h = await fixture(scenarios[0]);
     try {

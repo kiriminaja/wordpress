@@ -1,7 +1,7 @@
 <script lang="ts">
   const actionTooltipPrefix = $props.id();
   import { Page } from '@yan-ad/woopify';
-  import { CreditCard as PaymentIcon, CalendarClock as ScheduleIcon, Eye as ViewIcon } from '@lucide/svelte';
+  import { CreditCard as PaymentIcon, CalendarClock as ScheduleIcon, Eye as ViewIcon, Truck, Zap } from '@lucide/svelte';
   import { X as WoopifyX } from '@lucide/svelte';
   import { QrCode as WoopifyQrcode } from '@lucide/svelte';
   import { Landmark as WoopifyBuildingBank } from '@lucide/svelte';
@@ -151,11 +151,11 @@
   }
 
   const columns = $derived<DataTableColumn<PaymentRow>[]>([
-    { id: 'number', header: bootstrap.i18n.no, accessor: 'number', sortable: false, size: 70 },
+    { id: 'number', header: bootstrap.i18n.no, accessor: 'number', sortable: false, size: 44 },
     { id: 'identity', header: bootstrap.i18n.pickupNumber, accessor: 'identity', sortable: false },
     { id: 'requestedAt', header: bootstrap.i18n.requested, accessor: 'requestedAt', sortable: false },
     { id: 'schedule', header: bootstrap.i18n.schedule, accessor: 'schedule', sortable: false },
-    { id: 'deliveryType', header: bootstrap.i18n.deliveryType, accessor: (row) => row.deliveryType === 'instant' ? bootstrap.i18n.instant : bootstrap.i18n.regular, sortable: false },
+    { id: 'deliveryType', header: bootstrap.i18n.deliveryType, accessor: 'deliveryType', sortable: false, badge: (_, row) => ({ label: row.deliveryType === 'instant' ? bootstrap.i18n.instant : bootstrap.i18n.regular, tone: row.deliveryType === 'instant' ? 'info' : 'neutral', icon: row.deliveryType === 'instant' ? Zap : Truck }) },
     { id: 'fees', header: bootstrap.i18n.fees, accessor: 'fees', sortable: false },
     { id: 'orders', header: bootstrap.i18n.orders, accessor: 'orders', sortable: false },
     { id: 'method', header: bootstrap.i18n.paymentMethod, accessor: 'method', sortable: false, badge: (value, row) => ({ label: String(value), tone: row.method === 'QRIS' ? 'info' : 'neutral', icon: row.method === 'QRIS' ? WoopifyQrcode : WoopifyBuildingBank }) },
