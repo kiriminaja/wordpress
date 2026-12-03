@@ -19,7 +19,7 @@
         Database,
         PackageSearch,
     } from "@lucide/svelte";
-    import { AppRoot, Page, Button as HeaderButton } from "@yan-ad/woopify";
+    import { Page } from "@yan-ad/woopify";
     import { ExternalLink as WoopifyExternalLink } from "@lucide/svelte";
     import { CircleAlert, Package } from "@lucide/svelte";
     import { Banner } from "@yan-ad/woopify";
@@ -150,34 +150,6 @@
     }
 </script>
 
-{#snippet headerMenu()}
-    {#each bootstrap.toolbar.menu?.items ?? [] as item}
-        <HeaderButton variant="tertiary" href={item.href} target="_blank">
-            {item.label}
-        </HeaderButton>
-    {/each}
-{/snippet}
-
-<AppRoot
-    title={bootstrap.toolbar.title}
-    titleHref={bootstrap.toolbar.rootUrl}
-    logo={bootstrap.toolbar.logoUrl}
-    breadcrumbs={bootstrap.toolbar.title !== bootstrap.toolbar.rootLabel
-        ? [
-              {
-                  label: bootstrap.toolbar.rootLabel,
-                  href: bootstrap.toolbar.rootUrl,
-              },
-          ]
-        : []}
-    moreActions={bootstrap.toolbar.menu?.items.length ? headerMenu : undefined}
-    moreActionsLabel={bootstrap.toolbar.menu?.label}
->
-    {#snippet actions()}
-        {#if bootstrap.toolbar.update}{#await import("$lib/ui/PluginUpdateDialog.svelte") then dialog}<dialog.default
-                    update={bootstrap.toolbar.update}
-                />{/await}{/if}
-    {/snippet}
     <Page heading={bootstrap.toolbar.title} inlineSize="small">
         <div class="grid justify-items-center">
             <Box inlineSize="100%" maxInlineSize="1200px">
@@ -422,7 +394,3 @@
         onSave={save}
         onDiscard={discard}
     />
-    {#if bootstrap.toolbar.announcement}{#await import("$lib/ui/RevampAnnouncementDialog.svelte") then dialog}<dialog.default
-                announcement={bootstrap.toolbar.announcement}
-            />{/await}{/if}
-</AppRoot>

@@ -1,7 +1,7 @@
 <script lang="ts">
   import { kiriof_money_format } from '$lib/wordpress/money';
   const actionTooltipPrefix = $props.id();
-  import { AppRoot, Page, Button as HeaderButton } from '@yan-ad/woopify';
+  import { Page } from '@yan-ad/woopify';
   import { Truck as WoopifyTruck } from '@lucide/svelte';
   import { ArrowLeftRight as WoopifySwitch2 } from '@lucide/svelte';
   import { RefreshCw as WoopifyRefresh } from '@lucide/svelte';
@@ -462,12 +462,6 @@
     .map((setting) => ({ ...columns.find((column) => column.id === setting.key)!, hidden: false })));
 </script>
 
-  {#snippet headerMenu()}
-    {#each bootstrap.toolbar.menu?.items ?? [] as item}
-      <HeaderButton variant="tertiary" href={item.href} target="_blank">{item.label}</HeaderButton>
-    {/each}
-  {/snippet}
-
 {#snippet plainTextCell({ row, value }: { row: TransactionRow; value: unknown })}
   <span class:line-through={isCancelled(row)} class:opacity-75={isCancelled(row)}>{String(value ?? '')}</span>
 {/snippet}
@@ -662,17 +656,6 @@
 
 {/snippet}
 
-<AppRoot
-  title={bootstrap.toolbar.title}
-  titleHref={bootstrap.toolbar.rootUrl}
-  logo={bootstrap.toolbar.logoUrl}
-  breadcrumbs={bootstrap.toolbar.title !== bootstrap.toolbar.rootLabel ? [{ label: bootstrap.toolbar.rootLabel, href: bootstrap.toolbar.rootUrl }] : []}
-  moreActions={bootstrap.toolbar.menu?.items.length ? headerMenu : undefined}
-  moreActionsLabel={bootstrap.toolbar.menu?.label}
->
-  {#snippet actions()}
-    {#if bootstrap.toolbar.update}{#await import('$lib/ui/PluginUpdateDialog.svelte') then dialog}<dialog.default update={bootstrap.toolbar.update} />{/await}{/if}
-  {/snippet}
   <Page heading={bootstrap.toolbar.title}>
     {#snippet secondaryActions()}
           <AutoRefresh
@@ -869,5 +852,3 @@
   </DeferredDialog>
 </div>
   </Page>
-  {#if bootstrap.toolbar.announcement}{#await import('$lib/ui/RevampAnnouncementDialog.svelte') then dialog}<dialog.default announcement={bootstrap.toolbar.announcement} />{/await}{/if}
-</AppRoot>

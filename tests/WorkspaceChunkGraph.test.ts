@@ -18,6 +18,7 @@ type Manifest = Record<string, ManifestChunk>;
 
 const root = resolve(import.meta.dir, '..');
 const entry = 'src/entries/admin-workspace.ts';
+const layout = 'src/lib/workspace/AdminLayout.svelte';
 const calendar = 'src/lib/ui/DateRangePanel.svelte';
 const routes = [
   {
@@ -56,6 +57,17 @@ const routes = [
 
 let outputDirectory: string;
 let manifest: Manifest;
+
+test('workspace statically owns its persistent layout rather than loading per-route chrome', () => {
+  const workspace = readFileSync(resolve(root, entry), 'utf8');
+  expect(workspace).toContain("import AdminLayout from '../lib/workspace/AdminLayout.svelte'");
+  const source = readFileSync(resolve(root, layout), 'utf8');
+  expect(source).toContain("from '@yan-ad/woopify'");
+  expect(source.match(/<AppRoot\b/g) ?? []).toHaveLength(1);
+  expect(source).not.toContain('{#key page.key}');
+  expect(source).toContain('{#if outlet}');
+  expect(source).toContain('<PageComponent bind:this={pageInstance} {...outlet.props} />');
+});
 
 function chunk(key: string): ManifestChunk {
   const result = manifest[key];
@@ -138,11 +150,8 @@ describe('Settings production chunk graph', () => {
       (total, file) => total + gzipSync(readFileSync(resolve(outputDirectory, file)), { level: 9 }).length,
       0,
     );
-    // Native AppRoot/Page measured at 15 requests and 78,838 gzip bytes.
-    // Keep the existing 18-request / 81,500-byte limits: no increase is needed.
-    // Native Section adds one shared layout request; gzip budget remains unchanged.
-    // Native Clickable/Divider and Lucide settings graphics produce 23 shared requests.
-    // Native SaveBar/Toast and primitive extraction add four shared requests.
+    // Measure the entire entry + route static closure, including persistent chrome.
+    // Moving AppRoot to AdminLayout must not exempt its bytes from this budget.
     expect(files.size).toBeLessThanOrEqual(27);
     expect(bytes).toBeLessThan(81_500);
   });
@@ -151,11 +160,11 @@ describe('Settings production chunk graph', () => {
     const source = readFileSync(resolve(root, 'src/lib/SettingsRoot.svelte'), 'utf8');
     expect(source).not.toContain("from 'bits-ui'");
     expect(source).toMatch(/import\s*\{[^}]*\bButton\b[^}]*\}\s*from\s*['"]@yan-ad\/woopify['"]/);
-    expect(source).toContain('<Button type="submit" disabled={connecting} loading={connecting} variant="primary">');
+    expect(source).toMatch(/<Button\s+type="submit"\s+disabled=\{connecting\}\s+loading=\{connecting\}\s+variant="primary"\s*>/);
     expect(source).toContain('void connect();');
     expect(source).toContain('<PasswordField');
-    expect(source).toContain('{connecting ? bootstrap.i18n.connecting : bootstrap.i18n.connect}');
-    expect(source).toMatch(/<Button\s+variant="secondary"\s+href=\{bootstrap\.helpUrl\}\s+target="_blank"\s+icon=\{WoopifyExternalLink\}>/);
+    expect(source).toMatch(/\{connecting\s*\? bootstrap\.i18n\.connecting\s*: bootstrap\.i18n\.connect\}/);
+    expect(source).toMatch(/<Button\s+variant="secondary"\s+href=\{bootstrap\.helpUrl\}\s+target="_blank"\s+icon=\{WoopifyExternalLink\}\s*>/);
   });
 });
 

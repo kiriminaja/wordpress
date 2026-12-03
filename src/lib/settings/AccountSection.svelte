@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { AppRoot, Page, Section, Icon, Button as HeaderButton } from '@yan-ad/woopify';
+  import { Page, Section, Icon } from '@yan-ad/woopify';
   import { CircleAlert, Truck, Link as WoopifyLink } from '@lucide/svelte';
   import { Banner } from '@yan-ad/woopify';
   import { Badge, Button, PasswordField, Tooltip } from '@yan-ad/woopify';
@@ -50,23 +50,6 @@
   }
 </script>
 
-  {#snippet headerMenu()}
-    {#each bootstrap.toolbar.menu?.items ?? [] as item}
-      <HeaderButton variant="tertiary" href={item.href} target="_blank">{item.label}</HeaderButton>
-    {/each}
-  {/snippet}
-
-<AppRoot
-  title={bootstrap.toolbar.title}
-  titleHref={bootstrap.toolbar.rootUrl}
-  logo={bootstrap.toolbar.logoUrl}
-  breadcrumbs={bootstrap.toolbar.title !== bootstrap.toolbar.rootLabel ? [{ label: bootstrap.toolbar.rootLabel, href: bootstrap.toolbar.rootUrl }] : []}
-  moreActions={bootstrap.toolbar.menu?.items.length ? headerMenu : undefined}
-  moreActionsLabel={bootstrap.toolbar.menu?.label}
->
-  {#snippet actions()}
-    {#if bootstrap.toolbar.update}{#await import('$lib/ui/PluginUpdateDialog.svelte') then dialog}<dialog.default update={bootstrap.toolbar.update} />{/await}{/if}
-  {/snippet}
   <Page heading={bootstrap.toolbar.title}>
 <div class="kiriof-account kiriof-settings-content">
   <Section heading={bootstrap.i18n.enabledCouriers}>
@@ -185,5 +168,3 @@
   </Section>
 </div>
   </Page>
-  {#if bootstrap.toolbar.announcement}{#await import('$lib/ui/RevampAnnouncementDialog.svelte') then dialog}<dialog.default announcement={bootstrap.toolbar.announcement} />{/await}{/if}
-</AppRoot>

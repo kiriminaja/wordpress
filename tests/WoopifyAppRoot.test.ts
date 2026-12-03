@@ -53,10 +53,13 @@ async function buildBundle(): Promise<Buffer> {
     }`);
   put('Host.svelte', `<script>
     import SettingsRoot from '${join(root, 'src/lib/SettingsRoot.svelte')}';
+    import AdminLayout from '${join(root, 'src/lib/workspace/AdminLayout.svelte')}';
     import { AppRoot, Page, Button } from '@yan-ad/woopify';
     let { mode, bootstrap } = $props();
   </script>
-  {#if mode === 'settings'}<SettingsRoot {bootstrap} />{:else}
+  {#if mode === 'settings'}
+    <AdminLayout initialPage={{ key: 'settings', component: SettingsRoot, props: { bootstrap }, toolbar: bootstrap.toolbar }} />
+  {:else}
     <AppRoot title="Fallback" titleHref="/wp-admin/admin.php?page=kiriminaja-setting" logo="/logo.svg">
       {#snippet actions()}<Button>Plugin update</Button>{/snippet}
       <Page heading="Shipments">
@@ -239,12 +242,14 @@ describe('Native AppRoot and Page shell (Happy DOM, not browser E2E)', () => {
       const header = h.target.querySelector('header')!;
       expect(header.classList.contains('app-header')).toBe(true);
       const crumbs = header.querySelector('[aria-label="Breadcrumbs"]')!;
-      expect([...crumbs.querySelectorAll('a')].map((a) => a.textContent)).toEqual(['KiriminAja', 'Settings']);
-      expect(crumbs.querySelector('[aria-current="page"]')?.getAttribute('href')).toBe(data.toolbar.rootUrl);
+      expect([...crumbs.querySelectorAll('a')].map((a) => a.textContent)).toEqual(['KiriminAja']);
+      expect(crumbs.querySelector('a')?.getAttribute('href')).toBe(data.toolbar.rootUrl);
+      expect(crumbs.querySelector('[aria-current="page"]')?.textContent).toBe('Settings');
+      expect(crumbs.querySelector('[aria-current="page"]')?.tagName).toBe('SPAN');
       const logo = header.querySelector('img')!;
       expect(logo.getAttribute('src')).toBe('/logo.svg');
       expect(logo.getAttribute('alt')).toBe('');
-      expect(logo.closest('[aria-hidden="true"]')).not.toBeNull();
+      expect(logo.closest('a')?.getAttribute('aria-label')).toBeTruthy();
       const trigger = header.querySelector('button[aria-label="Resources"]')! as any;
       expect(trigger.querySelector('svg')).not.toBeNull();
       expect(trigger.querySelector('svg')?.querySelectorAll('circle').length).toBe(3);
@@ -274,7 +279,8 @@ describe('Native AppRoot and Page shell (Happy DOM, not browser E2E)', () => {
     const h = await fixture({ mode: 'settings', bootstrap: data });
     try {
       expect(h.target.querySelector('header [data-command-for]')).toBeNull();
-      expect(h.target.querySelectorAll('[aria-label="Breadcrumbs"] a')).toHaveLength(1);
+      expect(h.target.querySelectorAll('[aria-label="Breadcrumbs"] a')).toHaveLength(0);
+      expect(h.target.querySelector('[aria-label="Breadcrumbs"] [aria-current="page"]')?.textContent).toBe(data.toolbar.rootLabel);
     } finally { await h.cleanup(); }
   });
 
@@ -390,12 +396,12 @@ const routedViews = [
   'transaction-detail/TransactionDetail.svelte', 'pickup-detail/PickupDetail.svelte',
 ];
 
-test('all nine routed views directly own the native AppRoot/Page contract, not a custom toolbar', () => {
+test('one persistent layout owns native chrome while all nine routes own only Page content', () => {
   expect(existsSync(join(root, 'src/lib/ui/Toolbar.svelte'))).toBe(false);
   expect(existsSync(join(root, 'src/lib/ui/ToolbarMenu.svelte'))).toBe(false);
   for (const path of routedViews) {
     const source = read(`src/lib/${path}`);
-    expect(source, path).toMatch(/import\s*\{[^}]*\bAppRoot\b[^}]*\bPage\b[^}]*\}\s*from ['"]@yan-ad\/woopify['"]/);
+    expect(source, path).toMatch(/import\s*\{[^}]*\bPage\b[^}]*\}\s*from ['"]@yan-ad\/woopify['"]/);
     expect(source, path).not.toMatch(/<Toolbar\b|<AppHeader\b|ui\/Toolbar/);
     const ast = parse(source, { modern: true });
     const components: any[] = [];
@@ -408,15 +414,23 @@ test('all nine routed views directly own the native AppRoot/Page contract, not a
       }
     }
     walk(ast.fragment);
-    expect(components.filter((node) => node.name === 'AppRoot'), path).toHaveLength(1);
+    expect(components.filter((node) => node.name === 'AppRoot'), path).toHaveLength(0);
     expect(components.filter((node) => node.name === 'Page'), path).toHaveLength(1);
-    expect(source, path).toContain('moreActions={bootstrap.toolbar.menu?.items.length ? headerMenu : undefined}');
-    expect(source, path).toContain('{#snippet actions()}');
-    expect(source, path).not.toMatch(/import\s+\w+\s+from ['"][^'"]*(?:PluginUpdateDialog|RevampAnnouncementDialog)\.svelte['"]/);
-    expect(source, path).toContain("{#if bootstrap.toolbar.update}{#await import('$lib/ui/PluginUpdateDialog.svelte') then dialog}");
-    expect(source, path).toContain('<dialog.default update={bootstrap.toolbar.update} />');
-    expect(source, path).toContain("{#if bootstrap.toolbar.announcement}{#await import('$lib/ui/RevampAnnouncementDialog.svelte') then dialog}");
-    expect(source, path).toContain('<dialog.default announcement={bootstrap.toolbar.announcement} />');
-    expect(source.indexOf("import('$lib/ui/RevampAnnouncementDialog.svelte')"), path).toBeGreaterThan(source.indexOf('</Page>'));
+    expect(source, path).not.toContain('headerMenu');
+    expect(source, path).not.toContain('PluginUpdateDialog.svelte');
+    expect(source, path).not.toContain('RevampAnnouncementDialog.svelte');
+  }
+  const source = read('src/lib/workspace/AdminLayout.svelte');
+  expect((source.match(/<AppRoot\b/g) ?? [])).toHaveLength(1);
+  expect(routedViews).toHaveLength(9);
+  expect(source).not.toContain('{#key page.key}');
+  expect(source).toMatch(/flushSync\(\(\) => \{ outlet = null; \}\);\s*await tick\(\);\s*if \(sequence !== replacementSequence\) return;\s*page = next;\s*outlet = next;/);
+  expect(source).toContain('{#if outlet}');
+  expect(source).toContain('<PageComponent bind:this={pageInstance} {...outlet.props} />');
+  expect(source).toContain('moreActions={page.toolbar.menu?.items.length ? headerMenu : undefined}');
+  expect(source).toContain('{#snippet actions()}');
+  for (const name of ['PluginUpdateDialog', 'RevampAnnouncementDialog']) {
+    expect(source).toContain(`import('$lib/ui/${name}.svelte')`);
+    expect(source).not.toMatch(/import\s+\w+\s+from ['"][^'"]*(?:PluginUpdateDialog|RevampAnnouncementDialog)\.svelte['"]/);
   }
 });

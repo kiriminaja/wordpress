@@ -27,7 +27,14 @@ async function buildBundle(): Promise<Buffer> {
     for (const name of readFileSync(join(root, 'src', file), 'utf8').match(/\bIcon[A-Z]\w*/g) ?? []) iconNames.add(name);
   }
   put('icons.ts', `export {${[...iconNames].map((name) => `default as ${name}`).join(',')}} from './Icon.svelte';`);
-  put('entry.ts', `export {mount, unmount, flushSync} from 'svelte'; export {default as App} from '${join(root, 'src/lib/transactions/TransactionsApp.svelte')}';`);
+  put('Host.svelte', `<script>
+    import { AppRoot } from '@yan-ad/woopify';
+    import Route from '${join(root, 'src/lib/transactions/TransactionsApp.svelte')}';
+    let { bootstrap, onNavigate } = $props();
+    let route;
+    export function updateBootstrap(next) { return route.updateBootstrap(next); }
+  </script><AppRoot title={bootstrap.toolbar.title}><Route bind:this={route} {bootstrap} {onNavigate} /></AppRoot>`);
+  put('entry.ts', `export {mount, unmount, flushSync} from 'svelte'; export {default as App} from './Host.svelte';`);
   const build = await Bun.build({ entrypoints: [join(directory, 'entry.ts')], outdir: directory, naming: 'runtime.js', target: 'browser', conditions: ['browser'], plugins: [{ name: 'transaction-print-production-runtime', setup(builder) {
     builder.onResolve({ filter: /(?:PrintPreviewDialog|InstantProcessDialog|RequestPickupDialog|TransactionActionDialogs|InstantOperationDialog)\.svelte$/ }, () => ({ path: join(directory, 'Empty.svelte') }));
     builder.onResolve({ filter: /^@tabler\/icons-svelte$/ }, () => ({ path: join(directory, 'icons.ts') }));

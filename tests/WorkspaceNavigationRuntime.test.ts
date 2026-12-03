@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import { happy } from './helpers/ui-runtime';
 
 // Only the module boundary is replaced: route selection, events, fetches, asset
-// readiness, DOM replacement and history all execute the production entry.
+// readiness, persistent host ownership and history all execute the production entry.
 // Components are protocol fakes, not coverage of Svelte rendering or CSS.
 const entry = new Bun.Transpiler({ loader: 'ts' })
   .transformSync(
@@ -21,6 +21,7 @@ const execute = new Function(
   'AbortController',
   'mount',
   'unmount',
+  'AdminLayout',
   '__load',
   entry,
 );
@@ -89,6 +90,9 @@ function runtime(route: Route = 'transactions', payload: object | null = {}, sup
     boot: boolean;
   }[] = [];
   const unmounts: unknown[] = [];
+  const layoutMounts: { target: HTMLElement; node: HTMLElement; props: Record<string, any> }[] = [];
+  const layoutUnmounts: unknown[] = [];
+  const pages: { component: string; props: Record<string, any>; toolbar?: unknown; key: string }[] = [];
   const updates: { component: string; bootstrap: object }[] = [];
   const requests: {
     url: string;
@@ -101,6 +105,8 @@ function runtime(route: Route = 'transactions', payload: object | null = {}, sup
   const importDelays = new Map<string, ReturnType<typeof deferred<void>>>();
   let onMount: ((component: string) => void) | undefined;
   let mountError: Error | undefined;
+  let navigationAllowed = true;
+  const guards: string[] = [];
   let reloads = 0;
   Object.defineProperty(window.location, 'reload', {
     configurable: true,
@@ -134,6 +140,13 @@ function runtime(route: Route = 'transactions', payload: object | null = {}, sup
     loads,
     mounts,
     unmounts,
+    layoutMounts,
+    layoutUnmounts,
+    pages,
+    guards,
+    allowNavigation(allowed: boolean) {
+      navigationAllowed = allowed;
+    },
     updates,
     requests,
     gates,
@@ -159,27 +172,55 @@ function runtime(route: Route = 'transactions', payload: object | null = {}, sup
         AbortController,
         (component: string, options: { target: HTMLElement; props: Record<string, any> }) => {
           if (mountError) throw mountError;
-          const record = {
-            component,
-            ...options,
-            boot: !!options.target.querySelector('[data-kiriof-workspace-boot]'),
-          };
-          mounts.push(record);
-          const node = window.document.createElement('p');
-          node.dataset.runtimeComponent = component;
+          const node = window.document.createElement('div');
+          expect(component).toBe('AdminLayout');
+          node.dataset.runtimeAppRoot = 'true';
           options.target.append(node);
-          onMount?.(component);
+          layoutMounts.push({ ...options, node });
+          let child: { node: HTMLElement; component: string } | undefined;
+          // Model the layout's disposable child outlet separately from the sole
+          // Svelte mount; replacing a child must never replace this AppRoot node.
+          const replacePage = (page: (typeof pages)[number]) => {
+            if (child) {
+              unmounts.push(child);
+              child.node.remove();
+            }
+            pages.push(page);
+            const target = window.document.createElement('div');
+            const content = window.document.createElement('p');
+            content.dataset.runtimeComponent = page.component;
+            target.append(content);
+            node.append(target);
+            child = { node: target, component: page.component };
+            mounts.push({
+              component: page.component,
+              target,
+              props: page.props,
+              boot: !!options.target.querySelector('[data-kiriof-workspace-boot]'),
+            });
+            onMount?.(page.component);
+          };
+          replacePage(options.props.initialPage);
           return {
             node,
-            ...(supportsUpdate && ['TransactionsApp', 'PaymentsList'].includes(component)
-              ? { updateBootstrap: (bootstrap: object) => updates.push({ component, bootstrap }) }
-              : {}),
+            updatePage: async (page: (typeof pages)[number]) => replacePage(page),
+            canUpdateBootstrap: () => supportsUpdate && !!child && ['TransactionsApp', 'PaymentsList'].includes(child.component),
+            updateBootstrap: async (bootstrap: object) => {
+              updates.push({ component: child!.component, bootstrap });
+            },
+            guardNavigation: async (navigate: () => Promise<void>) => {
+              guards.push(child!.component);
+              if (!navigationAllowed) return false;
+              await navigate();
+              return true;
+            },
           };
         },
         (component: { node: HTMLElement }) => {
-          unmounts.push(component);
+          layoutUnmounts.push(component);
           component.node.remove();
         },
+        'AdminLayout',
         load,
       );
     },
@@ -212,6 +253,100 @@ async function ready(app: ReturnType<typeof runtime>) {
 }
 
 describe('workspace entry routing runtime (component import/mount protocol fakes)', () => {
+  test('starting the entry twice retains one layout and child without duplicate navigation listeners', async () => {
+    const app = runtime();
+    try {
+      app.start();
+      app.start();
+      await until(() => app.mounts.length > 0, 'initial singleton mount');
+      await new Promise((resolve) => setTimeout(resolve, 0));
+      expect(app.layoutMounts).toHaveLength(1);
+      expect(app.mounts).toHaveLength(1);
+      expect(app.window.document.querySelectorAll('[data-runtime-app-root]')).toHaveLength(1);
+      expect(app.window.document.querySelectorAll('[data-runtime-component]')).toHaveLength(1);
+      app.event(app.link('payments'), 'click');
+      await until(() => app.requests.length > 0, 'singleton navigation fetch');
+      expect(app.requests).toHaveLength(1);
+      expect(app.guards).toEqual(['TransactionsApp']);
+      app.respond(0, 'payments');
+      await until(() => app.window.location.href === url('payments'));
+      expect(app.requests).toHaveLength(1);
+      expect(app.layoutMounts).toHaveLength(1);
+      expect(app.mounts).toHaveLength(2);
+      expect(app.unmounts).toHaveLength(1);
+      expect(app.layoutUnmounts).toHaveLength(0);
+      expect(app.window.document.querySelectorAll('[data-runtime-component]')).toHaveLength(1);
+    } finally {
+      app.close();
+    }
+  });
+
+  test('one layout and AppRoot retain DOM identity across every route and settings section', async () => {
+    const app = runtime();
+    try {
+      await ready(app);
+      const layout = app.layoutMounts[0];
+      const shell = layout.target.parentElement;
+      const payload = shell!.querySelector('script');
+      const visits: { route: Route; payload: Record<string, any>; extra?: string; component: string }[] = [
+        { route: 'detail', payload: {}, extra: '&adjust_deficit=1', component: 'TransactionDetail' },
+        { route: 'payments', payload: {}, component: 'PaymentsList' },
+        { route: 'pickup', payload: {}, component: 'PickupDetail' },
+        { route: 'settings', payload: { view: 'account' }, component: 'AccountSection' },
+        { route: 'settings', payload: { view: 'technical' }, component: 'TechnicalSection' },
+        { route: 'settings', payload: {}, component: 'SettingsRoot' },
+        { route: 'transactions', payload: {}, component: 'TransactionsApp' },
+      ];
+      for (const [index, visit] of visits.entries()) {
+        const previousChild = app.mounts.at(-1)!.target;
+        const toolbar = { title: visit.component };
+        app.event(app.link(visit.route, {}, visit.extra), 'click');
+        app.respond(index, visit.route, '', { ...visit.payload, toolbar });
+        await until(() => app.mounts.length === index + 2);
+        await until(() => app.window.location.href === url(visit.route));
+        expect(app.layoutMounts).toHaveLength(1);
+        expect(app.layoutUnmounts).toHaveLength(0);
+        expect(app.window.document.querySelector('[data-runtime-app-root]')).toBe(layout.node);
+        expect(layout.node.isConnected).toBe(true);
+        expect(app.window.document.querySelector(`[data-kiriof-${definitions[visit.route][1]}-root]`)).toBe(layout.target);
+        expect(app.window.document.querySelector(`[data-kiriof-${definitions[visit.route][1]}-page]`)).toBe(shell);
+        expect(shell!.querySelector('script')).toBe(payload);
+        expect(previousChild.isConnected).toBe(false);
+        expect(app.unmounts).toHaveLength(index + 1);
+        expect(app.pages.at(-1)!.component).toBe(visit.component);
+        expect(app.pages.at(-1)!.toolbar).toEqual(toolbar);
+        expect(app.pages.at(-1)!.key).not.toBe(app.pages.at(-2)!.key);
+        if (visit.route === 'detail') expect(app.mounts.at(-1)!.props.openAdjustDeficit).toBe(true);
+      }
+    } finally {
+      app.close();
+    }
+  });
+
+  test('layout navigation guard can refuse navigation without fetching or replacing content', async () => {
+    const app = runtime('settings', { view: 'account' });
+    try {
+      await ready(app);
+      const child = app.mounts[0].target;
+      app.allowNavigation(false);
+      expect(app.event(app.link('pickup'), 'click').defaultPrevented).toBe(true);
+      await new Promise((resolve) => setTimeout(resolve, 0));
+      expect(app.guards).toEqual(['AccountSection']);
+      expect(app.requests).toHaveLength(0);
+      expect(child.isConnected).toBe(true);
+      expect(app.unmounts).toHaveLength(0);
+      app.allowNavigation(true);
+      app.event(app.link('pickup'), 'click');
+      app.respond(0, 'pickup');
+      await until(() => app.window.location.href === url('pickup'));
+      expect(app.guards).toEqual(['AccountSection', 'AccountSection']);
+      expect(app.layoutMounts).toHaveLength(1);
+      expect(app.unmounts).toHaveLength(1);
+    } finally {
+      app.close();
+    }
+  });
+
   for (const route of ['transactions', 'payments'] as const) {
     test(`${route} navigation updates the mounted list and ignores stale payloads`, async () => {
       const app = runtime(route, { revision: 'initial' });
@@ -241,6 +376,9 @@ describe('workspace entry routing runtime (component import/mount protocol fakes
         expect(app.updates).toHaveLength(1);
         expect(app.mounts).toHaveLength(1);
         expect(app.unmounts).toHaveLength(0);
+        expect(app.layoutMounts).toHaveLength(1);
+        expect(app.layoutUnmounts).toHaveLength(0);
+        expect(app.pages).toHaveLength(1);
         expect(shell.isConnected).toBe(true);
         expect(app.window.location.href).toBe(url(route, '&key=current'));
         expect(app.window.history.length).toBe(historyLength + 1);
@@ -251,7 +389,7 @@ describe('workspace entry routing runtime (component import/mount protocol fakes
         app.event(app.link(nextRoute), 'click');
         app.respond(2, nextRoute);
         await until(() => app.window.location.href === url(nextRoute));
-        expect(shell.isConnected).toBe(false);
+        expect(shell.isConnected).toBe(true);
         expect(app.mounts).toHaveLength(2);
         expect(app.unmounts).toHaveLength(1);
         expect(app.mounts[1].component).toBe(definitions[nextRoute][2]);
@@ -320,7 +458,7 @@ describe('workspace entry routing runtime (component import/mount protocol fakes
     }
   });
 
-  test('navigation during a delayed startup import cannot mount into the replaced host', async () => {
+  test('navigation during a delayed startup import retains the host but rejects stale ownership', async () => {
     const app = runtime();
     const gate = deferred<void>();
     app.gates.set('TransactionsApp', gate);
@@ -332,7 +470,7 @@ describe('workspace entry routing runtime (component import/mount protocol fakes
       await until(() => app.window.location.href === url('pickup'));
       gate.resolve();
       await new Promise((resolve) => setTimeout(resolve, 10));
-      expect(host.isConnected).toBe(false);
+      expect(host.isConnected).toBe(true);
       expect(app.mounts.map((record) => record.component)).toEqual(['PickupDetail']);
       app.event(app.link('payments'), 'click');
       app.respond(1, 'payments');
@@ -361,7 +499,7 @@ describe('workspace entry routing runtime (component import/mount protocol fakes
       await until(() => app.window.location.href === url('pickup'));
       gate.resolve();
       await new Promise((resolve) => setTimeout(resolve, 10));
-      expect(staleHost.isConnected).toBe(false);
+      expect(staleHost.isConnected).toBe(true);
       expect(app.mounts.map((record) => record.component)).toEqual([
         'TransactionsApp',
         'PickupDetail',
@@ -447,7 +585,7 @@ describe('workspace entry routing runtime (component import/mount protocol fakes
         expect(app.mounts[0].boot).toBe(true);
         expect(app.mounts[0].component).toBe(definitions[route][2]);
         expect(app.window.document.querySelector('[data-kiriof-workspace-boot]')).toBeNull();
-        expect(app.mounts[0].target.classList.contains('is-mounted')).toBe(true);
+        expect(app.layoutMounts[0].target.classList.contains('is-mounted')).toBe(true);
       } finally {
         app.close();
       }
@@ -603,7 +741,7 @@ describe('workspace entry routing runtime (component import/mount protocol fakes
       expect(app.unmounts).toHaveLength(0);
       component.resolve();
       await until(() => app.window.location.href === url('pickup'), 'pickup history');
-      expect(oldShell!.isConnected).toBe(false);
+      expect(oldShell!.isConnected).toBe(true);
       expect(app.unmounts).toHaveLength(1);
       expect(app.mounts.at(-1)!.component).toBe('PickupDetail');
       expect(app.window.document.title).toBe('pickup');

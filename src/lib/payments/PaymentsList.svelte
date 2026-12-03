@@ -1,6 +1,6 @@
 <script lang="ts">
   const actionTooltipPrefix = $props.id();
-  import { AppRoot, Page, Button as HeaderButton } from '@yan-ad/woopify';
+  import { Page } from '@yan-ad/woopify';
   import { CreditCard as PaymentIcon, CalendarClock as ScheduleIcon, Eye as ViewIcon } from '@lucide/svelte';
   import { X as WoopifyX } from '@lucide/svelte';
   import { QrCode as WoopifyQrcode } from '@lucide/svelte';
@@ -163,12 +163,6 @@
   ]);
 </script>
 
-  {#snippet headerMenu()}
-    {#each bootstrap.toolbar.menu?.items ?? [] as item}
-      <HeaderButton variant="tertiary" href={item.href} target="_blank">{item.label}</HeaderButton>
-    {/each}
-  {/snippet}
-
     {#snippet paymentActions({ row }: { row: PaymentRow })}
       <ButtonGroup gap="none" accessibilityLabel={bootstrap.i18n.action}>
                     {#each row.actions as action}
@@ -213,17 +207,6 @@
 {/each}
     {/snippet}
 
-<AppRoot
-  title={bootstrap.toolbar.title}
-  titleHref={bootstrap.toolbar.rootUrl}
-  logo={bootstrap.toolbar.logoUrl}
-  breadcrumbs={bootstrap.toolbar.title !== bootstrap.toolbar.rootLabel ? [{ label: bootstrap.toolbar.rootLabel, href: bootstrap.toolbar.rootUrl }] : []}
-  moreActions={bootstrap.toolbar.menu?.items.length ? headerMenu : undefined}
-  moreActionsLabel={bootstrap.toolbar.menu?.label}
->
-  {#snippet actions()}
-    {#if bootstrap.toolbar.update}{#await import('$lib/ui/PluginUpdateDialog.svelte') then dialog}<dialog.default update={bootstrap.toolbar.update} />{/await}{/if}
-  {/snippet}
   <Page heading={bootstrap.toolbar.title}>
     {#snippet secondaryActions()}
       <AutoRefresh
@@ -320,5 +303,3 @@
     {/snippet}
   </DeferredDialog>
   </Page>
-  {#if bootstrap.toolbar.announcement}{#await import('$lib/ui/RevampAnnouncementDialog.svelte') then dialog}<dialog.default announcement={bootstrap.toolbar.announcement} />{/await}{/if}
-</AppRoot>

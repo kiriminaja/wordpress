@@ -3,7 +3,7 @@
   const actionTooltipPrefix = $props.id();
   import { Banknote, CircleAlert, CreditCard } from '@lucide/svelte';
   import { Banner, Badge } from '@yan-ad/woopify';
-  import { AppRoot, Page, Button as HeaderButton } from '@yan-ad/woopify';
+  import { Page } from '@yan-ad/woopify';
   import { Truck as WoopifyTruck } from '@lucide/svelte';
   import { Printer as WoopifyPrinter } from '@lucide/svelte';
   import { Eye as WoopifyEye } from '@lucide/svelte';
@@ -62,12 +62,6 @@
   ]);
 </script>
 
-  {#snippet headerMenu()}
-    {#each bootstrap.toolbar.menu?.items ?? [] as item}
-      <HeaderButton variant="tertiary" href={item.href} target="_blank">{item.label}</HeaderButton>
-    {/each}
-  {/snippet}
-
 {#snippet orderCell({ row }: { row: PickupDetailRow; value: unknown })}
   <a href={row.orderUrl} target="_blank" rel="noopener noreferrer">{row.orderId}</a>
 {/snippet}
@@ -104,17 +98,6 @@
 
 {/snippet}
 
-<AppRoot
-  title={bootstrap.toolbar.title}
-  titleHref={bootstrap.toolbar.rootUrl}
-  logo={bootstrap.toolbar.logoUrl}
-  breadcrumbs={bootstrap.toolbar.title !== bootstrap.toolbar.rootLabel ? [{ label: bootstrap.toolbar.rootLabel, href: bootstrap.toolbar.rootUrl }] : []}
-  moreActions={bootstrap.toolbar.menu?.items.length ? headerMenu : undefined}
-  moreActionsLabel={bootstrap.toolbar.menu?.label}
->
-  {#snippet actions()}
-    {#if bootstrap.toolbar.update}{#await import('$lib/ui/PluginUpdateDialog.svelte') then dialog}<dialog.default update={bootstrap.toolbar.update} />{/await}{/if}
-  {/snippet}
   <Page heading={bootstrap.toolbar.title}>
     {#snippet accessory()}<span>{bootstrap.i18n.pickup}: {bootstrap.schedule}</span>{/snippet}
     {#snippet secondaryActions()}
@@ -160,5 +143,3 @@
   />
 </div>
   </Page>
-  {#if bootstrap.toolbar.announcement}{#await import('$lib/ui/RevampAnnouncementDialog.svelte') then dialog}<dialog.default announcement={bootstrap.toolbar.announcement} />{/await}{/if}
-</AppRoot>

@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { AppRoot, Page, Button, Banner, SaveBar, useToast } from '@yan-ad/woopify';
+  import { Page, Button, Banner, SaveBar, useToast } from '@yan-ad/woopify';
   import { RefreshCw as WoopifyRefresh, CircleAlert } from '@lucide/svelte';
   import { onDestroy, onMount } from 'svelte';
   import { IconLoader2 } from '@tabler/icons-svelte';
@@ -133,23 +133,6 @@
   });
 </script>
 
-{#snippet headerMenu()}
-  {#each bootstrap.toolbar.menu?.items ?? [] as item}
-    <Button variant="tertiary" href={item.href} target="_blank">{item.label}</Button>
-  {/each}
-{/snippet}
-
-<AppRoot
-  title={bootstrap.toolbar.title}
-  titleHref={bootstrap.toolbar.rootUrl}
-  logo={bootstrap.toolbar.logoUrl}
-  breadcrumbs={bootstrap.toolbar.title !== bootstrap.toolbar.rootLabel ? [{ label: bootstrap.toolbar.rootLabel, href: bootstrap.toolbar.rootUrl }] : []}
-  moreActions={bootstrap.toolbar.menu?.items.length ? headerMenu : undefined}
-  moreActionsLabel={bootstrap.toolbar.menu?.label}
->
-  {#snippet actions()}
-    {#if bootstrap.toolbar.update}{#await import('$lib/ui/PluginUpdateDialog.svelte') then dialog}<dialog.default update={bootstrap.toolbar.update} />{/await}{/if}
-  {/snippet}
   <SaveBar
     bind:this={saveBar}
     open={dirty}
@@ -196,5 +179,3 @@
       {/if}
     </div>
   </Page>
-  {#if bootstrap.toolbar.announcement}{#await import('$lib/ui/RevampAnnouncementDialog.svelte') then dialog}<dialog.default announcement={bootstrap.toolbar.announcement} />{/await}{/if}
-</AppRoot>

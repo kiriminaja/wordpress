@@ -18,7 +18,13 @@ async function buildBundle(): Promise<Buffer> {
   const directory = buildDirectory = mkdtempSync(join(root, 'node_modules', '.transaction-detail-build-'));
   const put = (name: string, source: string) => writeFileSync(join(directory, name), source);
   put('Empty.svelte', '<script>let {open = $bindable(false), action = $bindable(null)} = $props();</script>');
-  put('entry.ts', `export {mount, unmount, flushSync} from 'svelte'; export {default as App} from '${join(root, 'src/lib/transaction-detail/TransactionDetail.svelte')}';`);
+  // Header actions are hoisted by the real native root, now owned by the workspace.
+  put('Host.svelte', `<script>
+    import { AppRoot } from '@yan-ad/woopify';
+    import Route from '${join(root, 'src/lib/transaction-detail/TransactionDetail.svelte')}';
+    let { bootstrap } = $props();
+  </script><AppRoot title={bootstrap.toolbar.title}><Route {bootstrap} /></AppRoot>`);
+  put('entry.ts', `export {mount, unmount, flushSync} from 'svelte'; export {default as App} from './Host.svelte';`);
   const build = await Bun.build({ entrypoints: [join(directory, 'entry.ts')], outdir: directory, naming: 'runtime.js', target: 'browser', conditions: ['browser'], plugins: [{ name: 'transaction-detail-production-runtime', setup(builder) {
     builder.onResolve({ filter: /(?:PrintPreviewDialog|InstantProcessDialog|RequestPickupDialog|InstantRouteMap|TransactionActionDialogs|InstantOperationDialog)\.svelte$/ }, () => ({ path: join(directory, 'Empty.svelte') }));
     builder.onResolve({ filter: /^\$lib\// }, ({ path }) => {

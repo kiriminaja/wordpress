@@ -1,6 +1,8 @@
 import { mount, unmount } from 'svelte';
 import '../lib/woopify-icons';
 import type { Component } from 'svelte';
+import AdminLayout from '../lib/workspace/AdminLayout.svelte';
+import type { LayoutPage } from '../lib/workspace/types';
 import type { SettingsAppBootstrap } from '../lib/settings/types';
 import type { PaymentsBootstrap } from '../lib/payments/types';
 import type { PickupDetailBootstrap } from '../lib/pickup-detail/types';
@@ -216,13 +218,6 @@ function parsePayload<T>(source: ParentNode, route: RouteDefinition): T {
   return JSON.parse(payload) as T;
 }
 
-async function clearMounted(): Promise<void> {
-  const components = mounted;
-  mounted = [];
-  mountedRoute = null;
-  await Promise.all(components.map((component) => unmount(component)));
-}
-
 function clearBootSkeleton(host: HTMLElement): void {
   // Server-rendered placeholder (templates/_workspace-boot.php) keeps the WP
   // content area from flashing blank. Remove it only after mounting succeeds.
@@ -261,64 +256,30 @@ async function render(
     host.isConnected &&
     shell === activeShell &&
     !!shell?.contains(host);
-  let components: MountedComponent[];
-
-  if (route.route === 'transactions') {
-    const bootstrap = parsePayload<TransactionsBootstrap>(source, route);
-    const { default: TransactionsApp } = await loaders.transactions();
-    if (!isCurrent()) return false;
-    components = [
-      mount(TransactionsApp, { target: host, props: { bootstrap, onNavigate: navigate } }),
-    ];
-  } else if (route.route === 'payments') {
-    const bootstrap = parsePayload<PaymentsBootstrap>(source, route);
-    const { default: PaymentsList } = await loaders.payments();
-    if (!isCurrent()) return false;
-    components = [
-      mount(PaymentsList, {
-        target: host,
-        props: { initialBootstrap: bootstrap, onNavigate: navigate },
-      }),
-    ];
-  } else if (route.route === 'transaction-detail') {
-    const bootstrap = parsePayload<TransactionDetailBootstrap>(source, route);
-    const { default: TransactionDetail } = await loaders['transaction-detail']();
-    if (!isCurrent()) return false;
-    components = [
-      mount(TransactionDetail, {
-        target: host,
-        props: {
-          bootstrap,
-          onNavigate: navigate,
-          openAdjustDeficit: url.searchParams.get('adjust_deficit') === '1',
-        },
-      }),
-    ];
-  } else if (route.route === 'pickup-detail') {
-    const bootstrap = parsePayload<PickupDetailBootstrap>(source, route);
-    const { default: PickupDetail } = await loaders['pickup-detail']();
-    if (!isCurrent()) return false;
-    components = [
-      mount(PickupDetail, { target: host, props: { bootstrap, onNavigate: navigate } }),
-    ];
-  } else {
+  let page: LayoutPage;
+  if (route.route === 'settings') {
     const bootstrap = parsePayload<SettingsAppBootstrap>(source, route);
-    const { default: SettingsSection } = await loaders.settings(bootstrap.view);
+    const { default: component } = await loaders.settings(bootstrap.view);
     if (!isCurrent()) return false;
-    // The bootstrap discriminant selects the matching section module above.
-    components = [
-      mount(SettingsSection as Component<{ bootstrap: SettingsAppBootstrap }>, {
-        target: host,
-        props: { bootstrap },
-      }),
-    ];
+    page = { component: component as Component<any>, props: { bootstrap }, toolbar: bootstrap.toolbar, key: `${route.route}:${bootstrap.view}:${navigationId}` };
+  } else {
+    const bootstrap = parsePayload<TransactionsBootstrap | PaymentsBootstrap | TransactionDetailBootstrap | PickupDetailBootstrap>(source, route);
+    const { default: component } = await loaders[route.route]();
+    if (!isCurrent()) return false;
+    const props = route.route === 'payments'
+      ? { initialBootstrap: bootstrap, onNavigate: navigate }
+      : { bootstrap, onNavigate: navigate, ...(route.route === 'transaction-detail' ? { openAdjustDeficit: url.searchParams.get('adjust_deficit') === '1' } : {}) };
+    page = { component: component as Component<any>, props, toolbar: bootstrap.toolbar, key: `${route.route}:${navigationId}` };
   }
-
-  if (!isCurrent()) {
-    await Promise.all(components.map((component) => unmount(component)));
-    return false;
+  const layout = mounted[0] as MountedComponent & { updatePage?: (page: LayoutPage) => Promise<void> };
+  if (typeof layout?.updatePage === 'function') {
+    await layout.updatePage(page);
+  } else {
+    const component = mount(AdminLayout, { target: host, props: { initialPage: page } });
+    if (!isCurrent()) { await unmount(component); return false; }
+    mounted = [component];
   }
-  mounted = components;
+  if (!isCurrent()) return false;
   mountedRoute = route.route;
   if (route.route === 'payments') shell?.classList.add('kiriof-payments-page--enhanced');
   clearBootSkeleton(host);
@@ -389,21 +350,37 @@ async function navigate(value: string | URL, push = true, guarded = false): Prom
     }
     if (navigationId !== navigationSequence || navigationController.signal.aborted) return;
     const current = mounted[0] as MountedComponent & {
-      updateBootstrap?: (bootstrap: TransactionsBootstrap | PaymentsBootstrap) => void;
+      updateBootstrap?: (bootstrap: TransactionsBootstrap | PaymentsBootstrap) => Promise<void>;
+      canUpdateBootstrap?: () => boolean;
     };
     const reuseList = mountedRoute === route.route &&
       (route.route === 'transactions' || route.route === 'payments') &&
-      typeof current?.updateBootstrap === 'function';
+      typeof current?.updateBootstrap === 'function' && current.canUpdateBootstrap?.() === true;
     if (reuseList) {
-      current.updateBootstrap!(parsePayload<TransactionsBootstrap | PaymentsBootstrap>(nextDocument, route));
+      await current.updateBootstrap!(parsePayload<TransactionsBootstrap | PaymentsBootstrap>(nextDocument, route));
       const payload = activeShell?.querySelector(route.payload);
       if (payload) payload.textContent = nextDocument.querySelector(route.payload)!.textContent;
     } else {
-      await clearMounted();
-      if (navigationId !== navigationSequence || navigationController.signal.aborted) return;
-      const replacement = nextShell.cloneNode(true) as HTMLElement;
-      activeShell?.replaceWith(replacement);
-      activeShell = replacement;
+      // Keep the server host and native AppRoot intact; only the routed child changes.
+      // render() resolves its page against the retained host, not the detached fetched shell.
+      const nextPayload = nextDocument.querySelector(route.payload)!;
+      let payload = activeShell?.querySelector<HTMLScriptElement>('script[type="application/json"]');
+      if (!payload) {
+        payload = document.createElement('script');
+        payload.type = 'application/json';
+        activeShell?.append(payload);
+      }
+      for (const name of payload.getAttributeNames().filter((name) => name.startsWith('data-kiriof-'))) payload.removeAttribute(name);
+      const payloadAttribute = route.payload.slice(1, -1);
+      payload.setAttribute(payloadAttribute, '');
+      payload.textContent = nextPayload.textContent;
+      const host = activeShell?.querySelector<HTMLElement>('.is-mounted') ??
+        routes.map((definition) => activeShell?.querySelector<HTMLElement>(definition.root)).find((element) => Boolean(element));
+      if (!host) throw new Error('Missing mounted workspace host.');
+      for (const definition of routes) host.removeAttribute(definition.root.slice(1, -1));
+      host.setAttribute(route.root.slice(1, -1), '');
+      for (const definition of routes) activeShell?.removeAttribute(definition.shell.slice(1, -1));
+      activeShell?.setAttribute(route.shell.slice(1, -1), '');
       if (!(await render(document, route, url, navigationId))) return;
     }
     if (navigationId !== navigationSequence || navigationController.signal.aborted) return;
@@ -500,4 +477,10 @@ async function start(): Promise<void> {
   }
 }
 
-void start();
+// A cache-busted entry URL must not install another router or mount a second app.
+const workspaceOwner = Symbol.for('kiriof.admin-workspace.started');
+const workspaceWindow = window as unknown as Record<symbol, boolean>;
+if (!workspaceWindow[workspaceOwner]) {
+  workspaceWindow[workspaceOwner] = true;
+  void start();
+}
