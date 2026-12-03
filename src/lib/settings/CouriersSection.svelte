@@ -5,7 +5,6 @@
         Banner,
         SaveBar,
         Stack,
-        Box,
         useToast,
     } from "@yan-ad/woopify";
     import { RefreshCw as WoopifyRefresh, CircleAlert } from "@lucide/svelte";
