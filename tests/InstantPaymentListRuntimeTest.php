@@ -6,6 +6,17 @@ use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
 final class InstantPaymentListRuntimeTest extends TestCase {
+    public function test_payment_dates_use_utc_request_and_jakarta_schedule_with_site_format(): void {
+        $payload = array(
+            'date_options' => array( 'timezone_string' => 'America/New_York', 'date_format' => 'd/m/Y', 'time_format' => 'H:i T' ),
+            'payments' => array( array( 'pickup_number' => 'date-test', 'created_at' => '2026-03-08 07:30:00', 'pickup_schedule' => '2026-03-08 14:30:00', 'order_amt' => 1, 'method' => 'qris', 'status' => 'unpaid' ) ),
+        );
+        $output = shell_exec( kiriof_test_fixture_php_shell( array( PLUGIN_DIR . '/tests/fixtures/payment-list-database-runtime.php', json_encode( $payload, JSON_THROW_ON_ERROR ) ) ) );
+        $result = json_decode( $output, true, 512, JSON_THROW_ON_ERROR );
+        $row = $result['bootstrap']['rows'][0];
+        $this->assertSame( '08/03/2026 03:30 EDT', $row['requestedAt'] );
+        $this->assertSame( '08/03/2026 03:30 EDT', $row['schedule'] );
+    }
     #[Test]
     public function empty_database_returns_zero_counts_and_skips_membership_lookup(): void {
         $result = $this->runDatabase([]);

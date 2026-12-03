@@ -557,7 +557,7 @@ class TransactionDetailPageData
         ];
         foreach ($stages as &$stage) {
             $stage["completed"] = $completed[$stage["key"]];
-            $stage["date"] = $this->date($stage["date"]);
+            $stage["date"] = AdminDateFormatter::format( (string) $stage["date"], in_array( $stage["key"], array( "shipping", "delivered" ), true ) ? "Asia/Bangkok" : "UTC" );
             unset($stage["key"]);
         }
         return $stages;
@@ -565,9 +565,7 @@ class TransactionDetailPageData
 
     private function date($value): string
     {
-        return "" === (string) $value
-            ? ""
-            : wp_date("d M Y, H:i", strtotime((string) $value));
+        return AdminDateFormatter::format( (string) $value );
     }
     private function status_presentation(object $transaction): array
     {

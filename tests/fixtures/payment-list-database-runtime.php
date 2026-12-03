@@ -12,7 +12,8 @@ namespace {
     define('KIRIOF_URL', '/plugin/');
     define('KIRIOF_NONCE', 'test');
     function __($text, $domain = '') { return $text; }
-    function wp_date($format, $time) { return gmdate($format, $time); }
+    require __DIR__ . '/admin-date-stubs.php';
+    $GLOBALS['admin_date_options'] = $input['date_options'] ?? [];
     function kiriof_money_format($value) { return number_format((float) $value); }
     function admin_url($path) { return '/wp-admin/' . $path; }
     function wp_create_nonce($action) { return 'test'; }
@@ -21,6 +22,7 @@ namespace {
     function add_query_arg($args, $url) { return $url . '&' . http_build_query($args); }
     require_once ABSPATH . 'inc/Contracts/PaymentListQueryInterface.php';
     require_once ABSPATH . 'inc/Services/ListDateRangeFilter.php';
+    require_once ABSPATH . 'inc/Services/AdminDateFormatter.php';
     require_once $input['query_source'] ?? ABSPATH . 'inc/Queries/WordPressPaymentListQuery.php';
     require_once ABSPATH . 'inc/Services/PaymentListRenderService.php';
 

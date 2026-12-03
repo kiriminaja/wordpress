@@ -2,7 +2,6 @@
 
 namespace KiriminAjaOfficial\Services;
 
-use DateTimeZone;
 use KiriminAjaOfficial\Services\TransactionProcessServices\RecipientDataResolver;
 
 // Exit if accessed directly.
@@ -163,10 +162,10 @@ class TransactionListViewModelFactory {
 			'wcOrderId'       => (int) $row->wc_order_id,
 			'wcOrderUrl'      => admin_url( 'post.php?post=' . (int) $row->wc_order_id . '&action=edit' ),
 			'detailUrl'       => admin_url( 'admin.php?page=kiriminaja-transaction-detail&id=' . absint( $row->wc_order_id ?? $row->wp_wc_order_stat_order_id ?? 0 ) ),
-			'createdAt'       => $this->formatDate( (string) ( $row->wc_date_created ?? '' ) ),
-			'pickupAt'        => $this->formatDate( (string) ( $row->request_pickup_at ?? '' ) ),
-			'shippedAt'       => $this->formatDate( (string) ( $row->shipped_at ?? '' ) ),
-			'finishedAt'      => $this->formatDate( (string) ( $row->finished_at ?? '' ) ),
+			'createdAt'       => $this->formatDate( (string) ( $row->wc_date_created ?? '' ), $wc_order && method_exists( $wc_order, 'get_date_created' ) && $wc_order->get_date_created() ? $wc_order->get_date_created()->format( 'c' ) : '' ),
+			'pickupAt'        => AdminDateFormatter::format( (string) ( $row->request_pickup_at ?? '' ) ),
+			'shippedAt'       => AdminDateFormatter::format( (string) ( $row->shipped_at ?? '' ), $is_express ? 'Asia/Bangkok' : 'UTC' ),
+			'finishedAt'      => AdminDateFormatter::format( (string) ( $row->finished_at ?? '' ), $is_express ? 'Asia/Bangkok' : 'UTC' ),
 			'products'        => $this->productsSummary( $wc_order, $shipping_info, $row ),
 			'customer'        => array( 'name' => $billing_name, 'phone' => (string) $recipient['phone'], 'phoneInvalid' => $phone_issue ),
 			'courier'         => array(
@@ -239,17 +238,12 @@ class TransactionListViewModelFactory {
 	}
 
 	/** Format valid dates using the list's existing UTC display convention. */
-	private function formatDate( string $value ): string {
-		$value = trim( $value );
-		if ( '' === $value ) {
-			return '';
+	private function formatDate( string $value, string $order_date = '' ): string {
+		if ( '' !== $order_date ) {
+			return AdminDateFormatter::format( $order_date );
 		}
-		$parsed = date_parse( $value );
-		if ( $parsed['error_count'] || $parsed['warning_count'] || empty( $parsed['year'] ) || empty( $parsed['month'] ) || empty( $parsed['day'] ) ) {
-			return '';
-		}
-		$timestamp = strtotime( $value );
-		return false === $timestamp ? '' : wp_date( 'M d, Y H:i', $timestamp, new DateTimeZone( 'UTC' ) );
+		$hpos = class_exists( '\Automattic\WooCommerce\Utilities\OrderUtil' ) && \Automattic\WooCommerce\Utilities\OrderUtil::custom_orders_table_usage_is_enabled();
+		return AdminDateFormatter::format( $value, $hpos ? 'UTC' : wp_timezone_string() );
 	}
 
 	/**

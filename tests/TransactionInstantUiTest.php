@@ -117,6 +117,45 @@ PHP;
         return json_decode($output, true, 512, JSON_THROW_ON_ERROR);
     }
 
+    public function test_list_dates_respect_source_zones_live_order_offsets_and_hpos(): void {
+        $payload = array(
+            'date_options' => array( 'timezone_string' => 'Asia/Jakarta', 'date_format' => 'd/m/Y', 'time_format' => 'H:i' ),
+            'wc_date_created' => '2026-01-02 08:00:00',
+            'request_pickup_at' => '2026-01-02 08:00:00',
+            'shipped_at' => '2026-01-02 08:00:00',
+            'finished_at' => '2026-01-02 08:00:00',
+        );
+        $row = $this->runFixture( 'transaction-instant-ui-runtime.php', $payload );
+        $this->assertSame( '02/01/2026 08:00', $row['createdAt'] );
+        $this->assertSame( '02/01/2026 15:00', $row['pickupAt'] );
+        $this->assertSame( '02/01/2026 08:00', $row['shippedAt'] );
+        $this->assertSame( '02/01/2026 08:00', $row['finishedAt'] );
+        $hpos = $this->runFixture( 'transaction-instant-ui-runtime.php', $payload + array( 'hpos' => true ) );
+        $this->assertSame( '02/01/2026 15:00', $hpos['createdAt'] );
+        foreach ( array( false, true ) as $hpos_enabled ) {
+            $live = $this->runFixture( 'transaction-instant-ui-runtime.php', $payload + array( 'hpos' => $hpos_enabled, 'wc_order' => array( 'date_created' => '2026-01-02T08:00:00-05:00' ) ) );
+            $this->assertSame( '02/01/2026 20:00', $live['createdAt'] );
+        }
+        $instant = $this->runFixture( 'transaction-instant-ui-runtime.php', $payload + array( 'delivery_type' => 'instant' ) );
+        $this->assertSame( '02/01/2026 15:00', $instant['shippedAt'] );
+        $this->assertSame( '02/01/2026 15:00', $instant['finishedAt'] );
+    }
+
+    public function test_detail_dates_and_express_steps_use_their_source_zones(): void {
+        foreach ( array( 'detail', 'fallback' ) as $mode ) {
+            $row = $this->runFixture( 'transaction-instant-ui-runtime.php', array(
+                'mode' => $mode,
+                'date_options' => array( 'timezone_string' => 'Asia/Jakarta', 'date_format' => 'Y-m-d', 'time_format' => 'H:i' ),
+                'created_at' => '2026-01-02 08:00:00',
+                'request_pickup_at' => '2026-01-02 09:00:00',
+                'shipped_at' => '2026-01-02 10:00:00',
+                'finished_at' => '2026-01-02 11:00:00',
+            ) );
+            $this->assertSame( '2026-01-02 15:00', $row['createdAt'] );
+            $this->assertSame( array( '2026-01-02 15:00', '2026-01-02 16:00', '2026-01-02 10:00', '2026-01-02 11:00' ), array_column( $row['steps'], 'date' ) );
+        }
+    }
+
     public function test_list_schema_exposes_lifecycle_products_amounts_and_top_level_cancellation(): void {
         $row = $this->runFixture( 'transaction-instant-ui-runtime.php', array(
             'status' => 'canceled',
@@ -173,14 +212,14 @@ PHP;
         $this->assertFalse( $booked['status']['issue'] );
     }
 
-    public function test_instant_filters_persist_print_status_and_ignore_express_only_cod(): void {
+    public function test_instant_filters_persist_print_status_and_payment_method(): void {
         $expectedCases = $actualCases = [];
         $filters = $this->runFixture('transaction-multi-filter-runtime.php', ['mode' => 'renderer', 'get' => ['delivery_type' => 'instant', 'cod' => '1', 'print_status' => '1', 'status' => 'processed']]);
         $contractCase = 'case ' . count( $expectedCases );
         $expectedCases[$contractCase . " / " . count( $expectedCases )] = [
             '1: filters[delivery_type]' => 'instant',
             '2: filters[status]' => 'processed',
-            '3: filters[cod]' => '',
+            '3: filters[cod]' => '1',
             '4: filters[print_status]' => '1',
             ];
         $actualCases[$contractCase . " / " . (count( $expectedCases ) - 1)] = [
@@ -194,7 +233,7 @@ PHP;
             $contractCase = 'case ' . count( $expectedCases );
             $expectedCases[$contractCase . " / " . count( $expectedCases )] = [
                 '1: filters[print_status]' => in_array($print_status, ['0', '1'], true) ? $print_status : '',
-                '2: filters[cod]' => '',
+                '2: filters[cod]' => '0',
                 '3: filters[status]' => 'all',
                 '4: filters[delivery_type]' => 'instant',
                 ];
