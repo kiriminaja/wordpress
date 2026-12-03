@@ -209,7 +209,7 @@
     });
 </script>
 
-    <Page heading={bootstrap.toolbar.title} inlineSize="base">
+    <Page heading={bootstrap.toolbar.title} inlineSize="large">
         {#snippet secondaryActions()}
             <ButtonGroup gap="none">
                 {#if transaction.shipment.printUrl}

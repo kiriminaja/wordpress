@@ -144,6 +144,9 @@ export type AccountBootstrap = {
   privacyUrl: string;
   dashboardUrl: string;
   i18n: {
+    refresh?: string;
+    credentialsHelp?: string;
+    couriersEnabled?: string;
     enabledCouriers: string;
     connection: string;
     setupKey: string;

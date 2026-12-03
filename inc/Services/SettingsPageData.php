@@ -65,7 +65,11 @@ class SettingsPageData {
 			'privacyUrl'    => 'https://kiriminaja.com/privacy-policy',
 			'dashboardUrl'  => 'https://app.kiriminaja.com',
 			'i18n'          => array(
-				'enabledCouriers'      => __( 'Enabled Couriers', 'kiriminaja-official' ),
+				'refresh'              => __( 'Refresh', 'kiriminaja-official' ),
+                'credentialsHelp'      => __( 'How to obtain credentials', 'kiriminaja-official' ),
+                /* translators: %s: number of enabled couriers. */
+                'couriersEnabled'      => __( '%s couriers enabled', 'kiriminaja-official' ),
+                'enabledCouriers'      => __( 'Enabled Couriers', 'kiriminaja-official' ),
 				'connection'           => __( 'Connection', 'kiriminaja-official' ),
 				'setupKey'             => __( 'Setup Key', 'kiriminaja-official' ),
 				'setupKeyPlaceholder'  => __( 'Input your setup key for KiriminAja', 'kiriminaja-official' ),

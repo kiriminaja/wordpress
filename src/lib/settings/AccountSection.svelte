@@ -1,13 +1,11 @@
 <script lang="ts">
-  import { Page, Section, Icon } from '@yan-ad/woopify';
-  import { CircleAlert, Truck, Link as WoopifyLink } from '@lucide/svelte';
-  import { Banner } from '@yan-ad/woopify';
-  import { Badge, Button, PasswordField, Tooltip } from '@yan-ad/woopify';
-  import { IconInfoCircle } from '@tabler/icons-svelte';
-  import { courierImage } from '$lib/transactions/courier-images';
+  import { Page, Section, Stack, Box, Text, Badge, Button, ButtonGroup, PasswordField, Banner, Modal, Link } from '@yan-ad/woopify';
+  import { CircleAlert, Info, Link as ConnectionIcon } from '@lucide/svelte';
   import { postWordPressAction } from '../wordpress/ajax';
+  import { navigateSettings } from './navigation';
   import type { AccountBootstrap } from './types';
-
+  const helpId = $props.id();
+  let helpOpen = $state(false);
   let { bootstrap }: { bootstrap: AccountBootstrap } = $props();
   function initialAccountState(): Pick<AccountBootstrap, 'connected' | 'profile' | 'profileError'> {
     return {
@@ -48,123 +46,62 @@
       busy = false;
     }
   }
+  function refresh(): void {
+    if (!busy) navigateSettings(window.location.href);
+  }
 </script>
 
-  <Page heading={bootstrap.toolbar.title}>
-<div class="kiriof-account">
-  <Section heading={bootstrap.i18n.enabledCouriers}>
-    {#snippet graphic()}<Icon type={Truck} />{/snippet}
-    {#if bootstrap.couriers.length}
-      <div class="kiriof-account-courier-grid">
-        {#each bootstrap.couriers as courier (courier.code)}
-          <Tooltip content={courier.name}>
-            {#snippet trigger()}
-              {#if courierImage(courier.code, courier.name)}
-                <img
-                  src={courierImage(courier.code, courier.name)}
-                  class="kiriof-courier-logo"
-                  alt={courier.name}
-                />
-              {:else}
-                <span>{courier.name}</span>
-              {/if}
-            {/snippet}
-          </Tooltip>
-        {/each}
-      </div>
-    {:else}
-      <p class="description">—</p>
-    {/if}
-  </Section>
-
+<Page heading={bootstrap.toolbar.title} inlineSize="small">
+  {#snippet secondaryActions()}
+    <ButtonGroup>
+      <Button variant="secondary" disabled={busy} onclick={refresh}>{bootstrap.i18n.refresh || 'Refresh'}</Button>
+      <Button variant="secondary" commandFor={helpId} command="--show">{bootstrap.i18n.credentialsHelp || 'How to obtain credentials'}</Button>
+    </ButtonGroup>
+  {/snippet}
   <Section heading={bootstrap.i18n.connection}>
-    {#snippet graphic()}<Icon type={WoopifyLink} />{/snippet}
-    {#snippet supplemental()}
-      {#if connected && profile}
-        <Badge tone="success" icon={WoopifyLink}>{bootstrap.i18n.linkedAccount}</Badge>
-      {/if}
-    {/snippet}
-    {#snippet primaryAction()}
-      <Button disabled={busy || !setupKey.trim()} onclick={updateConnection} variant="primary" icon={WoopifyLink}>
-        <span>
-          {busy
-            ? bootstrap.i18n.connecting
-            : connected
-              ? bootstrap.i18n.updateConnection
-              : bootstrap.i18n.connect}
-        </span>
-      </Button>
-    {/snippet}
-    <div class="kiriof-connection-layout">
-      <div class="kiriof-connection-form">
+    <form onsubmit={(event) => { event.preventDefault(); if (!busy) void updateConnection(); }}>
+      <Stack direction="block" gap="large">
         {#if connected && profile}
-          <div class="kiriof-linked-profile">
-            <div>
-              <div class="kiriof-linked-profile__name">
-                <strong>{profile.name}</strong>
-                {#if profile.paymentMethod}<span>
-                    {profile.paymentMethod}
-                  </span>{/if}
-              </div>
-              <span>{profile.email}</span>
-            </div>
-          </div>
+          <Box border="base" borderRadius="base" padding="base">
+            <Stack direction="inline" alignItems="center" justifyContent="space-between" gap="base">
+              <Stack direction="block" gap="small-200">
+                <Stack direction="inline" alignItems="center" gap="small">
+                  <Text fontWeight="semibold">{profile.name}</Text>
+                  {#if profile.paymentMethod}<Badge>{profile.paymentMethod}</Badge>{/if}
+                </Stack>
+                <Text color="subdued">{profile.email}</Text>
+              </Stack>
+              <Stack direction="inline" alignItems="center" gap="small">
+                <Badge>{(bootstrap.i18n.couriersEnabled || '%s couriers enabled').replace('%s', String(bootstrap.couriers.length))}</Badge>
+                <Badge tone="success" icon={ConnectionIcon}>{bootstrap.i18n.linkedAccount}</Badge>
+              </Stack>
+            </Stack>
+          </Box>
         {:else if connected}
-          <Banner tone="critical" icon={CircleAlert}>
-            {profileError ? bootstrap.i18n.accountUnavailable : bootstrap.i18n.connectedUnavailable}
-          </Banner>
+          <Banner tone="critical" icon={CircleAlert}>{profileError ? bootstrap.i18n.accountUnavailable : bootstrap.i18n.connectedUnavailable}</Banner>
         {/if}
-
-        <PasswordField
-          id="kiriof-account-key"
-          label={bootstrap.i18n.setupKey}
-          required
-          bind:value={setupKey}
-          placeholder={bootstrap.i18n.setupKeyPlaceholder}
-          autocomplete="off"
-        />
-
-        <div class="kiriof-connection-consent">
-          <IconInfoCircle />
-          <div>
-            <strong>{bootstrap.i18n.privacyTitle}</strong>
-            <p>
-              {bootstrap.i18n.agreementPrefix}
-              <a href={bootstrap.termsUrl} target="_blank" rel="noopener noreferrer">
-                {bootstrap.i18n.terms}
-              </a>
-              {bootstrap.i18n.agreementAnd}
-              <a href={bootstrap.privacyUrl} target="_blank" rel="noopener noreferrer">
-                {bootstrap.i18n.privacy}
-              </a>.
-            </p>
-          </div>
+        <PasswordField id="kiriof-account-key" label={bootstrap.i18n.setupKey} required bind:value={setupKey} placeholder={bootstrap.i18n.setupKeyPlaceholder} autocomplete="off" disabled={busy} />
+        <Banner tone="info" icon={Info}>
+          <Text fontWeight="semibold">{bootstrap.i18n.privacyTitle}</Text>
+          {' '}{bootstrap.i18n.agreementPrefix}{' '}
+          <Link href={bootstrap.termsUrl} target="_blank">{bootstrap.i18n.terms}</Link>
+          {' '}{bootstrap.i18n.agreementAnd}{' '}
+          <Link href={bootstrap.privacyUrl} target="_blank">{bootstrap.i18n.privacy}</Link>.
+        </Banner>
+        {#if message}<Banner tone="critical" icon={CircleAlert}>{message}</Banner>{/if}
+        <div>
+          <Button type="submit" variant="primary" icon={ConnectionIcon} disabled={busy || !setupKey.trim()} loading={busy}>
+            {busy ? bootstrap.i18n.connecting : connected ? bootstrap.i18n.updateConnection : bootstrap.i18n.connect}
+          </Button>
         </div>
-
-        {#if message}<Banner tone="critical" icon={CircleAlert}>
-            {message}
-          </Banner>{/if}
-
-      </div>
-
-      <aside class="kiriof-credentials-guide">
-        <h3>{bootstrap.i18n.credentialsTitle}</h3>
-        <ol>
-          {#each bootstrap.i18n.credentialsSteps as step, index}
-            <li>
-              {#if index === 0}
-                <span>{step}</span>
-                <a href={bootstrap.dashboardUrl} target="_blank" rel="noopener noreferrer">
-                  {bootstrap.dashboardUrl}
-                </a>
-              {:else}
-                {step}
-              {/if}
-            </li>
-          {/each}
-        </ol>
-      </aside>
-    </div>
+      </Stack>
+    </form>
   </Section>
-</div>
-  </Page>
+</Page>
+<Modal id={helpId} bind:open={helpOpen} heading={bootstrap.i18n.credentialsTitle}>
+  <ol>
+    {#each bootstrap.i18n.credentialsSteps as step, index}
+      <li>{step}{#if index === 0}{' '}<Link href={bootstrap.dashboardUrl} target="_blank">{bootstrap.dashboardUrl}</Link>{/if}</li>
+    {/each}
+  </ol>
+</Modal>
