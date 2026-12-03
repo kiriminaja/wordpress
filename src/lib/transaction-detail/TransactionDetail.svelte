@@ -14,6 +14,8 @@
         Banner,
         Page,
         Section,
+        Grid,
+        QueryContainer,
         Icon,
     } from "@yan-ad/woopify";
     import {
@@ -291,6 +293,8 @@
                 />
             {/if}
 
+            <QueryContainer>
+              <Grid gridTemplateColumns="@container (inline-size >= 960px) minmax(0, 2fr) minmax(0, 1fr), minmax(0, 1fr)" gap="base" alignItems="start">
                 <main class="grid! min-w-0">
                     <Section
                         heading={`${i18n.detail || "Detail"}: ${transaction.orderNumber}`}
@@ -581,68 +585,6 @@
                         </div>
                     </Section>
                 </main>
-            {#if transaction.deliveryType === "express"}
-                <DeferredDialog
-                    active={actionDialog !== null}
-                    load={loadTransactionActionDialogs}
-                    {i18n}
-                    onClose={() => (actionDialog = null)}
-                >
-                    {#snippet children({ default: DialogComponent })}
-                        <DialogComponent
-                            bind:action={actionDialog}
-                            locations={bootstrap.shipmentLocations}
-                            locationsUrl={bootstrap.locationsUrl}
-                            ajaxUrl={bootstrap.ajax.url}
-                            {i18n}
-                            onComplete={finishAction}
-                        />
-                    {/snippet}
-                </DeferredDialog>
-            {/if}
-            <DeferredDialog
-                active={instantOperation !== null}
-                load={loadInstantOperationDialog}
-                {i18n}
-                onClose={() => (instantOperation = null)}
-            >
-                {#snippet children({ default: DialogComponent })}
-                    {#if instantOperation}
-                        <DialogComponent
-                            mode={instantOperation}
-                            orderIds={[transaction.orderId]}
-                            ajaxUrl={bootstrap.ajax.url}
-                            nonce={bootstrap.ajax.nonce}
-                            {i18n}
-                            onClose={(completed) => {
-                                instantOperation = null;
-                                if (completed) finishAction();
-                            }}
-                        />
-                    {/if}
-                {/snippet}
-            </DeferredDialog>
-            <DeferredDialog
-                active={printPreviewOpen}
-                load={loadPrintPreviewDialog}
-                {i18n}
-                onClose={() => (printPreviewOpen = false)}
-            >
-                {#snippet children({ default: DialogComponent })}
-                    <DialogComponent
-                        deliveryType={transaction.deliveryType}
-                        bind:open={printPreviewOpen}
-                        orderIds={[transaction.orderId]}
-                        ajaxUrl={bootstrap.ajax.url}
-                        nonce={transaction.deliveryType === "instant"
-                            ? bootstrap.ajax.nonce
-                            : bootstrap.ajax.printPreviewNonce}
-                        {i18n}
-                    />
-                {/snippet}
-            </DeferredDialog>
-        </div>
-        {#snippet aside()}
                 <div class="grid min-w-0 gap-4">
                     <Section heading={i18n.shipment}>
                         {#snippet graphic()}<Icon type={Truck} />{/snippet}
@@ -939,5 +881,67 @@
                         </Section>
                     {/if}
                 </div>
-        {/snippet}
+              </Grid>
+            </QueryContainer>
+            {#if transaction.deliveryType === "express"}
+                <DeferredDialog
+                    active={actionDialog !== null}
+                    load={loadTransactionActionDialogs}
+                    {i18n}
+                    onClose={() => (actionDialog = null)}
+                >
+                    {#snippet children({ default: DialogComponent })}
+                        <DialogComponent
+                            bind:action={actionDialog}
+                            locations={bootstrap.shipmentLocations}
+                            locationsUrl={bootstrap.locationsUrl}
+                            ajaxUrl={bootstrap.ajax.url}
+                            {i18n}
+                            onComplete={finishAction}
+                        />
+                    {/snippet}
+                </DeferredDialog>
+            {/if}
+            <DeferredDialog
+                active={instantOperation !== null}
+                load={loadInstantOperationDialog}
+                {i18n}
+                onClose={() => (instantOperation = null)}
+            >
+                {#snippet children({ default: DialogComponent })}
+                    {#if instantOperation}
+                        <DialogComponent
+                            mode={instantOperation}
+                            orderIds={[transaction.orderId]}
+                            ajaxUrl={bootstrap.ajax.url}
+                            nonce={bootstrap.ajax.nonce}
+                            {i18n}
+                            onClose={(completed) => {
+                                instantOperation = null;
+                                if (completed) finishAction();
+                            }}
+                        />
+                    {/if}
+                {/snippet}
+            </DeferredDialog>
+            <DeferredDialog
+                active={printPreviewOpen}
+                load={loadPrintPreviewDialog}
+                {i18n}
+                onClose={() => (printPreviewOpen = false)}
+            >
+                {#snippet children({ default: DialogComponent })}
+                    <DialogComponent
+                        deliveryType={transaction.deliveryType}
+                        bind:open={printPreviewOpen}
+                        orderIds={[transaction.orderId]}
+                        ajaxUrl={bootstrap.ajax.url}
+                        nonce={transaction.deliveryType === "instant"
+                            ? bootstrap.ajax.nonce
+                            : bootstrap.ajax.printPreviewNonce}
+                        {i18n}
+                    />
+                {/snippet}
+            </DeferredDialog>
+        </div>
     </Page>

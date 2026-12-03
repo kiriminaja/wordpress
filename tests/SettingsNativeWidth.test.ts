@@ -15,8 +15,10 @@ test('settings defer outer widths to native Woopify Page sizing', () => {
 
 test('other workspace pages retain native outer layout sizing', () => {
   const detail = readFileSync(new URL('../src/lib/transaction-detail/TransactionDetail.svelte', import.meta.url), 'utf8');
-  expect(detail).toContain('<Page heading={bootstrap.toolbar.title} inlineSize="base">');
-  expect(detail).toContain('{#snippet aside()}');
+  expect(detail).toContain('<Page heading={bootstrap.toolbar.title} inlineSize="large">');
+  expect(detail).toContain('<QueryContainer>');
+  expect(detail).toContain('<Grid gridTemplateColumns=');
+  expect(detail).not.toContain('{#snippet aside()}');
   expect(detail).not.toContain('22.5rem');
   expect(detail).not.toContain('class="kiriof-shadcn w-full"');
   const payments = readFileSync(new URL('../src/styles/payments-list.css', import.meta.url), 'utf8');
