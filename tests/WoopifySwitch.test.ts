@@ -281,7 +281,7 @@ describe('Compiled production Woopify Switch consumers (Happy DOM, not browser E
       regular.click(); await h.settle();
       expect(h.host.getState().selection).toEqual({ alpha: ['EXP'] });
       expect([courier.checked, regular.checked, express.checked]).toEqual([true, false, true]);
-      expect(h.target.textContent).toContain('1 of 3 enabled');
+      expect(h.target.textContent).toContain('1 of 3 services on');
       courier.click(); await h.settle();
       expect(h.host.getState().selection).toEqual({});
       expect(express.checked).toBe(false);

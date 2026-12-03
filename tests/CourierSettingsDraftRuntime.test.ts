@@ -241,7 +241,7 @@ describe('Courier drafts (compiled production components, Happy DOM, not browser
       expect(h.control('Enable Alpha services').checked).toBe(true);
       h.button('Show Alpha services').click(); await h.settle();
       const regular = h.control('Enable Regular for Alpha');
-      expect(h.target.querySelector(`label[for="${regular.id}"]`)?.textContent).toContain('Regular');
+      expect([...h.target.querySelectorAll(`label[for="${regular.id}"]`)].some(label => label.textContent?.includes('Regular'))).toBe(true);
       h.button('Hide Alpha services').click(); await h.settle();
       expect(h.target.querySelector('[aria-label="Enable Regular for Alpha"]')).toBeNull();
       expect(h.requests).toHaveLength(1);
@@ -272,4 +272,20 @@ describe('Courier drafts (compiled production components, Happy DOM, not browser
       expect(h.target.textContent).toContain('Shipping');
     } finally { await h.cleanup(); }
   });
+});
+
+
+test('courier summaries and layout use native Section/Text semantics', () => {
+  const source = readFileSync(join(root, 'src/lib/couriers/CourierServicePicker.svelte'), 'utf8');
+  expect(source).toContain("i18n.allServicesOn ?? 'All %s services on'");
+  expect(source).toContain("i18n.partialServicesOn ?? '%1$s of %2$s services on'");
+  expect(source).toContain("i18n.allServicesOff ?? 'All services off'");
+  expect(source).toContain("tone={status.count === 0 ? 'critical' : status.count < courier.services.length ? 'warning' : 'auto'}");
+  expect(source).toContain('{#snippet secondaryActions()}');
+  expect(source).toContain('heading={deliveryType');
+  expect(source).toContain('subheading=');
+  const expanded = source.slice(source.indexOf('{#if open}'));
+  expect(expanded.indexOf('<Switch')).toBeLessThan(expanded.indexOf('<label'));
+  expect(expanded).toContain('ml-[76px]');
+  expect(source).toContain('<Stack direction="block" gap="none">');
 });
