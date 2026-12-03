@@ -297,7 +297,8 @@ describe('Compiled production Woopify Switch consumers (Happy DOM, not browser E
   test('disabled and unavailable choices cannot enable; selected historical choices can be removed', async () => {
     const h = await fixture({ mode: 'picker', couriers, initialState: { selection: { gone: ['OLD'] }, remembered: {} } });
     try {
-      for (const name of ['Alpha', 'Gone']) h.target.querySelector<HTMLButtonElement>(`button[aria-label="Show ${name} services"]`)!.click();
+      h.target.querySelector<HTMLButtonElement>('button[aria-label="Show Alpha services"]')!.click();
+      expect(h.target.querySelector('button[aria-label="Show Gone services"]')).toBeNull();
       await h.settle();
       const retired = h.control('Enable Retired for Alpha');
       const empty = h.control('Enable Empty services');
@@ -307,24 +308,22 @@ describe('Compiled production Woopify Switch consumers (Happy DOM, not browser E
       expect(h.host.getChanges()).toHaveLength(0);
       h.host.setDisabled(true); await h.settle();
       const inputs = [...h.target.querySelectorAll('input[role="switch"]')];
-      expect(inputs.length).toBe(7);
+      expect(inputs.length).toBe(6);
       for (const input of inputs) { expect((input as any).disabled).toBe(true); (input as any).click(); }
       await h.settle();
       expect(h.host.getChanges()).toHaveLength(0);
       expect(h.host.getState().selection).toEqual({ gone: ['OLD'] });
       h.host.setDisabled(false); await h.settle();
-      const historical = h.control('Enable Historical for Gone');
+      expect(h.target.querySelector('input[aria-label="Enable Historical for Gone"]')).toBeNull();
       const gone = h.control('Enable Gone services');
-      expect(historical.checked).toBe(true);
-      expect(historical.disabled).toBe(false);
+      expect(gone.checked).toBe(true);
       expect(gone.disabled).toBe(false);
-      historical.click(); await h.settle();
+      gone.click(); await h.settle();
       expect(h.host.getState().selection.gone ?? []).toEqual([]);
-      expect(historical.checked).toBe(false);
-      expect(historical.disabled).toBe(true);
+
       expect(gone.checked).toBe(false);
       expect(gone.disabled).toBe(true);
-      gone.click(); historical.click(); await h.settle();
+      gone.click(); await h.settle();
       expect(h.host.getChanges()).toHaveLength(1);
     } finally { await h.cleanup(); }
   });

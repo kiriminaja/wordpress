@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { ChevronDown, ChevronUp } from '@lucide/svelte';
+  import { Check, ChevronDown, ChevronUp } from '@lucide/svelte';
   import { Badge, Button, ButtonGroup, Divider, SearchField, Section, Switch, Stack, Text, EmptyState } from '@yan-ad/woopify';
   import CourierLogo from '$lib/ui/CourierLogo.svelte';
   import {
@@ -52,7 +52,6 @@
   );
   const visibleRows = $derived(rows.filter(({ courier }) => matchesCourierSearch(courier, search)));
   const courierCount = $derived(rows.filter(({ status }) => status.checked).length);
-  const serviceCount = $derived(rows.reduce((total, { status }) => total + status.count, 0));
   const canEnable = $derived(typeCouriers.some((courier) => courier.services.some(
     (service) => !service.unavailable && !(selectionState.selection[courier.code] ?? []).includes(service.code),
   )));
@@ -75,13 +74,16 @@
   <div class="!flex min-w-0 flex-wrap items-center justify-between gap-3">
     <ButtonGroup gap="none" accessibilityLabel={i18n.deliveryType ?? 'Delivery type'}>
       {#each deliveryTypes as type}
+        {@const available = supported.filter((courier) => courierDeliveryType(courier) === type)}
+        {@const enabled = available.filter((courier) => courierSelection(courier, selectionState.selection).checked).length}
         <Button
-          variant={deliveryType === type ? 'primary' : 'secondary'}
+          variant="secondary"
+          icon={deliveryType === type ? Check : undefined}
           accessibilityLabel={`${type === 'express' ? (i18n.express ?? 'Express') : (i18n.instant ?? 'Instant')}: ${supported.filter((courier) => courierDeliveryType(courier) === type).length}`}
           onclick={() => { deliveryType = type; }}
         >
           {type === 'express' ? (i18n.express ?? 'Express') : (i18n.instant ?? 'Instant')}
-          <Badge>{supported.filter((courier) => courierDeliveryType(courier) === type).length}</Badge>
+          ({enabled} / {available.length})
         </Button>
       {/each}
     </ButtonGroup>
@@ -98,9 +100,11 @@
   </div>
   <Section
     padding="none"
-    heading={deliveryType === 'express' ? (i18n.domesticDelivery ?? 'Domestic Delivery') : (i18n.instantDelivery ?? 'Instant Delivery')}
-    subheading={`${(i18n.activeTotal ?? '%1$s Active / %2$s Total').replace('%1$s', String(courierCount)).replace('%2$s', String(rows.length))} · ${(i18n.selectedServices ?? '%s services enabled').replace('%s', String(serviceCount))}`}
+    heading={deliveryType === 'express' ? (i18n.domestic ?? 'Domestic') : (i18n.instantDelivery ?? 'Instant Delivery')}
   >
+    {#snippet accessory()}
+      <Text>{(i18n.activeTotal ?? '%1$s Active / %2$s Total').replace('%1$s', String(courierCount)).replace('%2$s', String(rows.length))}</Text>
+    {/snippet}
     {#snippet secondaryActions()}
       <ButtonGroup gap="none">
         <Button variant="tertiary" disabled={disabled || !canEnable} onclick={() => setAll(true)}>{i18n.turnAllOn ?? 'Turn all on'}</Button>
@@ -138,12 +142,14 @@
             {#if courier.services.length > 3}<Badge>+{courier.services.length - 3}</Badge>{/if}
             {#if courier.unavailable}<Badge>{i18n.unavailable ?? 'Unavailable'}</Badge>{/if}
           </div>
+          {#if courier.services.length > 1}
           <Button
             variant="tertiary"
             icon={open ? ChevronUp : ChevronDown}
             accessibilityLabel={(open ? (i18n.hideCourierServices ?? 'Hide %s services') : (i18n.showCourierServices ?? 'Show %s services')).replace('%s', courier.name)}
             onclick={() => toggleExpanded(courier.code)}
           />
+          {/if}
           <Switch
             id={`${prefix}-toggle-${courier.code}`}
             bind:checked={() => status.checked, (checked) => {
@@ -154,7 +160,7 @@
           />
 
         </div>
-        {#if open}
+        {#if open && courier.services.length > 1}
           <div class="mt-4 ml-[76px] grid min-w-0 grid-cols-1 gap-x-6 gap-y-3 sm:grid-cols-2">
             {#each courier.services as service, serviceIndex (service.code)}
               {@const selected = (selectionState.selection[courier.code] ?? []).includes(service.code)}
