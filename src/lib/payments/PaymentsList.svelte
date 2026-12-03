@@ -168,16 +168,16 @@
                     {#each row.actions as action}
                       {@const ActionIcon = actionIcon(action.type)}
                       {#if action.type === 'details'}
-                        
+
                             <Button id={`${actionTooltipPrefix}-action-${row.rowKey}-${action.type}`} interestFor={`${actionTooltipPrefix}-${row.rowKey}-${action.type}`}
                               variant="secondary"
                               href={action.href}
                               accessibilityLabel={action.label}
                               icon={ActionIcon}
                             />
-                          
+
                       {:else if row.status !== 'cancelled' && row.deliveryType === 'express' && action.type === 'reschedule'}
-                        
+
                             <Button id={`${actionTooltipPrefix}-action-${row.rowKey}-${action.type}`} interestFor={`${actionTooltipPrefix}-${row.rowKey}-${action.type}`}
                               variant="secondary"
                               type="button"
@@ -188,9 +188,9 @@
                               accessibilityLabel={action.label}
                               icon={ActionIcon}
                             />
-                          
+
                       {:else if row.status !== 'cancelled' && action.type === 'pay'}
-                        
+
                             <Button id={`${actionTooltipPrefix}-action-${row.rowKey}-${action.type}`} interestFor={`${actionTooltipPrefix}-${row.rowKey}-${action.type}`}
                               variant="secondary"
                               type="button"
@@ -198,7 +198,7 @@
                               accessibilityLabel={action.label}
                               icon={ActionIcon}
                             />
-                          
+
                       {/if}
                     {/each}
       </ButtonGroup>
@@ -207,7 +207,7 @@
 {/each}
     {/snippet}
 
-  <Page heading={bootstrap.toolbar.title}>
+  <Page heading={bootstrap.toolbar.title} inlineSize="large">
     {#snippet secondaryActions()}
       <AutoRefresh
         storageKey="kiriof-payments-refresh-interval"

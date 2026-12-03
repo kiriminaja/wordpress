@@ -15,16 +15,12 @@
     @apply [grid-template-columns:1fr];
   }
 }
-.kiriof-settings-content {
-  @apply [width:min(920px,100%)] mr-auto ml-auto;
-}
-
 [data-kiriof-settings-root][aria-busy='true'] {
   @apply [min-height:180px];
 }
 
 .kiriof-account {
-  @apply grid gap-4 max-w-none;
+  @apply grid gap-4;
 }
 
 .kiriof-account-courier-grid {
@@ -237,11 +233,7 @@
 }
 
 .kiriof-technical {
-  @apply grid gap-4 [max-width:920px];
-}
-
-.kiriof-section-input {
-  @apply [width:min(100%,520px)];
+  @apply grid gap-4;
 }
 
 .kiriof-section-actions {
@@ -294,16 +286,12 @@
   @apply m-0 text-foreground;
 }
 
-.kiriof-settings-root {
-  @apply [width:min(920px,100%)] [max-width:920px] [margin:0_auto];
-}
-
 .kiriof-settings-root__message {
-  @apply [max-width:920px] [margin:0_0_16px] [padding:10px_12px] border-l-4 border-l-destructive bg-background text-foreground;
+  @apply [margin:0_0_16px] [padding:10px_12px] border-l-4 border-l-destructive bg-background text-foreground;
 }
 
 .kiriof-connect {
-  @apply box-border [width:min(440px,100%)] [margin:5vh_auto_0] [padding:28px] border rounded-2xl bg-background;
+  @apply box-border [margin:5vh_auto_0] [padding:28px] border rounded-2xl bg-background;
 }
 
 .kiriof-connect__identity {

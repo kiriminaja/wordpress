@@ -12,14 +12,6 @@ body:has([data-kiriof-payments-page]) .error {
   @apply hidden;
 }
 
-body:has([data-kiriof-payments-page]) #wpcontent {
-  @apply pl-0;
-}
-
-body:has([data-kiriof-payments-page]) #wpbody-content {
-  @apply pb-0;
-}
-
 .kiriof-payments-filterrow {
   @apply flex-[1_1_220px] min-w-[220px] max-w-[420px];
 }

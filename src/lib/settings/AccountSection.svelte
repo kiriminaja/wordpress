@@ -51,7 +51,7 @@
 </script>
 
   <Page heading={bootstrap.toolbar.title}>
-<div class="kiriof-account kiriof-settings-content">
+<div class="kiriof-account">
   <Section heading={bootstrap.i18n.enabledCouriers}>
     {#snippet graphic()}<Icon type={Truck} />{/snippet}
     {#if bootstrap.couriers.length}

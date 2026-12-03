@@ -153,7 +153,7 @@
 <Page heading={bootstrap.toolbar.title} inlineSize="small">
     {#if bootstrap.mode === "unconfigured"}
         <section
-            class="kiriof-shadcn kiriof-connect kiriof-settings-content"
+            class="kiriof-shadcn kiriof-connect"
             aria-labelledby="kiriof-connect-title"
         >
             <div class="kiriof-connect__identity" aria-hidden="true">

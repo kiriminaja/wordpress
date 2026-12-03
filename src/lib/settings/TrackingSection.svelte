@@ -9,7 +9,7 @@
 </script>
 
   <Page heading={bootstrap.toolbar.title}>
-<div class="kiriof-technical kiriof-settings-content">
+<div class="kiriof-technical">
   <Section heading={bootstrap.i18n.guideTitle}>
     {#snippet graphic()}<Icon type={BookOpen} />{/snippet}
     <ol class="kiriof-guide-list">

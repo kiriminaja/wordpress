@@ -122,7 +122,7 @@
 </script>
 
   <Page heading={bootstrap.toolbar.title} inlineSize="small">
-<div class="kiriof-technical kiriof-settings-content">
+<div class="kiriof-technical">
   {#if bootstrap.googleMaps}
     <GoogleMapsIntegration bootstrap={bootstrap.googleMaps} />
   {/if}
