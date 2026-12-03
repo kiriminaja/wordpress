@@ -178,7 +178,7 @@
     onSave={save}
     onDiscard={discard}
 />
-<Page heading={bootstrap.toolbar.title} inlineSize="small">
+<Page heading={bootstrap.toolbar.title} inlineSize="base">
     <Stack direction="block" alignItems="center" gap="none">
         <div class="grid! min-w-0 gap-4">
             {#if loading}

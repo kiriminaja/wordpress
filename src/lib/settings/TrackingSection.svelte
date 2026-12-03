@@ -12,7 +12,7 @@
     let { bootstrap }: { bootstrap: TrackingBootstrap } = $props();
 </script>
 
-<Page heading={bootstrap.toolbar.title} inlineSize="small">
+<Page heading={bootstrap.toolbar.title} inlineSize="base">
     <div class="kiriof-technical">
         <Section heading={bootstrap.i18n.guideTitle}>
             {#snippet graphic()}<Icon type={BookOpen} />{/snippet}

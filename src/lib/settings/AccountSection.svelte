@@ -51,7 +51,7 @@
   }
 </script>
 
-<Page heading={bootstrap.toolbar.title} inlineSize="small">
+<Page heading={bootstrap.toolbar.title} inlineSize="base">
   {#snippet secondaryActions()}
     <ButtonGroup>
       <Button variant="secondary" disabled={busy} onclick={refresh}>{bootstrap.i18n.refresh || 'Refresh'}</Button>

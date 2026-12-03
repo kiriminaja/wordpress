@@ -150,7 +150,7 @@
     }
 </script>
 
-<Page heading={bootstrap.toolbar.title} inlineSize="small">
+<Page heading={bootstrap.toolbar.title} inlineSize="base">
     {#if bootstrap.mode === "unconfigured"}
         <section
             class="kiriof-shadcn kiriof-connect"

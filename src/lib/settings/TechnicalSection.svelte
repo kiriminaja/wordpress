@@ -198,7 +198,7 @@
     }
 </script>
 
-<Page heading={bootstrap.toolbar.title} inlineSize="small">
+<Page heading={bootstrap.toolbar.title} inlineSize="base">
     <div class="kiriof-technical">
         {#if bootstrap.googleMaps}
             <GoogleMapsIntegration bootstrap={bootstrap.googleMaps} />

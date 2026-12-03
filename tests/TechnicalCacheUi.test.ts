@@ -4,8 +4,8 @@ import { readFileSync } from 'node:fs';
 const component = readFileSync(new URL('../src/lib/settings/TechnicalSection.svelte', import.meta.url), 'utf8');
 const bootstrap = readFileSync(new URL('../inc/Services/SettingsPageData.php', import.meta.url), 'utf8');
 
-test('Technical uses native small Page and consistent cache controls', () => {
-  expect(component).toContain('<Page heading={bootstrap.toolbar.title} inlineSize="small">');
+test('Technical uses native base Page and consistent cache controls', () => {
+  expect(component).toContain('<Page heading={bootstrap.toolbar.title} inlineSize="base">');
   expect(component).toContain("cached: region.state === 'ready'");
   expect(component).toContain('row.cached ? bootstrap.i18n.cached : bootstrap.i18n.notCached');
   expect(component).toContain('<DataTable');
