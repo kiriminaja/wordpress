@@ -15,6 +15,11 @@ const settings = positions.flatMap((position) => [0, 2].flatMap((decimals) => [
 ]));
 
 describe('centralized IDR formatting', () => {
+  test('credit balances omit currency while retaining configured separators and precision', () => {
+    expect(kiriof_money_format(9907800, { position: 'right_space', thousandSeparator: ',', decimalSeparator: '.', decimals: 2 }, false)).toBe('9,907,800.00');
+    expect(kiriof_money_format(-1234.5, { decimals: 2 }, false)).toBe('-1.234,50');
+  });
+
   test('uses explicit Woo separators, precision and fixed Rp without conversion', () => {
     expect(kiriof_money_format(4000000000)).toBe('Rp4.000.000.000');
     expect(kiriof_money_format(-1234.5, { position: 'right_space', decimals: 2 })).toBe('-1.234,50 Rp');

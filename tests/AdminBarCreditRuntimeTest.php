@@ -14,7 +14,8 @@ final class AdminBarCreditRuntimeTest extends TestCase {
 
 	public function test_balance_uses_store_money_settings_without_conversion(): void {
         $result = $this->runScenario(array('money_options' => array('woocommerce_currency_pos' => 'right_space', 'woocommerce_price_num_decimals' => 2, 'woocommerce_price_thousand_sep' => ',', 'woocommerce_price_decimal_sep' => '.')));
-        $this->assertStringContainsString('9,907,800.00 Rp', $result['nodes'][0]['title']);
+        $this->assertStringContainsString('KA Credit: 9,907,800.00', $result['nodes'][0]['title']);
+        $this->assertStringNotContainsString('Rp', strip_tags($result['nodes'][0]['title']));
     }
 
 	public function test_top_merchant_has_no_credit_node_or_balance_fetch(): void {

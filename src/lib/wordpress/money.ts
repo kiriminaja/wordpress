@@ -17,6 +17,7 @@ export function kiriof_money_format(
   settings: Partial<MoneyFormatSettings> = typeof window === 'undefined'
     ? {}
     : (window.kiriofMoneyFormat ?? {}),
+  withCurrency = true,
 ): string {
   if (
     (typeof value !== 'number' && typeof value !== 'string') ||
@@ -55,6 +56,8 @@ export function kiriof_money_format(
     })
     .join('');
   const sign = amount < 0 && nonzero ? '-' : '';
+
+  if (!withCurrency) return `${sign}${display}`;
 
   switch (settings.position) {
     case 'right':

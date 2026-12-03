@@ -99,7 +99,7 @@ describe('real ChoiceList payment controls (Happy DOM, not browser layout)', () 
         expect(input.getAttribute('aria-describedby')).toBe(`${input.id}-details`);
         expect(h.target.querySelector(`#${input.id}-details`)).not.toBeNull();
       }
-      expect(h.target.textContent).toContain('Balance Rp4.000.724.100');
+      expect(h.target.textContent).toContain('Balance 4.000.724.100');
       h.radio('qris').click(); await h.settle();
       expect(h.host.selection()).toBe('qris'); expect(h.host.callbacks()).toEqual(['qris']);
       h.radio('credit').click(); await h.settle();

@@ -54,7 +54,7 @@
       {/snippet}
       {#snippet optionDetails()}
         {#if option.value === 'credit' && typeof option.balance === 'number' && Number.isFinite(option.balance) && option.balance >= 0}
-          <p class="m-0">{balanceLabel} {kiriof_money_format(option.balance)}</p>
+          <p class="m-0">{balanceLabel} {kiriof_money_format(option.balance, undefined, false)}</p>
         {/if}
         {#if option.description}<p class="m-0">{option.description}</p>{/if}
       {/snippet}

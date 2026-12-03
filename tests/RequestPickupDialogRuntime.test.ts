@@ -406,7 +406,7 @@ describe('Express pickup KA Credit (compiled Svelte with shared payment componen
     let firstDocument: Document;
     try {
       firstDocument = first.target.ownerDocument;
-      expect(first.target.textContent).toContain('Rp70.000');
+      expect(first.target.textContent).toContain('Remaining Credit 70.000');
       (actionButton(first.target) as HTMLButtonElement).click();
       await first.settle();
       const input = first.target.querySelector('#kiriof-pickup-pin') as HTMLInputElement;
@@ -422,8 +422,8 @@ describe('Express pickup KA Credit (compiled Svelte with shared payment componen
       expect(second.target.ownerDocument).not.toBe(firstDocument!);
       expect(second.target.querySelector('#kiriof-pickup-pin')).toBeNull();
       expect(second.target.querySelector('[data-loading-layout]')).toBeNull();
-      expect(second.target.textContent).toContain('Rp90.000');
-      expect(second.target.textContent).not.toContain('Rp70.000');
+      expect(second.target.textContent).toContain('Remaining Credit 90.000');
+      expect(second.target.textContent).not.toContain('Remaining Credit 70.000');
       expect(second.requests).toHaveLength(3);
       expect(bundleBuildCount).toBe(1);
       (actionButton(second.target) as HTMLButtonElement).click();
@@ -616,7 +616,7 @@ describe('Express pickup KA Credit (compiled Svelte with shared payment componen
   test('WordPress/service envelopes retain a four-billion balance and default to credit', async () => {
     const h = await fixture({ i18n: { creditDescription: 'Sisa Saldo' } });
     try {
-      expect(h.target.textContent).toContain('Sisa Saldo Rp4.000.000.000');
+      expect(h.target.textContent).toContain('Sisa Saldo 4.000.000.000');
       expect(h.credit().disabled).toBe(false);
       expect(h.credit().checked).toBe(true);
       expect(h.requests[2].get('nonce')).toBe('nonce');
@@ -636,7 +636,7 @@ describe('Express pickup KA Credit (compiled Svelte with shared payment componen
             ?.classList.contains('disabled'),
         ).toBe(true);
         expect(h.target.textContent).toContain(
-          `Remaining Credit Rp${options.balance === 40000 ? '40.000' : '4.000.000.000'}`,
+          `Remaining Credit ${options.balance === 40000 ? '40.000' : '4.000.000.000'}`,
         );
         expect(h.target.textContent).toContain(
           options.hasPin === false ? 'Set a PIN' : 'Insufficient credit',

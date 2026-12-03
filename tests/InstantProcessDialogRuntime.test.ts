@@ -303,9 +303,9 @@ describe('InstantProcessDialog compiled Svelte 5 lifecycle (real DOM)', () => {
       await h.reply(h.quote('balance', ['qris','credit']));
       expect([...h.target.querySelectorAll('input[type="radio"]')].map((radio: any)=>radio.id)).toEqual(['instant-method-credit','instant-method-qris']);
       expect(h.query('#instant-method-credit').checked).toBe(true);
-      expect(h.target.textContent).toContain('Remaining Credit Rp4.000.724.100');
+      expect(h.target.textContent).toContain('Remaining Credit 4.000.724.100');
       expect(h.query('select')).toBeNull(); expect(h.query('[role="radiogroup"]')).toBeTruthy();
-      expect(h.target.textContent).toContain('Rp4.000.724.100');
+      expect(h.target.textContent).toContain('4.000.724.100');
       expect(h.query('#instant-credit-pin')).toBeNull();
       await h.click(h.query('#instant-method-credit'));
       expect(h.query('#instant-method-credit').checked).toBe(true);
