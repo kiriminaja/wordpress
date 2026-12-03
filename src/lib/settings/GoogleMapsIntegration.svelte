@@ -1,8 +1,8 @@
 <script lang="ts">
-  import { MapPin, CircleAlert, CircleCheck, RefreshCw as WoopifyRefresh } from '@lucide/svelte';
+  import { MapPin, CircleAlert, CircleCheck, Trash2, RefreshCw as WoopifyRefresh } from '@lucide/svelte';
   import { onMount } from 'svelte';
   import { IconCheck } from '@tabler/icons-svelte';
-  import { Section, Icon, Badge, Button, PasswordField, Spinner, Stack, Text } from '@yan-ad/woopify';
+  import { Section, Icon, Badge, Button, TextField, PasswordField, Spinner, Stack, Text } from '@yan-ad/woopify';
   import { Banner } from '@yan-ad/woopify';
   import { postWordPressAction } from '../wordpress/ajax';
   import { mapsCheckResult, mapsCheckUrl, type MapsCheckCode } from './google-maps-check';
@@ -21,7 +21,6 @@
   let probe = $state<{ url: string; channel: string; origin: string } | null>(null);
   let checkState = $state<'idle' | 'checking' | 'ready' | 'error'>('idle');
   let checkCode = $state<MapsCheckCode>('not_configured');
-  let testedOrigin = $state('');
   let mounted = false;
   let timer: ReturnType<typeof setTimeout> | undefined;
   const safeMask = (value: string) =>
@@ -62,7 +61,6 @@
       checkCode = 'network_error';
       return;
     }
-    testedOrigin = url.origin;
     checkState = 'checking';
     probe = { url: url.href, origin: url.origin, channel };
     timer = setTimeout(() => {
@@ -150,9 +148,7 @@
     {/snippet}
     {#snippet secondaryActions()}
       {#if summary.configured}
-        <Button type="button" variant="tertiary" disabled={busy} onclick={() => update('remove')}>
-          {bootstrap.i18n.remove}
-        </Button>
+        <Button type="button" variant="tertiary" disabled={busy} onclick={() => update('remove')} icon={Trash2} accessibilityLabel={bootstrap.i18n.remove} />
       {/if}
       <Button
         type="button"
@@ -161,18 +157,12 @@
         loading={checkState === 'checking'}
         onclick={checkBrowser}
         icon={WoopifyRefresh}
-      >
-        {bootstrap.i18n.checkAgain}
-      </Button>
+        accessibilityLabel={bootstrap.i18n.checkAgain}
+      />
     {/snippet}
     <Stack gap="base">
       {#if summary.configured}
-        <p class="m-0! flex flex-wrap items-center gap-x-2 gap-y-1">
-          {bootstrap.i18n.configured}:
-          <code class="break-all">{safeMask(summary.maskedKey)}</code>
-        </p>
-      {:else}
-        <p class="m-0!">{bootstrap.i18n.notConfigured}</p>
+        <TextField id="kiriof-google-maps-saved-key" label={bootstrap.i18n.configured} value={safeMask(summary.maskedKey)} disabled />
       {/if}
       <Stack gap="base">
         <PasswordField
@@ -225,11 +215,6 @@
       </div>
       <Stack gap="base">
         <Text color="subdued">{bootstrap.i18n.guidance}</Text>
-        <Text color="subdued">{bootstrap.i18n.browserCheckGuidance}</Text>
-        {#if testedOrigin}<p class="m-0!">
-            {bootstrap.i18n.originLabel}:
-            <span class="break-all">{testedOrigin}</span>
-          </p>{/if}
         {#if probe}
           {#key probe.channel}
             <iframe
