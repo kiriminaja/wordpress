@@ -90,12 +90,11 @@ class TransactionListViewModelFactory {
 		$print_capable_filter  = in_array( $status_filter, array( 'all', 'processed' ), true );
 		$can_print             = $is_express && '' !== $awb && 'request_pickup' === (string) $row->status;
 		$can_cancel            = $is_express ? ExpressCancellationEligibility::canCancel( $row ) : InstantShipmentState::canCancel( $row );
-		$can_remote_instant    = ! $is_express && 'new' !== (string) $row->status && in_array( strtolower( trim( (string) ( $row->service ?? '' ) ) ), array( 'gosend', 'grab_express' ), true );
 		$can_request_pickup    = $is_express && $can_request_pickup;
 		$can_process_instant   = ! $is_express && InstantShipmentContext::canProcess( $row ) && $wc_order
 			&& ! in_array( $post_status, array( 'wc-cancelled', 'wc-completed', 'wc-refunded', 'wc-failed', 'wc-trash' ), true )
 			&& ( $wc_order->is_paid() || 'wc-processing' === $post_status );
-		$can_print             = $is_express ? $can_print : InstantLabelService::canPrint( $row );
+		$can_print             = ShipmentActionEligibility::canPrint( $row );
 		$instant_payment_id    = (string) ( $row->instant_payment_id ?? '' );
 		$can_pay_instant       = ! $is_express && 'qris' === ( $row->instant_payment_method ?? '' )
 			&& in_array( $row->instant_payment_status ?? '', array( 'pending', 'unpaid' ), true )
@@ -202,7 +201,7 @@ class TransactionListViewModelFactory {
 			),
 			'actions'         => array(
 				'paymentUrl'   => $can_pay_instant ? add_query_arg( array( 'key' => $instant_payment_id, 'instant_payment_id' => $instant_payment_id, 'open_payment' => '1' ), admin_url( 'admin.php?page=kiriminaja-request-pickup' ) ) : '',
-				'track'        => $can_remote_instant && InstantTrackingPresentation::hasRoute( $row ),
+				'track'        => ShipmentActionEligibility::canTrack( $row ),
 				'reconcile'    => InstantShipmentState::canRecheck( $row ),
 				'liveTrackingUrl' => $is_express ? '' : InstantTrackingPresentation::trackingUrl( $row ),
 				'preview'      => true,
@@ -210,7 +209,7 @@ class TransactionListViewModelFactory {
 				'changeOrigin' => $is_express && $is_processable,
 				'adjustDeficit'=> $is_express && $is_deficit,
 				'cancelDeficit'=> $is_express && $is_deficit,
-				'print'        => $is_express ? ( '' !== $awb && 'request_pickup' === (string) $row->status ) : $can_print,
+				'print'        => $can_print,
 				'cancel'       => ( ! $is_express || ! $is_deficit ) && $can_cancel,
 				'printUrl'     => $is_express
 					? admin_url( 'admin-post.php?action=kiriof_resi_print&oids=' . rawurlencode( $order_id ) . '&_wpnonce=' . wp_create_nonce( 'kiriof_resi_print' ) )

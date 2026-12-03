@@ -56,6 +56,7 @@ namespace {
     require ABSPATH . 'inc/Services/TransactionProcessServices/RecipientDataResolver.php';
     require ABSPATH . 'inc/Services/InstantShipmentContext.php';
     require ABSPATH . 'inc/Services/InstantLabelService.php';
+    require ABSPATH . 'inc/Services/ShipmentActionEligibility.php';
     require ABSPATH . 'inc/Services/TransactionListViewModelFactory.php';
     require ABSPATH . 'inc/Services/TransactionDetailPageData.php';
     function wc_get_order($id) {

@@ -214,23 +214,13 @@
     <Page heading={bootstrap.toolbar.title} inlineSize="large">
         {#snippet secondaryActions()}
             <ButtonGroup gap="none">
-                {#if transaction.shipment.printUrl}
+                {#if transaction.actions.print && transaction.shipment.printUrl}
                     <Button
                         onclick={() => (printPreviewOpen = true)}
                         variant="secondary"
                         icon={WoopifyPrinter}
                     >
                         {i18n.printLabel}
-                    </Button>
-                {/if}
-                {#if transaction.supportsLiveTracking}
-                    <Button
-                        variant="secondary"
-                        onclick={() => void loadTracking()}
-                        disabled={loadingTracking}
-                        icon={WoopifyRoute}
-                    >
-                        {i18n.liveTracking}
                     </Button>
                 {/if}
                 {#if transaction.deliveryType === "instant"}

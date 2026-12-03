@@ -66,6 +66,7 @@ export type TransactionDetailBootstrap = {
       liveTrackingUrl: string;
     };
     actions: {
+      print?: boolean;
       track: boolean;
       reconcile?: boolean;
       changeOrigin: boolean;
