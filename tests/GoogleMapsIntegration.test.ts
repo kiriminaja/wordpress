@@ -50,12 +50,13 @@ async function buildBundle(): Promise<Buffer> {
 async function fixture(response: (body: URLSearchParams) => unknown, options: Partial<GoogleMapsBootstrap> = {}) {
   const bundle = await compiledBundle();
   const window = new happy.Window({ url: 'https://fixture.test', settings: { disableIframePageLoading: true } });
+  window.HTMLCanvasElement.prototype.getContext = (() => Object.fromEntries(['scale', 'clearRect', 'save', 'restore', 'beginPath', 'arc', 'fill', 'translate', 'rotate', 'moveTo', 'lineTo', 'closePath'].map(name => [name, () => {}]))) as any;
   const directory = mkdtempSync(join(root, 'node_modules', '.google-settings-runtime-'));
   const saved = new Map<string, PropertyDescriptor | undefined>();
   const requests: URLSearchParams[] = [];
   (window as any).ajaxurl = '/wp-admin/admin-ajax.php';
   (window as any).kiriofSettings = { nonce: 'general-must-not-be-used' };
-  const globals = { window, document: window.document, navigator: window.navigator, Node: window.Node, Element: window.Element, HTMLElement: window.HTMLElement, HTMLMediaElement: window.HTMLMediaElement, HTMLInputElement: window.HTMLInputElement, SVGElement: window.SVGElement, DocumentFragment: window.DocumentFragment, Text: window.Text, Comment: window.Comment, Event: window.Event, MutationObserver: window.MutationObserver, getComputedStyle: window.getComputedStyle.bind(window),
+  const globals = { requestAnimationFrame: window.requestAnimationFrame.bind(window), cancelAnimationFrame: window.cancelAnimationFrame.bind(window), window, document: window.document, navigator: window.navigator, Node: window.Node, Element: window.Element, HTMLElement: window.HTMLElement, HTMLMediaElement: window.HTMLMediaElement, HTMLInputElement: window.HTMLInputElement, SVGElement: window.SVGElement, DocumentFragment: window.DocumentFragment, Text: window.Text, Comment: window.Comment, Event: window.Event, MutationObserver: window.MutationObserver, getComputedStyle: window.getComputedStyle.bind(window),
     fetch: async (_url: unknown, options: RequestInit) => { expect(options.method).toBe('POST'); const body = new URLSearchParams(options.body as URLSearchParams); requests.push(body); return new Response(JSON.stringify(response(body))); },
   };
   for (const [key, value] of Object.entries(globals)) { saved.set(key, Object.getOwnPropertyDescriptor(globalThis, key)); Object.defineProperty(globalThis, key, { configurable: true, writable: true, value }); }
@@ -68,11 +69,11 @@ async function fixture(response: (body: URLSearchParams) => unknown, options: Pa
     component = runtime.mount(runtime.Component, { target, props: { bootstrap: { ...bootstrap, ...options } } });
     const settle = async () => { for (let i = 0; i < 12; i++) { await Promise.resolve(); runtime.flushSync(); } };
     await settle();
-    const input = target.querySelector<HTMLInputElement>('input')!;
+    const input = target.querySelector<HTMLInputElement>('#kiriof-google-maps-key')!;
     const submit = async () => { input.value = raw; input.dispatchEvent(new window.Event('input', { bubbles: true })); runtime.flushSync(); const event = new window.Event('submit', { bubbles: true, cancelable: true }); target.querySelector('form')!.dispatchEvent(event); expect(event.defaultPrevented).toBe(true); await settle(); };
     const frame = () => target.querySelector<HTMLIFrameElement>('[data-kiriof-google-maps-probe]');
     const check = () => target.querySelector('[data-kiriof-google-maps-check]')!;
-    const button = (label: string) => Array.from(target.querySelectorAll<HTMLButtonElement>('button')).find(node => node.textContent?.includes(label))!;
+    const button = (label: string) => Array.from(target.querySelectorAll<HTMLButtonElement>('button')).find(node => node.textContent?.includes(label) || node.getAttribute('aria-label') === label)!;
     const message = async (data: unknown, source = frame()!.contentWindow, origin = window.location.origin) => {
       window.dispatchEvent(new window.MessageEvent('message', { data, source, origin })); await settle();
     };
@@ -85,18 +86,23 @@ test('production DOM saves with dedicated nested nonce, renders only mask, clear
   const h = await fixture(body => ({ success: true, data: { status: 200, data: body.get('data[mode]') === 'remove' ? { configured: false, maskedKey: '' } : { configured: true, maskedKey: mask(raw) } } }));
   try {
     expect(h.target.querySelector('h2')?.textContent).toBe('Google Maps');
-    expect(h.target.querySelector('code')?.textContent).toBe(bootstrap.maskedKey);
+    expect(h.target.querySelector<HTMLInputElement>('#kiriof-google-maps-saved-key')?.value).toBe(bootstrap.maskedKey);
+    expect(h.target.querySelector<HTMLInputElement>('#kiriof-google-maps-saved-key')?.disabled).toBe(true);
+    expect(h.target.textContent).not.toContain(bootstrap.i18n.browserCheckGuidance);
+    expect(h.target.textContent).not.toContain(bootstrap.i18n.originLabel);
+    expect(h.button(bootstrap.i18n.checkAgain).getAttribute('data-icon-only')).toBe('true');
+    expect(h.button(bootstrap.i18n.remove).getAttribute('data-icon-only')).toBe('true');
+    expect(h.button(bootstrap.i18n.remove).querySelector('svg.lucide-trash-2')).not.toBeNull();
     expect(h.input.type).toBe('password'); expect(h.input.value).toBe(''); expect(h.input.getAttribute('value')).toBeNull();
-    const hint = h.target.querySelector<HTMLElement>('#kiriof-google-maps-key-hint')!;
+    const hint = h.target.querySelector<HTMLElement>(`#${h.input.getAttribute('aria-describedby')}`)!;
     expect(h.input.getAttribute('aria-describedby')).toBe(hint.id);
-    expect(hint.hidden).toBe(true);
     expect(hint.textContent).toBe(`${bootstrap.i18n.placeholder} ${bootstrap.i18n.keyHint}`);
     await h.submit();
     expect(Object.fromEntries(h.requests[0]!)).toEqual({ action: 'kiriof_save_google_maps_settings', 'data[mode]': 'save', 'data[key]': raw, 'data[nonce]': bootstrap.nonce });
-    expect(h.target.querySelector('code')?.textContent).toBe(mask(raw)); expect(h.target.innerHTML).not.toContain(raw); expect(h.input.value).toBe('');
+    expect(h.target.querySelector<HTMLInputElement>('#kiriof-google-maps-saved-key')?.value).toBe(mask(raw)); expect(h.target.innerHTML).not.toContain(raw); expect(h.input.value).toBe('');
     h.button(bootstrap.i18n.remove).click(); await h.settle();
     expect(Object.fromEntries(h.requests[1]!)).toEqual({ action: 'kiriof_save_google_maps_settings', 'data[mode]': 'remove', 'data[nonce]': bootstrap.nonce });
-    expect(h.target.querySelector('code')).toBeNull(); expect(h.target.textContent).toContain('Not configured'); expect(h.input.value).toBe('');
+    expect(h.target.querySelector('#kiriof-google-maps-saved-key')).toBeNull(); expect(h.target.textContent).toContain('Not configured'); expect(h.input.value).toBe('');
   } finally { await h.cleanup(); }
 });
 
@@ -105,7 +111,7 @@ test('production DOM never echoes a credential-bearing transport error or malfor
   const h = await fixture(() => ++attempt === 1 ? { success: false, data: { message: `Rejected ${raw}` } } : { success: true, data: { status: 200, data: { configured: true, maskedKey: raw } } });
   try {
     await h.submit(); expect(h.target.querySelector('#kiriof-google-maps-save-message')?.textContent).toContain(bootstrap.i18n.failed); expect(h.target.innerHTML).not.toContain(raw); expect(h.input.value).toBe('');
-    await h.submit(); expect(h.target.querySelector('code')?.textContent).toBe(''); expect(h.target.innerHTML).not.toContain(raw); expect(h.input.value).toBe('');
+    await h.submit(); expect(h.target.querySelector<HTMLInputElement>('#kiriof-google-maps-saved-key')?.value).toBe(''); expect(h.target.innerHTML).not.toContain(raw); expect(h.input.value).toBe('');
   } finally { await h.cleanup(); }
 });
 
@@ -121,7 +127,7 @@ test('fresh settings fixtures own their DOM and requests independently', async (
     expect(second.input.ownerDocument).toBe(second.window.document);
     expect(second.target.querySelector('button')?.ownerDocument).toBe(second.window.document);
     expect(second.requests).not.toBe(first.requests); expect(second.requests).toHaveLength(0);
-    expect(second.target.querySelector('code')?.textContent).toBe(bootstrap.maskedKey);
+    expect(second.target.querySelector<HTMLInputElement>('#kiriof-google-maps-saved-key')?.value).toBe(bootstrap.maskedKey);
     await second.submit(); expect(second.requests).toHaveLength(1); expect(first.requests).toHaveLength(1);
     expect(second.target.querySelector('#kiriof-google-maps-save-message')?.textContent).toContain(bootstrap.i18n.failed);
   } finally { await second.cleanup(); }
@@ -137,8 +143,8 @@ test('Google Maps uses the shared technical section card and compact control siz
   const h = await fixture(savedResponse);
   try {
     const section = h.target.querySelector('section')!;
-    expect(section.classList.contains('kiriof-section-card')).toBe(true);
-    expect(section.querySelector(':scope > h2')?.id).toBe('kiriof-google-maps-title');
+    expect(section.classList.contains('kiriof-section-card')).toBe(false);
+    expect(section.querySelector(':scope > header h2')?.textContent).toBe('Google Maps');
     expect(section.querySelector('[data-slot="card"]')).toBeNull();
     for (const control of section.querySelectorAll('button,[data-slot="input-group"]')) {
       expect(control.classList.contains('min-h-11')).toBe(false);
@@ -177,14 +183,14 @@ test('map and guidance are available immediately without a Details disclosure', 
     const frame = h.frame()!, channel = h.result().channel;
     expect(Array.from(h.target.querySelectorAll('button')).some(button => button.textContent?.includes(bootstrap.i18n.details))).toBe(false);
     expect(h.target.textContent).toContain(bootstrap.i18n.guidance);
-    expect(h.target.textContent).toContain(bootstrap.i18n.browserCheckGuidance);
+    expect(h.target.textContent).not.toContain(bootstrap.i18n.browserCheckGuidance);
     expect(frame.closest('[inert],[hidden],[aria-hidden="true"],.h-0')).toBeNull();
     expect(frame.classList.contains('h-52')).toBe(true);
     await h.message(h.result()); expect(h.check().textContent).toContain(bootstrap.i18n.browserReady);
     expect(frame.getAttribute('tabindex')).toBeNull();
     expect(h.frame()).toBe(frame); expect(h.result().channel).toBe(channel);
     await h.message(h.result('auth_failed', 'error'));
-    expect(h.check().getAttribute('role')).toBe('alert');
+    expect(h.check().querySelector('[role="alert"]')).not.toBeNull();
     expect(h.check().textContent).toContain(bootstrap.i18n.browserFailed);
     await h.submit();
     expect(h.target.querySelector('#kiriof-google-maps-save-message')?.getAttribute('data-slot')).toBeNull();
@@ -213,7 +219,7 @@ test('configured settings automatically mount exactly one credential-free, same-
     expect(h.check().textContent).toContain(bootstrap.i18n.browserReady);
     expect(h.check().getAttribute('aria-busy')).toBe('false');
     await h.message(h.result('auth_failed', 'error'));
-    expect(h.check().getAttribute('role')).toBe('alert');
+    expect(h.check().querySelector('[role="alert"]')).not.toBeNull();
     expect(h.check().textContent).toContain(bootstrap.i18n.browserFailed);
   } finally { await h.cleanup(); }
 });
@@ -238,6 +244,8 @@ test('check again while checking replaces the frame and invalidates stale messag
   const h = await fixture(savedResponse);
   try {
     const old = h.frame()!, oldSource = old.contentWindow, oldResult = h.result();
+    expect(h.button(bootstrap.i18n.checkAgain).disabled).toBe(true);
+    await h.message(h.result());
     expect(h.button(bootstrap.i18n.checkAgain).disabled).toBe(false);
     h.button(bootstrap.i18n.checkAgain).click(); await h.settle();
     expect(old.isConnected).toBe(false); expect(h.frame()).not.toBe(old);
@@ -256,7 +264,7 @@ test('browser result error codes map only to localized messages', async () => {
   try {
     for (const [code, text] of [['network_error', bootstrap.i18n.browserNetwork], ['timeout', bootstrap.i18n.browserTimeout], ['not_configured', bootstrap.i18n.browserNotConfigured], ['render_failed', bootstrap.i18n.browserFailed], ['auth_failed', bootstrap.i18n.browserFailed]]) {
       await h.message(h.result(code, 'error'));
-      expect(h.check().getAttribute('role')).toBe('alert'); expect(h.check().textContent).toContain(text!);
+      expect(h.check().querySelector('[role="alert"]')).not.toBeNull(); expect(h.check().textContent).toContain(text!);
     }
   } finally { await h.cleanup(); }
 });
@@ -302,7 +310,7 @@ test('configured storefront host and subdirectory are preserved instead of the c
     const frame = h.frame()!, url = new URL(frame.src);
     expect(url.origin).toBe('https://store.test:9443');
     expect(url.pathname).toBe('/shop/');
-    expect(h.target.textContent).toContain('https://store.test:9443');
+    expect(h.target.textContent).not.toContain('https://store.test:9443');
     await h.message(h.result());
     expect(h.check().textContent).toContain(bootstrap.i18n.checking);
     await h.message(h.result(), frame.contentWindow, url.origin);

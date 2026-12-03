@@ -12,8 +12,11 @@ namespace {
     define('KIRIOF_URL', '/plugin/');
     define('KIRIOF_NONCE', 'test');
     function __($text, $domain = '') { return $text; }
-    function wp_date($format, $time) { return gmdate($format, $time); }
-    function kiriof_money_format($value) { return number_format((float) $value); }
+    require __DIR__ . '/admin-date-stubs.php';
+    $GLOBALS['admin_date_options'] = array_merge($input['date_options'] ?? [], $input['money_options'] ?? []);
+    require_once ABSPATH . 'inc/Services/MoneyFormatter.php';
+    function wp_strip_all_tags($text) { return strip_tags($text); }
+    function kiriof_money_format($value) { return \KiriminAjaOfficial\Services\MoneyFormatter::format($value); }
     function admin_url($path) { return '/wp-admin/' . $path; }
     function wp_create_nonce($action) { return 'test'; }
     function sanitize_text_field($value) { return trim(strip_tags((string) $value)); }
@@ -21,6 +24,7 @@ namespace {
     function add_query_arg($args, $url) { return $url . '&' . http_build_query($args); }
     require_once ABSPATH . 'inc/Contracts/PaymentListQueryInterface.php';
     require_once ABSPATH . 'inc/Services/ListDateRangeFilter.php';
+    require_once ABSPATH . 'inc/Services/AdminDateFormatter.php';
     require_once $input['query_source'] ?? ABSPATH . 'inc/Queries/WordPressPaymentListQuery.php';
     require_once ABSPATH . 'inc/Services/PaymentListRenderService.php';
 

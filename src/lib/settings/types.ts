@@ -78,6 +78,10 @@ export type TechnicalBootstrap = {
     validUntil: string;
   };
   i18n: {
+    cacheTitle?: string;
+    cacheName?: string;
+    cacheEntries?: string;
+    cacheAction?: string;
     regionTitle: string;
     regionDescription: string;
     courierTitle: string;
@@ -140,6 +144,9 @@ export type AccountBootstrap = {
   privacyUrl: string;
   dashboardUrl: string;
   i18n: {
+    refresh?: string;
+    credentialsHelp?: string;
+    couriersEnabled?: string;
     enabledCouriers: string;
     connection: string;
     setupKey: string;
@@ -224,6 +231,11 @@ export type SettingsBootstrap = {
     enterSetupKey: string;
     connectionFailed: string;
     saveFailed: string;
+    internationalInsurance?: string;
+    domesticInsurance?: string;
+    comingSoon?: string;
+    clearDataOnUninstall?: string;
+    clearDataUnavailable?: string;
   };
 };
 import type { ToolbarConfig } from '$lib/ui/toolbar';

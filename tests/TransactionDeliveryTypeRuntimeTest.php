@@ -97,7 +97,7 @@ final class TransactionDeliveryTypeRuntimeTest extends TestCase {
         }
         $this->assertSame($expected, $actual);
         $result = $this->runFixture(['filters'=>['delivery_type'=>'instant'],'reset'=>true]);
-        $this->assertSame(['kiriof_distinct_couriers_instant','kiriof_distinct_couriers_express'], $result['cache_keys']);
+        $this->assertSame(['kiriof_distinct_couriers_visible_v2_instant','kiriof_distinct_couriers_visible_v2_express'], $result['cache_keys']);
         $this->assertStringContainsString("t.delivery_type = 'express'", end($result['queries']));
     }
 
@@ -110,6 +110,8 @@ final class TransactionDeliveryTypeRuntimeTest extends TestCase {
             $this->assertSame('', $result['prepared'][0][1][8]);
             $this->assertStringContainsString("NULLIF(%s, '')", $result['prepared'][0][0]);
             $this->assertContains('kiriof_distinct_couriers_instant', $result['deleted']);
+            $this->assertContains('kiriof_distinct_couriers_visible_v2_express', $result['deleted']);
+            $this->assertContains('kiriof_distinct_couriers_visible_v2_instant', $result['deleted']);
         }
         $result = $this->runFixture(['mode'=>'repository','payload'=>['delivery_type'=>'instant','vehicle'=>'motor']]);
         $this->assertSame('instant', $result['prepared'][0][1][7]);

@@ -46,8 +46,8 @@ class PaymentListRenderService {
 			}
 			if ( ! $is_instant && ! in_array( $status, array( 'paid', 'cancelled' ), true ) && 'top' !== $method ) {
 				$actions[] = array(
-					'type'  => strtotime( (string) ( $row->pickup_schedule ?? '' ) ) > time() ? 'pay' : 'reschedule',
-					'label' => strtotime( (string) ( $row->pickup_schedule ?? '' ) ) > time() ? __( 'Pay', 'kiriminaja-official' ) : __( 'Reschedule', 'kiriminaja-official' ),
+					'type'  => ( AdminDateFormatter::timestamp( (string) ( $row->pickup_schedule ?? '' ), 'Asia/Jakarta' ) ?? 0 ) > time() ? 'pay' : 'reschedule',
+					'label' => ( AdminDateFormatter::timestamp( (string) ( $row->pickup_schedule ?? '' ), 'Asia/Jakarta' ) ?? 0 ) > time() ? __( 'Pay', 'kiriminaja-official' ) : __( 'Reschedule', 'kiriminaja-official' ),
 				);
 			}
 			$actions[] = array(
@@ -63,9 +63,9 @@ class PaymentListRenderService {
 				'identity'     => $identity,
 				'orderIds'     => $order_ids,
 				'pickupNumber' => $pickup_number,
-				'requestedAt'  => wp_date( 'Y/m/d H:i', strtotime( (string) ( $row->created_at ?? '' ) ) ),
-				'schedule'     => $is_instant ? '—' : gmdate( 'Y/m/d H:i', strtotime( (string) ( $row->pickup_schedule ?? '' ) ) ) . ' WIB',
-				'fees'         => 'Rp. ' . kiriof_money_format( $row->cost ?? 0 ),
+				'requestedAt'  => AdminDateFormatter::format( (string) ( $row->created_at ?? '' ) ),
+				'schedule'     => $is_instant ? '—' : AdminDateFormatter::format( (string) ( $row->pickup_schedule ?? '' ), 'Asia/Jakarta' ),
+				'fees'         => kiriof_money_format( $row->cost ?? 0 ),
 				'orders'       => (int) ( $row->order_amt ?? 0 ),
 				'method'       => '' !== $method ? strtoupper( $method ) : ( $is_instant ? '—' : 'QRIS' ),
 				'status'       => $is_instant ? ( in_array( $status, array( 'paid', 'unpaid', 'pending', 'refunded' ), true ) ? $status : 'pending' ) : ( 'cancelled' === $status ? 'cancelled' : ( 'paid' === $status || 'top' === $method ? 'paid' : 'unpaid' ) ),
@@ -183,7 +183,7 @@ class PaymentListRenderService {
     public function render(): void {
         ( new \KiriminAjaOfficial\Repositories\PaymentRepository() )->reconcileCancelledPayments();
         $filters        = $this->getFilters();
-        $items_per_page = 20;
+        $items_per_page = 50;
         $page_data      = $this->query->getPage( $filters, $this->getRequestedPage(), $items_per_page );
         $results        = $page_data['results'];
         $page           = $page_data['page'];

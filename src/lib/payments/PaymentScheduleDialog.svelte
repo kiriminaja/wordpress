@@ -1,16 +1,23 @@
 <script lang="ts">
+  import { kiriof_money_format } from '$lib/wordpress/money';
+  import { guardModalDismissal } from '$lib/ui/modal-dismissal';
+  const guardedModalId = $props.id();
+  guardModalDismissal(guardedModalId, () => submitting);
   import { isValidPickupSchedule } from '$lib/transactions/pickup-schedule';
   import { untrack } from 'svelte';
-  import { Button } from '$lib/components/ui/button';
-  import * as RadioGroup from '$lib/components/ui/radio-group';
-  import KiriofDialog from '$lib/ui/KiriofDialog.svelte';
+  import { Banner, Button, Modal, ChoiceList, Icon } from '@yan-ad/woopify';
+  import { CircleAlert, CircleCheck } from '@lucide/svelte';
 
   import { CancelledPaymentError, requestPayment } from './payment-request';
 
   type Schedule = { clock: string; label: string };
   type ScheduleData = {
     schedules?: Schedule[];
-    transaction_summary?: { order_id?: string; sum_fee_cod?: number; sum_fee_non_cod?: number };
+    transaction_summary?: {
+      order_id?: string;
+      sum_fee_cod?: number;
+      sum_fee_non_cod?: number;
+    };
   };
 
   let {
@@ -40,12 +47,15 @@
   let summary = $state({ cod: 0, nonCod: 0 });
   let requestId = 0;
 
-  function money(value: number): string {
-    return `Rp${new Intl.NumberFormat('id-ID', { maximumFractionDigits: 0 }).format(value)}`;
-  }
 
   async function post<T>(values: Record<string, string>): Promise<T> {
-    return requestPayment<T>(ajaxUrl, values, i18n.error ?? 'Unable to load pickup schedule.', i18n.paymentCancelled ?? 'This payment has been cancelled. You can no longer pay or reschedule it.');
+    return requestPayment<T>(
+      ajaxUrl,
+      values,
+      i18n.error ?? 'Unable to load pickup schedule.',
+      i18n.paymentCancelled ??
+        'This payment has been cancelled. You can no longer pay or reschedule it.',
+    );
   }
 
   async function load(id: string): Promise<void> {
@@ -61,7 +71,9 @@
       });
       if (currentRequest !== requestId) return;
       const now = new Date();
-      schedules = (result.schedules ?? []).filter((schedule) => isValidPickupSchedule(schedule.clock, now));
+      schedules = (result.schedules ?? []).filter((schedule) =>
+        isValidPickupSchedule(schedule.clock, now),
+      );
       selectedSchedule = schedules[0]?.clock ?? '';
       orderId = result.transaction_summary?.order_id ?? '';
       summary = {
@@ -75,7 +87,8 @@
         onCancelled?.();
         return;
       }
-      error = cause instanceof Error ? cause.message : i18n.error ?? 'Unable to load pickup schedule.';
+      error =
+        cause instanceof Error ? cause.message : (i18n.error ?? 'Unable to load pickup schedule.');
     } finally {
       if (currentRequest === requestId) loading = false;
     }
@@ -83,11 +96,16 @@
 
   async function submit(): Promise<void> {
     if (!orderId || !selectedSchedule || submitting) return;
-    if (!isValidPickupSchedule(selectedSchedule) || !schedules.some((schedule) => schedule.clock === selectedSchedule)) {
+    if (
+      !isValidPickupSchedule(selectedSchedule) ||
+      !schedules.some((schedule) => schedule.clock === selectedSchedule)
+    ) {
       const now = new Date();
       schedules = schedules.filter((schedule) => isValidPickupSchedule(schedule.clock, now));
       selectedSchedule = schedules[0]?.clock ?? '';
-      error = i18n.scheduleExpired ?? 'This pickup time is no longer available. Please select a new pickup time.';
+      error =
+        i18n.scheduleExpired ??
+        'This pickup time is no longer available. Please select a new pickup time.';
       return;
     }
     submitting = true;
@@ -107,7 +125,10 @@
         onCancelled?.();
         return;
       }
-      error = cause instanceof Error ? cause.message : i18n.error ?? 'Unable to update pickup schedule.';
+      error =
+        cause instanceof Error
+          ? cause.message
+          : (i18n.error ?? 'Unable to update pickup schedule.');
     } finally {
       submitting = false;
     }
@@ -127,36 +148,66 @@
   });
 </script>
 
-<KiriofDialog
-  bind:open
-  class="sm:max-w-lg"
-  title={i18n.schedule ?? 'Schedule for Pickup'}
-  description={i18n.scheduleDescription ?? 'Choose a new pickup time for this payment.'}
-  secondaryLabel={i18n.cancel ?? 'Cancel'}
-  secondaryDisabled={submitting}
-  primaryLabel={submitting ? (i18n.processing ?? 'Processing…') : (i18n.confirmSchedule ?? 'Confirm schedule')}
-  primaryDisabled={loading || submitting || !selectedSchedule || !orderId}
-  primaryLoading={submitting}
-  onPrimary={() => void submit()}
+<Modal
+  id={guardedModalId}
+  bind:open={() => open, (next) => { if (!submitting) open = next; }}
+  heading={i18n.schedule ?? 'Schedule for Pickup'}
+  size="base"
 >
-  {#if loading}
-    <div class="!grid min-h-32 place-items-center text-sm text-muted-foreground">{i18n.loading ?? 'Loading pickup schedules…'}</div>
-  {:else}
-    <div class="!grid gap-3 rounded-lg border border-border p-3 text-sm">
-      <div class="!flex !items-center !justify-between gap-4"><span>{i18n.codCharges ?? 'COD Package Charges'}</span><strong>{money(summary.cod)}</strong></div>
-      <div class="!flex !items-center !justify-between gap-4"><span>{i18n.nonCodCharges ?? 'Non-COD Package Charges'}</span><strong>{money(summary.nonCod)}</strong></div>
-      <div class="!flex !items-center !justify-between gap-4 border-t border-border pt-2"><strong>{i18n.totalCharges ?? 'Total Charges'}</strong><strong>{money(summary.cod + summary.nonCod)}</strong></div>
-    </div>
-    <RadioGroup.Root bind:value={selectedSchedule} class="!grid gap-2">
-      {#each schedules as schedule (schedule.clock)}
-        <label class="!flex cursor-pointer !items-center gap-3 rounded-lg border border-border p-3 has-[[data-state=checked]]:border-primary has-[[data-state=checked]]:bg-primary/5">
-          <RadioGroup.Item value={schedule.clock} />
-          <span class="text-sm font-medium text-foreground">{schedule.label}</span>
-        </label>
+  {#snippet secondaryActions()}
+    <Button variant="secondary" onclick={() => { if (!submitting) open = false; }} disabled={submitting}>{i18n.cancel ?? 'Cancel'}</Button>
+  {/snippet}
+  {#snippet primaryAction()}
+    <Button variant="primary" onclick={() => void submit()} disabled={loading || submitting || !selectedSchedule || !orderId} loading={submitting}>{submitting
+    ? (i18n.processing ?? 'Processing…')
+    : (i18n.confirmSchedule ?? 'Confirm schedule')}</Button>
+  {/snippet}
+  <div class="grid gap-3">
+    <p class="m-0 text-sm text-muted-foreground">{i18n.scheduleDescription ?? 'Choose a new pickup time for this payment.'}</p>
+    {#if loading}
+      <div class="!grid min-h-32 place-items-center text-sm text-muted-foreground">
+        {i18n.loading ?? 'Loading pickup schedules…'}
+      </div>
+    {:else}
+      <div class="!grid gap-3 rounded-lg border border-border p-3 text-sm">
+        <div class="!flex !items-center !justify-between gap-4">
+          <span>{i18n.codCharges ?? 'COD Package Charges'}</span><strong>
+            {kiriof_money_format(summary.cod)}
+          </strong>
+        </div>
+        <div class="!flex !items-center !justify-between gap-4">
+          <span>{i18n.nonCodCharges ?? 'Non-COD Package Charges'}</span><strong>
+            {kiriof_money_format(summary.nonCod)}
+          </strong>
+        </div>
+        <div class="!flex !items-center !justify-between gap-4 border-t border-border pt-2">
+          <strong>{i18n.totalCharges ?? 'Total Charges'}</strong><strong>
+            {kiriof_money_format(summary.cod + summary.nonCod)}
+          </strong>
+        </div>
+      </div>
+      {#if schedules.length}
+        <ChoiceList
+          variant="card"
+          label={i18n.schedule ?? 'Pickup schedule'}
+          name="pickup-schedule"
+          required
+          disabled={submitting}
+          bind:value={selectedSchedule}
+          bind:values={() => selectedSchedule ? [selectedSchedule] : [], (next) => { selectedSchedule = next[0] ?? ''; }}
+          options={schedules.map((schedule) => ({ value: schedule.clock, label: schedule.label }))}
+        >
+          {#snippet checkIcon({ selected })}{#if selected}<Icon type={CircleCheck} />{/if}{/snippet}
+        </ChoiceList>
       {:else}
-        <p class="m-0 text-sm text-muted-foreground">{i18n.noSchedule ?? 'No pickup schedule is available.'}</p>
-      {/each}
-    </RadioGroup.Root>
-  {/if}
-  {#if error}<div class="!grid gap-2"><p class="m-0 text-sm text-destructive" role="alert">{error}</p><Button variant="outline" onclick={() => void load(pickupNumber)}>{i18n.retry ?? 'Retry'}</Button></div>{/if}
-</KiriofDialog>
+        <p>{i18n.noSchedule ?? 'No pickup schedule is available.'}</p>
+      {/if}
+    {/if}
+    {#if error}<div class="!grid gap-2">
+        <Banner tone="critical" icon={CircleAlert}>{error}</Banner>
+        <Button variant="secondary" onclick={() => void load(pickupNumber)}>
+          {i18n.retry ?? 'Retry'}
+        </Button>
+      </div>{/if}
+  </div>
+</Modal>

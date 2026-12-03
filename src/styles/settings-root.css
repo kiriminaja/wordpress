@@ -5,69 +5,8 @@
   @apply grid gap-2;
 }
 
-.kiriof-couriers-toolbar .kiriof-app-toolbar {
-  @apply !flex-wrap;
-}
-.kiriof-couriers-toolbar .kiriof-app-toolbar__actions {
-  @apply !flex-wrap !w-full !min-w-0 !max-w-full;
-}
-@media (min-width: 640px) {
-  .kiriof-couriers-toolbar .kiriof-app-toolbar__actions {
-    @apply !w-auto;
-  }
-}
-
 .kiriof-callback-endpoints code {
   @apply block [padding:9px_11px] [overflow-wrap:anywhere] border rounded-md bg-muted text-foreground text-xs [line-height:1.5];
-}
-
-.kiriof-product-alert {
-  @apply box-border grid [grid-template-columns:38px_minmax(0,1fr)_auto_auto] items-center gap-3 [margin:0_0_22px] [padding:14px_16px] border border-success-border [border-radius:9px] bg-success-background text-foreground no-underline;
-}
-
-.kiriof-product-alert.warning {
-  @apply border-warning-border bg-warning-background;
-}
-
-.kiriof-product-alert:hover,
-.kiriof-product-alert:focus-visible {
-  @apply text-foreground no-underline [filter:brightness(0.985)];
-}
-
-.kiriof-product-alert:focus-visible {
-  @apply outline-3 outline-offset-2 outline-primary;
-}
-
-.kiriof-product-alert__icon {
-  @apply grid w-9 h-9 place-items-center rounded-lg bg-success-background text-success-foreground;
-}
-
-.kiriof-product-alert.warning .kiriof-product-alert__icon {
-  @apply bg-warning-background text-warning-foreground;
-}
-
-.kiriof-product-alert__copy {
-  @apply grid gap-1 min-w-0;
-}
-
-.kiriof-product-alert__copy strong {
-  @apply text-sm;
-}
-
-.kiriof-product-alert__copy span {
-  @apply text-muted-foreground [line-height:1.45];
-}
-
-.kiriof-product-alert__status {
-  @apply [padding:4px_8px] rounded bg-success-background text-success-foreground text-xs [font-weight:650] whitespace-nowrap;
-}
-
-.kiriof-product-alert.warning .kiriof-product-alert__status {
-  @apply bg-warning-background text-warning-foreground;
-}
-
-.kiriof-product-alert__chevron {
-  @apply text-muted-foreground;
 }
 
 @media (max-width: 960px) {
@@ -75,16 +14,12 @@
     @apply [grid-template-columns:1fr];
   }
 }
-.kiriof-settings-content {
-  @apply [width:min(920px,100%)] mr-auto ml-auto;
-}
-
 [data-kiriof-settings-root][aria-busy='true'] {
   @apply [min-height:180px];
 }
 
 .kiriof-account {
-  @apply grid gap-4 max-w-none;
+  @apply grid gap-4;
 }
 
 .kiriof-account-courier-grid {
@@ -117,14 +52,6 @@
 
 .kiriof-linked-profile__name span {
   @apply px-2 py-0.5 rounded-full bg-muted text-muted-foreground text-[10px] font-bold capitalize;
-}
-
-.kiriof-linked-profile__badge {
-  @apply inline-flex shrink-0 items-center gap-1 px-2 py-1 rounded-md bg-success-background text-success-foreground text-xs font-semibold;
-}
-
-.kiriof-linked-profile__badge svg {
-  @apply w-3.5 h-3.5;
 }
 
 .kiriof-connect__label span {
@@ -305,23 +232,7 @@
 }
 
 .kiriof-technical {
-  @apply grid gap-4 [max-width:920px];
-}
-
-.kiriof-section-card {
-  @apply box-border [max-width:920px] [padding:20px] border rounded-lg bg-background;
-}
-
-.kiriof-section-card h2 {
-  @apply [margin:0_0_8px] text-foreground text-base;
-}
-
-.kiriof-section-card > p {
-  @apply [max-width:72ch] text-muted-foreground;
-}
-
-.kiriof-section-input {
-  @apply [width:min(100%,520px)];
+  @apply grid min-w-0 grid-cols-1 gap-4;
 }
 
 .kiriof-section-actions {
@@ -374,85 +285,12 @@
   @apply m-0 text-foreground;
 }
 
-.kiriof-diagnostics__badge {
-  @apply [display:inline-block] [padding:3px_8px] rounded bg-success-background text-success-foreground text-xs font-semibold;
-}
-
-.kiriof-diagnostics__badge.warning {
-  @apply bg-warning-background text-warning-foreground;
-}
-
-.kiriof-diagnostics__badge.error {
-  @apply bg-destructive/30 text-destructive;
-}
-
-.kiriof-settings-root {
-  @apply [width:min(920px,100%)] [max-width:920px] [margin:0_auto];
-}
-
-.kiriof-settings-group {
-  @apply [margin:0_0_26px];
-}
-
-.kiriof-settings-group__title {
-  @apply [margin:0_0_8px] text-muted-foreground [font-size:13px] font-semibold;
-}
-
-.kiriof-settings-group__items {
-  @apply overflow-hidden border rounded-lg bg-background;
-}
-
-.kiriof-setting-item {
-  @apply box-border grid [grid-template-columns:36px_minmax(0,1fr)_auto_auto] items-center gap-3 [min-height:72px] [padding:13px_16px] border-b text-foreground no-underline;
-}
-
-.kiriof-setting-item:last-child {
-  @apply [border-bottom:0];
-}
-
-a.kiriof-setting-item:hover,
-a.kiriof-setting-item:focus-visible {
-  @apply bg-secondary text-secondary-foreground;
-}
-
-a.kiriof-setting-item:focus-visible {
-  @apply relative z-1 outline-3 outline-primary -outline-offset-3;
-}
-
-.kiriof-setting-item__icon {
-  @apply grid place-items-center [width:34px] [height:34px] rounded-md bg-secondary text-secondary-foreground;
-}
-
-.kiriof-setting-item__copy {
-  @apply grid gap-1 min-w-0;
-}
-
-.kiriof-setting-item__copy strong {
-  @apply text-sm;
-}
-
-.kiriof-setting-item__copy span {
-  @apply text-muted-foreground [line-height:1.45];
-}
-
-.kiriof-setting-item__status {
-  @apply [padding:4px_8px] rounded bg-success-background text-success-foreground text-xs font-semibold whitespace-nowrap;
-}
-
-.kiriof-setting-item__status.warning {
-  @apply bg-warning-background text-warning-foreground;
-}
-
-.kiriof-setting-item__chevron {
-  @apply text-muted-foreground;
-}
-
 .kiriof-settings-root__message {
-  @apply [max-width:920px] [margin:0_0_16px] [padding:10px_12px] border-l-4 border-l-destructive bg-background text-foreground;
+  @apply [margin:0_0_16px] [padding:10px_12px] border-l-4 border-l-destructive bg-background text-foreground;
 }
 
 .kiriof-connect {
-  @apply box-border [width:min(440px,100%)] [margin:5vh_auto_0] [padding:28px] border rounded-2xl bg-background;
+  @apply box-border [margin:5vh_auto_0] [padding:28px] border rounded-2xl bg-background;
 }
 
 .kiriof-connect__identity {
@@ -493,42 +331,4 @@ a.kiriof-setting-item:focus-visible {
 
 .kiriof-connect__actions .button {
   @apply inline-flex items-center gap-1.5;
-}
-
-@media (max-width: 600px) {
-  .kiriof-product-alert {
-    @apply [grid-template-columns:38px_minmax(0,1fr)_auto];
-  }
-
-  .kiriof-product-alert__status {
-    @apply [grid-column:2_/_-1] [justify-self:start];
-  }
-
-  .kiriof-product-alert__chevron {
-    @apply [grid-column:3] [grid-row:1];
-  }
-
-  .kiriof-product-alert {
-    @apply [grid-template-columns:38px_minmax(0,1fr)_auto];
-  }
-
-  .kiriof-product-alert__status {
-    @apply [grid-column:2_/_-1] [justify-self:start];
-  }
-
-  .kiriof-product-alert__chevron {
-    @apply [grid-column:3] [grid-row:1];
-  }
-
-  .kiriof-setting-item {
-    @apply [grid-template-columns:36px_minmax(0,1fr)_auto];
-  }
-
-  .kiriof-setting-item__status {
-    @apply [grid-column:2_/_-1] [justify-self:start];
-  }
-
-  .kiriof-setting-item__chevron {
-    @apply [grid-column:3] [grid-row:1];
-  }
 }

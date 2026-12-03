@@ -1,9 +1,6 @@
 @reference 'tailwindcss';
 @reference './kiriof-var.css';
 
-.kiriof-transaction-dialog-content.kiriof-live-tracking-dialog {
-  @apply !w-[calc(100vw-2rem)] !max-w-5xl !max-h-[calc(100dvh-2rem)] overflow-y-auto;
-}
 .kiriof-live-tracking-frame {
   @apply w-full h-[55dvh] min-h-48 border-0 rounded-md bg-muted;
 }
@@ -26,61 +23,15 @@
 .kiriof-date-range-popover button {
   @apply !m-0 !leading-none;
 }
-
-.kiriof-transaction-dialog-content .kiriof-pickup-summary {
-  @apply !border-border !bg-card;
-}
 .kiriof-instant-process-dialog .kiriof-instant-payment-qr {
   @apply !block !mx-auto !justify-self-center !max-w-full !h-auto !bg-white;
 }
 .kiriof-payment-methods {
   @apply !grid !gap-2.5;
 }
-.kiriof-payment-method-card {
-  @apply !grid !w-full !box-border [grid-template-columns:42px_minmax(0,1fr)_18px] !items-center !gap-3 ![padding:11px_12px] !border !border-solid !border-border !rounded-lg !bg-background !text-foreground !cursor-pointer !ring-0 !shadow-none [transition:border-color_120ms_ease,background-color_120ms_ease,box-shadow_120ms_ease];
-}
-.kiriof-payment-method-card:hover {
-  @apply !border-ring !bg-accent;
-}
-.kiriof-payment-method-card.is-disabled {
-  @apply cursor-not-allowed opacity-60;
-}
-.kiriof-payment-method-card.is-selected {
-  @apply !border-primary ![box-shadow:inset_0_0_0_1px_var(--primary)];
-}
-.kiriof-payment-method-card:has(:focus-visible) {
-  @apply !outline-2 !outline-solid !outline-ring !outline-offset-2;
-}
-.kiriof-payment-method-card > .kiriof-payment-method-option[data-slot='field'] {
-  @apply !contents !p-0;
-}
 .kiriof-instant-process-dialog [data-slot='collapsible-content'][hidden],
 .kiriof-instant-process-dialog [data-slot='collapsible-content'][data-state='closed'] {
   @apply !hidden;
-}
-.kiriof-transaction-dialog-content .kiriof-shipment-operation-progress[role='status'] {
-  @apply !text-foreground;
-}
-.kiriof-transaction-dialog-content [data-slot='skeleton'] {
-  @apply !bg-muted motion-reduce:animate-none;
-}
-.kiriof-payment-method-card__icon {
-  @apply grid [width:40px] [height:40px] place-items-center border border-border rounded-lg bg-muted text-primary;
-}
-.kiriof-payment-method-card__icon svg {
-  @apply [width:21px] [height:21px];
-}
-.kiriof-payment-method-card__copy {
-  @apply grid [gap:2px];
-}
-.kiriof-payment-method-card__copy strong {
-  @apply [font-size:13px];
-}
-.kiriof-payment-method-card__copy span {
-  @apply text-muted-foreground text-xs [line-height:1.4];
-}
-.kiriof-payment-method-card [data-slot='radio-group-item'] {
-  @apply !m-0;
 }
 .kiriof-admin-list-card:has(.kiriof-admin-list-search[data-disabled='true'])::after {
   @apply absolute inset-0 z-20 bg-background/40 cursor-progress pointer-events-none;
@@ -146,18 +97,6 @@ body:has([data-kiriof-transactions-page]) #wpbody-content {
 .kiriof-summary-grid {
   @apply grid [grid-template-columns:repeat(3,minmax(0,1fr))] gap-2;
 }
-.kiriof-pickup-summary-card {
-  @apply !border border-border !rounded-lg !bg-card !text-card-foreground ![box-shadow:0_1px_2px_rgb(0_0_0_/_3%)];
-}
-.kiriof-pickup-summary-card [data-slot='card-content'] {
-  @apply grid gap-2 ![padding:14px];
-}
-.kiriof-pickup-summary-card strong {
-  @apply [font-size:20px] leading-none;
-}
-.kiriof-pickup-summary-card span {
-  @apply text-muted-foreground;
-}
 .kiriof-pickup-detail-print-all {
   @apply !box-border !inline-flex !w-auto !min-w-0 ![height:34px] !min-h-8 !items-center !justify-center !gap-2 !m-0 ![padding:0_12px] !border border-transparent !rounded-lg !bg-primary !text-primary-foreground !text-xs !font-semibold !leading-none !no-underline !shadow-none;
 }
@@ -216,24 +155,7 @@ body:has([data-kiriof-transactions-page]) #wpbody-content {
 .kiriof-transactions-app {
   @apply min-w-0;
 }
-.kiriof-transactions-toolbar__actions {
-  @apply flex items-center gap-2;
-}
-.kiriof-transactions-toolbar__actions {
-  @apply shrink-0 justify-end ml-auto;
-}
-.kiriof-transactions-app .kiriof-app-toolbar {
-  @apply [margin-bottom:18px];
-}
-.kiriof-transactions-app .kiriof-app-toolbar [data-slot='button'] {
-  @apply !inline-flex !min-h-8 !items-center !justify-center !gap-1.5 m-0 ![padding-right:12px] ![padding-left:12px] !leading-none no-underline;
-}
-.kiriof-transactions-app .kiriof-app-toolbar [data-slot='button'] > svg {
-  @apply block !w-4 !h-4;
-}
-.kiriof-transactions-app .kiriof-app-toolbar [data-slot='button'] > span {
-  @apply inline-flex items-center leading-none;
-}
+
 .kiriof-action-count {
   @apply min-w-4.5 justify-center px-1.5 py-0.5 rounded-full bg-white/20 text-[10px] font-bold;
 }
@@ -241,11 +163,6 @@ body:has([data-kiriof-transactions-page]) #wpbody-content {
   @apply relative overflow-hidden border rounded-xl bg-card shadow;
 }
 
-/* This class is also applied to shadcn Card.Root in workspace detail views.
- * It normalizes Card.Root's ring, padding, and flex gap to the list surface. */
-.kiriof-admin-list-card[data-slot='card'] {
-  @apply [gap:0] p-0 border rounded-xl bg-card shadow;
-}
 .kiriof-admin-list-filterbar {
   @apply grid gap-2.5 [padding:14px] border-b bg-white;
 }
@@ -399,10 +316,6 @@ body:has([data-kiriof-transactions-page]) #wpbody-content {
 .kiriof-admin-list-table th {
   @apply py-2 bg-muted text-muted-foreground text-xs font-semibold whitespace-nowrap;
 }
-.kiriof-transaction-status svg,
-.kiriof-print-status svg {
-  @apply w-3.5 h-3.5 [flex:0_0_13px] [stroke-width:2];
-}
 .kiriof-transactions-table tr.is-selected td {
   @apply bg-primary/5;
 }
@@ -414,54 +327,6 @@ body:has([data-kiriof-transactions-page]) #wpbody-content {
 }
 .kiriof-transactions-table .is-row-number {
   @apply [width:42px] text-muted-foreground text-center;
-}
-.kiriof-transaction-dialog-content {
-  @apply !box-border ![width:min(600px,calc(100vw_-_32px))] ![max-height:calc(100vh_-_48px)] !overflow-y-auto !border border-border !rounded-xl !bg-white !text-foreground ![font-family:-apple-system,BlinkMacSystemFont,'Segoe_UI',sans-serif] ![font-size:13px] ![line-height:1.5] !opacity-100 ![z-index:100000];
-}
-body:has(.kiriof-transaction-dialog-content) [data-slot='select-content'] {
-  @apply !z-100001;
-}
-.kiriof-transaction-dialog-content [data-slot='dialog-header'] {
-  @apply !flex !flex-col !gap-1.5 !m-0;
-}
-.kiriof-transaction-dialog-content .kiriof-dialog-primary {
-  @apply !border-primary !bg-primary !text-white;
-}
-.kiriof-transaction-dialog-content .kiriof-dialog-primary:hover:not(:disabled) {
-  @apply !bg-primary/90;
-}
-.kiriof-transaction-dialog-content .kiriof-dialog-secondary {
-  @apply !border-transparent !bg-transparent !text-foreground;
-}
-.kiriof-transaction-dialog-content .kiriof-dialog-secondary:hover:not(:disabled) {
-  @apply !border-transparent !bg-muted;
-}
-.kiriof-transaction-dialog-content [data-slot='dialog-title'] {
-  @apply !m-0 !text-foreground ![font-size:17px] ![font-weight:650] ![line-height:1.25];
-}
-.kiriof-transaction-dialog-content [data-slot='dialog-description'] {
-  @apply !m-0 !text-muted-foreground ![font-size:13px] ![line-height:1.5];
-}
-.kiriof-transaction-dialog-content [data-slot='dialog-footer'] {
-  @apply !flex !justify-end !gap-2 !m-0;
-}
-.kiriof-transaction-dialog-content [data-slot='dialog-close'] {
-  @apply !inline-flex !items-center !justify-center !m-0 !border-0 !bg-transparent !text-muted-foreground !shadow-none;
-}
-.kiriof-transaction-dialog-content [role='alert'] {
-  @apply !m-0 !text-destructive;
-}
-.kiriof-transaction-dialog-content [data-slot='field-group'] {
-  @apply !flex !flex-col !gap-4;
-}
-.kiriof-transaction-dialog-content .kiriof-pickup-datetime {
-  @apply !grid [grid-template-columns:minmax(0,1fr)_minmax(150px,0.36fr)] [align-items:end] !gap-3;
-}
-.kiriof-transaction-dialog-content [data-slot='field'] {
-  @apply !flex !flex-col !gap-2;
-}
-.kiriof-transaction-dialog-content [data-slot='field-label'] {
-  @apply !text-foreground ![font-size:13px] !font-semibold;
 }
 /* Bits UI forwards its trigger slot onto the composed shadcn Button. Scope the
  * native-button reset to this dialog: WordPress has no Tailwind preflight and
@@ -475,36 +340,6 @@ body:has(.kiriof-transaction-dialog-content) [data-slot='select-content'] {
 }
 .kiriof-instant-process-dialog .kiriof-instant-order-trigger > svg {
   @apply !block !size-4 !shrink-0;
-}
-.kiriof-transaction-dialog-content .kiriof-payment-method-option[data-slot='field'] {
-  @apply !contents;
-}
-.kiriof-transaction-dialog-content .kiriof-payment-method-card__copy {
-  @apply !min-w-0 !gap-1;
-}
-.kiriof-transaction-dialog-content .kiriof-credit-pin [data-pin-input-root] {
-  @apply !grid !grid-cols-6 !w-full !max-w-full !min-w-0 !gap-2 sm:!gap-3;
-}
-.kiriof-transaction-dialog-content .kiriof-credit-pin [data-slot='input-otp-slot'] {
-  @apply !box-border !relative !flex !w-full !min-w-0 !h-12 sm:!h-14 !items-center !justify-center !border !border-solid !border-muted-foreground !rounded-lg !bg-background !text-foreground !text-lg !shadow-xs;
-}
-.kiriof-transaction-dialog-content .kiriof-credit-pin [data-slot='input-otp-slot'][data-active] {
-  @apply !z-10 !border-ring !ring-3 !ring-ring/50;
-}
-.kiriof-transaction-dialog-content
-  .kiriof-credit-pin
-  [data-slot='input-otp-slot'][aria-invalid='true'] {
-  @apply !border-destructive;
-}
-.kiriof-transaction-dialog-content
-  .kiriof-credit-pin
-  [data-slot='input-otp-slot'][data-active][aria-invalid='true'] {
-  @apply !ring-destructive/20;
-}
-/* The accessible Bits UI input overlays the cells. Native WordPress input and
- * dialog form resets must not paint a second control over the masked slots. */
-.kiriof-transaction-dialog-content .kiriof-credit-pin input[data-pin-input-input] {
-  @apply !min-h-0 !m-0 !p-0 !border-0 !rounded-none !bg-transparent !text-transparent ![caret-color:transparent] ![-webkit-text-fill-color:transparent] !shadow-none !outline-none !appearance-none;
 }
 .kiriof-instant-process-dialog .kiriof-instant-order-trigger:hover,
 .kiriof-instant-process-dialog .kiriof-button[data-slot='collapsible-trigger']:hover {
@@ -539,13 +374,6 @@ body:has(.kiriof-transaction-dialog-content) [data-slot='select-content'] {
 }
 .kiriof-instant-process-dialog [data-slot='alert'] {
   @apply !px-3 !py-2;
-}
-.kiriof-transaction-dialog-content [data-slot='field-description'] {
-  @apply !text-muted-foreground !text-xs;
-}
-.kiriof-transaction-dialog-content [data-slot='select-trigger'],
-.kiriof-transaction-dialog-content input:not([data-pin-input-input]) {
-  @apply ![min-height:38px] !box-border border! border-border! bg-input! text-foreground!;
 }
 .kiriof-transactions-table .is-actions {
   @apply w-[120px] text-right;
@@ -588,45 +416,6 @@ body:has(.kiriof-transaction-dialog-content) [data-slot='select-content'] {
 }
 .kiriof-courier-summary__content {
   @apply min-w-0;
-}
-.kiriof-payment-type {
-  @apply flex items-center gap-1 mt-1 text-muted-foreground text-xs font-medium [line-height:1.35];
-}
-.kiriof-payment-type.is-cod {
-  @apply text-warning;
-}
-.kiriof-payment-type svg {
-  @apply w-3.5 h-3.5 [flex:0_0_14px] [stroke-width:1.9];
-}
-.kiriof-copy-field {
-  @apply grid gap-0.5;
-}
-.kiriof-copy-field + .kiriof-copy-field {
-  @apply mt-2;
-}
-.kiriof-copy-field--inline {
-  @apply flex items-center gap-1.5;
-}
-.kiriof-copy-field--inline + .kiriof-copy-field--inline {
-  @apply [margin-top:6px];
-}
-.kiriof-copy-field--inline .kiriof-row-label {
-  @apply shrink-0;
-}
-.kiriof-copy-field__value {
-  @apply inline-flex items-center gap-1.5 min-w-0 mt-0.5 py-0.5 px-1 rounded-md bg-muted text-foreground text-xs!;
-}
-.kiriof-copy-field__value code {
-  @apply bg-transparent! text-inherit! text-[10px];
-}
-.kiriof-copy-button {
-  @apply inline-flex w-5 h-5 items-center justify-center p-0 border-0 rounded bg-transparent text-muted-foreground cursor-pointer;
-}
-.kiriof-copy-button:hover {
-  @apply bg-muted text-primary;
-}
-.kiriof-copy-button svg {
-  @apply w-3.5 h-3.5;
 }
 .kiriof-package-fees {
   @apply grid [min-width:165px] gap-1;
@@ -694,53 +483,6 @@ body:has(.kiriof-transaction-dialog-content) [data-slot='select-content'] {
   > [data-slot='button']:not(:last-child) {
   @apply rounded-r-none!;
 }
-.kiriof-transaction-status,
-.kiriof-print-status {
-  @apply inline-flex items-center gap-1 [min-height:20px] [padding:1px_6px] border border-transparent rounded-md bg-muted border-border text-xs font-semibold [line-height:1.45] whitespace-nowrap;
-}
-.kiriof-transaction-status.is-info {
-  @apply bg-info-background border-info-border text-info-foreground;
-}
-.kiriof-transaction-status.is-primary {
-  @apply bg-primary/20 border-primary/60 text-primary;
-}
-.kiriof-transaction-status.is-teal {
-  @apply bg-teal-600/20 border-teal-600/60 text-teal-600;
-}
-.kiriof-transaction-status.is-success,
-.kiriof-print-status.printed {
-  @apply bg-orange-600/20 border-orange-600/60 text-orange-600;
-}
-.kiriof-transaction-status.is-warning {
-  @apply bg-warning-background border-warning-border text-warning-foreground;
-}
-.kiriof-transaction-status.is-danger,
-.kiriof-transaction-status.is-critical {
-  @apply bg-destructive/20 border-destructive/60 text-destructive;
-}
-/* color="strong": solid high-emphasis fill (e.g. deficit badge). */
-.kiriof-transaction-status.kiriof-badge--strong.is-info {
-  @apply bg-info border-info text-info-foreground;
-}
-.kiriof-transaction-status.kiriof-badge--strong.is-primary {
-  @apply bg-primary border-primary text-primary-foreground;
-}
-.kiriof-transaction-status.kiriof-badge--strong.is-teal {
-  @apply bg-teal-600 border-teal-600 text-white;
-}
-.kiriof-transaction-status.kiriof-badge--strong.is-success {
-  @apply bg-success border-success text-success-foreground;
-}
-.kiriof-transaction-status.kiriof-badge--strong.is-warning {
-  @apply bg-warning border-warning text-warning-foreground;
-}
-.kiriof-transaction-status.kiriof-badge--strong.is-danger,
-.kiriof-transaction-status.kiriof-badge--strong.is-critical {
-  @apply bg-destructive border-destructive text-destructive-foreground;
-}
-.kiriof-print-status.unprinted {
-  @apply text-secondary-foreground;
-}
 .kiriof-route-arrow {
   @apply block my-0.5 text-muted-foreground text-[10px];
 }
@@ -780,15 +522,7 @@ body:has(.kiriof-transaction-dialog-content) [data-slot='select-content'] {
   .kiriof-data-table-footer {
     @apply items-start flex-col;
   }
-  .kiriof-transactions-app .kiriof-app-toolbar {
-    @apply items-stretch flex-col;
-  }
-  .kiriof-transactions-toolbar__actions {
-    @apply w-full;
-  }
-  .kiriof-transactions-toolbar__actions [data-slot='button'] {
-    @apply flex-1;
-  }
+
   .kiriof-transactions-filterrow,
   .kiriof-transactions-filterrow:has(.kiriof-clear-filters) {
     @apply [grid-template-columns:minmax(0,1fr)] max-w-none;

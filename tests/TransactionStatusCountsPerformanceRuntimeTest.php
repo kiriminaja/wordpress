@@ -25,10 +25,10 @@ final class TransactionStatusCountsPerformanceRuntimeTest extends TestCase {
 
     #[Test]
     public function executed_counts_match_the_seven_query_baseline_in_both_storages_and_partitions(): void {
-        // Golden values measured from HEAD before the aggregate replaced seven queries.
+        // Golden values exclude draft/deleted/non-order records consistently across every count.
         foreach ( array( false, true ) as $empty_phone_cache ) {
-            $express = $empty_phone_cache ? array( 11, 1, 1, 1, 3, 7, 3 ) : array( 8, 0, 1, 1, 3, 5, 6 );
-            $instant = array( 12, 2, 1, 1, 4, 3, $empty_phone_cache ? 3 : 6 );
+            $express = $empty_phone_cache ? array( 11, 1, 1, 1, 3, 7, 2 ) : array( 8, 0, 1, 1, 3, 5, 5 );
+            $instant = array( 12, 2, 1, 1, 3, 1, $empty_phone_cache ? 2 : 5 );
             foreach ( array( 40, 2000 ) as $orders ) {
                 foreach ( array( false, true ) as $duplicates ) {
                     $result = $this->execute( compact( 'orders', 'duplicates', 'empty_phone_cache' ) );

@@ -109,8 +109,12 @@ if ( ! function_exists( 'kiriof_check_woocommerce' ) ) {
     }
 }
 if ( ! function_exists( 'kiriof_money_format' ) ) {
-    function kiriof_money_format( $val ) {
-        return number_format( $val, 0, ',', '.' );
+    function kiriof_money_format( $val, $with_currency = true ) {
+        // Preserve legacy buyer labels that explicitly request only grouped digits.
+        if ( ! $with_currency ) {
+            return is_numeric( $val ) ? number_format( (float) $val, 0, ',', '.' ) : '—';
+        }
+        return \KiriminAjaOfficial\Services\MoneyFormatter::format( $val );
     }
 }
 if ( ! function_exists( 'kiriof_helper' ) ) {

@@ -1,30 +1,33 @@
 <script lang="ts">
+  import { X as WoopifyX } from '@lucide/svelte';
+  import { RefreshCw as WoopifyRefresh } from '@lucide/svelte';
+  import { CircleHelp as WoopifyHelp } from '@lucide/svelte';
+  import { LocateFixed as WoopifyCurrentLocation } from '@lucide/svelte';
+  import { ChevronRight as WoopifyChevronRight } from '@lucide/svelte';
+  import { ChevronLeft as WoopifyChevronLeft } from '@lucide/svelte';
+  import { Check as WoopifyCheck } from '@lucide/svelte';
+  import {
+    Box,
+    Button,
+    Divider,
+    PasswordField,
+    SearchField,
+    Spinner,
+    Stack,
+    Text,
+    TextArea,
+    TextField,
+    Tooltip,
+  } from '@yan-ad/woopify';
   import { onDestroy, onMount } from 'svelte';
   import type * as L from 'leaflet';
   import { preloadedLeaflet } from '../transaction-detail/instant-route-map';
   import { resolveMapConfig } from '../../buyer/map/config';
   import type { MapSession } from '../../buyer/map/types';
-  import { Alert, AlertDescription, AlertTitle } from '$lib/components/ui/alert';
-  import { Badge } from '$lib/components/ui/badge';
-  import { Button } from '$lib/components/ui/button';
-  import {
-    Card,
-    CardContent,
-    CardDescription,
-    CardFooter,
-    CardHeader,
-    CardTitle,
-  } from '$lib/components/ui/card';
-  import {
-    Field,
-    FieldDescription,
-    FieldGroup,
-    FieldLabel,
-    FieldSet,
-  } from '$lib/components/ui/field';
-  import * as InputGroup from '$lib/components/ui/input-group';
-  import { Input } from '$lib/components/ui/input';
-  import { Separator } from '$lib/components/ui/separator';
+  import { Banner } from '@yan-ad/woopify';
+  import { CircleAlert, CircleCheck, Circle, MapPin, Plug, Truck } from '@lucide/svelte';
+  import { Badge } from '@yan-ad/woopify';
+  import { Icon, Section } from '@yan-ad/woopify';
 
   import {
     initializeSelection,
@@ -34,24 +37,10 @@
     type CourierPayload,
     type SelectionState,
   } from '$lib/couriers/selection';
-  import { Textarea } from '$lib/components/ui/textarea';
   import DeferredStep from './DeferredStep.svelte';
 
-  import {
-    IconAlertCircle,
-    IconCheck,
-    IconChevronLeft,
-    IconChevronRight,
-    IconExternalLink,
-    IconHelp,
-    IconLoader2,
-    IconPlugConnected,
-    IconRefresh,
-    IconSearch,
-    IconX,
-  } from '@tabler/icons-svelte';
+  import { IconExternalLink } from '@tabler/icons-svelte';
   import type { OnboardingBootstrap, OnboardingCourier, OnboardingStep } from './types';
-  import ActionTooltip from '$lib/ui/ActionTooltip.svelte';
 
   type Step = OnboardingStep;
   type Area = { id: string | number; text?: string; label?: string };
@@ -175,7 +164,9 @@
       method: 'POST',
       signal,
       credentials: 'same-origin',
-      headers: { 'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8' },
+      headers: {
+        'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8',
+      },
       body,
     });
     const payload = (await response.json()) as {
@@ -317,10 +308,15 @@
         const response = await fetch(bootstrap.ajaxUrl, {
           method: 'POST',
           credentials: 'same-origin',
-          headers: { 'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8' },
+          headers: {
+            'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8',
+          },
           body,
         });
-        const payload = (await response.json()) as { success?: boolean; data?: Area[] };
+        const payload = (await response.json()) as {
+          success?: boolean;
+          data?: Area[];
+        };
         if (!response.ok || payload.success === false) {
           throw new Error(bootstrap.i18n.subdistrictSearchFailed);
         }
@@ -494,7 +490,10 @@
   }
 
   function locate(): void {
-    if (googleSession) { googleSession.locate(); return; }
+    if (googleSession) {
+      googleSession.locate();
+      return;
+    }
     if (!navigator.geolocation) {
       setMessage(bootstrap.i18n.currentLocationUnavailable);
       return;
@@ -503,14 +502,19 @@
     navigator.geolocation.getCurrentPosition(
       (position) => {
         if (generation !== mapGeneration || !map) return;
-        const point = { lat: position.coords.latitude, lng: position.coords.longitude };
+        const point = {
+          lat: position.coords.latitude,
+          lng: position.coords.longitude,
+        };
         marker?.setLatLng(point);
         map.setView(point, 16);
         address.origin_latitude = point.lat.toFixed(7);
         address.origin_longitude = point.lng.toFixed(7);
         address = { ...address };
       },
-      () => { if (generation === mapGeneration) setMessage(bootstrap.i18n.currentLocationFailed); },
+      () => {
+        if (generation === mapGeneration) setMessage(bootstrap.i18n.currentLocationFailed);
+      },
     );
   }
 
@@ -523,8 +527,15 @@
     const lngValue = Number(address.origin_longitude);
     const lat = address.origin_latitude && Number.isFinite(latValue) ? latValue : -6.2088;
     const lng = address.origin_longitude && Number.isFinite(lngValue) ? lngValue : 106.8456;
-    const savedPoint = address.origin_latitude && address.origin_longitude && Number.isFinite(latValue) && Number.isFinite(lngValue) && Math.abs(latValue) <= 90 && Math.abs(lngValue) <= 180
-      ? { latitude: latValue, longitude: lngValue } : null;
+    const savedPoint =
+      address.origin_latitude &&
+      address.origin_longitude &&
+      Number.isFinite(latValue) &&
+      Number.isFinite(lngValue) &&
+      Math.abs(latValue) <= 90 &&
+      Math.abs(lngValue) <= 180
+        ? { latitude: latValue, longitude: lngValue }
+        : null;
     try {
       if (bootstrap.map?.enabled === false) throw new Error('Map unavailable');
       const config = resolveMapConfig(bootstrap.map);
@@ -539,7 +550,9 @@
         if (generation !== mapGeneration || element !== mapElement || current !== 'address') return;
         const session = await createProviderMapSession({
           ...config,
-          google, node: element, defaultCenter: [lat, lng],
+          google,
+          node: element,
+          defaultCenter: [lat, lng],
           initial: savedPoint,
           geolocation: navigator.geolocation,
           onSelect: (point) => {
@@ -549,12 +562,20 @@
             address = { ...address };
           },
           onError: (code) => {
-            if (generation === mapGeneration) setMessage(code === 'permission'
-              ? bootstrap.i18n.currentLocationUnavailable
-              : code === 'location' ? bootstrap.i18n.currentLocationFailed : bootstrap.i18n.networkError);
+            if (generation === mapGeneration)
+              setMessage(
+                code === 'permission'
+                  ? bootstrap.i18n.currentLocationUnavailable
+                  : code === 'location'
+                    ? bootstrap.i18n.currentLocationFailed
+                    : bootstrap.i18n.networkError,
+              );
           },
         });
-        if (generation !== mapGeneration || element !== mapElement || current !== 'address') { session.dispose(); return; }
+        if (generation !== mapGeneration || element !== mapElement || current !== 'address') {
+          session.dispose();
+          return;
+        }
         googleSession = session;
         mapReady = session.isAvailable();
         return;
@@ -562,9 +583,15 @@
       const L = preloadedLeaflet();
       if (!L) throw new Error('Map unavailable');
       map = L.map(element).setView([lat, lng], 15);
-      L.tileLayer(config.tiles, { maxZoom: 19, attribution: config.attribution }).addTo(map);
+      L.tileLayer(config.tiles, {
+        maxZoom: 19,
+        attribution: config.attribution,
+      }).addTo(map);
       marker = L.circleMarker([lat, lng], {
-        radius: 8, color: 'var(--primary)', fillColor: 'var(--primary)', fillOpacity: 0.85,
+        radius: 8,
+        color: 'var(--primary)',
+        fillColor: 'var(--primary)',
+        fillOpacity: 0.85,
       }).addTo(map);
       map.on('click', (event) => {
         if (generation !== mapGeneration) return;
@@ -578,7 +605,9 @@
       address.origin_longitude = lng.toFixed(7);
       address = { ...address };
       mapReady = true;
-      setTimeout(() => { if (generation === mapGeneration) map?.invalidateSize(); }, 150);
+      setTimeout(() => {
+        if (generation === mapGeneration) map?.invalidateSize();
+      }, 150);
     } catch {
       if (generation === mapGeneration) setMessage(bootstrap.i18n.networkError);
     }
@@ -607,122 +636,94 @@
 
   <div class="absolute right-3 top-3 z-20 flex items-center gap-2 sm:right-4 sm:top-4">
     {#if bootstrap.helpUrl}
-      <ActionTooltip label="Need help?">
-        <Button
-          variant="outline"
-          size="icon"
-          aria-label="Need help?"
-          onclick={() => window.open(bootstrap.helpUrl, '_blank', 'noopener,noreferrer')}
-        >
-          <IconHelp data-icon="inline-start" />
-        </Button>
-      </ActionTooltip>
+      <Tooltip content="Need help?">
+        {#snippet trigger()}
+          <Button
+            variant="secondary"
+            onclick={() => window.open(bootstrap.helpUrl, '_blank', 'noopener,noreferrer')}
+            accessibilityLabel="Need help?"
+            icon={WoopifyHelp}
+          />
+        {/snippet}
+      </Tooltip>
     {/if}
     {#if bootstrap.dashboardUrl}
-      <ActionTooltip label="Close setup">
-        <Button
-          variant="outline"
-          size="icon"
-          aria-label="Close setup"
-          disabled={busy}
-          onclick={() => window.location.assign(bootstrap.dashboardUrl || 'admin.php')}
-        >
-          <IconX data-icon="inline-start" />
-        </Button>
-      </ActionTooltip>
+      <Tooltip content="Close setup">
+        {#snippet trigger()}
+          <Button
+            variant="secondary"
+            disabled={busy}
+            onclick={() => window.location.assign(bootstrap.dashboardUrl || 'admin.php')}
+            accessibilityLabel="Close setup"
+            icon={WoopifyX}
+          />
+        {/snippet}
+      </Tooltip>
     {/if}
   </div>
 
   <div
     class="relative z-10 my-auto flex w-full max-w-[640px] flex-col items-center justify-center min-h-0"
   >
-    <Card
-      class="flex flex-col w-full max-h-[calc(100dvh-7rem)] overflow-hidden rounded-xl border border-border bg-card shadow-xl"
-    >
-      {#if current !== 'complete'}
-        <CardHeader class="shrink-0 border-b border-border/60 bg-muted/10 px-6 pt-5 pb-4">
-          <div class="max-w-[540px] space-y-1.5">
-            <CardTitle
-              class="text-lg font-semibold leading-tight tracking-[-0.02em] text-foreground sm:text-xl"
-            >
-              {stepTitle}
-            </CardTitle>
-            <CardDescription class="max-w-[48ch] text-sm leading-5 text-muted-foreground">
-              {stepDescription}
-            </CardDescription>
-          </div>
-        </CardHeader>
-      {/if}
+    <Section heading={stepTitle} subheading={stepDescription}>
+      {#snippet graphic()}
+        <Icon>
+          {#if current === 'account'}
+            <Plug />
+          {:else if current === 'address'}
+            <MapPin />
+          {:else if current === 'couriers' || current === 'shipping'}
+            <Truck />
+          {:else}
+            <CircleCheck />
+          {/if}
+        </Icon>
+      {/snippet}
 
       <!-- Feedback Alerts -->
       {#if error && !(current === 'couriers' && courierLoadError)}
-        <div class="shrink-0 px-6 pb-2">
-          <Alert variant="destructive">
-            <AlertTitle>Unable to continue</AlertTitle>
-            <AlertDescription>{error}</AlertDescription>
-          </Alert>
+        <div class="shrink-0 pb-2">
+          <Banner tone="critical" heading="Unable to continue" icon={CircleAlert}>
+            {error}
+          </Banner>
         </div>
       {/if}
       {#if success}
-        <div class="shrink-0 px-6 pb-2">
-          <Alert>
-            <AlertTitle>Saved</AlertTitle>
-            <AlertDescription>{success}</AlertDescription>
-          </Alert>
+        <div class="shrink-0 pb-2">
+          <Banner tone="success" heading="Saved" icon={CircleCheck}>
+            {success}
+          </Banner>
         </div>
       {/if}
 
       <!-- Step Content Panels (scrollable internally if viewport is small) -->
-      <CardContent class="flex-1 min-h-0 overflow-y-auto px-6 py-3">
+      <div class="min-h-0 max-h-[calc(100dvh-16rem)] overflow-y-auto">
         {#if current === 'account'}
           {#if accountReady}
-            <div
-              class="flex flex-col justify-between gap-4 rounded-xl border border-primary/25 bg-primary/5 p-4 sm:flex-row sm:items-center"
+            <Section
+              heading={account.profile?.name || 'KiriminAja account connected'}
+              subheading={account.profile?.email || (account.profileError
+                ? 'The account is connected. Profile details are temporarily unavailable.'
+                : 'Your setup key is active and this store can continue onboarding.')}
             >
-              <div class="flex items-center gap-3">
-                <div
-                  class="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-primary/15 text-primary"
-                >
-                  <IconPlugConnected class="h-5 w-5" />
-                </div>
-                <div class="space-y-1">
-                  <div class="flex items-center gap-2 text-sm font-semibold text-foreground">
-                    <span>{account.profile?.name || 'KiriminAja account connected'}</span>
-                    <Badge class="bg-primary/10 text-primary hover:bg-primary/15">Connected</Badge>
-                  </div>
-                  <div class="text-xs leading-5 text-muted-foreground">
-                    {#if account.profile?.email}
-                      {account.profile.email}
-                    {:else if account.profileError}
-                      The account is connected. Profile details are temporarily unavailable.
-                    {:else}
-                      Your setup key is active and this store can continue onboarding.
-                    {/if}
-                  </div>
-                </div>
-              </div>
-              <Button
-                variant="destructive"
-                size="sm"
-                onclick={disconnect}
-                disabled={busy}
-                class="shrink-0"
-              >
-                {account.i18n.disconnect}
-              </Button>
-            </div>
+              {#snippet graphic()}<Icon><Plug /></Icon>{/snippet}
+              {#snippet accessory()}<Badge tone="success">Connected</Badge>{/snippet}
+              {#snippet secondaryActions()}
+                <Button variant="secondary" tone="critical" onclick={disconnect} disabled={busy}>
+                  {account.i18n.disconnect}
+                </Button>
+              {/snippet}
+            </Section>
           {:else}
-            <FieldGroup>
-              <Field>
-                <FieldLabel for="setup-key">{account.i18n.setupKey}</FieldLabel>
-                <Input
-                  id="setup-key"
-                  bind:value={setupKey}
-                  placeholder={account.i18n.setupKeyPlaceholder}
-                  autocomplete="off"
-                  spellcheck="false"
-                />
-                <FieldDescription class="text-xs">
+            <Stack gap="base">
+              <PasswordField
+                id="setup-key"
+                label={account.i18n.setupKey}
+                bind:value={setupKey}
+                placeholder={account.i18n.setupKeyPlaceholder}
+                autocomplete="off"
+              >
+                {#snippet details()}
                   {account.i18n.findKey}
                   <a
                     href={account.helpUrl}
@@ -733,118 +734,136 @@
                     {account.i18n.learnHow}
                     <IconExternalLink class="inline h-3 w-3" />
                   </a>
-                </FieldDescription>
-              </Field>
-            </FieldGroup>
+                {/snippet}
+              </PasswordField>
+            </Stack>
           {/if}
         {:else if current === 'address'}
-          <FieldSet>
-            <FieldGroup class="space-y-2.5">
+          <fieldset class="m-0 min-w-0 border-0 p-0">
+            <legend class="sr-only">{bootstrap.address.title}</legend>
+            <Stack gap="small">
               <div class="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
-                <Field>
-                  <FieldLabel for="origin-name">{bootstrap.address.i18n.senderName}</FieldLabel>
-                  <Input id="origin-name" bind:value={address.origin_name} />
-                </Field>
-                <Field>
-                  <FieldLabel for="origin-phone">{bootstrap.address.i18n.senderPhone}</FieldLabel>
-                  <Input id="origin-phone" bind:value={address.origin_phone} />
-                </Field>
-              </div>
-
-              <Field>
-                <FieldLabel for="origin-address">{bootstrap.address.i18n.address}</FieldLabel>
-                <Textarea
-                  id="origin-address"
-                  bind:value={address.origin_address}
-                  rows={3}
-                  class="min-h-20 resize-none"
+                <TextField
+                  id="origin-name"
+                  label={bootstrap.address.i18n.senderName}
+                  bind:value={address.origin_name}
                 />
-              </Field>
+                <TextField
+                  id="origin-phone"
+                  label={bootstrap.address.i18n.senderPhone}
+                  bind:value={address.origin_phone}
+                />
+              </div>
+
+              <TextArea
+                id="origin-address"
+                label={bootstrap.address.i18n.address}
+                bind:value={address.origin_address}
+                rows={3}
+              />
 
               <div class="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
-                <Field>
-                  <FieldLabel for="origin-zip">{bootstrap.address.i18n.zipcode}</FieldLabel>
-                  <Input id="origin-zip" bind:value={address.origin_zip_code} />
-                </Field>
-                <Field>
-                  <FieldLabel>{bootstrap.address.i18n.subdistrict}</FieldLabel>
-                  <DeferredStep compact load={loadSubdistrictCombobox} i18n={bootstrap.address.i18n}>
-                    {#snippet children(loaded)}
-                      <loaded.default
-                    value={subdistrictQuery || address.origin_sub_district_name || ''}
-                    areas={subdistricts}
-                    loading={subdistrictLoading}
-                    placeholder={bootstrap.address.i18n.searchSubdistrict}
-                    loadingText={bootstrap.i18n.subdistrictLoading}
-                    noResultsText={bootstrap.i18n.subdistrictNoResults}
-                    typeMoreText={bootstrap.i18n.subdistrictTypeMore}
-                    onSearch={searchSubdistrict}
-                    onSelect={selectSubdistrict}
-                      />
-                    {/snippet}
-                  </DeferredStep>
-                </Field>
+                <TextField
+                  id="origin-zip"
+                  label={bootstrap.address.i18n.zipcode}
+                  bind:value={address.origin_zip_code}
+                />
+                <DeferredStep
+                  compact
+                  load={loadSubdistrictCombobox}
+                  i18n={bootstrap.address.i18n}
+                >
+                  {#snippet children(loaded)}
+                    <loaded.default
+                      label={bootstrap.address.i18n.subdistrict}
+                      value={subdistrictQuery || address.origin_sub_district_name || ''}
+                      areas={subdistricts}
+                      loading={subdistrictLoading}
+                      placeholder={bootstrap.address.i18n.searchSubdistrict}
+                      loadingText={bootstrap.i18n.subdistrictLoading}
+                      noResultsText={bootstrap.i18n.subdistrictNoResults}
+                      typeMoreText={bootstrap.i18n.subdistrictTypeMore}
+                      onSearch={searchSubdistrict}
+                      onSelect={selectSubdistrict}
+                    />
+                  {/snippet}
+                </DeferredStep>
               </div>
-            </FieldGroup>
-          </FieldSet>
+            </Stack>
+          </fieldset>
 
-          <Separator class="my-3" />
+          <Box paddingBlock="base"><Divider /></Box>
 
           <div class="space-y-1.5">
             <div class="relative isolate overflow-hidden rounded-lg border border-border">
               <!-- svelte-ignore a11y_no_noninteractive_tabindex (Map keyboard controls.) -->
-              <div bind:this={mapElement} class="kiriof-map h-40 sm:h-44 w-full" role="region" tabindex="0" aria-label={bootstrap.address.i18n.mapHelp}></div>
+              <div
+                bind:this={mapElement}
+                class="kiriof-map h-40 sm:h-44 w-full"
+                role="region"
+                tabindex="0"
+                aria-label={bootstrap.address.i18n.mapHelp}
+              ></div>
               {#if googleMap && mapReady}
-                <span class="pointer-events-none absolute left-1/2 top-1/2 z-10 -translate-x-1/2 -translate-y-1/2 text-2xl text-primary" aria-hidden="true">●</span>
+                <span
+                  class="pointer-events-none absolute left-1/2 top-1/2 z-10 -translate-x-1/2 -translate-y-1/2 text-2xl text-primary"
+                  aria-hidden="true"
+                >
+                  ●
+                </span>
               {/if}
-              <button type="button" class="absolute right-2 top-2 z-10 flex size-9 items-center justify-center rounded-md border border-border bg-background text-xl text-foreground shadow-sm" aria-label={bootstrap.i18n.currentLocation} disabled={!mapReady} onclick={locate}><span aria-hidden="true">⌖</span></button>
+              <div class="absolute right-2 top-2 z-10">
+                <Button
+                  variant="secondary"
+                  type="button"
+                  disabled={!mapReady}
+                  onclick={locate}
+                  accessibilityLabel={bootstrap.i18n.currentLocation}
+                  icon={WoopifyCurrentLocation}
+                />
+              </div>
             </div>
-            <FieldDescription
-              class="flex items-center justify-between text-xs text-muted-foreground"
-            >
-              <span>{bootstrap.address.i18n.mapHelp}</span>
-              <span class="font-mono text-[11px] text-muted-foreground">
+            <Stack direction="inline" justifyContent="space-between" gap="small">
+              <Text color="subdued" fontSize="small">{bootstrap.address.i18n.mapHelp}</Text>
+              <Text color="subdued" fontSize="small" fontVariantNumeric="tabular-nums">
                 {address.origin_latitude
                   ? `${Number(address.origin_latitude).toFixed(4)}, ${Number(address.origin_longitude).toFixed(4)}`
                   : ''}
-              </span>
-            </FieldDescription>
+              </Text>
+            </Stack>
           </div>
         {:else if current === 'couriers'}
           <div class="mb-4 flex min-w-0 flex-wrap items-center gap-2">
-            <InputGroup.Root class="!h-8 !w-full !min-w-0 !bg-background sm:!w-auto sm:!flex-1">
-              <InputGroup.Addon align="inline-start"><IconSearch class="size-4" aria-hidden="true" /></InputGroup.Addon>
-              <InputGroup.Input
+            <div class="w-full min-w-0 sm:w-auto sm:flex-1">
+              <SearchField
                 id={`${prefix}-courier-search`}
-                type="search"
                 bind:value={courierSearch}
-                aria-label={bootstrap.couriers.i18n.searchCouriers ?? 'Search couriers or services'}
-                placeholder={bootstrap.couriers.i18n.searchCouriers ?? 'Search couriers or services'}
+                accessibilityLabel={bootstrap.couriers.i18n.searchCouriers ?? 'Search couriers or services'}
+                placeholder={bootstrap.couriers.i18n.searchCouriers ??
+                  'Search couriers or services'}
               />
-            </InputGroup.Root>
+            </div>
             <Button
               variant="secondary"
-              size="sm"
               disabled={busy ||
                 couriersLoading ||
                 !courierLoaded ||
                 couriers.length === 0 ||
                 allCouriersEnabled}
               onclick={enableAllCouriers}
+              icon={WoopifyCheck}
             >
-              <IconCheck class="mr-1.5 h-4 w-4" aria-hidden="true" />
               {bootstrap.couriers.i18n.enableAll || 'Enable all'}
             </Button>
             <Button
-              variant="outline"
-              size="sm"
+              variant="secondary"
               disabled={busy ||
                 couriersLoading ||
                 !courierLoaded ||
                 !hasSelection(courierState.selection)}
               onclick={disableAllCouriers}
+              icon={WoopifyX}
             >
-              <IconX class="mr-1.5 h-4 w-4" aria-hidden="true" />
               {bootstrap.couriers.i18n.disableAll || 'Disable all'}
             </Button>
           </div>
@@ -855,39 +874,37 @@
               role="status"
               aria-live="polite"
             >
-              <IconLoader2 class="h-6 w-6 animate-spin text-primary" aria-hidden="true" />
-              <span>{bootstrap.couriers.i18n.loading || 'Loading couriers…'}</span>
+              <Spinner accessibilityLabel={bootstrap.couriers.i18n.loading || 'Loading couriers…'} />
+              <span>
+                {bootstrap.couriers.i18n.loading || 'Loading couriers…'}
+              </span>
             </div>
           {:else if courierLoadError}
-            <Alert variant="destructive">
-              <IconAlertCircle aria-hidden="true" />
-              <AlertDescription>{courierLoadError}</AlertDescription>
-              <Button
-                variant="outline"
-                size="sm"
-                class="mt-3"
-                onclick={loadCouriers}
-                disabled={busy}
-              >
-                <IconRefresh class="mr-1.5 h-4 w-4" aria-hidden="true" />
-                {bootstrap.couriers.i18n.retry || 'Retry'}
-              </Button>
-            </Alert>
+            <Banner tone="critical" icon={CircleAlert}>
+              {courierLoadError}
+              {#snippet secondaryActions()}
+                <Button variant="secondary" onclick={loadCouriers} disabled={busy} icon={WoopifyRefresh}>
+                  {bootstrap.couriers.i18n.retry || 'Retry'}
+                </Button>
+              {/snippet}
+            </Banner>
           {:else if couriers.length === 0}
             <div class="py-8 text-center text-sm text-muted-foreground">
-              <p>{bootstrap.couriers.i18n.empty || 'No courier services are available.'}</p>
+              <p>
+                {bootstrap.couriers.i18n.empty || 'No courier services are available.'}
+              </p>
             </div>
           {:else}
             <DeferredStep load={loadCourierPicker} i18n={bootstrap.couriers.i18n}>
               {#snippet children(loaded)}
                 <loaded.default
-              {couriers}
-              compact
-              bind:search={courierSearch}
-              showSearch={false}
-              state={courierState}
-              i18n={bootstrap.couriers.i18n}
-              disabled={busy || couriersLoading || !courierLoaded}
+                  {couriers}
+                  compact
+                  bind:search={courierSearch}
+                  showSearch={false}
+                  state={courierState}
+                  i18n={bootstrap.couriers.i18n}
+                  disabled={busy || couriersLoading || !courierLoaded}
                   onChange={changeCourierSelection}
                 />
               {/snippet}
@@ -899,51 +916,21 @@
           {/if}
         {:else if current === 'shipping'}
           <div class="space-y-3">
-            <div class="flex items-start gap-3 rounded-lg border border-border bg-card/60 p-4">
-              <div
-                class="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full {bootstrap
-                  .shipping.shippingReady || done.shipping
-                  ? 'bg-primary text-primary-foreground'
-                  : 'bg-muted text-muted-foreground'}"
-              >
-                {#if bootstrap.shipping.shippingReady || done.shipping}
-                  <IconCheck class="h-3.5 w-3.5 stroke-[2.5]" />
-                {:else}
-                  <span class="text-xs">○</span>
-                {/if}
-              </div>
-              <div class="space-y-1">
-                <div class="text-sm font-medium text-foreground">
-                  {bootstrap.shipping.i18n.methodTitle}
-                </div>
-                <p class="text-xs leading-relaxed text-muted-foreground">
-                  {bootstrap.shipping.i18n.methodDescription}
-                </p>
-              </div>
-            </div>
+            <Section heading={bootstrap.shipping.i18n.methodTitle} subheading={bootstrap.shipping.i18n.methodDescription}>
+              {#snippet graphic()}
+                <Icon>
+                  {#if bootstrap.shipping.shippingReady || done.shipping}<CircleCheck />{:else}<Circle />{/if}
+                </Icon>
+              {/snippet}
+            </Section>
 
-            <div class="flex items-start gap-3 rounded-lg border border-border bg-card/60 p-4">
-              <div
-                class="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full {bootstrap
-                  .shipping.locationsReady
-                  ? 'bg-primary text-primary-foreground'
-                  : 'bg-muted text-muted-foreground'}"
-              >
-                {#if bootstrap.shipping.locationsReady}
-                  <IconCheck class="h-3.5 w-3.5 stroke-[2.5]" />
-                {:else}
-                  <span class="text-xs">○</span>
-                {/if}
-              </div>
-              <div class="space-y-1">
-                <div class="text-sm font-medium text-foreground">
-                  {bootstrap.shipping.i18n.locationsTitle}
-                </div>
-                <p class="text-xs leading-relaxed text-muted-foreground">
-                  {bootstrap.shipping.i18n.locationsDescription}
-                </p>
-              </div>
-            </div>
+            <Section heading={bootstrap.shipping.i18n.locationsTitle} subheading={bootstrap.shipping.i18n.locationsDescription}>
+              {#snippet graphic()}
+                <Icon>
+                  {#if bootstrap.shipping.locationsReady}<CircleCheck />{:else}<Circle />{/if}
+                </Icon>
+              {/snippet}
+            </Section>
           </div>
 
           <div class="pt-2">
@@ -957,95 +944,71 @@
               <IconExternalLink class="h-3.5 w-3.5" />
             </a>
           </div>
-        {:else}
-          <div
-            class="flex min-h-[300px] flex-col items-center justify-center gap-5 py-10 text-center"
-          >
-            <div
-              class="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-primary/10 text-primary"
-            >
-              <IconCheck class="h-8 w-8 stroke-[2.5]" />
-            </div>
-            <p class="m-0 max-w-md text-sm leading-6 text-muted-foreground">
-              {stepDescription}
-            </p>
-          </div>
         {/if}
-      </CardContent>
+      </div>
 
-      <!-- Navigation Footer -->
-      <CardFooter
-        class="shrink-0 flex items-center justify-between rounded-b-2xl border-t border-border/60 bg-muted/20 px-6 py-3.5"
-      >
-        <div>
-          {#if currentIndex > 0 && current !== 'complete'}
-            <Button variant="outline" onclick={previous} disabled={busy}>
-              <IconChevronLeft class="mr-1 h-4 w-4" />
-              <span>{bootstrap.i18n.back || 'Back'}</span>
-            </Button>
-          {/if}
-        </div>
+      {#snippet secondaryActions()}
+        {#if currentIndex > 0 && current !== 'complete'}
+          <Button variant="secondary" onclick={previous} disabled={busy} icon={WoopifyChevronLeft}>
+            <span>{bootstrap.i18n.back || 'Back'}</span>
+          </Button>
+        {/if}
+      {/snippet}
 
-        <div>
-          {#if current === 'account'}
-            <Button onclick={saveAccount} disabled={busy || !canSubmitAccount}>
-              {#if busy}
-                <IconLoader2 class="mr-1.5 h-4 w-4 animate-spin" />
-                <span>Connecting…</span>
-              {:else}
-                <span
-                  >{accountReady ? bootstrap.i18n.continue || 'Continue' : 'Connect account'}</span
-                >
-                <IconChevronRight class="ml-1 h-4 w-4" />
-              {/if}
-            </Button>
-          {:else if current === 'address'}
-            <Button onclick={saveAddress} disabled={busy}>
-              {#if busy}
-                <IconLoader2 class="mr-1.5 h-4 w-4 animate-spin" />
-                <span>Saving…</span>
-              {:else}
-                <span>{bootstrap.i18n.continue || 'Continue'}</span>
-                <IconChevronRight class="ml-1 h-4 w-4" />
-              {/if}
-            </Button>
-          {:else if current === 'couriers'}
-            <Button
-              onclick={saveCouriers}
-              disabled={busy ||
-                couriersLoading ||
-                !courierLoaded ||
-                Boolean(courierLoadError) ||
-                !hasSelection(courierState.selection)}
-            >
-              {#if busy}
-                <IconLoader2 class="mr-1.5 h-4 w-4 animate-spin" />
-                <span>Saving…</span>
-              {:else}
-                <span>{bootstrap.i18n.continue || 'Continue'}</span>
-                <IconChevronRight class="ml-1 h-4 w-4" />
-              {/if}
-            </Button>
-          {:else if current === 'shipping'}
-            <Button onclick={enableShipping} disabled={busy}>
-              {#if busy}
-                <IconLoader2 class="mr-1.5 h-4 w-4 animate-spin" />
-                <span>Finishing…</span>
-              {:else}
-                <span>{bootstrap.i18n.finish || 'Finish setup'}</span>
-                <IconChevronRight class="ml-1 h-4 w-4" />
-              {/if}
-            </Button>
-          {:else}
-            <Button
-              href={bootstrap.dashboardUrl || 'admin.php?page=kiriminaja-transaction'}
-              class="no-underline hover:no-underline focus:no-underline"
-            >
-              Go to KiriminAja
-            </Button>
-          {/if}
-        </div>
-      </CardFooter>
-    </Card>
+      {#snippet primaryAction()}
+        {#if current === 'account'}
+          <Button onclick={saveAccount} disabled={busy || !canSubmitAccount} variant="primary" loading={busy} icon={WoopifyChevronRight}>
+            {#if busy}
+              <span>Connecting…</span>
+            {:else}
+              <span>
+                {accountReady ? bootstrap.i18n.continue || 'Continue' : 'Connect account'}
+              </span>
+            {/if}
+          </Button>
+        {:else if current === 'address'}
+          <Button onclick={saveAddress} disabled={busy} variant="primary" loading={busy} icon={WoopifyChevronRight}>
+            {#if busy}
+              <span>Saving…</span>
+            {:else}
+              <span>{bootstrap.i18n.continue || 'Continue'}</span>
+            {/if}
+          </Button>
+        {:else if current === 'couriers'}
+          <Button
+            onclick={saveCouriers}
+            disabled={busy ||
+              couriersLoading ||
+              !courierLoaded ||
+              Boolean(courierLoadError) ||
+              !hasSelection(courierState.selection)}
+            variant="primary"
+            loading={busy}
+            icon={WoopifyChevronRight}
+          >
+            {#if busy}
+              <span>Saving…</span>
+            {:else}
+              <span>{bootstrap.i18n.continue || 'Continue'}</span>
+            {/if}
+          </Button>
+        {:else if current === 'shipping'}
+          <Button onclick={enableShipping} disabled={busy} variant="primary" loading={busy} icon={WoopifyChevronRight}>
+            {#if busy}
+              <span>Finishing…</span>
+            {:else}
+              <span>{bootstrap.i18n.finish || 'Finish setup'}</span>
+            {/if}
+          </Button>
+        {:else}
+          <Button
+            href={bootstrap.dashboardUrl || 'admin.php?page=kiriminaja-transaction'}
+            variant="primary"
+          >
+            Go to KiriminAja
+          </Button>
+        {/if}
+      {/snippet}
+    </Section>
   </div>
 </div>

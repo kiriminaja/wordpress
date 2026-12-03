@@ -467,6 +467,9 @@ async function checkout(
   districtWrites = false,
   recovery?: RecoverySettings,
 ) {
+  // Surface missing built assets or PHP fixture errors directly, rather than
+  // throwing inside a route callback and reporting an aborted navigation.
+  const documentHtml = html(enabled, geometry, shipping, districtWrites, recovery);
   const requests: { url: string; method: string; body: Record<string, string> }[] = [];
   const unexpected: string[] = [];
   const events: string[] = [];
@@ -480,7 +483,7 @@ async function checkout(
       url.pathname === '/checkout' &&
       route.request.method === 'GET'
     ) {
-      await route.fulfill({ contentType: 'text/html', body: html(enabled, geometry, shipping, districtWrites, recovery) });
+      await route.fulfill({ contentType: 'text/html', body: documentHtml });
       return;
     }
     if (url.origin === 'https://fixture.test' && /^\/assets\/buyer\/img\/couriers\/(jne|gosend|lion)\.png$/.test(url.pathname)) {

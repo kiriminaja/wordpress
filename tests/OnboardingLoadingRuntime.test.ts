@@ -116,7 +116,7 @@ async function fixture() {
     Node: window.Node,
     Element: window.Element,
     HTMLElement: window.HTMLElement,
-    HTMLButtonElement: window.HTMLButtonElement,
+    HTMLButtonElement: window.HTMLButtonElement, HTMLMediaElement: window.HTMLMediaElement,
     HTMLInputElement: window.HTMLInputElement,
     SVGElement: window.SVGElement,
     DocumentFragment: window.DocumentFragment,

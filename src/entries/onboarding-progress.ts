@@ -1,3 +1,4 @@
+import '../lib/woopify-icons';
 import { mount } from 'svelte';
 import OnboardingApp from '../lib/onboarding/OnboardingApp.svelte';
 import type { OnboardingBootstrap } from '../lib/onboarding/types';

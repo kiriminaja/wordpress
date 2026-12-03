@@ -24,6 +24,177 @@ require_once PLUGIN_DIR . '/inc/Repositories/TransactionRepository.php';
 final class TransactionListQueryRuntimeTest extends TestCase
 {
     #[Test]
+    public function visible_order_predicate_is_shared_by_every_list_count_and_auxiliary_query(): void {
+        foreach ( array( false, true ) as $hpos ) {
+            foreach ( array( 'express', 'instant' ) as $delivery ) {
+                foreach ( array( 'all', 'processed', 'wc-cancelled', 'order-issue', 'wc-processing,processed,wc-cancelled', 'wc-processing', 'wc-on-hold', 'wc-pending' ) as $status ) {
+                    $result = $this->advancedFixture( array( 'mode' => 'visibility', 'hpos' => $hpos, 'filters' => array( 'status' => $status, 'month' => '', 'delivery_type' => $delivery ) ) );
+                    // One phone-candidate scan, count/list pair, status aggregate,
+                    // courier options and oldest date must all retain visibility.
+                    $this->assertCount( 6, $result['queries'], $delivery . '/' . $status );
+                    foreach ( $result['queries'] as $sql ) {
+                        $alias = str_contains( $sql, 'visible_order' ) ? 'visible_order' : ( str_contains( $sql, 'orders_tbl' ) ? 'orders_tbl' : 'p' );
+                        $type = $hpos ? 'type' : 'post_type';
+                        $state = $hpos ? 'status' : 'post_status';
+                        $this->assertStringContainsString( "{$alias}.{$type} = 'shop_order' AND {$alias}.{$state} NOT IN ('trash','wc-trash','auto-draft','wc-auto-draft','draft','wc-draft','checkout-draft','wc-checkout-draft')", $sql, $delivery . '/' . $status );
+                        if ( 'visible_order' === $alias ) {
+                            $this->assertStringContainsString( 'EXISTS (SELECT 1 FROM wp_' . ( $hpos ? 'wc_orders' : 'posts' ) . ' visible_order WHERE visible_order.' . ( $hpos ? 'id' : 'ID' ) . ' = ', $sql );
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    private function advancedFixture( array $payload ): array {
+        $output = array();
+        $status = 1;
+        exec( escapeshellarg( PHP_BINARY ) . ' ' . escapeshellarg( __DIR__ . '/fixtures/transaction-multi-filter-runtime.php' ) . ' ' . escapeshellarg( json_encode( $payload, JSON_THROW_ON_ERROR ) ) . ' 2>&1', $output, $status );
+        $this->assertSame( 0, $status, implode( "\n", $output ) );
+        return json_decode( implode( "\n", $output ), true, 512, JSON_THROW_ON_ERROR );
+    }
+
+    #[Test]
+    public function advanced_text_terms_are_prepared_literal_or_groups_and_fields_are_anded_in_both_stores(): void {
+        $needle = "O'Reilly_50% %s' OR 1=1 --";
+        $like = '%' . addcslashes( $needle, '_%\\' ) . '%';
+        foreach ( array( false, true ) as $hpos ) {
+            $result = $this->advancedFixture( array( 'hpos' => $hpos, 'filters' => array(
+                'status' => 'all', 'customer' => $needle . ',Jane Doe',
+                'product' => 'Blue shirt,SKU_20%', 'awb' => 'AWB_1%,AWB2',
+                'ka_order_id' => 'KA_1,KA2', 'order_number' => 'INV_1,INV2',
+            ) ) );
+            $this->assertSame( '', $result['last_error'] );
+            $this->assertCount( 2, $result['queries'] );
+            $bindings = array_merge( ...array_column( $result['prepared'], 'values' ) );
+            $this->assertContains( $like, $bindings );
+            foreach ( array( 'Blue shirt', 'SKU_20%', 'AWB_1%', 'INV_1', 'KA_1', 'Jane Doe' ) as $term ) {
+                $this->assertContains( '%' . addcslashes( $term, '_%\\' ) . '%', $bindings );
+            }
+            foreach ( $result['prepared'] as $prepared ) {
+                if ( in_array( $like, $prepared['values'], true ) ) {
+                    $this->assertStringNotContainsString( $needle, $prepared['sql'] );
+                    $this->assertStringContainsString( '%s', $prepared['sql'] );
+                }
+            }
+            foreach ( $result['queries'] as $sql ) {
+                $id = 'orders_tbl.' . ( $hpos ? 'id' : 'ID' );
+                $this->assertStringContainsString( 'FROM wp_' . ( $hpos ? 'wc_orders' : 'posts' ) . ' as orders_tbl', $sql );
+                $this->assertStringContainsString( "AND (kiriminaja_transactions.awb LIKE '%AWB\\_1\\%%' OR kiriminaja_transactions.awb LIKE '%AWB2%') AND (kiriminaja_transactions.order_id", $sql );
+                $this->assertStringContainsString( 'advanced_number.' . ( $hpos ? 'order_id' : 'post_id' ) . ' = ' . $id, $sql );
+                $this->assertStringContainsString( 'FROM wp_' . ( $hpos ? 'wc_orders_meta' : 'postmeta' ) . ' advanced_number', $sql );
+                $this->assertStringContainsString( "'_order_number_formatted', '_alg_wc_custom_order_number'", $sql );
+                $this->assertStringContainsString( 'advanced_item.order_id = ' . $id, $sql );
+                $this->assertStringContainsString( "advanced_product.meta_key IN ('_product_id', '_variation_id')", $sql );
+                $this->assertStringContainsString( 'advanced_sku.post_id = advanced_variation.post_parent', $sql );
+                $this->assertStringContainsString( "advanced_sku.meta_key = '_sku'", $sql );
+                $this->assertStringContainsString( "CASE WHEN JSON_VALID(kiriminaja_transactions.shipping_info) THEN kiriminaja_transactions.shipping_info ELSE '{}' END", $sql );
+                foreach ( array( '_billing_', 'billing_', '_shipping_', 'shipping_', '' ) as $prefix ) {
+                    foreach ( array( 'phone', 'first_name', 'last_name' ) as $field ) {
+                        $this->assertStringContainsString( '$.' . $prefix . $field, $sql );
+                    }
+                }
+                foreach ( array( 'instant_items', 'items', 'products' ) as $collection ) {
+                    foreach ( array( 'name', 'item_name', 'sku' ) as $field ) {
+                        $this->assertStringContainsString( '$.' . $collection . '[*].' . $field, $sql );
+                    }
+                }
+                $this->assertStringContainsString( '$.item_name', $sql );
+                if ( $hpos ) {
+                    $this->assertStringContainsString( "advanced_customer.address_type IN ('billing', 'shipping')", $sql );
+                    $this->assertStringContainsString( 'advanced_customer.phone LIKE', $sql );
+                } else {
+                    foreach ( array( '_billing_phone', '_shipping_phone', '_billing_first_name', '_shipping_last_name' ) as $key ) {
+                        $this->assertStringContainsString( $key, $sql );
+                    }
+                }
+                // Closing each field before AND prevents a customer's OR terms
+                // from escaping into the independent product predicate.
+                $this->assertStringContainsString( ")) AND ((EXISTS (SELECT 1 FROM wp_woocommerce_order_items advanced_item", $sql );
+            }
+        }
+    }
+
+    #[Test]
+    public function advanced_dates_are_inclusive_and_invalid_ranges_fail_closed_in_every_query_branch(): void {
+        foreach ( array( false, true ) as $hpos ) {
+            foreach ( array( 'express', 'instant' ) as $delivery ) {
+                foreach ( array( 'all', 'wc-processing', 'processed', 'wc-cancelled', 'order-issue', 'wc-processing,processed,wc-cancelled' ) as $status ) {
+                    $filters = array( 'status' => $status, 'delivery_type' => $delivery );
+                    $columns = array( 'date' => 'orders_tbl.' . ( $hpos ? 'date_created_gmt' : 'post_date' ), 'pickup' => 'kiriminaja_transactions.request_pickup_at', 'shipped' => 'kiriminaja_transactions.shipped_at', 'finished' => 'kiriminaja_transactions.finished_at' );
+                    foreach ( $columns as $period => $column ) {
+                        $filters[ $period . '_from' ] = '2024-02-29';
+                        $filters[ $period . '_to' ] = '2024-02-29';
+                    }
+                    $result = $this->advancedFixture( array( 'hpos' => $hpos, 'filters' => $filters ) );
+                    $this->assertCount( 2, $result['queries'] );
+                    foreach ( $result['queries'] as $sql ) {
+                        foreach ( $columns as $column ) {
+                            $this->assertStringContainsString( $column . " >= '2024-02-29 00:00:00'", $sql );
+                            $this->assertStringContainsString( $column . " < '2024-03-01 00:00:00'", $sql );
+                        }
+                    }
+                    foreach ( array( 'pickup', 'shipped', 'finished' ) as $period ) {
+                        foreach ( array( '2024-02-30', '2024-03-02', array( '2024-02-29' ) ) as $invalid ) {
+                            $bad = $filters;
+                            $bad[ $period . '_from' ] = $invalid;
+                            $result = $this->advancedFixture( array( 'hpos' => $hpos, 'filters' => $bad ) );
+                            foreach ( $result['queries'] as $sql ) {
+                                $this->assertStringContainsString( 'AND 1 = 0', $sql, $delivery . '/' . $status . '/' . $period );
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    #[Test]
+    public function binary_pairs_and_array_shaped_text_do_not_accidentally_filter_rows(): void {
+        foreach ( array( '0,1', '1,0,1', ' 0 , 1 ', array( '1' ), 'invalid', '' ) as $value ) {
+            $this->assertSame( '', WordPressTransactionListQuery::normalizeBinaryFilter( $value ) );
+        }
+        $this->assertSame( '0', WordPressTransactionListQuery::normalizeBinaryFilter( '0,0' ) );
+        $this->assertSame( '1', WordPressTransactionListQuery::normalizeBinaryFilter( '1,1' ) );
+        $this->assertSame( array( 'Jane Doe', 'SKU_10%' ), WordPressTransactionListQuery::normalizeTextFilter( ' Jane Doe,,SKU_10%,Jane Doe ' ) );
+        $result = $this->advancedFixture( array( 'filters' => array( 'status' => 'all', 'cod' => '0,1', 'print_status' => '1,0', 'customer' => array( 'bad' ), 'product' => array( 'bad' ) ) ) );
+        foreach ( $result['queries'] as $sql ) {
+            $this->assertStringNotContainsString( 'cod_fee >', $sql );
+            $this->assertStringNotContainsString( 'cod_fee =', $sql );
+            $this->assertStringNotContainsString( 'is_printed =', $sql );
+            $this->assertStringNotContainsString( 'advanced_customer', $sql );
+            $this->assertStringNotContainsString( 'advanced_item', $sql );
+        }
+    }
+
+    #[Test]
+    public function renderer_uses_real_normalizers_and_rejects_dates_changed_by_sanitization(): void {
+        $filters = $this->advancedFixture( array( 'mode' => 'renderer', 'get' => array(
+            'status' => 'wc-processing, wc-on-hold,unknown', 'courier' => ' jne,jne,pos,bad code ',
+            'cod' => '1,0,1', 'print_status' => '0,1', 'customer' => 'Jane Doe,John Smith',
+            'product' => array( 'not scalar' ), 'awb' => '<b>AWB_1%</b>',
+            'pickup_from' => '<b>2024-02-29</b>', 'shipped_from' => array( '2024-02-29' ),
+            'finished_from' => '2024-03-02', 'finished_to' => '2024-03-01',
+        ) ) );
+        $this->assertSame( 'wc-processing,wc-on-hold', $filters['status'] );
+        $this->assertSame( 'jne,pos', $filters['courier'] );
+        $this->assertSame( '0,1', $filters['cod'] );
+        $this->assertSame( '0,1', $filters['print_status'] );
+        $this->assertSame( 'Jane Doe,John Smith', $filters['customer'] );
+        $this->assertSame( '', $filters['product'] );
+        $this->assertSame( 'AWB_1%', $filters['awb'] );
+        foreach ( array( 'pickup', 'shipped', 'finished' ) as $period ) {
+            $this->assertTrue( $filters[ $period . '_range_invalid' ] );
+            // Exercise the actual renderer -> query handoff, not just a flag.
+            $invalid = $period . '_range_invalid';
+            $result = $this->advancedFixture( array( 'filters' => array( 'status' => 'all', $period . '_from' => $filters[ $period . '_from' ], $period . '_to' => $filters[ $period . '_to' ], $invalid => $filters[ $invalid ] ) ) );
+            foreach ( $result['queries'] as $sql ) {
+                $this->assertStringContainsString( 'AND 1 = 0', $sql, $period . ' invalid renderer range must not widen the query.' );
+            }
+        }
+    }
+
+    #[Test]
     public function sidebar_total_equals_the_sum_of_shared_pending_delivery_badges(): void {
         $previous_wpdb = $GLOBALS['wpdb'] ?? null;
         $wpdb = new TransactionListQueryWpdbFake();

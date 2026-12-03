@@ -186,12 +186,13 @@ class TransactionDetailPageData
                     (string) ($transaction->wp_wc_order_stat_order_id ?? ""),
                 "orderUrl" => $order_url,
                 "createdAt" => $this->date($transaction->created_at ?? ""),
+                "printed" => ! empty( $transaction->is_printed ),
                 "paymentLabel" => $is_express ? $payment_label : (string) ($transaction->instant_payment_method ?? ""),
                 "isCod" => $is_express && $cod_fee > 0,
                 "supportsLiveTracking" => $is_express && "" !== $awb && "-" !== $awb && "" !== (string) ($transaction->order_id ?? ""),
                 "pickupNumber" => (string) ($transaction->pickup_number ?? ""),
                 "status" => $this->status_presentation($transaction),
-                "steps" => $is_express ? $this->steps($transaction, $status) : [],
+                "steps" => $this->steps($transaction, $status),
                 "sender" => $sender,
                 "recipient" => [
                     "name" => trim(
@@ -200,6 +201,7 @@ class TransactionDetailPageData
                             (string) $recipient["last_name"],
                     ),
                     "phone" => (string) $recipient["phone"],
+                    "email" => $wc_order && method_exists( $wc_order, 'get_billing_email' ) ? sanitize_email( (string) $wc_order->get_billing_email() ) : "",
                     "address" => array_values(
                         array_filter([
                             (string) $recipient["address_1"],
@@ -268,7 +270,8 @@ class TransactionDetailPageData
                     "trackingOrder" => (string) ($transaction->order_id ?? ""),
                 ],
                 "actions" => [
-                    "track" => $can_remote_instant && InstantTrackingPresentation::hasRoute($transaction),
+                    "print" => ShipmentActionEligibility::canPrint( $transaction ),
+                    "track" => ShipmentActionEligibility::canTrack( $transaction ),
                     "reconcile" => InstantShipmentState::canRecheck($transaction),
                     "changeOrigin" => $is_express && "new" === $status,
                     "adjustDeficit" => $is_express && $is_deficit,
@@ -381,12 +384,13 @@ class TransactionDetailPageData
                 "orderNumber" => "#" . $wc_order_id,
                 "orderUrl" => $wc_order_id ? admin_url("admin.php?page=wc-orders&action=edit&id=" . $wc_order_id) : "",
                 "createdAt" => $this->date($transaction->created_at ?? ""),
+                "printed" => ! empty( $transaction->is_printed ),
                 "paymentLabel" => $is_express ? ($cod_fee > 0 ? __("COD", "kiriminaja-official") : __("Non-COD", "kiriminaja-official")) : (string) ($transaction->instant_payment_method ?? ""),
                 "isCod" => $is_express && $cod_fee > 0,
                 "supportsLiveTracking" => false,
                 "pickupNumber" => (string) ($transaction->pickup_number ?? ""),
                 "status" => $this->status_presentation($transaction),
-                "steps" => $is_express ? $this->steps($transaction, $status) : [],
+                "steps" => $this->steps($transaction, $status),
                 "sender" => ["name" => __("Default origin", "kiriminaja-official"), "phone" => "", "address" => []],
                 "recipient" => ["name" => "", "phone" => "", "address" => []],
                 "package" => ["weight" => (int) ($transaction->weight ?? 0), "length" => (float) ($transaction->length ?? 0), "width" => (float) ($transaction->width ?? 0), "height" => (float) ($transaction->height ?? 0)],
@@ -406,7 +410,8 @@ class TransactionDetailPageData
                     "routeMap" => InstantDetailMapData::prepare($transaction),
                     "trackingOrder" => $order_id,
                 ],
-                "actions" => ["track" => false, "reconcile" => false, "changeOrigin" => false, "adjustDeficit" => false, "cancelDeficit" => false, "cancel" => false, "data" => ["nonce" => wp_create_nonce(KIRIOF_NONCE), "kaOrderId" => $order_id, "currentOrigin" => "", "currentOriginAddress" => "", "currentLocationId" => 0, "currentCod" => 0, "codMinimum" => $shipping + $insurance + $cod_fee, "codMaximum" => (float) KIRIOF_MAX_COD_AMOUNT, "shippingCost" => $shipping, "insuranceFee" => $insurance, "codFee" => $cod_fee, "itemPrice" => 0, "itemDiscount" => 0, "shippingDiscount" => 0, "itemCoupon" => "", "shippingCoupon" => ""]],
+                "actions" => ["print" => false,
+                    "track" => false, "reconcile" => false, "changeOrigin" => false, "adjustDeficit" => false, "cancelDeficit" => false, "cancel" => false, "data" => ["nonce" => wp_create_nonce(KIRIOF_NONCE), "kaOrderId" => $order_id, "currentOrigin" => "", "currentOriginAddress" => "", "currentLocationId" => 0, "currentCod" => 0, "codMinimum" => $shipping + $insurance + $cod_fee, "codMaximum" => (float) KIRIOF_MAX_COD_AMOUNT, "shippingCost" => $shipping, "insuranceFee" => $insurance, "codFee" => $cod_fee, "itemPrice" => 0, "itemDiscount" => 0, "shippingDiscount" => 0, "itemCoupon" => "", "shippingCoupon" => ""]],
             ],
             "ajax" => ["url" => admin_url("admin-ajax.php"), "nonce" => wp_create_nonce(KIRIOF_NONCE), "printPreviewNonce" => wp_create_nonce("kiriof_resi_print")],
             "i18n" => $this->i18n(),
@@ -552,9 +557,19 @@ class TransactionDetailPageData
             "shipping" => in_array($status, ["shipped", "finished"], true),
             "delivered" => "finished" === $status,
         ];
+        $instant = 'instant' === TransactionDeliveryType::resolve( $transaction );
+        if ( $instant ) {
+            $key = InstantDeliveryStatus::describe( $transaction )['key'];
+            $completed = array(
+                'created' => true,
+                'pickup' => '' !== trim( (string) ( $transaction->request_pickup_at ?? '' ) ) || in_array( $key, array( 'ready_delivered', 'on_delivery', 'finish' ), true ),
+                'shipping' => '' !== trim( (string) ( $transaction->shipped_at ?? '' ) ) || in_array( $key, array( 'on_delivery', 'finish' ), true ),
+                'delivered' => 'finish' === $key,
+            );
+        }
         foreach ($stages as &$stage) {
             $stage["completed"] = $completed[$stage["key"]];
-            $stage["date"] = $this->date($stage["date"]);
+            $stage["date"] = AdminDateFormatter::format( (string) $stage["date"], ! $instant && in_array( $stage["key"], array( "shipping", "delivered" ), true ) ? "Asia/Bangkok" : "UTC" );
             unset($stage["key"]);
         }
         return $stages;
@@ -562,9 +577,7 @@ class TransactionDetailPageData
 
     private function date($value): string
     {
-        return "" === (string) $value
-            ? ""
-            : wp_date("d M Y, H:i", strtotime((string) $value));
+        return AdminDateFormatter::format( (string) $value );
     }
     private function status_presentation(object $transaction): array
     {
@@ -688,7 +701,14 @@ class TransactionDetailPageData
             "routeEnd" => __("Recorded route end", "kiriminaja-official"),
             "sender" => __("Sender", "kiriminaja-official"),
             "recipient" => __("Recipient", "kiriminaja-official"),
-            "contactCustomer" => __("Contact Customer", "kiriminaja-official"),
+            "detail" => __( "Detail", "kiriminaja-official" ),
+            "createdAt" => __( "Created at", "kiriminaja-official" ),
+            "printed" => __( "Printed", "kiriminaja-official" ),
+            "pending" => __( "Pending", "kiriminaja-official" ),
+            "shipmentProgress" => __( "Shipment progress", "kiriminaja-official" ),
+            "copyPaymentId" => __( "Copy Payment ID", "kiriminaja-official" ),
+            "copied" => __( "Copied", "kiriminaja-official" ),
+            "contactRecipient" => __("Contact Recipient", "kiriminaja-official"),
             "package" => __("Package", "kiriminaja-official"),
             "detailPackageProduct" => __(
                 "Detail Package & Product",
@@ -720,6 +740,7 @@ class TransactionDetailPageData
             "total" => __("Total", "kiriminaja-official"),
             "codValue" => __("COD value", "kiriminaja-official"),
             "tracking" => __("Tracking history", "kiriminaja-official"),
+            "trackingUnavailable" => __( "Tracking not available", "kiriminaja-official" ),
             "trackingEmpty" => __(
                 "No tracking history is available yet.",
                 "kiriminaja-official",

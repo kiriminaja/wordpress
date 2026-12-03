@@ -52,7 +52,7 @@ class TransactionListRenderService
         if ($kiriof_per_page < 1) {
             $kiriof_per_page = 25;
         }
-        $kiriof_per_page = min($kiriof_per_page, 100);
+        $kiriof_per_page = min($kiriof_per_page, 200);
 
         // phpcs:disable WordPress.Security.NonceVerification.Recommended -- Read-only list preference.
         $kiriof_per_page_get = isset( $_GET['per_page'] )
@@ -63,7 +63,7 @@ class TransactionListRenderService
             $kiriof_per_page_get > 0 &&
             $kiriof_per_page_get !== $kiriof_per_page
         ) {
-            $kiriof_per_page = min($kiriof_per_page_get, 100);
+            $kiriof_per_page = min($kiriof_per_page_get, 200);
             update_user_meta(
                 $user->ID,
                 "kiriof_transactions_per_page",
@@ -142,7 +142,7 @@ class TransactionListRenderService
             "deliveryCounts" => array(
                 "regular" => (int) ($kiriof_deliveryCounts["regular"] ?? 0),
                 "instant" => (int) ($kiriof_deliveryCounts["instant"] ?? 0),
-                "issue" => (int) ($kiriof_deliveryCounts["issue"] ?? 0),
+                "issue" => (int) ($kiriof_statusCounts["order-issue"] ?? 0),
             ),
             "statusOptions" => [
                 [
@@ -219,6 +219,19 @@ class TransactionListRenderService
                 ),
             ],
             "i18n" => [
+                'shipmentStatusFilter' => __( 'Shipment status', 'kiriminaja-official' ),
+                'paymentFilter' => __( 'Payment', 'kiriminaja-official' ),
+                'printStatusFilter' => __( 'Print status', 'kiriminaja-official' ),
+                'courierFilter' => __( 'Courier', 'kiriminaja-official' ),
+                'createdAtFilter' => __( 'Created at', 'kiriminaja-official' ),
+                'pickupAtFilter' => __( 'Pickup at', 'kiriminaja-official' ),
+                'shippedAtFilter' => __( 'Shipped at', 'kiriminaja-official' ),
+                'finishedAtFilter' => __( 'Finished at', 'kiriminaja-official' ),
+                'awbFilter' => __( 'AWB', 'kiriminaja-official' ),
+                'kaOrderIdFilter' => __( 'KA Order ID', 'kiriminaja-official' ),
+                'orderNumberFilter' => __( 'Order number', 'kiriminaja-official' ),
+                'customerFilter' => __( 'Customer', 'kiriminaja-official' ),
+                'productFilter' => __( 'Product', 'kiriminaja-official' ),
                 "regularDelivery" => __("Regular Delivery", "kiriminaja-official"),
                 "instantDelivery" => __("Instant Delivery", "kiriminaja-official"),
                 "orderIssue" => __("Order Issue", "kiriminaja-official"),
@@ -226,9 +239,8 @@ class TransactionListRenderService
                 "vehicle" => __("Vehicle", "kiriminaja-official"),
                 "vehicleUnavailable" => __("Not specified", "kiriminaja-official"),
                 "processShipment" => __("Process Shipment", "kiriminaja-official"),
-                "instantReviewDescription" => __("Review selected shipments and current courier prices.", "kiriminaja-official"),
                 "instantRatesTitle" => __("Instant Rates", "kiriminaja-official"),
-                "instantRatesNotice" => __("Courier prices may change before booking.", "kiriminaja-official"),
+                "instantRatesNotice" => __("Please note that instant courier shipping rates are subject to change; prices may vary at any time depending on each provider’s policies.", "kiriminaja-official"),
                 "instantOrderInformation" => __("Order Information", "kiriminaja-official"),
                 "instantOrdersChanged" => __("orders changed", "kiriminaja-official"),
                 "instantCourierService" => __("Courier / service", "kiriminaja-official"),
@@ -244,9 +256,10 @@ class TransactionListRenderService
                 "instantTotalShipment" => __("Total Shipment", "kiriminaja-official"),
                 "instantTotalScope" => __("Totals include selected eligible shipments only and include the customer-paid admin fee. Checkout insurance is not included.", "kiriminaja-official"),
                 "instantQuoteRefreshFailed" => __("Prices could not be refreshed. Review prices again to continue; no shipment has been booked.", "kiriminaja-official"),
+                "instantRefreshPrices" => __( "Refresh", "kiriminaja-official" ),
                 "instantRefreshingPrices" => __("Refreshing prices…", "kiriminaja-official"),
-                "instantContinuePayment" => __("Confirm & continue to payment", "kiriminaja-official"),
-                "instantQuoteExpired" => __("Prices have expired. They will refresh automatically before you can confirm.", "kiriminaja-official"),
+                "instantContinuePayment" => __("Continue to Payment", "kiriminaja-official"),
+                "instantQuoteExpired" => __("It's taking too long to process your order. Please refresh to see the latest prices.", "kiriminaja-official"),
                 "instantBefore" => __("Saved price", "kiriminaja-official"),
                 "instantAfter" => __("Current price", "kiriminaja-official"),
                 "instantPin" => __("KA Credit PIN (6 digits)", "kiriminaja-official"),
@@ -263,10 +276,11 @@ class TransactionListRenderService
                 "instantCreditUnavailable" => __("Unable to verify KA Credit balance. Refresh prices to check again.", "kiriminaja-official"),
                 "instantCreditInsufficient" => __("Insufficient KA Credit balance for these shipments.", "kiriminaja-official"),
                 "instantQrisDescription" => __("Scan the QR code after booking to pay for these shipments.", "kiriminaja-official"),
-                "instantPinStep" => __("Input PIN & Validation", "kiriminaja-official"),
-                "instantPinDescription" => __("Enter your six-digit KA Credit PIN. The server checks your PIN and balance before creating a shipment.", "kiriminaja-official"),
+                "instantPinTitle" => __( "Insert PIN Number", "kiriminaja-official" ),
+                "instantPinErrorTitle" => __( "Incorrect PIN", "kiriminaja-official" ),
+                "instantPinDescription" => __("Enter the 6 digit PIN that was previously set on the profile page.", "kiriminaja-official"),
                 "instantPinInvalid" => __("Unable to validate KA Credit payment. Check your PIN and try again.", "kiriminaja-official"),
-                "instantValidatePin" => __("Validate PIN & process", "kiriminaja-official"),
+                "instantValidatePin" => __("Validate", "kiriminaja-official"),
                 "instantPinValidating" => __("Validating KA Credit payment…", "kiriminaja-official"),
                 "instantBackSummary" => __("Back to Summary", "kiriminaja-official"),
                 "instantTop" => __("TOP", "kiriminaja-official"),
@@ -322,6 +336,8 @@ class TransactionListRenderService
                 "awb" => __("AWB", "kiriminaja-official"),
                 "allDates" => __("All Dates", "kiriminaja-official"),
                 "allPayment" => __("All Payment", "kiriminaja-official"),
+                "paymentColumn" => __("Payment", "kiriminaja-official"),
+                "statusColumn" => __("Status", "kiriminaja-official"),
                 "cod" => __("COD", "kiriminaja-official"),
                 "nonCod" => __("Non-COD", "kiriminaja-official"),
                 "allCouriers" => __("All Couriers", "kiriminaja-official"),
@@ -524,7 +540,7 @@ class TransactionListRenderService
     {
         // phpcs:disable WordPress.Security.NonceVerification.Recommended -- Read-only admin list filters.
         $filters = [];
-        foreach (["key", "month", "status", "cod", "courier", "print_status", "delivery_type"] as $name) {
+        foreach ( array( 'key', 'month', 'status', 'cod', 'courier', 'print_status', 'delivery_type', 'awb', 'ka_order_id', 'order_number', 'customer', 'product' ) as $name ) {
             $filters[$name] = isset( $_GET[ $name ] ) && is_string( $_GET[ $name ] )
                 ? sanitize_text_field( wp_unslash( $_GET[ $name ] ) )
                 : "";
@@ -536,28 +552,39 @@ class TransactionListRenderService
         $filters["delivery_type"] = "order-issue" === $filters["status"]
             ? "express"
             : TransactionDeliveryType::normalize($filters["delivery_type"]);
-        if ("instant" === $filters["delivery_type"]) {
-            $filters["cod"] = "";
-        }
         $filters["courier"] = implode(",", WordPressTransactionListQuery::normalizeCourierFilter($filters["courier"]));
-        if (!in_array($filters["print_status"], ["0", "1"], true)) {
-            $filters["print_status"] = "";
+        foreach ( array( 'cod', 'print_status' ) as $name ) {
+            $values = array_map( 'trim', explode( ',', $filters[ $name ] ) );
+            $filters[ $name ] = implode( ',', array_intersect( array( '0', '1' ), $values ) );
         }
 
         // Sanitization must not turn malformed endpoints into valid dates.
         // phpcs:disable WordPress.Security.NonceVerification.Recommended -- Read-only list filters.
-        foreach ( array( 'date_from', 'date_to' ) as $name ) {
-            // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- Retained only to reject values altered by sanitization, never used in SQL.
-            $original = isset( $_GET[ $name ] ) ? wp_unslash( $_GET[ $name ] ) : '';
-            $clean = is_string( $original ) ? sanitize_text_field( $original ) : '';
-            $filters[ $name ] = $original === $clean ? $clean : '';
-            if ( ! is_string( $original ) || $original !== $clean ) {
-                $filters['date_range_invalid'] = true;
+        foreach ( array( 'date', 'pickup', 'shipped', 'finished' ) as $period ) {
+            $range = array(
+                'month' => 'date' === $period ? $filters['month'] : '',
+                'date_range_invalid' => false,
+            );
+            foreach ( array( 'from', 'to' ) as $endpoint ) {
+                $name = $period . '_' . $endpoint;
+                // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- Retained only to reject values altered by sanitization, never used in SQL.
+                $original = isset( $_GET[ $name ] ) ? wp_unslash( $_GET[ $name ] ) : '';
+                $clean = is_string( $original ) ? sanitize_text_field( $original ) : '';
+                $range[ 'date_' . $endpoint ] = $original === $clean ? $clean : '';
+                if ( ! is_string( $original ) || $original !== $clean ) {
+                    $range['date_range_invalid'] = true;
+                }
+            }
+            $dates = ListDateRangeFilter::normalize( $range );
+            $filters[ $period . '_from' ] = $dates['date_from'];
+            $filters[ $period . '_to' ] = $dates['date_to'];
+            $filters[ $period . '_range_invalid' ] = $dates['date_range_invalid'];
+            if ( 'date' === $period ) {
+                $filters['month'] = $dates['month'];
             }
         }
         // phpcs:enable WordPress.Security.NonceVerification.Recommended
-        $dates = ListDateRangeFilter::normalize( $filters );
-        return array_merge( $filters, $dates );
+        return $filters;
     }
 
     private function getRequestedPage(): int

@@ -1,0 +1,31 @@
+@reference 'tailwindcss';
+@reference './kiriof-var.css';
+
+.kiriof-loading-indicator {
+  --kiriof-loading-progress: 0%;
+  @apply fixed top-0 right-0 left-0 z-100001 h-1 overflow-hidden opacity-0 pointer-events-none transition-opacity ease-in-out;
+}
+
+.kiriof-loading-indicator.is-active {
+  @apply opacity-100;
+}
+
+.kiriof-loading-indicator.is-finishing {
+  @apply opacity-0 delay-[90ms];
+}
+
+.kiriof-loading-indicator__bar {
+  @apply block w-(--kiriof-loading-progress) h-full rounded-r-full bg-primary shadow-sm transition-[width] duration-200 ease-out;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .kiriof-loading-indicator,
+  .kiriof-loading-indicator__bar {
+    @apply ![transition-duration:1ms];
+  }
+}
+
+/* Native app pages own their chrome and have no WordPress footer. */
+body:has(.woopify-app-root) #wpfooter {
+  @apply hidden;
+}

@@ -222,11 +222,11 @@ class Admin extends BaseInit{
             return $submenu_file;
         });
 
-        // Replace the default admin footer text on KiriminAja pages.
+        // Native KiriminAja workspaces do not render footer branding or version text.
         add_filter( 'admin_footer_text', function ( $text ) {
             $screen = get_current_screen();
             if ( $screen && false !== strpos( $screen->id, 'kiriminaja' ) ) {
-                return esc_html__( 'Thank you for choosing KiriminAja', 'kiriminaja-official' );
+                return '';
             }
             return $text;
         });
@@ -234,7 +234,7 @@ class Admin extends BaseInit{
         add_filter( 'update_footer', function ( $text ) {
             $screen = get_current_screen();
             if ( $screen && false !== strpos( $screen->id, 'kiriminaja' ) ) {
-                return 'v' . esc_html( KIRIOF_VERSION );
+                return '';
             }
             return $text;
         }, 11 );
@@ -518,7 +518,7 @@ class Admin extends BaseInit{
 
         $icon_url = $this->kiriof_get_admin_bar_icon_url();
         $title = '<img class="kiriof-admin-bar-credit-icon" src="' . esc_attr( $icon_url ) . '" alt="" aria-hidden="true" style="width:18px;height:18px;margin:0 6px 0 0;vertical-align:text-bottom;" />';
-        $title .= '<span class="ab-label">' . esc_html__( 'KA Credit', 'kiriminaja-official' ) . ': ' . esc_html( kiriof_money_format( $balance ) ) . '</span>';
+        $title .= '<span class="ab-label">' . esc_html__( 'KA Credit', 'kiriminaja-official' ) . ': ' . esc_html( \KiriminAjaOfficial\Services\MoneyFormatter::format( $balance, false ) ) . '</span>';
 
         $wp_admin_bar->add_node(
             array(
@@ -526,7 +526,7 @@ class Admin extends BaseInit{
                 'title' => $title,
                 'href'  => admin_url( 'admin.php?page=kiriminaja-setting&section=account' ),
                 'meta'  => array(
-                    'title' => esc_attr__( 'KA Credit', 'kiriminaja-official' ) . ': ' . esc_attr( kiriof_money_format( $balance ) ),
+                    'title' => esc_attr__( 'KA Credit', 'kiriminaja-official' ) . ': ' . esc_attr( \KiriminAjaOfficial\Services\MoneyFormatter::format( $balance, false ) ),
                 ),
             )
         );

@@ -9,7 +9,17 @@ import {
 
 export type InstantStatusPresentation = {
   label: string;
-  tone: 'info' | 'success' | 'warning' | 'danger' | 'critical' | 'primary' | 'teal';
+  tone:
+    | 'auto'
+    | 'neutral'
+    | 'info'
+    | 'success'
+    | 'caution'
+    | 'warning'
+    | 'danger'
+    | 'critical'
+    | 'primary'
+    | 'teal';
   key?: string;
   tooltip?: string | null;
   issue?: string | boolean | null;
@@ -45,6 +55,17 @@ export type TransactionFilters = {
   date_from?: string;
   date_to?: string;
   date_range_invalid?: boolean;
+  pickup_from?: string;
+  pickup_to?: string;
+  shipped_from?: string;
+  shipped_to?: string;
+  finished_from?: string;
+  finished_to?: string;
+  awb?: string;
+  ka_order_id?: string;
+  order_number?: string;
+  customer?: string;
+  product?: string;
   status: string;
   cod: string;
   courier: string;
@@ -73,6 +94,7 @@ export type TransactionActionData = {
 };
 
 export type TransactionRow = {
+  cancelled?: boolean;
   deliveryType: 'express' | 'instant';
   vehicle: string | null;
   instantPayment: { method: string; status: string; id: string };
@@ -81,6 +103,10 @@ export type TransactionRow = {
   wcOrderUrl: string;
   detailUrl: string;
   createdAt: string;
+  pickupAt?: string;
+  shippedAt?: string;
+  finishedAt?: string;
+  products?: string;
   customer: { name: string; phone: string; phoneInvalid?: boolean };
   courier: { code: string; service: string; paymentLabel: string };
   status: InstantStatusPresentation & { deficit: boolean };
@@ -93,6 +119,8 @@ export type TransactionRow = {
     quantity: number;
     actualShipping: number;
     paidShipping: number;
+    itemPrice?: number;
+    adminFee?: number;
     insurance: number;
     codFee: number;
     codValue: number;

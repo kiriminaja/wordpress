@@ -1,173 +1,353 @@
 <script lang="ts">
-  import {
-    IconChevronRight,
-    IconExternalLink,
-    IconLink,
-  } from '@tabler/icons-svelte';
-  import SettingsIcon from './settings/SettingsIcon.svelte';
-  import Toolbar from './ui/Toolbar.svelte';
-  import type { SettingsBootstrap } from './settings/types';
-  import { postWordPressAction } from './wordpress/ajax';
-  import SettingSwitch from './ui/SettingSwitch.svelte';
-  import { isInternalSettingsUrl, navigateSettings } from './settings/navigation';
+    import {
+        Badge,
+        Section,
+        Divider,
+        Clickable,
+        Icon,
+        Text,
+        Box,
+        Stack,
+    } from "@yan-ad/woopify";
+    import {
+        ChevronRight,
+        UserRoundCog,
+        Truck,
+        ShieldCheck,
+        CircleDollarSign,
+        MapPin,
+        Database,
+        PackageSearch,
+    } from "@lucide/svelte";
+    import { Page } from "@yan-ad/woopify";
+    import { ExternalLink as WoopifyExternalLink } from "@lucide/svelte";
+    import { CircleAlert, Package } from "@lucide/svelte";
+    import { Banner } from "@yan-ad/woopify";
+    import {
+        Button,
+        ButtonGroup,
+        PasswordField,
+        SaveBar,
+        Switch,
+        useToast,
+    } from "@yan-ad/woopify";
+    import { IconLink } from "@tabler/icons-svelte";
+    import type { SettingsBootstrap } from "./settings/types";
+    import { postWordPressAction } from "./wordpress/ajax";
+    import {
+        isInternalSettingsUrl,
+        navigateSettings,
+    } from "./settings/navigation";
 
-  let { bootstrap }: { bootstrap: SettingsBootstrap } = $props();
-  function initialToggle(kind: 'insurance' | 'cod'): boolean {
-    return bootstrap.toggles?.[kind] ?? false;
-  }
-  let setupKey = $state('');
-  let connecting = $state(false);
-  let error = $state('');
-  let insurance = $state(initialToggle('insurance'));
-  let cod = $state(initialToggle('cod'));
-  let saving = $state<'insurance' | 'cod' | null>(null);
+    const settingIcons = {
+        account: UserRoundCog,
+        tracking: Truck,
+        courier: Truck,
+        insurance: ShieldCheck,
+        cod: CircleDollarSign,
+        location: MapPin,
+        technical: Database,
+        product: PackageSearch,
+        shipping: MapPin,
+        webhook: Database,
+    };
 
-  async function connect(): Promise<void> {
-    const key = setupKey.trim();
-    if (!key) {
-      error = bootstrap.i18n.enterSetupKey;
-      return;
+    let { bootstrap }: { bootstrap: SettingsBootstrap } = $props();
+    function initialToggle(kind: "insurance" | "cod"): boolean {
+        return bootstrap.toggles?.[kind] ?? false;
+    }
+    let setupKey = $state("");
+    let connecting = $state(false);
+    let error = $state("");
+    let insurance = $state(initialToggle("insurance"));
+    let cod = $state(initialToggle("cod"));
+    let savedInsurance = $state(initialToggle("insurance"));
+    let savedCod = $state(initialToggle("cod"));
+    let saving = $state(false);
+    const toast = useToast();
+    let saveBar: SaveBar | undefined = $state();
+    export async function guardNavigation(
+        navigate: () => void | Promise<void>,
+    ): Promise<boolean> {
+        if (!dirty) {
+            await navigate();
+            return true;
+        }
+        await saveBar?.guardNavigation(() => {});
+        return false;
+    }
+    const dirty = $derived(insurance !== savedInsurance || cod !== savedCod);
+
+    async function connect(): Promise<void> {
+        const key = setupKey.trim();
+        if (!key) {
+            error = bootstrap.i18n.enterSetupKey;
+            return;
+        }
+
+        connecting = true;
+        error = "";
+
+        try {
+            await postWordPressAction("kiriof_store_integration_data", {
+                setup_key: key,
+            });
+            window.location.reload();
+        } catch (requestError) {
+            error =
+                requestError instanceof Error
+                    ? requestError.message
+                    : bootstrap.i18n.connectionFailed;
+            connecting = false;
+        }
     }
 
-    connecting = true;
-    error = '';
+    async function save(): Promise<boolean> {
+        if (saving) return false;
+        const nextInsurance = insurance;
+        const nextCod = cod;
+        saving = true;
+        error = "";
+        const toastId = toast.show("Saving changes…", { loading: true });
 
-    try {
-      await postWordPressAction('kiriof_store_integration_data', { setup_key: key });
-      window.location.reload();
-    } catch (requestError) {
-      error = requestError instanceof Error ? requestError.message : bootstrap.i18n.connectionFailed;
-      connecting = false;
+        try {
+            if (nextInsurance !== savedInsurance) {
+                await postWordPressAction("kiriof_store_insurance_data", {
+                    enable_insurance: nextInsurance ? "yes" : "no",
+                });
+                savedInsurance = nextInsurance;
+            }
+            if (nextCod !== savedCod) {
+                await postWordPressAction("kiriof_store_config_data", {
+                    enable_cod: nextCod ? "yes" : "no",
+                });
+                savedCod = nextCod;
+            }
+            toast.update(toastId, "Changes saved", {
+                loading: false,
+                isError: false,
+            });
+            return true;
+        } catch (requestError) {
+            error =
+                requestError instanceof Error
+                    ? requestError.message
+                    : bootstrap.i18n.saveFailed;
+            toast.update(toastId, error, { loading: false, isError: true });
+            return false;
+        } finally {
+            saving = false;
+        }
     }
-  }
 
-  async function saveToggle(kind: 'insurance' | 'cod', checked: boolean): Promise<void> {
-    const previous = kind === 'insurance' ? insurance : cod;
-    if (kind === 'insurance') {
-      insurance = checked;
-    } else {
-      cod = checked;
+    function discard(): boolean {
+        if (saving) return false;
+        insurance = savedInsurance;
+        cod = savedCod;
+        error = "";
+        toast.show("Changes discarded");
+        return true;
     }
-    saving = kind;
-    error = '';
-
-    try {
-      await postWordPressAction(
-        kind === 'insurance' ? 'kiriof_store_insurance_data' : 'kiriof_store_config_data',
-        kind === 'insurance'
-          ? { enable_insurance: checked ? 'yes' : 'no' }
-          : { enable_cod: checked ? 'yes' : 'no' },
-      );
-    } catch (requestError) {
-      if (kind === 'insurance') {
-        insurance = previous;
-      } else {
-        cod = previous;
-      }
-      error = requestError instanceof Error ? requestError.message : bootstrap.i18n.saveFailed;
-    } finally {
-      saving = null;
-    }
-  }
 </script>
 
-<Toolbar toolbar={bootstrap.toolbar} onNavigate={navigateSettings} />
-
-{#if bootstrap.mode === 'unconfigured'}
-  <section class="kiriof-shadcn kiriof-connect kiriof-settings-content" aria-labelledby="kiriof-connect-title">
-    <div class="kiriof-connect__identity" aria-hidden="true">
-      <span>W</span>
-      <span class="kiriof-connect__link"><IconLink size={18} stroke={2} /></span>
-      <span class="kiriof-connect__brand">K</span>
-    </div>
-    <h2 id="kiriof-connect-title">KiriminAja</h2>
-    <label class="kiriof-connect__label" for="kiriof-setup-key">{bootstrap.i18n.setupKey}</label>
-    <input
-      id="kiriof-setup-key"
-      class="kiriof-connect__input"
-      type="text"
-      bind:value={setupKey}
-      placeholder={bootstrap.i18n.setupKeyPlaceholder}
-      autocomplete="off"
-      onkeydown={(event) => event.key === 'Enter' && connect()}
-    />
-    {#if error}
-      <p class="kiriof-settings-root__message is-error" role="alert">{error}</p>
-    {/if}
-    <div class="kiriof-connect__actions">
-      <button type="button" class="button button-primary" disabled={connecting} onclick={connect}>
-        {connecting ? bootstrap.i18n.connecting : bootstrap.i18n.connect}
-      </button>
-      <a class="button" href={bootstrap.helpUrl} target="_blank" rel="noopener noreferrer">
-        {bootstrap.i18n.howToConnect}
-        <IconExternalLink size={15} stroke={2} aria-hidden="true" />
-      </a>
-    </div>
-  </section>
-{:else}
-  <div class="kiriof-shadcn kiriof-settings-root kiriof-settings-content">
-    {#if error}
-      <p class="kiriof-settings-root__message is-error" role="alert">{error}</p>
-    {/if}
-    {#if bootstrap.productAlert}
-      <a class:warning={bootstrap.productAlert.tone === 'warning'} class="kiriof-product-alert" href={bootstrap.productAlert.href}>
-        <span class="kiriof-product-alert__icon"><SettingsIcon name="product" /></span>
-        <span class="kiriof-product-alert__copy">
-          <strong>{bootstrap.productAlert.title}</strong>
-          <span>{bootstrap.productAlert.description}</span>
-        </span>
-        <span class="kiriof-product-alert__status">{bootstrap.productAlert.status}</span>
-        <IconChevronRight class="kiriof-product-alert__chevron" size={18} stroke={2} aria-hidden="true" />
-      </a>
-    {/if}
-    {#each bootstrap.groups ?? [] as group, groupIndex}
-      <section class="kiriof-settings-group" aria-labelledby={`kiriof-group-${groupIndex}`}>
-        <h2 id={`kiriof-group-${groupIndex}`} class="kiriof-settings-group__title">{group.label}</h2>
-        <div class="kiriof-settings-group__items">
-          {#each group.items as item}
-            {#if item.toggle}
-              <div class="kiriof-setting-item">
-                <span class="kiriof-setting-item__icon"><SettingsIcon name={item.icon} /></span>
-                <span class="kiriof-setting-item__copy">
-                  <strong>{item.label}</strong>
-                  <span>{item.description}</span>
+<Page heading={bootstrap.toolbar.title} inlineSize="base">
+    {#if bootstrap.mode === "unconfigured"}
+        <section
+            class="kiriof-shadcn kiriof-connect"
+            aria-labelledby="kiriof-connect-title"
+        >
+            <div class="kiriof-connect__identity" aria-hidden="true">
+                <span>W</span>
+                <span class="kiriof-connect__link">
+                    <IconLink size={18} stroke={2} />
                 </span>
-                <SettingSwitch
-                  label={item.label}
-                  checked={item.toggle === 'insurance' ? insurance : cod}
-                  disabled={saving === item.toggle}
-                  onCheckedChange={(checked) => saveToggle(item.toggle!, checked)}
-                />
-              </div>
-            {:else}
-              <a
-                class="kiriof-setting-item"
-                href={item.href}
-                target={item.external ? '_blank' : undefined}
-                rel={item.external ? 'noopener noreferrer' : undefined}
-                onclick={(event) => {
-                  if (isInternalSettingsUrl(item.href)) {
+                <span class="kiriof-connect__brand">K</span>
+            </div>
+            <h2 id="kiriof-connect-title">KiriminAja</h2>
+            <form
+                onsubmit={(event) => {
                     event.preventDefault();
-                    navigateSettings(item.href!);
-                  }
+                    void connect();
                 }}
-              >
-                <span class="kiriof-setting-item__icon"><SettingsIcon name={item.icon} /></span>
-                <span class="kiriof-setting-item__copy">
-                  <strong>{item.label}</strong>
-                  <span>{item.description}</span>
-                </span>
-                {#if item.status}
-                  <span class:warning={item.statusTone === 'warning'} class="kiriof-setting-item__status">
-                    {item.status}
-                  </span>
+            >
+                <PasswordField
+                    id="kiriof-setup-key"
+                    label={bootstrap.i18n.setupKey}
+                    bind:value={setupKey}
+                    placeholder={bootstrap.i18n.setupKeyPlaceholder}
+                    autocomplete="off"
+                />
+                {#if error}
+                    <Banner tone="critical" icon={CircleAlert}>
+                        {error}
+                    </Banner>
                 {/if}
-                <IconChevronRight class="kiriof-setting-item__chevron" size={18} stroke={2} aria-hidden="true" />
-              </a>
+                <ButtonGroup>
+                    <Button
+                        type="submit"
+                        disabled={connecting}
+                        loading={connecting}
+                        variant="primary"
+                    >
+                        {connecting
+                            ? bootstrap.i18n.connecting
+                            : bootstrap.i18n.connect}
+                    </Button>
+                    <Button
+                        variant="secondary"
+                        href={bootstrap.helpUrl}
+                        target="_blank"
+                        icon={WoopifyExternalLink}
+                    >
+                        {bootstrap.i18n.howToConnect}
+                    </Button>
+                </ButtonGroup>
+            </form>
+        </section>
+    {:else}
+        <div class="grid">
+            {#if error}
+                <Banner tone="critical" icon={CircleAlert}>
+                    {error}
+                </Banner>
             {/if}
-          {/each}
+            {#if bootstrap.productAlert}
+                {@const productAlert = bootstrap.productAlert}
+                <Banner
+                    tone={productAlert.tone === "warning" ? "warning" : "info"}
+                    heading={productAlert.title}
+                    icon={Package}
+                >
+                    {productAlert.description}
+                    {#snippet secondaryActions()}
+                        <a href={productAlert.href}>
+                            {productAlert.status}
+                        </a>
+                    {/snippet}
+                </Banner>
+            {/if}
+            <div class="grid">
+                {#each bootstrap.groups ?? [] as group}
+                    <Section heading={group.label} padding="none">
+                        <Stack direction="block" gap="none">
+                            {#each group.items as item, index}
+                                {#if index > 0}<div class="px-4">
+                                        <Divider />
+                                    </div>{/if}
+                                {#if item.toggle === "insurance"}
+                                    <div
+                                        class="grid grid-cols-[20px_minmax(0,1fr)] gap-3 p-4"
+                                    >
+                                        <Icon type={settingIcons[item.icon]} />
+                                        <div class="grid min-w-0 gap-3">
+                                            <div>
+                                                <div>
+                                                    <Text fontWeight="semibold">
+                                                        {item.label}
+                                                    </Text>
+                                                </div>
+                                                <div>
+                                                    {item.description}
+                                                </div>
+                                            </div>
+                                            <div
+                                                class="flex items-center justify-between gap-3 rounded-lg border border-border p-4"
+                                            >
+                                                <Text fontWeight="semibold">
+                                                    {bootstrap.i18n
+                                                        .domesticInsurance ||
+                                                        "Domestic Insurance"}
+                                                </Text>
+                                                <Switch
+                                                    accessibilityLabel={item.label}
+                                                    bind:checked={insurance}
+                                                    disabled={saving}
+                                                />
+                                            </div>
+                                        </div>
+                                    </div>
+                                {:else if item.toggle}
+                                    <div
+                                        class="grid grid-cols-[20px_minmax(0,1fr)_auto] items-center gap-3 p-4"
+                                    >
+                                        <Icon type={settingIcons[item.icon]} />
+                                        <div class="min-w-0">
+                                            <div>
+                                                <Text fontWeight="semibold">
+                                                    {item.label}
+                                                </Text>
+                                            </div>
+                                            <div>
+                                                {item.description}
+                                            </div>
+                                        </div>
+                                        <Switch
+                                            accessibilityLabel={item.label}
+                                            bind:checked={cod}
+                                            disabled={saving}
+                                        />
+                                    </div>
+                                {:else}
+                                    <Clickable
+                                        href={item.href}
+                                        target={item.external
+                                            ? "_blank"
+                                            : undefined}
+                                        inlineSize="fill"
+                                        padding="base"
+                                        onclick={(event) => {
+                                            if (
+                                                isInternalSettingsUrl(
+                                                    item.href,
+                                                ) &&
+                                                event.button === 0 &&
+                                                !event.metaKey &&
+                                                !event.ctrlKey &&
+                                                !event.shiftKey &&
+                                                !event.altKey
+                                            ) {
+                                                event.preventDefault();
+                                                navigateSettings(item.href!);
+                                            }
+                                        }}
+                                    >
+                                        <span
+                                            class="grid grid-cols-[20px_minmax(0,1fr)_auto] items-center gap-3"
+                                        >
+                                            <Icon
+                                                type={settingIcons[item.icon]}
+                                            />
+                                            <span class="min-w-0">
+                                                <span class="block">
+                                                    <Text fontWeight="semibold">
+                                                        {item.label}
+                                                    </Text>
+                                                </span><span class="block">
+                                                    {item.description}
+                                                </span>
+                                            </span>
+                                            <span
+                                                class="flex items-center gap-3"
+                                            >
+                                                {#if item.status}<Badge
+                                                        tone={item.statusTone ===
+                                                        "warning"
+                                                            ? "warning"
+                                                            : "success"}
+                                                    >
+                                                        {item.status}
+                                                    </Badge>{/if}
+                                                <Icon type={ChevronRight} />
+                                            </span>
+                                        </span>
+                                    </Clickable>
+                                {/if}
+                            {/each}
+                        </Stack>
+                    </Section>
+                {/each}
+            </div>
         </div>
-      </section>
-    {/each}
-  </div>
-{/if}
+    {/if}
+</Page>
+<SaveBar bind:this={saveBar} open={dirty} onSave={save} onDiscard={discard} />

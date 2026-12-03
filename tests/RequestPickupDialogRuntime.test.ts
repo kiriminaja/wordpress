@@ -3,6 +3,14 @@ import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { compile, compileModule } from 'svelte/compiler';
 import { happy } from './helpers/ui-runtime';
+import { installNativeDialog, escapeNativeDialog } from './helpers/native-dialog';
+
+function actionButton(target: Element, primary = true): HTMLButtonElement {
+  const labels = primary ? ['Continue to Payment', 'Confirm & Process', 'Processing…'] : ['Back to Summary', 'Close'];
+  const button = [...target.querySelectorAll('button')].find(node => labels.includes(node.textContent?.trim() ?? ''));
+  if (!button) throw new Error(`Missing pickup action: ${labels.join(', ')}`);
+  return button as HTMLButtonElement;
+}
 
 const root = resolve(import.meta.dir, '..');
 // Build once, but evaluate a fresh self-contained module for each Window. Svelte
@@ -30,35 +38,12 @@ async function buildBundle(): Promise<Buffer> {
     `<script>let {children, ...rest} = $props();</script><div {...rest}>{@render children?.()}</div>`,
   );
   put(
-    'Root.svelte',
-    `<script>let {children, open} = $props();</script>{#if open}{@render children?.()}{/if}`,
-  );
-  put(
-    'Button.svelte',
-    `<script>let {children, variant, ...rest} = $props();</script><button {...rest}>{@render children?.()}</button>`,
-  );
-  put(
-    'Select.svelte',
-    `<script>let {value = $bindable(''), options = [], onChange, ...rest} = $props();</script><select {...rest} bind:value onchange={() => onChange?.(value)}>{#each options as option}<option value={option.value}>{option.label}</option>{/each}</select>`,
-  );
-  put(
-    'dialog.ts',
-    `export {default as Root} from './Root.svelte'; export {default as Content, default as Header, default as Title, default as Description, default as Footer} from './Container.svelte';`,
-  );
-  put(
     'field.ts',
     `export {default as Field, default as FieldGroup, default as FieldLabel, default as FieldDescription} from './Container.svelte';`,
   );
-  put('button.ts', `export {default as Button} from './Button.svelte';`);
   let source = readFileSync(join(root, 'src/lib/transactions/RequestPickupDialog.svelte'), 'utf8');
   const replacements = {
-    '$lib/components/ui/dialog': './dialog.ts',
-    '$lib/components/ui/field': './field.ts',
-    '$lib/components/ui/button': './button.ts',
-    '$lib/ui/KiriofSelect.svelte': './Select.svelte',
     './pickup-schedule': join(root, 'src/lib/transactions/pickup-schedule.ts'),
-    '$lib/components/ui/radio-group': join(root, 'src/lib/components/ui/radio-group/index.ts'),
-    '$lib/components/ui/input-otp': join(root, 'src/lib/components/ui/input-otp/index.ts'),
   };
   for (const [from, to] of Object.entries(replacements))
     source = source.replace(`'${from}'`, `'${to}'`);
@@ -89,7 +74,7 @@ async function buildBundle(): Promise<Buffer> {
               join(root, 'src/lib', path.slice('$lib/'.length)) +
               (path.endsWith('.svelte') ? '' : '.ts'),
           }));
-          // Only the parent's scheduling fields are mocked; shared payment components use real shadcn UI.
+          // Native Woopify scheduling controls and shared PIN components stay real.
           builder.onResolve({ filter: /^\$lib\/components\/ui\// }, ({ path }) => ({
             path: join(
               root,
@@ -127,6 +112,7 @@ async function fixture({
   balance = 4000000000,
   fee = 50000,
   hasPin = true,
+  top = false,
   status = 200,
   reject = false,
   pending = false,
@@ -135,6 +121,11 @@ async function fixture({
 }: any = {}) {
   const directory = mkdtempSync(join(root, 'node_modules', '.pickup-dialog-runtime-'));
   const window = new happy.Window({ url: 'https://fixture.test' });
+  // Shim drawing only: keep the native Spinner and its lifecycle real.
+  window.HTMLCanvasElement.prototype.getContext = (() => Object.fromEntries(
+    ['scale', 'clearRect', 'save', 'restore', 'beginPath', 'arc', 'fill', 'translate', 'rotate', 'moveTo', 'lineTo', 'closePath'].map(name => [name, () => {}]),
+  )) as any;
+  installNativeDialog(window);
   const saved = new Map<string, PropertyDescriptor | undefined>();
   const requests: URLSearchParams[] = [];
   let replyBalance!: () => void;
@@ -145,7 +136,7 @@ async function fixture({
     Node: window.Node,
     Element: window.Element,
     HTMLElement: window.HTMLElement,
-    HTMLButtonElement: window.HTMLButtonElement,
+    HTMLButtonElement: window.HTMLButtonElement, HTMLMediaElement: window.HTMLMediaElement,
     SVGElement: window.SVGElement,
     DocumentFragment: window.DocumentFragment,
     HTMLInputElement: window.HTMLInputElement,
@@ -167,7 +158,7 @@ async function fixture({
       if (action === 'kiriof_request_pickup_summary')
         data = { transaction_summary: { count_non_cod: 1, sum_fee_non_cod: fee } };
       if (action === 'kiriof_get_payment_method_config')
-        data = { is_top: false, ka_credit_enabled: true, has_pin: hasPin };
+        data = { is_top: top, ka_credit_enabled: true, has_pin: hasPin };
       if (action === 'kiriof_get_credit_balance') {
         if (pending)
           await new Promise<void>((resolve) => {
@@ -224,7 +215,7 @@ async function fixture({
     requests,
     settle,
     credit: () =>
-      target.querySelector('[role="radio"][aria-label="KA Credit"]') as HTMLButtonElement,
+      target.querySelector('input[type="radio"][value="credit"]') as HTMLInputElement,
     close: async () => {
       host.close();
       await settle();
@@ -246,24 +237,83 @@ async function fixture({
 }
 
 describe('Express pickup KA Credit (compiled Svelte with shared payment components)', () => {
+  for (const dismissal of ['close button', 'escape']) test(`submitting pickup stays open after native ${dismissal}`, async () => {
+    const h = await fixture(); try {
+      const dialog = h.target.querySelector('dialog[open]')!;
+      expect(dialog.querySelector('h1')?.textContent).toBe('Process Shipment');
+      h.credit().click(); await h.settle();
+      actionButton(h.target).click(); await h.settle();
+      const input = h.target.querySelector<HTMLInputElement>('#kiriof-pickup-pin') ?? h.target.querySelector<HTMLInputElement>('input[type="password"]')!;
+      input.value = '123456';
+      input.dispatchEvent(new Event('input', { bubbles: true })); await h.settle();
+      const submit = actionButton(h.target, true) as HTMLButtonElement;
+      expect(submit.disabled).toBe(false);
+      submit.click(); await h.settle();
+      expect(submit.disabled).toBe(true);
+      if (dismissal === 'escape') escapeNativeDialog(dialog);
+      else (dialog.querySelector('header button') as HTMLButtonElement).click();
+      await h.settle();
+      expect(h.target.querySelector('dialog[open]') === dialog).toBe(true);
+      await h.reply();
+      expect(h.target.querySelector('[role="alert"]')?.textContent).toContain('Invalid PIN');
+    } finally { await h.cleanup(); }
+  });
+  test('Process Shipment uses secondary Close and native informational no-payment feedback', async () => {
+    const h = await fixture({ top: true });
+    try {
+      expect(h.target.querySelector('dialog h1')?.textContent).toBe('Process Shipment');
+      expect(h.target.textContent).not.toContain('Choose a pickup date and time for the selected transactions.');
+      const notice = [...h.target.querySelectorAll('.banner')].find(node => node.textContent?.includes('No payment method is required'))!;
+      expect(notice).toBeDefined();
+      expect(notice.getAttribute('data-tone')).toBe('info');
+      expect(notice.querySelector('svg.lucide-info')).not.toBeNull();
+      const close = [...h.target.querySelectorAll('footer button')].find(button => button.textContent?.trim() === 'Close')!;
+      expect(close.getAttribute('data-variant')).toBe('secondary');
+    } finally { await h.cleanup(); }
+  });
+
+  test('native pickup Select exposes labelled comboboxes and commits an option through its real popup', async () => {
+    setSystemTime(new Date('2026-09-30T07:00:00+07:00'));
+    const h = await fixture();
+    try {
+      const trigger = h.target.querySelector<HTMLButtonElement>('#kiriof-pickup-time')!;
+      expect(trigger.getAttribute('role')).toBe('combobox');
+      expect(trigger.getAttribute('aria-haspopup')).toBe('listbox');
+      expect(h.target.querySelector('[for="kiriof-pickup-time"]')?.textContent).toContain('Pickup Time');
+      const data = trigger.closest('.field')!.querySelector('select')!;
+      expect(data.hidden).toBe(true);
+      const nextIndex = [...data.options].findIndex(option => option.value !== data.value && !option.disabled);
+      const next = data.options[nextIndex];
+      const nextLabel = next.textContent!.trim();
+      expect(next).toBeDefined();
+      trigger.click(); await h.settle();
+      expect(trigger.getAttribute('aria-expanded')).toBe('true');
+      const option = h.target.ownerDocument.querySelector<HTMLElement>(`#kiriof-pickup-time-option-${nextIndex}`)!;
+      expect(option).toBeDefined(); option.click(); await h.settle();
+      expect(data.value).toBe(next.value);
+      expect(trigger.textContent).toContain(nextLabel);
+      expect(trigger.getAttribute('aria-expanded')).toBe('false');
+      expect(h.requests.some(request => request.get('action') === 'kiriof_request_pickup_transaction')).toBe(false);
+    } finally { await h.cleanup(); }
+  });
   for (const phase of ['schedule', 'pin', 'qris']) {
     test(`expired ${phase} selection refreshes options without submitting`, async () => {
       setSystemTime(new Date('2026-09-30T07:00:00+07:00'));
       const h = await fixture({ hasPin: phase !== 'qris' });
       try {
-        expect((h.target.querySelector('#kiriof-pickup-time') as HTMLSelectElement).value).toBe(
+        expect((h.target.querySelector('#kiriof-pickup-time')!.closest('.field')!.querySelector('select') as HTMLSelectElement).value).toBe(
           '08:00',
         );
         if (phase === 'pin') {
-          (h.target.querySelector('.kiriof-dialog-primary') as HTMLButtonElement).click();
+          (actionButton(h.target) as HTMLButtonElement).click();
           await h.settle();
-          const input = h.target.querySelector('input') as HTMLInputElement;
+          const input = h.target.querySelector('#kiriof-pickup-pin') as HTMLInputElement;
           input.value = '123456';
           input.dispatchEvent(new Event('input', { bubbles: true }));
           await h.settle();
         }
         setSystemTime(new Date('2026-09-30T07:00:01+07:00'));
-        (h.target.querySelector('.kiriof-dialog-primary') as HTMLButtonElement).click();
+        (actionButton(h.target) as HTMLButtonElement).click();
         await h.settle();
         expect(
           h.requests.some(
@@ -273,14 +323,14 @@ describe('Express pickup KA Credit (compiled Svelte with shared payment componen
         expect(h.target.querySelector('[role="alert"]')?.textContent).toContain(
           'no longer available',
         );
-        expect(h.target.querySelector('input')).toBeNull();
-        const select = h.target.querySelector('#kiriof-pickup-time') as HTMLSelectElement;
+        expect(h.target.querySelector('#kiriof-pickup-pin')).toBeNull();
+        const select = h.target.querySelector('#kiriof-pickup-time')!.closest('.field')!.querySelector('select') as HTMLSelectElement;
         expect(select.value).toBe('11:00');
         expect([...select.options].map((option) => option.value)).not.toContain('08:00');
         if (phase !== 'qris') {
-          (h.target.querySelector('.kiriof-dialog-primary') as HTMLButtonElement).click();
+          (actionButton(h.target) as HTMLButtonElement).click();
           await h.settle();
-          expect((h.target.querySelector('input') as HTMLInputElement).value).toBe('');
+          expect((h.target.querySelector('#kiriof-pickup-pin') as HTMLInputElement).value).toBe('');
         }
       } finally {
         await h.cleanup();
@@ -294,7 +344,7 @@ describe('Express pickup KA Credit (compiled Svelte with shared payment componen
     try {
       setSystemTime(new Date('2026-09-30T07:00:01+07:00'));
       await h.reply();
-      expect((h.target.querySelector('#kiriof-pickup-time') as HTMLSelectElement).value).toBe(
+      expect((h.target.querySelector('#kiriof-pickup-time')!.closest('.field')!.querySelector('select') as HTMLSelectElement).value).toBe(
         '11:00',
       );
     } finally {
@@ -302,16 +352,16 @@ describe('Express pickup KA Credit (compiled Svelte with shared payment componen
       setSystemTime();
     }
   });
-  test('only the newly typed PIN digit is revealed; navigation, blur, paste and submission mask it', async () => {
+  test('PIN stays masked for bulk input, navigation, blur, paste and submission', async () => {
     const h = await fixture();
     try {
-      (h.target.querySelector('.kiriof-dialog-primary') as HTMLButtonElement).click();
+      (actionButton(h.target) as HTMLButtonElement).click();
       await h.settle();
       const input = h.target.querySelector('#kiriof-pickup-pin') as HTMLInputElement;
       const win = input.ownerDocument.defaultView!;
       const characters = () =>
-        [...h.target.querySelectorAll('[data-slot="input-otp-slot"]')].map((cell) =>
-          cell.textContent?.trim(),
+        [...h.target.querySelectorAll('[data-pin-slot]')].map((cell) =>
+          cell.querySelector('.masked-filled') ? '•' : (cell.querySelector('.digit') ?? cell).textContent?.trim(),
         );
       async function type(value: string) {
         input.value = value;
@@ -321,14 +371,14 @@ describe('Express pickup KA Credit (compiled Svelte with shared payment componen
       input.focus();
       await h.settle();
       await type('1');
-      expect(characters()).toEqual(['1', '', '', '', '', '']);
+      expect(characters()).toEqual(['•', '', '', '', '', '']);
       await type('12');
-      expect(characters()).toEqual(['•', '2', '', '', '', '']);
+      expect(characters()).toEqual(['•', '•', '', '', '', '']);
       input.dispatchEvent(new win.KeyboardEvent('keydown', { key: 'ArrowLeft', bubbles: true }));
       await h.settle();
       expect(characters()).toEqual(['•', '•', '', '', '', '']);
       await type('13');
-      expect(characters()).toEqual(['•', '3', '', '', '', '']);
+      expect(characters()).toEqual(['•', '•', '', '', '', '']);
       input.blur();
       await h.settle();
       expect(characters()).toEqual(['•', '•', '', '', '', '']);
@@ -338,23 +388,28 @@ describe('Express pickup KA Credit (compiled Svelte with shared payment componen
       await type('1');
       expect(characters()).toEqual(['•', '', '', '', '', '']);
       await type('11');
-      expect(characters()).toEqual(['•', '1', '', '', '', '']);
+      expect(characters()).toEqual(['•', '•', '', '', '', '']);
       input.value = '111';
       input.setSelectionRange(1, 1);
       input.dispatchEvent(new Event('input', { bubbles: true }));
       await h.settle();
-      expect(characters()).toEqual(['1', '•', '•', '', '', '']);
-      input.dispatchEvent(new win.Event('paste', { bubbles: true }));
-      await type('123456');
+      expect(characters()).toEqual(['•', '•', '•', '', '', '']);
+      input.setSelectionRange(0, input.value.length);
+      const paste = new win.Event('paste', { bubbles: true, cancelable: true });
+      Object.defineProperty(paste, 'clipboardData', { value: { getData: () => 'a12 34-56z7' } });
+      input.dispatchEvent(paste);
+      await h.settle();
+      expect(paste.defaultPrevented).toBe(true);
+      expect(input.value).toBe('123456');
       expect(characters()).toEqual(Array(6).fill('•'));
       await type('123457');
-      expect(characters()).toEqual(['•', '•', '•', '•', '•', '7']);
+      expect(characters()).toEqual(Array(6).fill('•'));
       input.dispatchEvent(new win.Event('pointerdown', { bubbles: true }));
       await h.settle();
       expect(characters()).toEqual(Array(6).fill('•'));
       await type('123458');
-      expect(characters().at(-1)).toBe('8');
-      (h.target.querySelector('.kiriof-dialog-primary') as HTMLButtonElement).click();
+      expect(characters()).toEqual(Array(6).fill('•'));
+      (actionButton(h.target) as HTMLButtonElement).click();
       await h.settle();
       expect(characters()).toEqual(Array(6).fill('•'));
       await h.reply();
@@ -367,29 +422,29 @@ describe('Express pickup KA Credit (compiled Svelte with shared payment componen
     let firstDocument: Document;
     try {
       firstDocument = first.target.ownerDocument;
-      expect(first.target.textContent).toContain('Rp70.000');
-      (first.target.querySelector('.kiriof-dialog-primary') as HTMLButtonElement).click();
+      expect(first.target.textContent).toContain('Remaining Credit 70.000');
+      (actionButton(first.target) as HTMLButtonElement).click();
       await first.settle();
-      const input = first.target.querySelector('input') as HTMLInputElement;
+      const input = first.target.querySelector('#kiriof-pickup-pin') as HTMLInputElement;
       input.value = '654321';
       input.dispatchEvent(new Event('input', { bubbles: true }));
       await first.settle();
-      expect(first.target.querySelectorAll('[data-slot="input-otp-slot"]')).toHaveLength(6);
+      expect(first.target.querySelectorAll('[data-pin-slot]')).toHaveLength(6);
     } finally {
       await first.cleanup();
     }
     const second = await fixture({ balance: 90000 });
     try {
       expect(second.target.ownerDocument).not.toBe(firstDocument!);
-      expect(second.target.querySelector('input')).toBeNull();
+      expect(second.target.querySelector('#kiriof-pickup-pin')).toBeNull();
       expect(second.target.querySelector('[data-loading-layout]')).toBeNull();
-      expect(second.target.textContent).toContain('Rp90.000');
-      expect(second.target.textContent).not.toContain('Rp70.000');
+      expect(second.target.textContent).toContain('Remaining Credit 90.000');
+      expect(second.target.textContent).not.toContain('Remaining Credit 70.000');
       expect(second.requests).toHaveLength(3);
       expect(bundleBuildCount).toBe(1);
-      (second.target.querySelector('.kiriof-dialog-primary') as HTMLButtonElement).click();
+      (actionButton(second.target) as HTMLButtonElement).click();
       await second.settle();
-      expect((second.target.querySelector('input') as HTMLInputElement).value).toBe('');
+      expect((second.target.querySelector('#kiriof-pickup-pin') as HTMLInputElement).value).toBe('');
     } finally {
       await second.cleanup();
     }
@@ -398,23 +453,23 @@ describe('Express pickup KA Credit (compiled Svelte with shared payment componen
     const h = await fixture();
     try {
       const before = h.requests.length;
-      (h.target.querySelector('.kiriof-dialog-primary') as HTMLButtonElement).click();
+      (actionButton(h.target) as HTMLButtonElement).click();
       await h.settle();
       const input = h.target.querySelector('#kiriof-pickup-pin') as HTMLInputElement;
       input.value = '123456';
       input.dispatchEvent(new Event('input', { bubbles: true }));
       await h.settle();
-      (h.target.querySelector('.kiriof-dialog-secondary') as HTMLButtonElement).click();
+      (actionButton(h.target, false) as HTMLButtonElement).click();
       await h.settle();
       expect(h.target.querySelector('#kiriof-pickup-pin')).toBeNull();
       expect(h.target.querySelector('.kiriof-pickup-summary')?.textContent).toContain('Rp50.000');
-      expect(h.credit().getAttribute('aria-checked')).toBe('true');
-      expect(h.target.querySelector('.kiriof-dialog-secondary')?.textContent).toBe('Close');
+      expect(h.credit().checked).toBe(true);
+      expect(actionButton(h.target, false)?.textContent?.trim()).toBe('Close');
       expect(h.requests).toHaveLength(before);
-      (h.target.querySelector('.kiriof-dialog-primary') as HTMLButtonElement).click();
+      (actionButton(h.target) as HTMLButtonElement).click();
       await h.settle();
       expect((h.target.querySelector('#kiriof-pickup-pin') as HTMLInputElement).value).toBe('');
-      expect((h.target.querySelector('.kiriof-dialog-primary') as HTMLButtonElement).disabled).toBe(
+      expect((actionButton(h.target) as HTMLButtonElement).disabled).toBe(
         true,
       );
     } finally {
@@ -447,18 +502,18 @@ describe('Express pickup KA Credit (compiled Svelte with shared payment componen
       expect(h.target.querySelector('[role="radiogroup"]')).toBeNull();
       expect(h.target.querySelector('select')).toBeNull();
       expect(h.target.textContent).not.toContain('Rp');
-      expect(h.target.querySelector('.kiriof-dialog-primary')).toBeNull();
+      expect([...h.target.querySelectorAll('button')].some(button => button.textContent?.trim() === 'Continue to Payment')).toBe(false);
       await h.reply();
       expect(h.target.querySelector('[data-loading-layout]')).toBeNull();
       expect(h.target.querySelectorAll('.kiriof-pickup-summary > div')).toHaveLength(3);
       expect(h.target.querySelectorAll('select')).toHaveLength(2);
       expect(
-        [...h.target.querySelectorAll('[role="radio"]')].map((radio) =>
-          radio.getAttribute('aria-label'),
+        [...h.target.querySelectorAll<HTMLInputElement>('input[type="radio"]')].map((radio) =>
+          radio.value,
         ),
-      ).toEqual(['KA Credit', 'QRIS']);
+      ).toEqual(['credit', 'qris']);
       expect(h.target.textContent).toContain('Rp50.000');
-      expect(h.credit().getAttribute('aria-checked')).toBe('true');
+      expect(h.credit().checked).toBe(true);
     } finally {
       await h.cleanup();
     }
@@ -476,72 +531,78 @@ describe('Express pickup KA Credit (compiled Svelte with shared payment componen
       expect(
         h.target.querySelector(`#${group.getAttribute('aria-labelledby')}`)?.textContent,
       ).toContain('Metode pembayaran');
-      expect(h.target.querySelector('label[for="pickup-method-credit"]')).not.toBeNull();
-      expect(h.target.querySelector('label[for="pickup-method-qris"]')).not.toBeNull();
-      (h.target.querySelector('.kiriof-dialog-primary') as HTMLButtonElement).click();
+      for (const radio of h.target.querySelectorAll<HTMLInputElement>('input[type="radio"]')) {
+        expect(h.target.querySelector(`label[for="${radio.id}"]`)).not.toBeNull();
+      }
+      (actionButton(h.target) as HTMLButtonElement).click();
       await h.settle();
-      const input = h.target.querySelector('input') as HTMLInputElement;
+      const input = h.target.querySelector('#kiriof-pickup-pin') as HTMLInputElement;
       expect(input.id).toBe('kiriof-pickup-pin');
       expect(input.type).toBe('password');
-      expect(input.maxLength).toBe(6);
+      expect(input.getAttribute('pattern')).toBe('[0-9]{6}');
       expect(input.getAttribute('inputmode')).toBe('numeric');
       expect(input.autocomplete).toBe('off');
-      expect(input.getAttribute('aria-label')).toBe('PIN Rahasia');
+      expect(input.getAttribute('aria-label')).toBeNull();
       expect(h.target.querySelector(`label[for="${input.id}"]`)?.textContent).toBe('PIN Rahasia');
       expect(
         h.target.querySelector(`#${input.getAttribute('aria-describedby')}`)?.textContent,
       ).toBe('Enam angka profil');
-      expect(h.target.querySelectorAll('[data-slot="input-otp-slot"]')).toHaveLength(6);
+      expect(h.target.querySelectorAll('[data-pin-slot]')).toHaveLength(6);
       expect(h.target.querySelectorAll('[data-slot="input-otp-group"]')).toHaveLength(0);
       expect(
-        h.target.querySelector(`label[for="${input.id}"]`)?.classList.contains('sr-only'),
-      ).toBe(true);
+        h.target.querySelector(`label[for="${input.id}"]`)?.classList.contains('exclusive'),
+      ).toBe(false);
       expect(
         h.target
           .querySelector(`#${input.getAttribute('aria-describedby')}`)
-          ?.classList.contains('sr-only'),
-      ).toBe(true);
+          ?.classList.contains('exclusive'),
+      ).toBe(false);
       expect(h.target.querySelectorAll('[data-slot="input-otp-separator"]')).toHaveLength(0);
-      expect(input.hasAttribute('data-pin-input-input')).toBe(true);
-      expect(h.target.querySelector('.kiriof-dialog-secondary')?.textContent).toBe(
+      expect(input.closest('.pin-control')).not.toBeNull();
+      expect(actionButton(h.target, false)?.textContent?.trim()).toBe(
         'Back to Summary',
       );
-      const submit = h.target.querySelector('.kiriof-dialog-primary') as HTMLButtonElement;
+      const submit = actionButton(h.target) as HTMLButtonElement;
       expect(submit.disabled).toBe(true);
-      input.value = '12345';
-      input.dispatchEvent(new Event('input', { bubbles: true }));
-      await h.settle();
-      expect(submit.disabled).toBe(true);
+      const requestsBeforePin = h.requests.length;
+      for (const value of ['', '12345', '12a456']) {
+        input.value = value;
+        input.dispatchEvent(new Event('input', { bubbles: true }));
+        await h.settle();
+        expect(submit.disabled).toBe(true);
+        expect(h.requests).toHaveLength(requestsBeforePin);
+        expect(input.value).toMatch(/^[0-9]{0,5}$/);
+      }
       input.value = '123456';
       input.dispatchEvent(new Event('input', { bubbles: true }));
       await h.settle();
       expect(submit.disabled).toBe(false);
       expect(
-        [...h.target.querySelectorAll('[data-slot="input-otp-slot"]')].map((cell) =>
-          cell.textContent?.trim(),
+        [...h.target.querySelectorAll('[data-pin-slot]')].map((cell) =>
+          cell.querySelector('.masked-filled') ? '•' : (cell.querySelector('.digit') ?? cell).textContent?.trim(),
         ),
       ).toEqual(Array(6).fill('•'));
       submit.click();
       await h.settle();
       expect(input.disabled).toBe(true);
-      expect(h.target.querySelector('[data-slot="field"][data-disabled="true"]')).not.toBeNull();
-      const progress = h.target.querySelector('.kiriof-shipment-operation-progress')!;
-      expect(progress.getAttribute('data-slot')).toBe('alert');
+      expect(h.target.querySelector('.field.disabled')).not.toBeNull();
+      const progress = h.target.querySelector('.banner[data-tone="info"]')!;
+      expect(progress.getAttribute('data-tone')).toBe('info');
       expect(progress.getAttribute('role')).toBe('status');
-      expect(progress.getAttribute('aria-live')).toBe('polite');
-      expect(progress.getAttribute('aria-busy')).toBe('true');
+      expect(progress.getAttribute('role')).toBe('status');
+      expect(h.target.querySelector('[aria-busy="true"]')).not.toBeNull();
       expect(progress.textContent).toContain('Processing');
-      expect(progress.querySelector('svg.animate-spin[aria-hidden="true"]')).not.toBeNull();
-      expect(submit.querySelector('svg.animate-spin[data-icon="inline-start"]')).not.toBeNull();
+      expect(progress.querySelector('[aria-hidden="true"] svg')).not.toBeNull();
+      expect(submit.getAttribute('aria-busy')).toBe('true');
       expect(submit.hasAttribute('loading')).toBe(false);
       expect(submit.disabled).toBe(true);
       expect(
-        (h.target.querySelector('.kiriof-dialog-secondary') as HTMLButtonElement).disabled,
+        (actionButton(h.target, false) as HTMLButtonElement).disabled,
       ).toBe(true);
-      expect(h.target.querySelectorAll('[data-slot="input-otp-slot"]')).toHaveLength(6);
+      expect(h.target.querySelectorAll('[data-pin-slot]')).toHaveLength(6);
       expect(
-        [...h.target.querySelectorAll('[data-slot="input-otp-slot"]')].map((cell) =>
-          cell.textContent?.trim(),
+        [...h.target.querySelectorAll('[data-pin-slot]')].map((cell) =>
+          cell.querySelector('.masked-filled') ? '•' : (cell.querySelector('.digit') ?? cell).textContent?.trim(),
         ),
       ).toEqual(Array(6).fill('•'));
       expect(h.target.querySelector('[data-loading-layout]')).toBeNull();
@@ -555,15 +616,15 @@ describe('Express pickup KA Credit (compiled Svelte with shared payment componen
       expect(request.get('data[schedule]')).toMatch(/^\d{4}-\d{2}-\d{2} \d{2}:00:00$/);
       expect(input.getAttribute('aria-invalid')).toBe('true');
       expect(
-        h.target.querySelectorAll('[data-slot="input-otp-slot"][aria-invalid="true"]'),
+        h.target.querySelectorAll('.pin-control.invalid [data-pin-slot]'),
       ).toHaveLength(6);
-      expect(h.target.querySelector('[role="alert"]')?.textContent).toBe('Invalid PIN');
-      expect(h.target.querySelector('.kiriof-shipment-operation-progress')).toBeNull();
+      expect(h.target.querySelector('[role="alert"]')?.textContent?.trim()).toBe('Invalid PIN');
+      expect(h.target.querySelector('.banner[data-tone="info"]')).toBeNull();
       expect(submit.querySelector('svg.animate-spin')).toBeNull();
       expect(input.disabled).toBe(false);
       expect(submit.disabled).toBe(false);
       expect(
-        (h.target.querySelector('.kiriof-dialog-secondary') as HTMLButtonElement).disabled,
+        (actionButton(h.target, false) as HTMLButtonElement).disabled,
       ).toBe(false);
     } finally {
       await h.cleanup();
@@ -572,9 +633,9 @@ describe('Express pickup KA Credit (compiled Svelte with shared payment componen
   test('WordPress/service envelopes retain a four-billion balance and default to credit', async () => {
     const h = await fixture({ i18n: { creditDescription: 'Sisa Saldo' } });
     try {
-      expect(h.target.textContent).toContain('Sisa Saldo Rp4.000.000.000');
+      expect(h.target.textContent).toContain('Sisa Saldo 4.000.000.000');
       expect(h.credit().disabled).toBe(false);
-      expect(h.credit().getAttribute('aria-checked')).toBe('true');
+      expect(h.credit().checked).toBe(true);
       expect(h.requests[2].get('nonce')).toBe('nonce');
       expect(h.requests[2].has('data[nonce]')).toBe(false);
     } finally {
@@ -588,21 +649,22 @@ describe('Express pickup KA Credit (compiled Svelte with shared payment componen
         expect(h.credit().disabled).toBe(true);
         expect(
           h.target
-            .querySelector('label[for="pickup-method-credit"]')
-            ?.getAttribute('aria-disabled'),
-        ).toBe('true');
+            .querySelector(`label[for="${h.credit().id}"]`)
+            ?.classList.contains('disabled'),
+        ).toBe(true);
         expect(h.target.textContent).toContain(
-          `Remaining Credit Rp${options.balance === 40000 ? '40.000' : '4.000.000.000'}`,
+          `Remaining Credit ${options.balance === 40000 ? '40.000' : '4.000.000.000'}`,
         );
         expect(h.target.textContent).toContain(
           options.hasPin === false ? 'Set a PIN' : 'Insufficient credit',
         );
-        const descriptions = h.target.querySelectorAll(
-          '.kiriof-payment-method-card p[data-slot="field-description"]',
-        );
-        expect(descriptions.length).toBeGreaterThan(0);
-        for (const description of descriptions)
-          expect(description.classList.contains('m-0')).toBe(true);
+        const describedBy = h.credit().getAttribute('aria-describedby')!;
+        expect(describedBy).toBeTruthy();
+        for (const id of describedBy.split(/\s+/)) {
+          expect(h.target.ownerDocument.getElementById(id)?.textContent).toContain('Remaining Credit');
+        }
+        h.credit().click(); await h.settle();
+        expect(h.credit().checked).toBe(false);
       } finally {
         await h.cleanup();
       }
@@ -625,9 +687,13 @@ describe('Express pickup KA Credit (compiled Svelte with shared payment componen
         expect(h.credit().disabled).toBe(true);
         expect(h.target.textContent).toContain('Unable to verify credit balance.');
         expect(h.target.textContent).not.toContain('Remaining Credit');
-        expect(h.target.querySelector('[aria-label="QRIS"]')?.getAttribute('aria-checked')).toBe(
-          'true',
+        expect(h.target.querySelector<HTMLInputElement>('input[type="radio"][value="qris"]')?.checked).toBe(
+          true,
         );
+        h.credit().click(); await h.settle();
+        expect(h.credit().checked).toBe(false);
+        expect(h.target.querySelector<HTMLInputElement>('input[type="radio"][value="qris"]')?.checked).toBe(true);
+        expect(h.requests.some(request => request.get('action') === 'kiriof_request_pickup_transaction')).toBe(false);
       } finally {
         await h.cleanup();
       }
@@ -650,7 +716,7 @@ describe('Express pickup KA Credit (compiled Svelte with shared payment componen
       expect(h.requests).toHaveLength(3);
       await h.close();
       await h.reply();
-      expect(h.target.textContent).toBe('');
+      expect(h.target.querySelector('dialog[open]')).toBeNull();
     } finally {
       await h.cleanup();
     }

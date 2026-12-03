@@ -3,6 +3,7 @@ import { existsSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync 
 import { join, resolve } from 'node:path';
 import { compile, compileModule } from 'svelte/compiler';
 import { happy } from './helpers/ui-runtime';
+import { installNativeDialog } from './helpers/native-dialog';
 import type { PaymentRow } from '../src/lib/payments/types';
 
 const root = resolve(import.meta.dir, '..');
@@ -17,8 +18,6 @@ async function buildBundle(): Promise<Buffer> {
     join(root, 'node_modules', '.payments-refresh-build-'),
   ));
   const put = (name: string, source: string) => writeFileSync(join(directory, name), source);
-  put('Boundary.svelte', '<script>let { children } = $props();</script>{@render children?.()}');
-  put('Empty.svelte', '');
   put(
     'Icon.svelte',
     '<script>let props = $props();</script><svg aria-hidden="true" {...props}></svg>',
@@ -64,16 +63,6 @@ async function buildBundle(): Promise<Buffer> {
       {
         name: 'payments-deferred-refresh-production',
         setup(builder) {
-          builder.onResolve(
-            {
-              filter:
-                /(?:Toolbar|WorkspaceTabs|DateRangeFilter|DataTableFooter|StatusBadge)\.svelte$/,
-            },
-            () => ({ path: join(directory, 'Empty.svelte') }),
-          );
-          builder.onResolve({ filter: /(?:KiriofCard|ActionTooltip)\.svelte$/ }, () => ({
-            path: join(directory, 'Boundary.svelte'),
-          }));
           builder.onResolve({ filter: /^@tabler\/icons-svelte$/ }, () => ({
             path: join(directory, 'icons.ts'),
           }));
@@ -103,7 +92,7 @@ async function buildBundle(): Promise<Buffer> {
           builder.onLoad({ filter: /\.svelte$/ }, ({ path }) => {
             let source = readFileSync(path, 'utf8');
             // Only module transport is controlled. The page handlers, DeferredDialog,
-            // loading KiriofDialog and AutoRefresh execute their production code.
+            // loading Modal and AutoRefresh execute their production code.
             if (path === join(root, 'src/lib/payments/PaymentsList.svelte')) {
               for (const name of [
                 'PaymentScheduleDialog',
@@ -164,6 +153,11 @@ async function fixture(scenario: Scenario, deepLink = false) {
     );
   }
   const window = new happy.Window({ url: url.href });
+  // Happy DOM has no drawing surface; preserve the native Spinner lifecycle.
+  window.HTMLCanvasElement.prototype.getContext = (() => Object.fromEntries(
+    ['scale', 'clearRect', 'save', 'restore', 'beginPath', 'arc', 'fill', 'translate', 'rotate', 'moveTo', 'lineTo', 'closePath'].map(name => [name, () => {}]),
+  )) as any;
+  installNativeDialog(window);
   const timers = new Map<number, () => void>();
   let timerId = 0;
   window.setInterval = ((callback: () => void) => {
@@ -178,6 +172,7 @@ async function fixture(scenario: Scenario, deepLink = false) {
     new Promise((resolve) => requests.push({ name, resolve }));
   const saved = new Map<string, PropertyDescriptor | undefined>();
   const globals = {
+    HTMLAnchorElement: window.HTMLAnchorElement,
     window,
     document: window.document,
     navigator: window.navigator,
@@ -187,6 +182,7 @@ async function fixture(scenario: Scenario, deepLink = false) {
     HTMLButtonElement: window.HTMLButtonElement,
     HTMLInputElement: window.HTMLInputElement,
     HTMLSelectElement: window.HTMLSelectElement,
+    HTMLCanvasElement: window.HTMLCanvasElement,
     HTMLMediaElement: window.HTMLMediaElement,
     SVGElement: window.SVGElement,
     DocumentFragment: window.DocumentFragment,
@@ -251,7 +247,7 @@ async function fixture(scenario: Scenario, deepLink = false) {
       target,
       props: {
         initialBootstrap: {
-          toolbar: {},
+          toolbar: { title: 'Transactions', rootLabel: 'KiriminAja', rootUrl: '/wp-admin/admin.php?page=kiriminaja-setting', logoUrl: '/logo.svg' },
           rows: [row],
           filters: { key: 'parcel', month: '', status: 'unpaid' },
           monthOptions: {},
@@ -260,7 +256,7 @@ async function fixture(scenario: Scenario, deepLink = false) {
           ajax: { url: '/ajax', nonce: 'fixture' },
           modals: {},
           i18n: {
-            search: 'Search',
+            no: 'No.', pickupNumber: 'Payment ID', requested: 'Requested', schedule: 'Schedule', deliveryType: 'Delivery type', fees: 'Fees', orders: 'Orders', paymentMethod: 'Payment method', paymentStatus: 'Payment status', action: 'Actions', instant: 'Instant', regular: 'Regular', search: 'Search',
             autoRefresh: 'Refresh payments',
             refreshLabels: {},
             loading: 'Loading payment workspace',
@@ -282,7 +278,7 @@ async function fixture(scenario: Scenario, deepLink = false) {
       return found;
     }
     const refreshButtons = () => [
-      ...target.querySelectorAll<HTMLButtonElement>('.kiriof-auto-refresh button'),
+      ...target.querySelectorAll<HTMLButtonElement>('button[aria-label="Refresh payments"]'),
     ];
     async function tick(seconds: number) {
       for (let i = 0; i < seconds; i++) {
@@ -314,7 +310,7 @@ async function fixture(scenario: Scenario, deepLink = false) {
 
 async function assertPendingPause(h: Awaited<ReturnType<typeof fixture>>, scenario: Scenario) {
   expect(h.requests.map((request) => request.name)).toEqual([scenario.module]);
-  expect(h.window.document.querySelector('[role="dialog"]')?.textContent).toContain(
+  expect(h.window.document.querySelector('dialog[open]')?.textContent).toContain(
     'Loading payment workspace',
   );
   expect(h.target.querySelector('[data-loaded-payment]')).toBeNull();
@@ -343,7 +339,93 @@ async function assertResumedRefresh(h: Awaited<ReturnType<typeof fixture>>) {
 }
 
 describe('PaymentsList deferred dialogs pause the real AutoRefresh', () => {
+  test('native row background delegates to Pay while modified clicks leave it closed', async () => {
+    const h = await fixture(scenarios[0]);
+    try {
+      const row = h.target.querySelector('tbody tr')!;
+      row.dispatchEvent(new h.window.MouseEvent('click', { bubbles: true, button: 0, ctrlKey: true }));
+      await h.settle();
+      expect(h.window.document.querySelector('dialog[open]')).toBeNull();
+      row.dispatchEvent(new h.window.MouseEvent('click', { bubbles: true, button: 0 }));
+      await h.settle();
+      await assertPendingPause(h, scenarios[0]);
+      expect(h.navigations).toEqual([]);
+    } finally { await h.cleanup(); }
+  });
+
+  for (const scenario of scenarios.slice(0, 2)) test(`${scenario.deliveryType} payment uses compact numbering and native delivery badges`, async () => {
+    const h = await fixture(scenario);
+    try {
+      const headers = [...h.target.querySelectorAll('thead th')];
+      const cells = [...h.target.querySelectorAll('tbody tr:first-child td')];
+      expect(headers[0].style.width).toBe('44px');
+      const index = headers.findIndex(header => header.textContent?.trim() === 'Delivery type');
+      const badge = cells[index].querySelector('.badge')!;
+      expect(badge.textContent?.trim()).toBe(scenario.deliveryType === 'instant' ? 'Instant' : 'Regular');
+      expect(badge.getAttribute('data-tone')).toBe(scenario.deliveryType === 'instant' ? 'info' : 'neutral');
+      expect(badge.querySelector('svg')).not.toBeNull();
+    } finally { await h.cleanup(); }
+  });
+
+  test('native actions column stays pinned and renders real gapless buttons without custom styles', async () => {
+    const h = await fixture(scenarios[0]);
+    try {
+      const header = h.target.querySelector<HTMLElement>('thead th:last-child')!;
+      const actions = h.target.querySelector<HTMLElement>('tbody tr:first-child td:last-child')!;
+      expect(header.textContent?.trim()).toBe('Actions');
+      for (const cell of [header, actions]) {
+        expect(cell.classList.contains('pinned')).toBe(true);
+        expect(cell.style.getPropertyValue('position')).toBe('sticky');
+        expect(cell.style.getPropertyValue('inset-inline-end')).toBe('0px');
+      }
+      const group = actions.querySelector<HTMLElement>('[role="group"][aria-label="Actions"]')!;
+      expect(group.getAttribute('data-gap')).toBe('none');
+      expect([...group.children].every(child => child.matches('button.woopify-button, a.woopify-button'))).toBe(true);
+      expect(group.hasAttribute('style')).toBe(false);
+      const button = h.button(scenarios[0].name);
+      expect(group.contains(button)).toBe(true);
+      expect(button.classList.contains('woopify-button')).toBe(true);
+      expect(button.hasAttribute('style')).toBe(false);
+      expect(h.navigations).toEqual([]);
+    } finally { await h.cleanup(); }
+  });
+  test('native FilterBar commits search once and resets pagination without a second navigation', async () => {
+    const h = await fixture(scenarios[0]);
+    try {
+      expect(h.navigations).toEqual([]);
+      const input = h.target.querySelector<HTMLInputElement>('input.woopify-filter-input[aria-label="Search and filter"]')!;
+      expect(input).not.toBeNull();
+      expect(input.type).toBe('text');
+      expect(h.target.querySelector('input[type="search"], select')).toBeNull();
+      h.target.querySelector<HTMLButtonElement>('button[aria-label="Remove Search filter"]')!.click(); await h.settle();
+      h.navigations.length = 0;
+      input.value = 'tracking-42';
+      input.dispatchEvent(new h.window.Event('input', { bubbles: true })); await h.settle();
+      input.dispatchEvent(new h.window.KeyboardEvent('keydown', { key: 'Enter', bubbles: true })); await h.settle();
+      expect(h.navigations).toHaveLength(1);
+      expect(new URL(h.navigations[0]).searchParams.get('key')).toContain('tracking-42');
+      expect(new URL(h.navigations[0]).searchParams.get('cpage')).toBe('1');
+    } finally { await h.cleanup(); }
+  });
   for (const scenario of scenarios) {
+    test(`${scenario.name}: a late module resolution after close never reopens or pauses refresh`, async () => {
+      const h = await fixture(scenario);
+      try {
+        h.button(scenario.name).focus();
+        h.button(scenario.name).click();
+        await h.settle();
+        await assertPendingPause(h, scenario);
+        h.button('Cancel workspace').click();
+        await h.settle();
+        await h.resolveModule();
+        expect(h.window.document.querySelector('dialog[open]')).toBeNull();
+        expect(h.target.querySelector('[data-loaded-payment]')).toBeNull();
+        expect(h.window.document.activeElement).toBe(h.button(scenario.name));
+        expect(h.requests).toHaveLength(1);
+        await assertResumedRefresh(h);
+      } finally { await h.cleanup(); }
+    }, 20000);
+
     test(`${scenario.name}: pending close resumes refresh; loaded dialog stays paused until closed`, async () => {
       const h = await fixture(scenario);
       try {
@@ -353,7 +435,7 @@ describe('PaymentsList deferred dialogs pause the real AutoRefresh', () => {
         await assertPendingPause(h, scenario);
         h.button('Cancel workspace').click();
         await h.settle();
-        expect(h.window.document.querySelector('[role="dialog"]')).toBeNull();
+        expect(h.window.document.querySelector('dialog[open]')).toBeNull();
         await assertResumedRefresh(h);
         h.navigations.length = 0;
         h.button(scenario.name).click();

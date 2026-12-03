@@ -1,4 +1,6 @@
 <script lang="ts" generics="T">
+  import { Banner, Button } from '@yan-ad/woopify';
+  import { CircleAlert } from '@lucide/svelte';
   import { onDestroy, onMount, tick, untrack, type Snippet } from 'svelte';
 
   let {
@@ -30,8 +32,12 @@
       if (!disposed && current === generation) {
         loaded = result;
         await tick();
-        if (restoreFocus && !disposed && current === generation &&
-          (document.activeElement === document.body || container?.contains(document.activeElement))) {
+        if (
+          restoreFocus &&
+          !disposed &&
+          current === generation &&
+          (document.activeElement === document.body || container?.contains(document.activeElement))
+        ) {
           container?.querySelector<HTMLElement>('button, input, [tabindex="0"]')?.focus();
         }
       }
@@ -42,7 +48,9 @@
     }
   }
 
-  onMount(() => { void request(); });
+  onMount(() => {
+    void request();
+  });
   onDestroy(() => {
     disposed = true;
     generation++;
@@ -50,18 +58,25 @@
 </script>
 
 <div bind:this={container}>
-{#if loaded !== undefined}
-  {@render children(loaded)}
-{:else if pending}
-  <div class="flex items-center justify-center text-sm text-muted-foreground {compact ? 'min-h-9' : 'min-h-40'}" role="status" aria-live="polite">
-    {i18n.loading || 'Loading…'}
-  </div>
-{:else if failed}
-  <div class="flex flex-col items-center justify-center gap-3 text-sm text-muted-foreground {compact ? 'min-h-9' : 'min-h-40'}" role="alert">
-    <span>{i18n.actionError || 'Unable to load this section.'}</span>
-    <button class="rounded-md border border-border px-3 py-1.5 text-sm hover:bg-muted" type="button" onclick={request}>
-      {i18n.retry || 'Retry'}
-    </button>
-  </div>
-{/if}
+  {#if loaded !== undefined}
+    {@render children(loaded)}
+  {:else if pending}
+    <div
+      class="flex items-center justify-center text-sm text-muted-foreground {compact
+        ? 'min-h-9'
+        : 'min-h-40'}"
+      role="status"
+      aria-live="polite"
+    >
+      {i18n.loading || 'Loading…'}
+    </div>
+  {:else if failed}
+    <Banner tone="critical" heading={i18n.actionError || 'Unable to load this section.'} icon={CircleAlert}>
+      {#snippet secondaryActions()}
+        <Button variant="secondary" type="button" onclick={request}>
+          {i18n.retry || 'Retry'}
+        </Button>
+      {/snippet}
+    </Banner>
+  {/if}
 </div>

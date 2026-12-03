@@ -23,7 +23,7 @@ const technical: TechnicalBootstrap = { view: 'technical', toolbar: { logoUrl: '
 function settingsHtml(config = googleMaps) {
   return `<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style>body{margin:0;background:#f0f0f1;color:#1d2327;font:13px/1.4 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}button,input{font:inherit}h1,h2,h3,p{margin-top:0}button,input,fieldset{box-sizing:border-box}</style>${['kiriminaja-kiriof-var.css', 'kiriminaja-kiriof-component.css', 'kiriminaja-admin-workspace.css'].map(name => `<link rel="stylesheet" href="/assets/admin/dist/${name}">`).join('')}</head><body class="wp-admin kiriof-admin"><div class="wrap kj-wrap kiriof-workspace-shell kiriof-settings-shell" data-kiriof-settings-page><div data-kiriof-settings-root></div><script type="application/json" data-kiriof-settings-payload>${json({ ...technical, googleMaps: config })}</script></div><script>window.ajaxurl='/wp-admin/admin-ajax.php';window.kiriofSettings={nonce:'general-nonce-not-google'};</script><script type="module" src="/assets/admin/dist/kiriminaja-admin-workspace.js"></script></body></html>`;
 }
-const cardSelector = 'section[aria-labelledby="kiriof-google-maps-title"]';
+const cardSelector = 'form:has(#kiriof-google-maps-key) section';
 const checkSelector = '[data-kiriof-google-maps-check]';
 type ProbeMode = 'tiles' | 'auth' | 'callback-only' | 'network';
 // Only the Google SDK is a double. PHP controller/template and isolated probe JS
@@ -113,14 +113,14 @@ test('actual admin workspace saves and removes a BYOK credential using masked su
   const fixture = await settingsFixture(browser);
   await app.open('/wp-admin/admin.php?page=kiriminaja-setting&section=technical');
   const card = browser.locator(cardSelector);
-  await expect(browser.locator('#kiriof-google-maps-title')).toHaveText(googleMaps.i18n.title);
-  await expect(browser.locator(`${cardSelector} code`)).toHaveText(mask(savedKey));
+  await expect(browser.locator(`${cardSelector} h2`)).toHaveText(googleMaps.i18n.title);
+  expect(await browser.evaluate(() => { const input = document.querySelector<HTMLInputElement>('#kiriof-google-maps-saved-key')!; return { value: input.value, disabled: input.disabled }; })).toEqual({ value: mask(savedKey), disabled: true });
   const input = browser.locator('#kiriof-google-maps-key');
   expect(await browser.evaluate(() => { const input = document.querySelector<HTMLInputElement>('#kiriof-google-maps-key')!; return { type: input.type, value: input.value, attribute: input.getAttribute('value') }; })).toEqual({ type: 'password', value: '', attribute: null });
   await expect(browser.locator(checkSelector)).toHaveText(googleMaps.i18n.browserReady);
   await input.fill(replacement); await screen.getByRole('button', { name: 'Save key', exact: true }).click();
   await expect(browser.locator('#kiriof-google-maps-save-message')).toHaveText(googleMaps.i18n.saved);
-  await expect(browser.locator(`${cardSelector} code`)).toHaveText(mask(replacement));
+  expect(await browser.evaluate(() => document.querySelector<HTMLInputElement>('#kiriof-google-maps-saved-key')!.value)).toBe(mask(replacement));
   await expect(browser.locator(checkSelector)).toHaveText(googleMaps.i18n.browserReady);
   expect(await browser.evaluate(() => document.querySelector<HTMLInputElement>('#kiriof-google-maps-key')!.value)).toBe('');
   expect(await browser.evaluate(() => document.body.innerHTML)).not.toContain(replacement);
@@ -140,35 +140,36 @@ for (const width of [320, 390, 768, 1280]) {
     await app.open('/wp-admin/admin.php?page=kiriminaja-setting&section=technical');
     await expect(browser.locator(checkSelector)).toHaveText(googleMaps.i18n.browserReady);
     expect(await browser.evaluate(() => {
-      const input = document.querySelector<HTMLInputElement>('#kiriof-google-maps-key')!;
-      const hint = document.getElementById(input.getAttribute('aria-describedby')!)!;
-      return { hidden: hint.hidden, display: getComputedStyle(hint).display, text: hint.textContent };
-    })).toEqual({ hidden: true, display: 'none', text: `${googleMaps.i18n.placeholder} ${googleMaps.i18n.keyHint}` });
-    expect(await browser.evaluate(() => {
-      const card = document.querySelector('section[aria-labelledby="kiriof-google-maps-title"]')!;
+      const card = document.querySelector('form:has(#kiriof-google-maps-key) section')!;
+      const input = card.querySelector<HTMLInputElement>('#kiriof-google-maps-key')!;
+      const saved = card.querySelector<HTMLInputElement>('#kiriof-google-maps-saved-key')!;
+      const details = document.getElementById(input.getAttribute('aria-describedby')!)!;
       const frame = card.querySelector<HTMLIFrameElement>('iframe')!;
-      const reference = document.querySelector('section[aria-labelledby="kiriof-region-cache-title"]')!;
-      const cardStyle = getComputedStyle(card), referenceStyle = getComputedStyle(reference);
-      const title = getComputedStyle(card.querySelector('h2')!), referenceTitle = getComputedStyle(reference.querySelector('h2')!);
-      const referenceButton = reference.querySelector('button')!.getBoundingClientRect();
-      return { visiblePreview: frame.getBoundingClientRect().height > 0 && !frame.closest('[inert],[hidden],[aria-hidden="true"]'), noDetails: !card.querySelector('[aria-controls="kiriof-google-maps-details"]'), matchingCard: cardStyle.padding === referenceStyle.padding && cardStyle.borderRadius === referenceStyle.borderRadius && card.getBoundingClientRect().width === reference.getBoundingClientRect().width, matchingTitle: title.fontSize === referenceTitle.fontSize && title.fontWeight === referenceTitle.fontWeight && title.lineHeight === referenceTitle.lineHeight, compactControls: [...card.querySelectorAll('button')].every(node => { const rect = node.getBoundingClientRect(); return rect.height >= 24 && rect.width >= 24 && rect.height <= referenceButton.height; }) };
-    })).toEqual({ visiblePreview: true, noDetails: true, matchingCard: true, matchingTitle: true, compactControls: true });
-    expect(await browser.evaluate(() => {
-      const card = document.querySelector('section[aria-labelledby="kiriof-google-maps-title"]')!;
-      const input = card.querySelector<HTMLInputElement>('input')!;
-      const frame = card.querySelector<HTMLIFrameElement>('iframe')!;
-      return { field: !!input.closest('[data-slot="field"]'), group: !!input.closest('[data-slot="input-group"]'), title: frame.title, tiles: !!frame.contentDocument!.querySelector('[aria-label="Synthetic Google map tiles"]'), overflow: [...card.querySelectorAll('input,button,iframe')].some(node => { const r = node.getBoundingClientRect(); return r.left < 0 || r.right > innerWidth + 1; }) };
-    })).toEqual({ field: true, group: true, title: googleMaps.i18n.previewTitle, tiles: true, overflow: false });
-    expect(await browser.evaluate(() => {
-      const card = document.querySelector('section[aria-labelledby="kiriof-google-maps-title"]')!;
-      const input = card.querySelector<HTMLInputElement>('input')!;
-      const group = input.closest('[data-slot="input-group"]')!;
-      const style = getComputedStyle(input);
-      const groupStyle = getComputedStyle(group);
-      const cardStyle = getComputedStyle(card);
+      const control = input.closest('.control')!;
+      const body = card.querySelector(':scope > .body')!;
+      const reference = [...document.querySelectorAll('section')].find(section => section.querySelector('h2')?.textContent === 'Cache')!;
+      const heading = getComputedStyle(card.querySelector('h2')!);
+      const referenceHeading = getComputedStyle(reference.querySelector('h2')!);
       const bounds = card.getBoundingClientRect();
-      return { scope: !!input.closest('.kiriof-shadcn'), inputBorder: style.borderTopWidth, inputBackground: style.backgroundColor, groupBorder: groupStyle.borderTopWidth, cardBackground: cardStyle.backgroundColor, withinCard: [...card.querySelectorAll('[data-slot="alert"],iframe')].every(node => { const r = node.getBoundingClientRect(); return r.left >= bounds.left && r.right <= bounds.right + 1; }) };
-    })).toEqual({ scope: true, inputBorder: '0px', inputBackground: 'rgba(0, 0, 0, 0)', groupBorder: '1px', cardBackground: 'oklch(1 0 0)', withinCard: true });
+      const actions = [...card.querySelectorAll<HTMLButtonElement>('header button')];
+      return {
+        savedMask: saved.value, savedDisabled: saved.disabled,
+        detailsVisible: details.getBoundingClientRect().height > 0,
+        detailsText: details.textContent,
+        nativeField: input.classList.contains('woopify-input'),
+        inputBorder: getComputedStyle(input).borderTopWidth,
+        inputShadow: getComputedStyle(input).boxShadow,
+        controlShadow: getComputedStyle(control).boxShadow !== 'none',
+        cardBackground: getComputedStyle(body).backgroundColor,
+        matchingTitle: heading.fontSize === referenceHeading.fontSize && heading.fontWeight === referenceHeading.fontWeight,
+        iconActions: actions.filter(button => button.hasAttribute('aria-label')).map(button => ({ label: button.getAttribute('aria-label'), text: button.textContent?.trim(), icon: !!button.querySelector('svg') })),
+        controlsUsable: actions.every(button => { const rect = button.getBoundingClientRect(); return rect.width >= 24 && rect.height >= 24; }),
+        visiblePreview: frame.getBoundingClientRect().height > 0 && !frame.closest('[inert],[hidden],[aria-hidden="true"]'),
+        title: frame.title, tiles: !!frame.contentDocument!.querySelector('[aria-label="Synthetic Google map tiles"]'),
+        controlsFit: [...card.querySelectorAll('input,button,iframe,[role="status"],[role="alert"]')].every(node => { const rect = node.getBoundingClientRect(); return rect.left >= bounds.left && rect.right <= bounds.right + 1; }),
+        pageOverflow: document.documentElement.scrollWidth > innerWidth,
+      };
+    })).toEqual({ savedMask: mask(savedKey), savedDisabled: true, detailsVisible: true, detailsText: `${googleMaps.i18n.placeholder} ${googleMaps.i18n.keyHint}`, nativeField: true, inputBorder: '0px', inputShadow: 'none', controlShadow: true, cardBackground: 'rgb(255, 255, 255)', matchingTitle: true, iconActions: [{ label: googleMaps.i18n.remove, text: '', icon: true }, { label: googleMaps.i18n.checkAgain, text: '', icon: true }], controlsUsable: true, visiblePreview: true, title: googleMaps.i18n.previewTitle, tiles: true, controlsFit: true, pageOverflow: false });
     expect(await browser.evaluate(() => document.body.innerHTML)).not.toContain(savedKey);
     expect(await browser.evaluate(() => {
       const canvas = document.createElement('canvas'); canvas.width = canvas.height = 1;
@@ -178,12 +179,12 @@ for (const width of [320, 390, 768, 1280]) {
         const channels = [...context.getImageData(0, 0, 1, 1).data].slice(0, 3).map(value => { const channel = value / 255; return channel <= 0.04045 ? channel / 12.92 : ((channel + 0.055) / 1.055) ** 2.4; });
         return channels[0] * 0.2126 + channels[1] * 0.7152 + channels[2] * 0.0722;
       }
-      const foreground = luminance(getComputedStyle(document.querySelector('[data-kiriof-google-maps-check] p')!).color);
-      const background = luminance(getComputedStyle(document.querySelector('section[aria-labelledby="kiriof-google-maps-title"]')!).backgroundColor);
+      const foreground = luminance(getComputedStyle(document.querySelector('[data-kiriof-google-maps-check]')!).color);
+      const background = luminance(getComputedStyle(document.querySelector('form:has(#kiriof-google-maps-key) section > .body')!).backgroundColor);
       return (Math.max(foreground, background) + 0.05) / (Math.min(foreground, background) + 0.05) >= 4.5;
     })).toBe(true);
     await app.screenshot(`google-maps-browser-check-${width}`);
-    await expect(browser.locator(cardSelector)).toContainText(googleMaps.i18n.browserCheckGuidance);
+    await expect(browser.locator(cardSelector)).toContainText(googleMaps.i18n.guidance);
     expect(await browser.evaluate(() => {
       const frame = document.querySelector<HTMLIFrameElement>('[data-kiriof-google-maps-probe]')!;
       return { tabIndex: frame.getAttribute('tabindex'), frameHeight: frame.getBoundingClientRect().height, statusVisible: frame.contentDocument!.querySelector('#kiriof-google-maps-check-status')!.getBoundingClientRect().height > 1 };
@@ -191,13 +192,13 @@ for (const width of [320, 390, 768, 1280]) {
     await browser.locator('#kiriof-google-maps-key').fill(replacement);
     // Native keyboard traversal must reach the reveal control, not submit/save.
     await browser.keyboard.press('Tab'); await browser.keyboard.press('Enter');
-    await expect(screen.getByRole('button', { name: 'Hide key', exact: true })).toBeVisible();
+    await expect(screen.getByRole('button', { name: 'Hide password', exact: true })).toBeVisible();
     expect(await browser.evaluate(() => document.querySelector<HTMLInputElement>('#kiriof-google-maps-key')!.type)).toBe('text');
     await browser.keyboard.press('Enter');
-    await expect(screen.getByRole('button', { name: 'Show key', exact: true })).toBeVisible();
+    await expect(screen.getByRole('button', { name: 'Show password', exact: true })).toBeVisible();
     expect(await browser.evaluate(() => {
       document.documentElement.style.fontSize = '200%';
-      const card = document.querySelector('section[aria-labelledby="kiriof-google-maps-title"]')!;
+      const card = document.querySelector('form:has(#kiriof-google-maps-key) section')!;
       const bounds = card.getBoundingClientRect();
       return { overflow: card.scrollWidth > card.clientWidth, controlsFit: [...card.querySelectorAll('input,button,iframe')].every(node => { const rect = node.getBoundingClientRect(); return rect.left >= bounds.left && rect.right <= bounds.right; }) };
     })).toEqual({ overflow: false, controlsFit: true });
@@ -212,16 +213,32 @@ for (const mode of ['auth', 'network'] as const) {
     await app.open('/wp-admin/admin.php?page=kiriminaja-setting&section=technical');
     const text = mode === 'auth' ? googleMaps.i18n.browserFailed : googleMaps.i18n.browserNetwork;
     await expect(browser.locator(checkSelector)).toHaveText(text);
-    expect(await browser.evaluate(() => document.querySelector('[data-kiriof-google-maps-check]')!.getAttribute('role'))).toBe('alert');
-    expect(await browser.evaluate(() => {
-      const status = document.querySelector('[data-kiriof-google-maps-check]')!;
-      const card = document.querySelector('section[aria-labelledby="kiriof-google-maps-title"]')!;
-      return { statusWidth: status.getBoundingClientRect().width > card.getBoundingClientRect().width * 0.8, overflow: document.documentElement.scrollWidth > innerWidth, overflowing: [...document.querySelectorAll('body *')].filter(node => node.getBoundingClientRect().right > innerWidth + 1).slice(0, 12).map(node => ({ tag: node.tagName, class: node.className, width: node.getBoundingClientRect().width, right: node.getBoundingClientRect().right })) };
-    })).toEqual({ statusWidth: true, overflow: false, overflowing: [] });
+    expect(await browser.evaluate(() => document.querySelector('[data-kiriof-google-maps-check] [role="alert"]')!.getAttribute('role'))).toBe('alert');
     await screen.getByRole('button', { name: googleMaps.i18n.checkAgain, exact: true }).click();
     await expect(browser.locator(checkSelector)).toHaveText(text);
     expect(fixture.frames).toHaveLength(2); expect(fixture.googleRequests).toHaveLength(2);
     expect(new URL(fixture.frames[0]).searchParams.get('channel')).not.toBe(new URL(fixture.frames[1]).searchParams.get('channel'));
+    expect(await browser.evaluate(() => {
+      const status = document.querySelector('[data-kiriof-google-maps-check]')!;
+      const card = document.querySelector('form:has(#kiriof-google-maps-key) section')!;
+      const bounds = card.getBoundingClientRect();
+      // Cache tables deliberately scroll horizontally; only actual document overflow
+      // and the Maps card/form contents must fit, even when a shell clips overflow.
+      const form = card.closest('form')!;
+      const overflowing = [form, card, ...card.querySelectorAll('*')]
+        .filter(node => {
+          const rect = node.getBoundingClientRect();
+          return rect.width > 0 && (rect.left < bounds.left - 1 || rect.right > bounds.right + 1);
+        })
+        .map(node => ({ tag: node.tagName, class: node.className, width: node.getBoundingClientRect().width, right: node.getBoundingClientRect().right }));
+      return {
+        statusWidth: status.getBoundingClientRect().width > bounds.width * 0.8,
+        overflow: document.documentElement.scrollWidth > innerWidth,
+        cardOverflow: card.scrollWidth > card.clientWidth,
+        cardFits: bounds.left >= 0 && bounds.right <= innerWidth,
+        overflowing,
+      };
+    })).toEqual({ statusWidth: true, overflow: false, cardOverflow: false, cardFits: true, overflowing: [] });
     expect(fixture.bodies).toEqual([]); expect(fixture.unexpected).toEqual([]);
   });
 }

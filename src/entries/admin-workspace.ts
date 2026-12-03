@@ -1,11 +1,14 @@
 import { mount, unmount } from 'svelte';
+import '../lib/woopify-icons';
 import type { Component } from 'svelte';
+import AdminLayout from '../lib/workspace/AdminLayout.svelte';
+import type { LayoutPage } from '../lib/workspace/types';
 import type { SettingsAppBootstrap } from '../lib/settings/types';
 import type { PaymentsBootstrap } from '../lib/payments/types';
 import type { PickupDetailBootstrap } from '../lib/pickup-detail/types';
 import type { TransactionsBootstrap } from '../lib/transactions/types';
 import type { TransactionDetailBootstrap } from '../lib/transaction-detail/types';
-import '../styles/toolbar.css';
+import '../styles/admin-workspace.css';
 import '../styles/admin-list.css';
 import '../styles/payments-list.css';
 import '../styles/settings-root.css';
@@ -94,6 +97,7 @@ const loaders = {
 };
 
 let mounted: MountedComponent[] = [];
+let mountedRoute: WorkspaceRoute | null = null;
 let controller: AbortController | null = null;
 let activeShell: HTMLElement | null = null;
 let navigationSequence = 0;
@@ -214,12 +218,6 @@ function parsePayload<T>(source: ParentNode, route: RouteDefinition): T {
   return JSON.parse(payload) as T;
 }
 
-async function clearMounted(): Promise<void> {
-  const components = mounted;
-  mounted = [];
-  await Promise.all(components.map((component) => unmount(component)));
-}
-
 function clearBootSkeleton(host: HTMLElement): void {
   // Server-rendered placeholder (templates/_workspace-boot.php) keeps the WP
   // content area from flashing blank. Remove it only after mounting succeeds.
@@ -258,64 +256,58 @@ async function render(
     host.isConnected &&
     shell === activeShell &&
     !!shell?.contains(host);
-  let components: MountedComponent[];
-
-  if (route.route === 'transactions') {
-    const bootstrap = parsePayload<TransactionsBootstrap>(source, route);
-    const { default: TransactionsApp } = await loaders.transactions();
-    if (!isCurrent()) return false;
-    components = [
-      mount(TransactionsApp, { target: host, props: { bootstrap, onNavigate: navigate } }),
-    ];
-  } else if (route.route === 'payments') {
-    const bootstrap = parsePayload<PaymentsBootstrap>(source, route);
-    const { default: PaymentsList } = await loaders.payments();
-    if (!isCurrent()) return false;
-    components = [
-      mount(PaymentsList, {
-        target: host,
-        props: { initialBootstrap: bootstrap, onNavigate: navigate },
-      }),
-    ];
-  } else if (route.route === 'transaction-detail') {
-    const bootstrap = parsePayload<TransactionDetailBootstrap>(source, route);
-    const { default: TransactionDetail } = await loaders['transaction-detail']();
-    if (!isCurrent()) return false;
-    components = [
-      mount(TransactionDetail, {
-        target: host,
-        props: {
-          bootstrap,
-          onNavigate: navigate,
-          openAdjustDeficit: url.searchParams.get('adjust_deficit') === '1',
-        },
-      }),
-    ];
-  } else if (route.route === 'pickup-detail') {
-    const bootstrap = parsePayload<PickupDetailBootstrap>(source, route);
-    const { default: PickupDetail } = await loaders['pickup-detail']();
-    if (!isCurrent()) return false;
-    components = [
-      mount(PickupDetail, { target: host, props: { bootstrap, onNavigate: navigate } }),
-    ];
-  } else {
+  let page: LayoutPage;
+  if (route.route === 'settings') {
     const bootstrap = parsePayload<SettingsAppBootstrap>(source, route);
-    const { default: SettingsSection } = await loaders.settings(bootstrap.view);
+    const { default: component } = await loaders.settings(bootstrap.view);
     if (!isCurrent()) return false;
-    // The bootstrap discriminant selects the matching section module above.
-    components = [
-      mount(SettingsSection as Component<{ bootstrap: SettingsAppBootstrap }>, {
-        target: host,
-        props: { bootstrap },
-      }),
-    ];
+    page = {
+      component: component as Component<any>,
+      props: { bootstrap },
+      toolbar: bootstrap.toolbar,
+      key: `${route.route}:${bootstrap.view}:${navigationId}`,
+    };
+  } else {
+    const bootstrap = parsePayload<
+      TransactionsBootstrap | PaymentsBootstrap | TransactionDetailBootstrap | PickupDetailBootstrap
+    >(source, route);
+    const { default: component } = await loaders[route.route]();
+    if (!isCurrent()) return false;
+    const props =
+      route.route === 'payments'
+        ? { initialBootstrap: bootstrap, onNavigate: navigate }
+        : {
+            bootstrap,
+            onNavigate: navigate,
+            ...(route.route === 'transaction-detail'
+              ? { openAdjustDeficit: url.searchParams.get('adjust_deficit') === '1' }
+              : {}),
+          };
+    page = {
+      component: component as Component<any>,
+      props,
+      toolbar: bootstrap.toolbar,
+      key: `${route.route}:${navigationId}`,
+    };
   }
-
-  if (!isCurrent()) {
-    await Promise.all(components.map((component) => unmount(component)));
-    return false;
+  const layout = mounted[0] as MountedComponent & {
+    updatePage?: (page: LayoutPage) => Promise<void>;
+  };
+  if (typeof layout?.updatePage === 'function') {
+    await layout.updatePage(page);
+  } else {
+    const component = mount(AdminLayout, {
+      target: host,
+      props: { initialPage: page, onNavigate: navigate },
+    });
+    if (!isCurrent()) {
+      await unmount(component);
+      return false;
+    }
+    mounted = [component];
   }
-  mounted = components;
+  if (!isCurrent()) return false;
+  mountedRoute = route.route;
   if (route.route === 'payments') shell?.classList.add('kiriof-payments-page--enhanced');
   clearBootSkeleton(host);
   host.removeAttribute('aria-busy');
@@ -327,7 +319,7 @@ function isWorkspaceUrl(value: string | URL): value is string | URL {
   const url = new URL(value, window.location.href);
   return (
     url.origin === window.location.origin &&
-    url.pathname === window.location.pathname &&
+    url.pathname === new URL('admin.php', window.location.href).pathname &&
     workspacePages.has(url.searchParams.get('page') ?? '')
   );
 }
@@ -343,7 +335,14 @@ function syncPluginMenu(source: Document): void {
   if (currentSubmenu && nextSubmenu) currentSubmenu.replaceWith(nextSubmenu.cloneNode(true));
 }
 
-async function navigate(value: string | URL, push = true): Promise<void> {
+async function navigate(value: string | URL, push = true, guarded = false): Promise<void> {
+  const currentPage = mounted[0] as MountedComponent & {
+    guardNavigation?: (navigate: () => Promise<void>) => Promise<boolean>;
+  };
+  if (!guarded && typeof currentPage?.guardNavigation === 'function') {
+    await currentPage.guardNavigation(() => navigate(value, push, true));
+    return;
+  }
   const url = new URL(value, window.location.href);
   if (!isWorkspaceUrl(url)) {
     startLoadingIndicator();
@@ -377,12 +376,52 @@ async function navigate(value: string | URL, push = true): Promise<void> {
       await loaders[route.route]();
     }
     if (navigationId !== navigationSequence || navigationController.signal.aborted) return;
-    await clearMounted();
-    if (navigationId !== navigationSequence || navigationController.signal.aborted) return;
-    const replacement = nextShell.cloneNode(true) as HTMLElement;
-    activeShell?.replaceWith(replacement);
-    activeShell = replacement;
-    if (!(await render(document, route, url, navigationId))) return;
+    const current = mounted[0] as MountedComponent & {
+      updateBootstrap?: (bootstrap: TransactionsBootstrap | PaymentsBootstrap) => Promise<void>;
+      canUpdateBootstrap?: () => boolean;
+    };
+    const reuseList =
+      mountedRoute === route.route &&
+      (route.route === 'transactions' || route.route === 'payments') &&
+      typeof current?.updateBootstrap === 'function' &&
+      current.canUpdateBootstrap?.() === true;
+    if (reuseList) {
+      await current.updateBootstrap!(
+        parsePayload<TransactionsBootstrap | PaymentsBootstrap>(nextDocument, route),
+      );
+      const payload = activeShell?.querySelector(route.payload);
+      if (payload) payload.textContent = nextDocument.querySelector(route.payload)!.textContent;
+    } else {
+      // Keep the server host and native AppRoot intact; only the routed child changes.
+      // render() resolves its page against the retained host, not the detached fetched shell.
+      const nextPayload = nextDocument.querySelector(route.payload)!;
+      let payload = activeShell?.querySelector<HTMLScriptElement>(
+        'script[type="application/json"]',
+      );
+      if (!payload) {
+        payload = document.createElement('script');
+        payload.type = 'application/json';
+        activeShell?.append(payload);
+      }
+      for (const name of payload
+        .getAttributeNames()
+        .filter((name) => name.startsWith('data-kiriof-')))
+        payload.removeAttribute(name);
+      const payloadAttribute = route.payload.slice(1, -1);
+      payload.setAttribute(payloadAttribute, '');
+      payload.textContent = nextPayload.textContent;
+      const host =
+        activeShell?.querySelector<HTMLElement>('.is-mounted') ??
+        routes
+          .map((definition) => activeShell?.querySelector<HTMLElement>(definition.root))
+          .find((element) => Boolean(element));
+      if (!host) throw new Error('Missing mounted workspace host.');
+      for (const definition of routes) host.removeAttribute(definition.root.slice(1, -1));
+      host.setAttribute(route.root.slice(1, -1), '');
+      for (const definition of routes) activeShell?.removeAttribute(definition.shell.slice(1, -1));
+      activeShell?.setAttribute(route.shell.slice(1, -1), '');
+      if (!(await render(document, route, url, navigationId))) return;
+    }
     if (navigationId !== navigationSequence || navigationController.signal.aborted) return;
     syncPluginMenu(nextDocument);
     document.title = nextDocument.title || document.title;
@@ -390,7 +429,7 @@ async function navigate(value: string | URL, push = true): Promise<void> {
       url.searchParams.delete('adjust_deficit');
       history.pushState({ kiriofWorkspace: true }, '', url);
     }
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    if (!reuseList) window.scrollTo({ top: 0, behavior: 'smooth' });
   } catch (error) {
     if (navigationId === navigationSequence && (error as Error).name !== 'AbortError')
       window.location.assign(url);
@@ -410,7 +449,8 @@ function clickIsNavigable(event: MouseEvent, anchor: HTMLAnchorElement): boolean
     !event.ctrlKey &&
     !event.shiftKey &&
     !event.altKey &&
-    !anchor.target &&
+    (!anchor.target || anchor.target === '_self') &&
+    !anchor.hasAttribute('data-native-navigation') &&
     !anchor.hasAttribute('download')
   );
 }
@@ -477,4 +517,10 @@ async function start(): Promise<void> {
   }
 }
 
-void start();
+// A cache-busted entry URL must not install another router or mount a second app.
+const workspaceOwner = Symbol.for('kiriof.admin-workspace.started');
+const workspaceWindow = window as unknown as Record<symbol, boolean>;
+if (!workspaceWindow[workspaceOwner]) {
+  workspaceWindow[workspaceOwner] = true;
+  void start();
+}

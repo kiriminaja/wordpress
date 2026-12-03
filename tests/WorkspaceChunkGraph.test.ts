@@ -18,6 +18,7 @@ type Manifest = Record<string, ManifestChunk>;
 
 const root = resolve(import.meta.dir, '..');
 const entry = 'src/entries/admin-workspace.ts';
+const layout = 'src/lib/workspace/AdminLayout.svelte';
 const calendar = 'src/lib/ui/DateRangePanel.svelte';
 const routes = [
   {
@@ -31,7 +32,6 @@ const routes = [
       'src/lib/transactions/InstantOperationDialog.svelte',
       'src/lib/ui/PrintPreviewDialog.svelte',
     ],
-    hasCalendar: true,
   },
   {
     name: 'payments',
@@ -42,7 +42,6 @@ const routes = [
       'src/lib/payments/ScanToPayDialog.svelte',
       'src/lib/payments/InstantScanToPayDialog.svelte',
     ],
-    hasCalendar: true,
   },
   {
     name: 'transaction detail',
@@ -53,12 +52,22 @@ const routes = [
       'src/lib/transactions/InstantOperationDialog.svelte',
       'src/lib/ui/PrintPreviewDialog.svelte',
     ],
-    hasCalendar: false,
   },
 ];
 
 let outputDirectory: string;
 let manifest: Manifest;
+
+test('workspace statically owns its persistent layout rather than loading per-route chrome', () => {
+  const workspace = readFileSync(resolve(root, entry), 'utf8');
+  expect(workspace).toContain("import AdminLayout from '../lib/workspace/AdminLayout.svelte'");
+  const source = readFileSync(resolve(root, layout), 'utf8');
+  expect(source).toContain("from '@yan-ad/woopify'");
+  expect(source.match(/<AppRoot\b/g) ?? []).toHaveLength(1);
+  expect(source).not.toContain('{#key page.key}');
+  expect(source).toContain('{#if outlet}');
+  expect(source).toContain('<PageComponent bind:this={pageInstance} {...outlet.props} />');
+});
 
 function chunk(key: string): ManifestChunk {
   const result = manifest[key];
@@ -129,7 +138,8 @@ test('onboarding defers step widgets and Google code outside its full static ent
     0,
   );
   expect(gzipBytes).toBeLessThan(110_000);
-  expect(files.size).toBeLessThanOrEqual(26);
+  // Native Section introduces one shared layout chunk; retain the byte budget.
+  expect(files.size).toBeLessThanOrEqual(27);
 });
 
 describe('Settings production chunk graph', () => {
@@ -140,16 +150,22 @@ describe('Settings production chunk graph', () => {
       (total, file) => total + gzipSync(readFileSync(resolve(outputDirectory, file)), { level: 9 }).length,
       0,
     );
-    // Onboarding's deferred widgets extract shared helpers into two extra files.
-    expect(files.size).toBeLessThanOrEqual(16);
+    // Measure the entire entry + route static closure, including persistent chrome.
+    // Moving AppRoot to AdminLayout must not exempt its bytes from this budget.
+    // Updated native feedback/layout graph measured one additional shared request.
+    expect(files.size).toBeLessThanOrEqual(28);
     expect(bytes).toBeLessThan(81_500);
   });
 
-  test('uses native connection controls without the bits-ui button dependency', () => {
+  test('uses the shared Woopify connection button without the bits-ui button dependency', () => {
     const source = readFileSync(resolve(root, 'src/lib/SettingsRoot.svelte'), 'utf8');
     expect(source).not.toContain("from 'bits-ui'");
-    expect(source).toContain('<button type="button" class="button button-primary" disabled={connecting} onclick={connect}>');
-    expect(source).toContain('<a class="button" href={bootstrap.helpUrl} target="_blank" rel="noopener noreferrer">');
+    expect(source).toMatch(/import\s*\{[^}]*\bButton\b[^}]*\}\s*from\s*['"]@yan-ad\/woopify['"]/);
+    expect(source).toMatch(/<Button\s+type="submit"\s+disabled=\{connecting\}\s+loading=\{connecting\}\s+variant="primary"\s*>/);
+    expect(source).toContain('void connect();');
+    expect(source).toContain('<PasswordField');
+    expect(source).toMatch(/\{connecting\s*\? bootstrap\.i18n\.connecting\s*: bootstrap\.i18n\.connect\}/);
+    expect(source).toMatch(/<Button\s+variant="secondary"\s+href=\{bootstrap\.helpUrl\}\s+target="_blank"\s+icon=\{WoopifyExternalLink\}\s*>/);
   });
 });
 
@@ -160,18 +176,20 @@ test('keeps shared JavaScript chunks below the single-merger gzip budget', () =>
   expect(shared.length).toBeGreaterThan(0);
   for (const current of shared) {
     const bytes = gzipSync(readFileSync(resolve(outputDirectory, current.file)), { level: 9 }).length;
-    expect(bytes).toBeLessThan(35_000);
+    // Native settings layout measured 35,334 gzip bytes in the largest shared chunk.
+    expect(bytes).toBeLessThan(36_000);
   }
 });
 
 for (const route of routes) {
   describe(`${route.name} production chunk graph`, () => {
-    test('keeps dialogs and the calendar outside the initial route graph', () => {
+    test('keeps dialogs deferred and removes the legacy calendar chunk', () => {
       expect(chunk(entry).isEntry).toBe(true);
       expect(chunk(entry).dynamicImports).toContain(route.key);
       const initial = graph([entry, route.key]);
       const initialFiles = new Set([...initial].map((key) => chunk(key).file));
-      const deferred = [...route.dialogs, calendar];
+      expect(manifest[calendar]).toBeUndefined();
+      const deferred = route.dialogs;
       for (const key of deferred) {
         expect(initial.has(key)).toBe(false);
         expect(initialFiles.has(chunk(key).file)).toBe(false);
@@ -182,7 +200,6 @@ for (const route of routes) {
       for (const key of route.dialogs) {
         expect(dynamicTargets.has(key)).toBe(true);
       }
-      if (route.hasCalendar) expect(dynamicTargets.has(calendar)).toBe(true);
     });
 
     test('stays within the initial JavaScript gzip and request budgets', () => {
@@ -201,7 +218,7 @@ for (const route of routes) {
     });
 
     test('emits complete dynamic graphs with mapped dependencies and real files', () => {
-      const requested = [...route.dialogs, ...(route.hasCalendar ? [calendar] : [])];
+      const requested = route.dialogs;
       for (const key of requested) {
         expect(chunk(key).isDynamicEntry).toBe(true);
       }

@@ -1,7 +1,11 @@
 <?php
 /** Isolated production view-model execution with WordPress/service collaborators stubbed. */
+namespace Automattic\WooCommerce\Utilities {
+    class OrderUtil {
+        public static function custom_orders_table_usage_is_enabled(): bool { return $GLOBALS['admin_date_hpos'] ?? false; }
+    }
+}
 namespace KiriminAjaOfficial\Services {
-    function get_option( $name, $default = '' ) { return $default; }
     class ShipmentLocationService {
         public function repository() { return new class { public function getAll($active): array { return []; } }; }
     }
@@ -28,7 +32,7 @@ namespace {
         return in_array(strtolower((string) parse_url($url, PHP_URL_SCHEME)), $protocols ?? ['http', 'https'], true) ? $url : '';
     }
     function wp_create_nonce($action): string { return 'nonce'; }
-    function wp_date($format, $timestamp, $timezone = null): string { return date($format, $timestamp); }
+    require __DIR__ . '/admin-date-stubs.php';
     function kiriof_helper() {
         return new class extends \KiriminAjaOfficial\Base\Helper {
             public function __construct() {}
@@ -43,6 +47,7 @@ namespace {
     require ABSPATH . 'inc/Services/ShipmentDetailPayment.php';
     require ABSPATH . 'inc/Services/ShipmentDetailAmounts.php';
     require ABSPATH . 'inc/Services/InstantDeliveryStatus.php';
+    require ABSPATH . 'inc/Services/AdminDateFormatter.php';
     // Load the production static lifecycle guards; no repository instance is needed.
     require ABSPATH . 'inc/Services/InstantShipmentState.php';
     require ABSPATH . 'inc/Services/InstantTrackingPresentation.php';
@@ -51,6 +56,7 @@ namespace {
     require ABSPATH . 'inc/Services/TransactionProcessServices/RecipientDataResolver.php';
     require ABSPATH . 'inc/Services/InstantShipmentContext.php';
     require ABSPATH . 'inc/Services/InstantLabelService.php';
+    require ABSPATH . 'inc/Services/ShipmentActionEligibility.php';
     require ABSPATH . 'inc/Services/TransactionListViewModelFactory.php';
     require ABSPATH . 'inc/Services/TransactionDetailPageData.php';
     function wc_get_order($id) {
@@ -60,12 +66,15 @@ namespace {
 
     function renderTransactionFixture(array $payload): array {
         global $fixture_order;
+        $GLOBALS['admin_date_options'] = $payload['date_options'] ?? [];
+        $GLOBALS['admin_date_hpos'] = $payload['hpos'] ?? false;
         // Keep legacy display-only cases orderless. Return the same fake on every
         // lookup: the factory and real label guard independently load the WC order.
         $fixture_order = isset($payload['wc_order']) && is_array($payload['wc_order'])
             ? new class($payload['wc_order']) {
                 public function __construct(private array $data) {}
                 public function get_status(): string { return $this->data['status'] ?? 'processing'; }
+                public function get_date_created() { return empty($this->data['date_created']) ? null : new \DateTimeImmutable($this->data['date_created']); }
                 public function is_paid(): bool { return $this->data['paid'] ?? false; }
                 public function get_address($type): array { return $this->data['address'] ?? []; }
                 public function get_meta($key, $single = true): string { return ''; }
@@ -94,7 +103,7 @@ namespace {
             $data = new \KiriminAjaOfficial\Services\TransactionDetailPageData();
             return ($payload['mode'] === 'fallback' ? $data->prepareFallback($row, 'Test fallback') : $data->prepare($row))['transaction'];
         }
-        return (new \KiriminAjaOfficial\Services\TransactionListViewModelFactory())->createRows([$row], 'all')[0];
+        return (new \KiriminAjaOfficial\Services\TransactionListViewModelFactory())->createRows([$row], $payload['status_filter'] ?? 'all')[0];
     }
 
     // Each render creates fresh services and resets the only mutable fixture

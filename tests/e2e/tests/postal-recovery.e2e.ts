@@ -25,7 +25,7 @@ function reactSource() {
   if (reactBundle) return reactBundle;
   const dir = mkdtempSync(tmpdir() + '/kiriof-postal-react-');
   try {
-    writeFileSync(dir + '/entry.js', `import * as React from ${JSON.stringify(root + 'node_modules/react/index.js')};import {createRoot} from ${JSON.stringify(root + 'node_modules/react-dom/client.js')};import {createPortal} from ${JSON.stringify(root + 'node_modules/react-dom/index.js')};window.__React={...React,createPortal};window.__createRoot=createRoot;`);
+    writeFileSync(dir + '/entry.js', `import * as React from ${JSON.stringify(root + 'node_modules/react/index.js')};import {createRoot} from ${JSON.stringify(root + 'node_modules/react-dom/client.js')};import {createPortal,flushSync} from ${JSON.stringify(root + 'node_modules/react-dom/index.js')};window.__React={...React,createPortal};window.__createRoot=createRoot;window.__flushSync=flushSync;`);
     execFileSync('bun', ['build', dir + '/entry.js', '--target=browser', '--outfile=' + dir + '/bundle.js']);
     return reactBundle = readFileSync(dir + '/bundle.js', 'utf8');
   } finally { rmSync(dir, { recursive: true, force: true }); }
@@ -63,12 +63,15 @@ function html() {
       R.createElement('div',{id:'shipping-fields',className:'wc-block-checkout__shipping-fields'},R.createElement('div',{className:'wc-block-components-address-address-wrapper'+(editing?' is-editing':'')},R.createElement('div',{className:'wc-block-components-address-card'},R.createElement('p',null,'Test Buyer, Jalan Palagan 12, Sleman, 55581'),R.createElement('button',{type:'button',className:'wc-block-components-address-card__edit','aria-controls':'shipping','aria-expanded':String(editing),onClick:()=>setEditing(!editing)},editing?'Done':'Edit')))),
       R.createElement('div',{id:'billing-fields',className:'wc-block-checkout__billing-fields'},R.createElement('label',null,R.createElement('input',{id:'same-billing',type:'checkbox',defaultChecked:false,onChange:async event=>{window.__trusted.push(event.nativeEvent.isTrusted);window.__customerBusy=true;emit();const response=await fetch('/billing-rates');const result=await response.json();window.__cart={...window.__cart,billingAddress:{...window.__cart.shippingAddress},shippingRates:[{package_id:3,shipping_rates:rates.map(rate=>({...rate,selected:rate.rate_id===result.rate}))}]};window.__customerBusy=false;emit();}}),'Use same address for billing')),
       R.createElement('fieldset',{className:'wc-block-components-shipping-rates-control__package'},window.__cart.shippingRates[0].shipping_rates.map(rate=>R.createElement('label',{key:rate.rate_id},R.createElement('input',{type:'radio',name:'shipping',value:rate.rate_id,checked:rate.selected,onChange:event=>{window.__trusted.push(event.nativeEvent.isTrusted);window.__selectRate(rate.rate_id);}}),rate.label))));}
-    window.__createRoot(document.querySelector('#native')).render(R.createElement(NativeCheckout));`,
+    // Commit Woo's native shell before the plugin discovers its address boundary.
+    window.__flushSync(()=>window.__createRoot(document.querySelector('#native')).render(R.createElement(NativeCheckout)));`,
     script('assets/buyer/js/kiriof-checkout-session.js'),
 
 
     script('assets/buyer/js/kiriof-buyer-checkout.js'),
-    `window.__createRoot(document.querySelector('#district')).render(R.createElement(window.__District));window.__createRoot(document.querySelector('#fallback')).render(R.createElement(window.__Fallback));`,
+    // Mount both registered controls in one committed host render. Concurrent root
+    // scheduling must not consume the production two-second registration deadline.
+    `window.__flushSync(()=>{window.__createRoot(document.querySelector('#district')).render(R.createElement(window.__District));window.__createRoot(document.querySelector('#fallback')).render(R.createElement(window.__Fallback));});`,
   ])}</body></html>`;
 }
 
@@ -235,9 +238,9 @@ for (const failure of ['empty', 'http503', 'malformed', 'invalidrows'] as const)
       // Opening after a completed successful retry is not another retry.
       await browser.locator('.wc-block-components-address-card__edit').click();
     }
-    await expect.poll(() => browser.evaluate(() => document.querySelector<HTMLSelectElement>('.kiriof-buyer-district select')?.value)).toBe('46310');
-    await expect(browser.locator('.kiriof-buyer-district select')).toContainText(label);
-    expect(await browser.evaluate(() => document.querySelector<HTMLSelectElement>('.kiriof-buyer-district select')!.selectedOptions[0].textContent)).toBe(label);
+    await expect.poll(() => browser.evaluate(() => document.querySelector<HTMLSelectElement>('#district .kiriof-buyer-district select')?.value)).toBe('46310');
+    await expect(browser.locator('#district .kiriof-buyer-district select')).toContainText(label);
+    expect(await browser.evaluate(() => document.querySelector<HTMLSelectElement>('#district .kiriof-buyer-district select')!.selectedOptions[0].textContent)).toBe(label);
     await expect.poll(() => state.writes.length).toBe(1);
     expect(state.requests).toEqual([
       ...initialRequests,
@@ -260,7 +263,7 @@ for (const failure of ['empty', 'http503', 'malformed', 'invalidrows'] as const)
       await expect(card).toContainText('Pin location saved');
       await expect(card).not.toContainText(message);
       await browser.locator('.wc-block-components-address-card__edit').click();
-      await expect(browser.locator('.kiriof-buyer-district select')).toBeVisible();
+      await expect(browser.locator('#district .kiriof-buyer-district select')).toBeVisible();
     }
     await expect(browser.locator('#shipping-error')).toContainText(shippingMessage);
     expect(await review(browser)).toEqual({ version: 1, packages: [{ package_id: '3', rate_id: cargo }] });

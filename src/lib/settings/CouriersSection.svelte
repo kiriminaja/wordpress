@@ -1,220 +1,230 @@
 <script lang="ts">
-  import { onDestroy, onMount } from 'svelte';
-  import { Alert, AlertDescription, AlertTitle } from '$lib/components/ui/alert';
-  import { Button } from '$lib/components/ui/button';
-  import { IconAlertCircle, IconCheck, IconLoader2, IconRefresh, IconSearch, IconX } from '@tabler/icons-svelte';
-  import * as InputGroup from '$lib/components/ui/input-group';
-  import CourierServicePicker from '$lib/couriers/CourierServicePicker.svelte';
-  import {
-    initializeSelection,
-    selectionPayload,
-    setAllServices,
-    type Courier,
-    type CourierPayload,
-    type SelectionState,
-  } from '$lib/couriers/selection';
-  import type { CouriersBootstrap } from './types';
-  import Toolbar from '$lib/ui/Toolbar.svelte';
-  import { navigateSettings } from './navigation';
-  import { postWordPressAction } from '$lib/wordpress/ajax';
+    import {
+        Page,
+        Button,
+        Banner,
+        SaveBar,
+        Stack,
+        useToast,
+    } from "@yan-ad/woopify";
+    import { RefreshCw as WoopifyRefresh, CircleAlert } from "@lucide/svelte";
+    import { onDestroy, onMount } from "svelte";
+    import { IconLoader2 } from "@tabler/icons-svelte";
+    import CourierServicePicker from "$lib/couriers/CourierServicePicker.svelte";
+    import {
+        initializeSelection,
+        selectionPayload,
+        type Courier,
+        type CourierPayload,
+        type SelectionState,
+    } from "$lib/couriers/selection";
+    import type { CouriersBootstrap } from "./types";
+    import { postWordPressAction } from "$lib/wordpress/ajax";
 
-  let { bootstrap }: { bootstrap: CouriersBootstrap } = $props();
-  let couriers = $state<Courier[]>([]);
-  const prefix = $props.id();
-  let search = $state('');
-  let selectionState = $state<SelectionState>({ selection: {}, remembered: {} });
-  let loading = $state(true);
-  let loaded = $state(false);
-  let saving = $state(false);
-  let error = $state('');
-  let saveState = $state<'idle' | 'saving' | 'saved' | 'error'>('idle');
-  let failedSelection = $state<SelectionState | undefined>();
-  let requestController: AbortController | undefined;
-  let destroyed = false;
-
-  function sameSelection(left: SelectionState, right: SelectionState): boolean {
-    return couriers.every((courier) => {
-      const leftServices = left.selection[courier.code] ?? [];
-      const rightServices = right.selection[courier.code] ?? [];
-      return (
-        leftServices.length === rightServices.length &&
-        leftServices.every((code) => rightServices.includes(code))
-      );
+    let { bootstrap }: { bootstrap: CouriersBootstrap } = $props();
+    let couriers = $state<Courier[]>([]);
+    let selectionState = $state<SelectionState>({
+        selection: {},
+        remembered: {},
     });
-  }
-
-  async function persist(next: SelectionState): Promise<void> {
-    if (!loaded || loading || saving) return;
-    if (sameSelection(next, selectionState)) return;
-    const previous = selectionState;
-    selectionState = next;
-    saving = true;
-    saveState = 'saving';
-    error = '';
-    failedSelection = undefined;
-    try {
-      await postWordPressAction(
-        'kiriof_store_courier_whitelist',
-        selectionPayload(next.selection, couriers),
-      );
-      if (destroyed) return;
-      saveState = 'saved';
-    } catch (requestError) {
-      if (destroyed) return;
-      selectionState = previous;
-      error = requestError instanceof Error ? requestError.message : bootstrap.i18n.saveFailed;
-      saveState = 'error';
-      failedSelection = next;
-    } finally {
-      if (!destroyed) saving = false;
+    let savedSelection = $state<SelectionState>({
+        selection: {},
+        remembered: {},
+    });
+    let loading = $state(true);
+    let loaded = $state(false);
+    let saving = $state(false);
+    let error = $state("");
+    const toast = useToast();
+    let saveBar: SaveBar | undefined = $state();
+    export async function guardNavigation(
+        navigate: () => void | Promise<void>,
+    ): Promise<boolean> {
+        if (!dirty) {
+            await navigate();
+            return true;
+        }
+        await saveBar?.guardNavigation(() => {});
+        return false;
     }
-  }
+    const dirty = $derived(
+        loaded && !sameSelection(selectionState, savedSelection),
+    );
+    let requestController: AbortController | undefined;
+    let destroyed = false;
 
-  async function loadCouriers(): Promise<void> {
-    if (loaded || saving) return;
-    requestController?.abort();
-    const controller = new AbortController();
-    requestController = controller;
-    loading = true;
-    error = '';
-    try {
-      const response = await postWordPressAction<CourierPayload>(
-        'kiriof_get_courier_whitelist',
-        {},
-        { signal: controller.signal },
-      );
-      if (destroyed || controller.signal.aborted) return;
-      if (!response.data || !Array.isArray(response.data.couriers))
-        throw new Error(bootstrap.i18n.loadFailed);
-      const result = initializeSelection(response.data);
-      couriers = result.couriers;
-      selectionState = result.state;
-      loaded = true;
-    } catch (requestError) {
-      if (destroyed || controller.signal.aborted) return;
-      error = requestError instanceof Error ? requestError.message : bootstrap.i18n.loadFailed;
-    } finally {
-      if (!destroyed && requestController === controller) loading = false;
+    function cloneSelection(state: SelectionState): SelectionState {
+        return {
+            selection: Object.fromEntries(
+                Object.entries(state.selection).map(([code, services]) => [
+                    code,
+                    [...services],
+                ]),
+            ),
+            remembered: Object.fromEntries(
+                Object.entries(state.remembered).map(([code, services]) => [
+                    code,
+                    [...services],
+                ]),
+            ),
+        };
     }
-  }
 
-  function setAll(enabled: boolean): void {
-    if (!loaded || loading || saving) return;
-    void persist(setAllServices(selectionState, couriers, enabled));
-  }
+    function sameSelection(
+        left: SelectionState,
+        right: SelectionState,
+    ): boolean {
+        return couriers.every((courier) => {
+            const leftServices = left.selection[courier.code] ?? [];
+            const rightServices = right.selection[courier.code] ?? [];
+            return (
+                leftServices.length === rightServices.length &&
+                leftServices.every((code) => rightServices.includes(code))
+            );
+        });
+    }
 
-  onMount(() => {
-    void loadCouriers();
-  });
+    async function save(): Promise<boolean> {
+        if (!loaded || loading || saving) return false;
+        if (!dirty) return true;
+        const snapshot = cloneSelection(selectionState);
+        saving = true;
+        const toastId = toast.show(bootstrap.i18n.saving ?? "Saving…", {
+            loading: true,
+        });
+        try {
+            await postWordPressAction(
+                "kiriof_store_courier_whitelist",
+                selectionPayload(snapshot.selection, couriers),
+            );
+            if (destroyed) return false;
+            savedSelection = snapshot;
+            toast.update(toastId, bootstrap.i18n.saved ?? "Saved", {
+                loading: false,
+                isError: false,
+                duration: 5000,
+            });
+            return true;
+        } catch (requestError) {
+            if (destroyed) return false;
+            toast.update(
+                toastId,
+                requestError instanceof Error
+                    ? requestError.message
+                    : bootstrap.i18n.saveFailed,
+                { loading: false, isError: true, duration: 5000 },
+            );
+            return false;
+        } finally {
+            if (!destroyed) saving = false;
+        }
+    }
 
-  onDestroy(() => {
-    destroyed = true;
-    requestController?.abort();
-  });
+    function discard(): boolean {
+        if (saving) return false;
+        selectionState = cloneSelection(savedSelection);
+        toast.show(bootstrap.i18n.discarded ?? "Changes discarded");
+        return true;
+    }
+
+    async function loadCouriers(): Promise<void> {
+        if (loaded || saving) return;
+        requestController?.abort();
+        const controller = new AbortController();
+        requestController = controller;
+        loading = true;
+        error = "";
+        try {
+            const response = await postWordPressAction<CourierPayload>(
+                "kiriof_get_courier_whitelist",
+                {},
+                { signal: controller.signal },
+            );
+            if (destroyed || controller.signal.aborted) return;
+            if (!response.data || !Array.isArray(response.data.couriers))
+                throw new Error(bootstrap.i18n.loadFailed);
+            const result = initializeSelection(response.data);
+            couriers = result.couriers;
+            savedSelection = cloneSelection(result.state);
+            selectionState = cloneSelection(result.state);
+            loaded = true;
+        } catch (requestError) {
+            if (destroyed || controller.signal.aborted) return;
+            error =
+                requestError instanceof Error
+                    ? requestError.message
+                    : bootstrap.i18n.loadFailed;
+        } finally {
+            if (!destroyed && requestController === controller) loading = false;
+        }
+    }
+
+    onMount(() => {
+        void loadCouriers();
+    });
+
+    onDestroy(() => {
+        destroyed = true;
+        requestController?.abort();
+    });
 </script>
 
-<div class="kiriof-shadcn kiriof-couriers-toolbar contents">
-  <Toolbar toolbar={bootstrap.toolbar} onNavigate={navigateSettings}>
-    <InputGroup.Root class="kiriof-couriers-search !h-[34px] !w-full !min-w-0 !bg-background sm:!w-64">
-      <InputGroup.Addon align="inline-start"><IconSearch class="size-4" aria-hidden="true" /></InputGroup.Addon>
-      <InputGroup.Input
-        id={`${prefix}-search`}
-        type="search"
-        bind:value={search}
-        aria-label={bootstrap.i18n.searchCouriers ?? 'Search couriers or services'}
-        placeholder={bootstrap.i18n.searchCouriers ?? 'Search couriers or services'}
-      />
-    </InputGroup.Root>
-    <Button
-      class="kiriof-settings-action-button"
-      disabled={!loaded ||
-        loading ||
-        saving ||
-        couriers.length === 0 ||
-        sameSelection(setAllServices(selectionState, couriers, true), selectionState)}
-      onclick={() => setAll(true)}
-    >
-      <IconCheck class="kiriof-settings-action-button__icon" aria-hidden="true" />
-      <span>{bootstrap.i18n.enableAll}</span>
-    </Button>
-    <Button
-      class="kiriof-settings-action-button"
-      variant="outline"
-      disabled={!loaded ||
-        loading ||
-        saving ||
-        couriers.length === 0 ||
-        sameSelection(setAllServices(selectionState, couriers, false), selectionState)}
-      onclick={() => setAll(false)}
-    >
-      <IconX class="kiriof-settings-action-button__icon" aria-hidden="true" />
-      <span>{bootstrap.i18n.disableAll}</span>
-    </Button>
-  </Toolbar>
-</div>
-<div class="!grid w-full min-w-0 gap-4">
-  {#if loading}
-    <div
-      class="flex min-h-40 flex-col items-center justify-center gap-3 text-sm text-muted-foreground"
-      role="status"
-      aria-live="polite"
-    >
-      <IconLoader2 class="h-6 w-6 animate-spin text-primary" aria-hidden="true" />
-      <span>{bootstrap.i18n.loading}</span>
-    </div>
-  {:else if !loaded}
-    <Alert variant="destructive">
-      <IconAlertCircle aria-hidden="true" />
-      <AlertTitle>{bootstrap.i18n.loadFailed}</AlertTitle>
-      <AlertDescription>{error}</AlertDescription>
-      <Button variant="outline" size="sm" class="mt-3" onclick={loadCouriers}>
-        <IconRefresh class="mr-1.5 h-4 w-4" aria-hidden="true" />
-        {bootstrap.i18n.retry ?? 'Retry'}
-      </Button>
-    </Alert>
-  {:else if couriers.length === 0}
-    <p class="py-8 text-center text-sm text-muted-foreground">{bootstrap.i18n.noCouriers}</p>
-  {:else}
-    <CourierServicePicker
-      {couriers}
-      bind:search
-      showSearch={false}
-      i18n={bootstrap.i18n}
-      state={selectionState}
-      disabled={saving || loading}
-      onChange={(next) => {
-        void persist(next);
-      }}
-    />
-  {/if}
-  {#if error && loaded}
-    <Alert variant="destructive">
-      <IconAlertCircle aria-hidden="true" />
-      <AlertTitle>{bootstrap.i18n.saveFailed}</AlertTitle>
-      <AlertDescription>{error}</AlertDescription>
-      <Button
-        variant="outline"
-        size="sm"
-        class="mt-3"
-        disabled={saving || !failedSelection}
-        onclick={() => failedSelection && persist(failedSelection)}
-      >
-        <IconRefresh class="mr-1.5 h-4 w-4" aria-hidden="true" />
-        {bootstrap.i18n.retry ?? 'Retry'}
-      </Button>
-    </Alert>
-  {/if}
-  <div class="flex items-center gap-2 text-xs text-muted-foreground" aria-live="polite">
-    {#if saveState === 'saving'}
-      <IconLoader2 class="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
-      <span>{bootstrap.i18n.saving ?? 'Saving…'}</span>
-    {:else if saveState === 'saved'}
-      <IconCheck class="h-3.5 w-3.5 text-primary" aria-hidden="true" />
-      <span>{bootstrap.i18n.saved ?? 'Saved'}</span>
-    {:else if saveState === 'error'}
-      <IconAlertCircle class="h-3.5 w-3.5 text-destructive" aria-hidden="true" />
-      <span class="text-destructive">{bootstrap.i18n.saveFailed}</span>
-    {/if}
-    <span>{bootstrap.i18n.autoSave ?? 'Changes are saved automatically.'}</span>
-  </div>
-</div>
+<SaveBar
+    bind:this={saveBar}
+    open={dirty}
+    message={bootstrap.i18n.unsavedChanges ?? "Unsaved changes"}
+    saveLabel={bootstrap.i18n.save ?? "Save"}
+    discardLabel={bootstrap.i18n.discard ?? "Discard"}
+    onSave={save}
+    onDiscard={discard}
+/>
+<Page heading={bootstrap.toolbar.title} inlineSize="base">
+    <Stack direction="block" alignItems="center" gap="none">
+        <div class="grid! min-w-0 w-full gap-4">
+            {#if loading}
+                <div
+                    class="flex min-h-40 flex-col items-center justify-center gap-3 text-sm text-muted-foreground"
+                    role="status"
+                    aria-live="polite"
+                >
+                    <IconLoader2
+                        class="h-6 w-6 animate-spin text-primary"
+                        aria-hidden="true"
+                    />
+                    <span>{bootstrap.i18n.loading}</span>
+                </div>
+            {:else if !loaded}
+                <Banner
+                    tone="critical"
+                    heading={bootstrap.i18n.loadFailed}
+                    icon={CircleAlert}
+                >
+                    {error}
+                    {#snippet secondaryActions()}
+                        <Button
+                            variant="secondary"
+                            onclick={loadCouriers}
+                            icon={WoopifyRefresh}
+                        >
+                            {bootstrap.i18n.retry ?? "Retry"}
+                        </Button>
+                    {/snippet}
+                </Banner>
+            {:else if couriers.length === 0}
+                <p class="py-8 text-center text-sm text-muted-foreground">
+                    {bootstrap.i18n.noCouriers}
+                </p>
+            {:else}
+                <CourierServicePicker
+                    {couriers}
+                    i18n={bootstrap.i18n}
+                    state={selectionState}
+                    disabled={saving || loading}
+                    onChange={(next) => {
+                        if (!saving && !loading) selectionState = next;
+                    }}
+                />
+            {/if}
+        </div>
+    </Stack>
+</Page>
