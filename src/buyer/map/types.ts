@@ -1,4 +1,4 @@
-import type * as Leaflet from 'leaflet';
+import type * as Leaflet from '../../leaflet';
 
 export interface Point {
   latitude: string;
