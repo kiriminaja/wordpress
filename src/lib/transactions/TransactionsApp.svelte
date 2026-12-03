@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { kiriof_money_format } from '$lib/wordpress/money';
   const actionTooltipPrefix = $props.id();
   import { AppRoot, Page, Button as HeaderButton } from '@yan-ad/woopify';
   import { Truck as WoopifyTruck } from '@lucide/svelte';
@@ -207,9 +208,6 @@
     );
   }
 
-  function currency(amount: number): string {
-    return `Rp${new Intl.NumberFormat('id-ID', { maximumFractionDigits: 0 }).format(amount)}`;
-  }
 
   function formatPhone(phone: string): string {
     const value = phone.trim();
@@ -434,12 +432,12 @@
     { id: 'awb', header: 'AWB', cell: awbCell },
     { id: 'kaOrderId', header: bootstrap.i18n.kaOrderId || 'KA Order ID', cell: kaOrderCell },
     { id: 'products', header: 'Products', accessor: (row: TransactionRow) => row.products || '—' },
-    { id: 'shipping', header: 'Shipping fee', accessor: (row: TransactionRow) => currency(row.package.paidShipping) },
-    { id: 'insurance', header: 'Insurance', accessor: (row: TransactionRow) => currency(row.package.insurance) },
-    { id: 'codFee', header: 'COD Fee', hidden: true, accessor: (row: TransactionRow) => currency(row.package.codFee) },
-    { id: 'codValue', header: 'COD Value', accessor: (row: TransactionRow) => currency(row.package.codValue) },
-    { id: 'itemPrice', header: 'Item Price', hidden: true, accessor: (row: TransactionRow) => row.package.itemPrice === undefined ? '—' : currency(row.package.itemPrice) },
-    { id: 'adminFee', header: 'Admin Fee', hidden: true, accessor: (row: TransactionRow) => row.package.adminFee === undefined ? '—' : currency(row.package.adminFee) },
+    { id: 'shipping', header: 'Shipping fee', accessor: (row: TransactionRow) => kiriof_money_format(row.package.paidShipping) },
+    { id: 'insurance', header: 'Insurance', accessor: (row: TransactionRow) => kiriof_money_format(row.package.insurance) },
+    { id: 'codFee', header: 'COD Fee', hidden: true, accessor: (row: TransactionRow) => kiriof_money_format(row.package.codFee) },
+    { id: 'codValue', header: 'COD Value', accessor: (row: TransactionRow) => kiriof_money_format(row.package.codValue) },
+    { id: 'itemPrice', header: 'Item Price', hidden: true, accessor: (row: TransactionRow) => row.package.itemPrice === undefined ? '—' : kiriof_money_format(row.package.itemPrice) },
+    { id: 'adminFee', header: 'Admin Fee', hidden: true, accessor: (row: TransactionRow) => row.package.adminFee === undefined ? '—' : kiriof_money_format(row.package.adminFee) },
   ].map((column) => ({
     ...column,
     sortable: false,

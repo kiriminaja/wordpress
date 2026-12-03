@@ -1,7 +1,6 @@
 <?php
 /** Isolated production view-model execution with WordPress/service collaborators stubbed. */
 namespace KiriminAjaOfficial\Services {
-    function get_option( $name, $default = '' ) { return $default; }
     class ShipmentLocationService {
         public function repository() { return new class { public function getAll($active): array { return []; } }; }
     }
@@ -33,7 +32,7 @@ namespace {
         return in_array(strtolower((string) parse_url($url, PHP_URL_SCHEME)), $protocols ?? ['http', 'https'], true) ? $url : '';
     }
     function wp_create_nonce($action): string { return 'nonce'; }
-    function wp_date($format, $timestamp, $timezone = null): string { return date($format, $timestamp); }
+    require __DIR__ . '/admin-date-stubs.php';
     function kiriof_helper() {
         return new class extends \KiriminAjaOfficial\Base\Helper {
             public function __construct() {}
@@ -48,6 +47,7 @@ namespace {
     require ABSPATH . 'inc/Services/ShipmentDetailPayment.php';
     require ABSPATH . 'inc/Services/ShipmentDetailAmounts.php';
     require ABSPATH . 'inc/Services/InstantDeliveryStatus.php';
+    require ABSPATH . 'inc/Services/AdminDateFormatter.php';
     // Load the production static lifecycle guards; no repository instance is needed.
     require ABSPATH . 'inc/Services/InstantShipmentState.php';
     require ABSPATH . 'inc/Services/InstantTrackingPresentation.php';

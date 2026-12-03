@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { kiriof_money_format } from '$lib/wordpress/money';
   import { Combobox } from '@yan-ad/woopify';
 
   export type CourierOption = {
@@ -28,11 +29,18 @@
   } = $props();
 
   const comboboxOptions = $derived(
-    options.map((option) => ({
-      value: `${option.service_code}|${option.service_name}`,
-      label: `${selectedLabel(option)} — ${option.price ?? `Rp${new Intl.NumberFormat('id-ID').format(option.raw_price ?? 0)}`}`,
-      disabled: option.disabled,
-    })),
+    options.map((option) => {
+      const formattedPrice = kiriof_money_format(option.raw_price ?? option.price);
+      const price = option.raw_price == null && formattedPrice === '—'
+        ? option.price ?? '—'
+        : formattedPrice;
+
+      return {
+        value: `${option.service_code}|${option.service_name}`,
+        label: `${selectedLabel(option)} — ${price}`,
+        disabled: option.disabled,
+      };
+    }),
   );
 </script>
 

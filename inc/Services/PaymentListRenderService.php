@@ -65,7 +65,7 @@ class PaymentListRenderService {
 				'pickupNumber' => $pickup_number,
 				'requestedAt'  => AdminDateFormatter::format( (string) ( $row->created_at ?? '' ) ),
 				'schedule'     => $is_instant ? '—' : AdminDateFormatter::format( (string) ( $row->pickup_schedule ?? '' ), 'Asia/Jakarta' ),
-				'fees'         => 'Rp. ' . kiriof_money_format( $row->cost ?? 0 ),
+				'fees'         => kiriof_money_format( $row->cost ?? 0 ),
 				'orders'       => (int) ( $row->order_amt ?? 0 ),
 				'method'       => '' !== $method ? strtoupper( $method ) : ( $is_instant ? '—' : 'QRIS' ),
 				'status'       => $is_instant ? ( in_array( $status, array( 'paid', 'unpaid', 'pending', 'refunded' ), true ) ? $status : 'pending' ) : ( 'cancelled' === $status ? 'cancelled' : ( 'paid' === $status || 'top' === $method ? 'paid' : 'unpaid' ) ),

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { kiriof_money_format } from '$lib/wordpress/money';
   const actionTooltipPrefix = $props.id();
   import { Banknote, CircleAlert, CreditCard } from '@lucide/svelte';
   import { Banner, Badge } from '@yan-ad/woopify';
@@ -21,10 +22,6 @@
     bootstrap: PickupDetailBootstrap;
     onNavigate?: (href: string | URL) => Promise<void> | void;
   } = $props();
-
-  function currency(amount: number): string {
-    return `Rp${new Intl.NumberFormat('id-ID', { maximumFractionDigits: 0 }).format(amount)}`;
-  }
 
   function formatPhone(phone: string): string {
     const value = phone.trim();
@@ -55,12 +52,12 @@
     { id: 'recipient', header: bootstrap.i18n.recipient ?? 'Recipient', accessor: (row) => row.route.recipient || '—' },
     { id: 'destination', header: bootstrap.i18n.destination ?? bootstrap.i18n.route, accessor: (row) => row.route.addressLines.join(', ') || '—', size: 300 },
     { id: 'weight', header: bootstrap.i18n.weight, accessor: (row) => row.package.weight, format: (_, row) => row.package.weight > 0 ? `${row.package.weight} g` : '—' },
-    { id: 'shipping', header: bootstrap.i18n.shipping, accessor: (row) => row.package.shipping, format: (value) => currency(Number(value)) },
-    { id: 'insurance', header: bootstrap.i18n.insurance, accessor: (row) => row.package.insurance, format: (value) => Number(value) > 0 ? currency(Number(value)) : '—' },
-    { id: 'codFee', header: bootstrap.i18n.codFee, accessor: (row) => row.package.codFee, format: (value) => Number(value) > 0 ? currency(Number(value)) : '—' },
-    { id: 'discount', header: bootstrap.i18n.discount, accessor: (row) => row.package.discount, format: (value) => Number(value) > 0 ? `−${currency(Number(value))}` : '—' },
-    { id: 'total', header: bootstrap.i18n.total, accessor: (row) => row.package.total, format: (value) => currency(Number(value)) },
-    { id: 'codValue', header: bootstrap.i18n.codValue, accessor: (row) => row.package.codValue, format: (value) => currency(Number(value)) },
+    { id: 'shipping', header: bootstrap.i18n.shipping, accessor: (row) => row.package.shipping, format: (_, row) => kiriof_money_format(row.package.shipping) },
+    { id: 'insurance', header: bootstrap.i18n.insurance, accessor: (row) => row.package.insurance, format: (_, row) => row.package.insurance > 0 ? kiriof_money_format(row.package.insurance) : '—' },
+    { id: 'codFee', header: bootstrap.i18n.codFee, accessor: (row) => row.package.codFee, format: (_, row) => row.package.codFee > 0 ? kiriof_money_format(row.package.codFee) : '—' },
+    { id: 'discount', header: bootstrap.i18n.discount, accessor: (row) => row.package.discount, format: (_, row) => row.package.discount > 0 ? `−${kiriof_money_format(row.package.discount)}` : '—' },
+    { id: 'total', header: bootstrap.i18n.total, accessor: (row) => row.package.total, format: (_, row) => kiriof_money_format(row.package.total) },
+    { id: 'codValue', header: bootstrap.i18n.codValue, accessor: (row) => row.package.codValue, format: (_, row) => kiriof_money_format(row.package.codValue) },
     { id: 'status', header: bootstrap.i18n.status, accessor: (row) => row.status.label, cell: statusCell },
   ]);
 </script>

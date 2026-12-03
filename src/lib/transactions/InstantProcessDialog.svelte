@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { kiriof_money_format } from '$lib/wordpress/money';
   import { guardModalDismissal } from '$lib/ui/modal-dismissal';
   const guardedModalId = $props.id();
   guardModalDismissal(guardedModalId, () => busy);
@@ -217,9 +218,6 @@
   }
   function text(key: string): string {
     return i18n[key] ?? '';
-  }
-  function money(value: number | null): string {
-    return value === null ? '—' : `Rp${new Intl.NumberFormat('id-ID').format(value)}`;
   }
   function cleanup(): void {
     generation += 1;
@@ -480,7 +478,7 @@
                     {orderLabel(row.id)}
                   </span>
                   <span class="shrink-0 tabular-nums">
-                    {#if row.changed}{money(row.before)} → {money(row.after)}{:else}{money(
+                    {#if row.changed}{kiriof_money_format(row.before)} → {kiriof_money_format(row.after)}{:else}{kiriof_money_format(
                         row.after,
                       )}{/if}
                   </span>
@@ -540,18 +538,18 @@
             {#if summary.gap !== 0}
               <div class="flex justify-between gap-2">
                 <dt>{text('instantBefore')}</dt>
-                <dd class="m-0 tabular-nums">{money(summary.before)}</dd>
+                <dd class="m-0 tabular-nums">{kiriof_money_format(summary.before)}</dd>
               </div>
               <div class="flex justify-between gap-2">
                 <dt>{text('instantAfter')}</dt>
-                <dd class="m-0 tabular-nums">{money(summary.after)}</dd>
+                <dd class="m-0 tabular-nums">{kiriof_money_format(summary.after)}</dd>
               </div>
               <div class="flex justify-between gap-2">
                 <dt>{text('instantPriceGap')}</dt>
                 <dd
                   class={`m-0 flex items-center gap-1 tabular-nums ${summary.gap > 0 ? 'text-destructive' : 'text-success'}`}
                 >
-                  {money(Math.abs(summary.gap))}{#if summary.gap > 0}<IconArrowUp
+                  {kiriof_money_format(Math.abs(summary.gap))}{#if summary.gap > 0}<IconArrowUp
                       class="size-4"
                       aria-label={text('instantPriceIncrease')}
                     />{:else}<IconArrowDown
@@ -567,7 +565,7 @@
             >
               <dt>{text('instantTotalShipment')}</dt>
               <dd class="m-0 tabular-nums">
-                {summary.unavailableCount > 0 ? '—' : money(summary.after)}
+                {summary.unavailableCount > 0 ? '—' : kiriof_money_format(summary.after)}
               </dd>
             </div>
           </dl>
@@ -592,7 +590,7 @@
     {#if quote && step === 'pin'}
       <p class="m-0" role="status">{text('instantPinStep')}</p>
       <p class="m-0">
-        {text('instantTotalShipment')}: {money(summary?.after ?? null)}
+        {text('instantTotalShipment')}: {kiriof_money_format(summary?.after ?? null)}
       </p>
       <PinInput
         length={6}
@@ -621,7 +619,7 @@
               `instantPayment_${payment.status}`,
             )}
           </p>
-          <strong>{money(payment.amount)}</strong>
+          <strong>{kiriof_money_format(payment.amount)}</strong>
           {#if payment.qr_content && !paymentTerminal(payment) && pollPhases[payment.id] !== 'expired'}<svg
               class="kiriof-instant-payment-qr"
               use:qr={{ data: payment.qr_content }}

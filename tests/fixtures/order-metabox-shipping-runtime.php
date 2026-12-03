@@ -23,7 +23,7 @@ namespace {
     define('KIRIOF_NONCE', 'fixture');
     define('KIRIOF_URL', '/plugin/');
     define('KIRIOF_MAX_COD_AMOUNT', 3000000);
-    function get_option($name, $default = '') { return $default; }
+    function get_option($name, $default = '') { return $GLOBALS['payload']['money_options'][$name] ?? $default; }
     function __($text, $domain = '') { return $text; }
     function esc_html($text) { return htmlspecialchars((string) $text, ENT_QUOTES, 'UTF-8'); }
     function esc_attr($text) { return esc_html($text); }
@@ -33,12 +33,15 @@ namespace {
     function esc_url($text) { return esc_attr($text); }
     function wp_kses_post($text) { return $text; }
     function wp_json_encode($value, $flags = 0) { return json_encode($value, $flags); }
-    function wc_price($amount) { return 'Rp' . number_format((float) $amount, 0, ',', '.'); }
+    function wc_price($amount) { return \KiriminAjaOfficial\Services\MoneyFormatter::format($amount); }
     function wp_create_nonce($action) { return 'nonce'; }
     function admin_url($url) { return $url; }
     function absint($value) { return abs((int) $value); }
     function add_query_arg($key, $value, $url) { return $url . '&' . $key . '=' . $value; }
-    function kiriof_money_format($amount) { return number_format((float) $amount); }
+    require_once ABSPATH . 'inc/Services/MoneyFormatter.php';
+    require_once ABSPATH . 'inc/Services/AdminDateFormatter.php';
+    function wp_strip_all_tags($text) { return strip_tags($text); }
+    function kiriof_money_format($amount) { return \KiriminAjaOfficial\Services\MoneyFormatter::format($amount); }
     function number_format_i18n($amount, $decimals = 0) { return number_format((float) $amount, $decimals); }
     function kiriof_helper() { return new class {
         public function transactionStatusLabel($status) { return $status; }

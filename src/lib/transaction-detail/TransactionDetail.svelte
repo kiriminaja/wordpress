@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { kiriof_money_format } from '$lib/wordpress/money';
   import { CircleX, Store, UserRound, Package, Truck, Inbox, Weight, Ruler } from '@lucide/svelte';
   import { Banner, AppRoot, Page, Section, Icon, Button as HeaderButton } from '@yan-ad/woopify';
   import { CircleCheck as BadgeCircleCheck, CircleX as BadgeCircleX, Clock as BadgeClock, Package as BadgePackage, Truck as BadgeTruck } from '@lucide/svelte';
@@ -102,9 +103,6 @@
     window.location.reload();
   }
 
-  function currency(amount: number): string {
-    return `Rp${new Intl.NumberFormat('id-ID', { maximumFractionDigits: 0 }).format(amount)}`;
-  }
 
   function formatPhone(phone: string): string {
     const digits = phone.replace(/\D/g, '');
@@ -385,7 +383,7 @@
                   × {item.quantity}
                 </span>
                 <strong class="shrink-0 font-semibold text-foreground">
-                  {currency(item.total)}
+                  {kiriof_money_format(item.total)}
                 </strong>
               </div>
             {/each}
@@ -479,7 +477,7 @@
             <div class="!flex min-w-0 !items-center !justify-between gap-4 text-muted-foreground">
               <dt class="min-w-0">{i18n.orderSubtotal}</dt>
               <dd class="m-0 shrink-0 text-right font-semibold text-foreground">
-                {currency(transaction.shipment.costs.subtotal)}
+                {kiriof_money_format(transaction.shipment.costs.subtotal)}
               </dd>
             </div>
             <div class="!flex min-w-0 !items-center !justify-between gap-4 text-muted-foreground">
@@ -487,7 +485,7 @@
                 {simpleShipping ? i18n.shipping : i18n.totalShipping}
               </dt>
               <dd class="m-0 shrink-0 text-right font-semibold text-foreground">
-                {currency(transaction.shipment.costs.totalShipping)}
+                {kiriof_money_format(transaction.shipment.costs.totalShipping)}
               </dd>
             </div>
             {#if !simpleShipping}
@@ -496,7 +494,7 @@
               >
                 <dt class="min-w-0">{i18n.actualShipping}</dt>
                 <dd class="m-0 shrink-0 text-right font-semibold text-foreground">
-                  {currency(transaction.shipment.costs.actualShipping)}
+                  {kiriof_money_format(transaction.shipment.costs.actualShipping)}
                 </dd>
               </div>
               {#if transaction.shipment.costs.shippingDiscount > 0}
@@ -505,7 +503,7 @@
                 >
                   <dt class="min-w-0">{i18n.shippingDiscount}</dt>
                   <dd class="m-0 shrink-0 text-right font-semibold text-emerald-700">
-                    −{currency(transaction.shipment.costs.shippingDiscount)}
+                    −{kiriof_money_format(transaction.shipment.costs.shippingDiscount)}
                   </dd>
                 </div>
               {/if}
@@ -514,7 +512,7 @@
               >
                 <dt class="min-w-0">{i18n.shipping}</dt>
                 <dd class="m-0 shrink-0 text-right font-semibold text-foreground">
-                  {currency(transaction.shipment.costs.shipping)}
+                  {kiriof_money_format(transaction.shipment.costs.shipping)}
                 </dd>
               </div>
               {#if transaction.shipment.costs.insurance > 0}
@@ -523,7 +521,7 @@
                 >
                   <dt class="min-w-0">{i18n.insurance}</dt>
                   <dd class="m-0 shrink-0 text-right font-semibold text-foreground">
-                    {currency(transaction.shipment.costs.insurance)}
+                    {kiriof_money_format(transaction.shipment.costs.insurance)}
                   </dd>
                 </div>
               {/if}
@@ -533,7 +531,7 @@
                 >
                   <dt class="min-w-0">{i18n.codFee}</dt>
                   <dd class="m-0 shrink-0 text-right font-semibold text-foreground">
-                    {currency(transaction.shipment.costs.codFee)}
+                    {kiriof_money_format(transaction.shipment.costs.codFee)}
                   </dd>
                 </div>
               {/if}
@@ -542,7 +540,7 @@
               <div class="!flex min-w-0 !items-center !justify-between gap-4 text-muted-foreground">
                 <dt class="min-w-0">{i18n.adminFee ?? 'Admin Fee'}</dt>
                 <dd class="m-0 shrink-0 text-right font-semibold text-foreground">
-                  {currency(adminFee)}
+                  {kiriof_money_format(adminFee)}
                 </dd>
               </div>
             {/if}
@@ -553,7 +551,7 @@
                 {i18n.total}
               </dt>
               <dd class="m-0 shrink-0 text-right font-semibold text-foreground">
-                {currency(transaction.shipment.costs.orderTotal)}
+                {kiriof_money_format(transaction.shipment.costs.orderTotal)}
               </dd>
             </div>
             {#if transaction.isCod}
@@ -564,7 +562,7 @@
                   {i18n.codValue}
                 </dt>
                 <dd class="m-0 shrink-0 text-right font-semibold text-foreground">
-                  {currency(transaction.shipment.codValue)}
+                  {kiriof_money_format(transaction.shipment.codValue)}
                 </dd>
               </div>
             {/if}

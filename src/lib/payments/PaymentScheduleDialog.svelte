@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { kiriof_money_format } from '$lib/wordpress/money';
   import { guardModalDismissal } from '$lib/ui/modal-dismissal';
   const guardedModalId = $props.id();
   guardModalDismissal(guardedModalId, () => submitting);
@@ -47,9 +48,6 @@
   let summary = $state({ cod: 0, nonCod: 0 });
   let requestId = 0;
 
-  function money(value: number): string {
-    return `Rp${new Intl.NumberFormat('id-ID', { maximumFractionDigits: 0 }).format(value)}`;
-  }
 
   async function post<T>(values: Record<string, string>): Promise<T> {
     return requestPayment<T>(
@@ -175,17 +173,17 @@
       <div class="!grid gap-3 rounded-lg border border-border p-3 text-sm">
         <div class="!flex !items-center !justify-between gap-4">
           <span>{i18n.codCharges ?? 'COD Package Charges'}</span><strong>
-            {money(summary.cod)}
+            {kiriof_money_format(summary.cod)}
           </strong>
         </div>
         <div class="!flex !items-center !justify-between gap-4">
           <span>{i18n.nonCodCharges ?? 'Non-COD Package Charges'}</span><strong>
-            {money(summary.nonCod)}
+            {kiriof_money_format(summary.nonCod)}
           </strong>
         </div>
         <div class="!flex !items-center !justify-between gap-4 border-t border-border pt-2">
           <strong>{i18n.totalCharges ?? 'Total Charges'}</strong><strong>
-            {money(summary.cod + summary.nonCod)}
+            {kiriof_money_format(summary.cod + summary.nonCod)}
           </strong>
         </div>
       </div>

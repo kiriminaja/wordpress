@@ -13,8 +13,10 @@ namespace {
     define('KIRIOF_NONCE', 'test');
     function __($text, $domain = '') { return $text; }
     require __DIR__ . '/admin-date-stubs.php';
-    $GLOBALS['admin_date_options'] = $input['date_options'] ?? [];
-    function kiriof_money_format($value) { return number_format((float) $value); }
+    $GLOBALS['admin_date_options'] = array_merge($input['date_options'] ?? [], $input['money_options'] ?? []);
+    require_once ABSPATH . 'inc/Services/MoneyFormatter.php';
+    function wp_strip_all_tags($text) { return strip_tags($text); }
+    function kiriof_money_format($value) { return \KiriminAjaOfficial\Services\MoneyFormatter::format($value); }
     function admin_url($path) { return '/wp-admin/' . $path; }
     function wp_create_nonce($action) { return 'test'; }
     function sanitize_text_field($value) { return trim(strip_tags((string) $value)); }

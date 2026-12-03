@@ -1596,15 +1596,15 @@ class CheckoutController
                         </tr>
                         <tr>
                             <th class="" style="text-align: left">'.esc_html(__( 'Sub Total', 'kiriminaja-official' )).'</th>
-                            <th class="" style="text-align: right">Rp.'.esc_html( kiriof_money_format( $transaction->transaction_value ) ).'</th>
+                            <th class="" style="text-align: right">Rp.'.esc_html( kiriof_money_format( $transaction->transaction_value, false ) ).'</th>
                         </tr>
                         <tr>
                             <th class="" style="text-align: left">'.esc_html( __( 'Shipping Fee', 'kiriminaja-official' ) ).'</th>
-                            <th class="" style="text-align: right">Rp.'.esc_html( kiriof_money_format(($transaction->shipping_cost ?? 0) + ($transaction->insurance_cost ?? 0) + ($transaction->cod_fee ?? 0)) ).'</th>
+                            <th class="" style="text-align: right">Rp.'.esc_html( kiriof_money_format(($transaction->shipping_cost ?? 0) + ($transaction->insurance_cost ?? 0) + ($transaction->cod_fee ?? 0), false) ).'</th>
                         </tr>
                         <tr>
                             <th class="" style="text-align: left">'.esc_html( __( 'Payment Total', 'kiriminaja-official' ) ).'</th>
-                            <th class="" style="text-align: right">Rp.'.esc_html( kiriof_money_format(($transaction->transaction_value ?? 0) + ($transaction->shipping_cost ?? 0) + ($transaction->insurance_cost ?? 0) + ($transaction->cod_fee ?? 0)) ).'</th>
+                            <th class="" style="text-align: right">Rp.'.esc_html( kiriof_money_format(($transaction->transaction_value ?? 0) + ($transaction->shipping_cost ?? 0) + ($transaction->insurance_cost ?? 0) + ($transaction->cod_fee ?? 0), false) ).'</th>
                         </tr>
                         <tr>
                             <th class="" style="text-align: left">'.esc_html( __( 'Tracking', 'kiriminaja-official' ) ).'</th>

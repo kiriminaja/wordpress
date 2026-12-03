@@ -12,6 +12,11 @@ final class AdminBarCreditRuntimeTest extends TestCase {
 		return $result;
 	}
 
+	public function test_balance_uses_store_money_settings_without_conversion(): void {
+        $result = $this->runScenario(array('money_options' => array('woocommerce_currency_pos' => 'right_space', 'woocommerce_price_num_decimals' => 2, 'woocommerce_price_thousand_sep' => ',', 'woocommerce_price_decimal_sep' => '.')));
+        $this->assertStringContainsString('9,907,800.00 Rp', $result['nodes'][0]['title']);
+    }
+
 	public function test_top_merchant_has_no_credit_node_or_balance_fetch(): void {
 		$result = $this->runScenario(array('is_top' => true));
 		$this->assertSame(array(), $result['nodes']);

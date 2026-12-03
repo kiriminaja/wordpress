@@ -10,6 +10,7 @@ final class InstantPaymentListRuntimeTest extends TestCase {
         $payload = array(
             'date_options' => array( 'timezone_string' => 'America/New_York', 'date_format' => 'd/m/Y', 'time_format' => 'H:i T' ),
             'payments' => array( array( 'pickup_number' => 'date-test', 'created_at' => '2026-03-08 07:30:00', 'pickup_schedule' => '2026-03-08 14:30:00', 'order_amt' => 1, 'method' => 'qris', 'status' => 'unpaid' ) ),
+            'transactions' => array( array( 'order_id' => 'date-order', 'pickup_number' => 'date-test', 'delivery_type' => 'express', 'shipping_cost' => 10000, 'discount_amount' => 0, 'insurance_cost' => 0, 'cod_fee' => 0 ) ),
         );
         $output = shell_exec( kiriof_test_fixture_php_shell( array( PLUGIN_DIR . '/tests/fixtures/payment-list-database-runtime.php', json_encode( $payload, JSON_THROW_ON_ERROR ) ) ) );
         $result = json_decode( $output, true, 512, JSON_THROW_ON_ERROR );
@@ -17,6 +18,15 @@ final class InstantPaymentListRuntimeTest extends TestCase {
         $this->assertSame( '08/03/2026 03:30 EDT', $row['requestedAt'] );
         $this->assertSame( '08/03/2026 03:30 EDT', $row['schedule'] );
     }
+    public function test_payment_fees_use_store_money_settings_without_changing_raw_cost(): void {
+        $result = $this->runDatabase([
+            'money_options' => ['woocommerce_currency_pos' => 'right_space', 'woocommerce_price_num_decimals' => 2, 'woocommerce_price_thousand_sep' => ',', 'woocommerce_price_decimal_sep' => '.'],
+            'transactions' => [['order_id' => 'money', 'delivery_type' => 'instant', 'instant_payment_id' => 'money', 'shipping_cost' => 1234.5]],
+        ]);
+        $this->assertSame('1,234.50 Rp', $result['bootstrap']['rows'][0]['fees']);
+        $this->assertSame(1234.5, (float) $result['pages'][0]['results'][0]['cost']);
+    }
+
     #[Test]
     public function empty_database_returns_zero_counts_and_skips_membership_lookup(): void {
         $result = $this->runDatabase([]);
@@ -167,8 +177,8 @@ final class InstantPaymentListRuntimeTest extends TestCase {
         $this->assertSame(3, $result['pages'][6]['page']);
         $this->assertCount(1, $result['pages'][6]['results']);
         $rows = array_column($result['bootstrap']['rows'], null, 'rowKey');
-        $this->assertSame('Rp. 5,200', $rows['instant:same']['fees']);
-        $this->assertSame('Rp. 1,900', $rows['express:same']['fees']);
+        $this->assertSame('Rp5.200', $rows['instant:same']['fees']);
+        $this->assertSame('Rp1.900', $rows['express:same']['fees']);
         $this->assertSame('', $rows['instant:same']['pickupNumber']);
         $this->assertSame('same', $rows['instant:same']['identity']);
         $this->assertSame('—', $rows['instant:same']['schedule']);

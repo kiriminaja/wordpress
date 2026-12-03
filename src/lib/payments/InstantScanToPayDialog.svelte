@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { kiriof_money_format } from '$lib/wordpress/money';
   import { untrack } from 'svelte';
   import { qr } from '@svelte-put/qr/svg';
   import { Banner, Modal, Button, Spinner } from '@yan-ad/woopify';
@@ -15,7 +16,6 @@
   let phase = $state<PaymentPollPhase>('idle');
   let poller: ReturnType<typeof createInstantPaymentPoller> | undefined;
   const qrContent = $derived(payment && !paymentTerminal(payment) && phase !== 'expired' ? payment.qr_content : '');
-  function money(value: number | null): string { return value === null ? '—' : `Rp${new Intl.NumberFormat('id-ID', { maximumFractionDigits: 0 }).format(value)}`; }
 
   $effect(() => {
     const identity = open ? paymentId : '';
@@ -67,7 +67,7 @@
       <div class="grid justify-items-center gap-3 text-center">
         {#if qrContent}<svg use:qr={{ data: qrContent, margin: 4, moduleFill: 'black', anchorOuterFill: 'black', anchorInnerFill: 'black' }} class="size-64 max-w-full bg-white" role="img" aria-label={i18n.scanToPay ?? 'Payment QR code'}></svg>{/if}
         <strong>{i18n.code ?? 'Code'}: {payment.id}</strong>
-        <div class="text-lg font-bold text-info">{money(payment.amount)}</div>
+        <div class="text-lg font-bold text-info">{kiriof_money_format(payment.amount)}</div>
         {#if qrContent}<p class="m-0 text-sm text-muted-foreground" role="status">{i18n.waitingForPayment ?? 'Waiting for payment…'}</p>{/if}
       </div>
     {/if}

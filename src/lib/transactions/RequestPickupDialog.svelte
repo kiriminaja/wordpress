@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { kiriof_money_format } from '$lib/wordpress/money';
   import { guardModalDismissal } from '$lib/ui/modal-dismissal';
   const guardedModalId = $props.id();
   guardModalDismissal(guardedModalId, () => submitting);
@@ -138,9 +139,6 @@
     selectDate(selectedDate);
   }
 
-  function money(value: number | string): string {
-    return `Rp${new Intl.NumberFormat('id-ID', { maximumFractionDigits: 0 }).format(Number(value) || 0)}`;
-  }
 
   async function call(
     action: string,
@@ -383,17 +381,17 @@
       <div class="kiriof-pickup-summary grid gap-2 rounded-lg border p-3 text-sm">
         <div class="flex items-center justify-between gap-4">
           <span>{label('codCharges', 'COD Package Charges')}</span><strong>
-            {money(summary.sum_fee_cod || 0)}
+            {kiriof_money_format(summary.sum_fee_cod)}
           </strong>
         </div>
         <div class="flex items-center justify-between gap-4">
           <span>
             {label('nonCodCharges', 'Non-COD Package Charges')}
-          </span><strong>{money(summary.sum_fee_non_cod || 0)}</strong>
+          </span><strong>{kiriof_money_format(summary.sum_fee_non_cod)}</strong>
         </div>
         <div class="flex items-center justify-between gap-4 border-t pt-2 font-semibold">
           <span>{label('totalCharges', 'Total Charges')}</span><strong>
-            {money(totalFee)}
+            {kiriof_money_format(totalFee)}
           </strong>
         </div>
       </div>

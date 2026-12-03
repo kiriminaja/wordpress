@@ -47,6 +47,28 @@ class Enqueue extends BaseInit{
 			true
 		);
 		wp_script_add_data( 'kiriof-admin-workspace', 'type', 'module' );
+		$this->enqueue_money_format_config( 'kiriof-admin-workspace' );
+	}
+
+	/**
+	 * Publish display-only WooCommerce money settings before an admin entry.
+	 *
+	 * @param string $handle Registered script handle.
+	 * @return void
+	 */
+	private function enqueue_money_format_config( string $handle ): void {
+		$before = (array) wp_scripts()->get_data( $handle, 'before' );
+		foreach ( $before as $script ) {
+			if ( is_string( $script ) && false !== strpos( $script, 'window.kiriofMoneyFormat =' ) ) {
+				return;
+			}
+		}
+
+		wp_add_inline_script(
+			$handle,
+			'window.kiriofMoneyFormat = ' . wp_json_encode( \KiriminAjaOfficial\Services\MoneyFormatter::settings(), JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT ) . ';',
+			'before'
+		);
 	}
 
 	/** Preload only the current route and its static dependencies, never other pages. */
@@ -725,6 +747,7 @@ class Enqueue extends BaseInit{
         }
 
         wp_enqueue_script( 'kiriof-script', $this->plugin_url . 'assets/admin/js/kj-admin-script.js', $kiriof_script_dependencies, KIRIOF_VERSION, true );
+		$this->enqueue_money_format_config( 'kiriof-script' );
         
         // Localize script to pass ajax URL and nonce
         wp_localize_script(
@@ -841,6 +864,7 @@ class Enqueue extends BaseInit{
 				true
 			);
 			wp_script_add_data( 'kiriof-onboarding-progress', 'type', 'module' );
+			$this->enqueue_money_format_config( 'kiriof-onboarding-progress' );
 		}
 	}
 

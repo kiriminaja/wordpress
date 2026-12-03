@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { kiriof_money_format } from '$lib/wordpress/money';
   import { untrack } from 'svelte';
   import { qr } from '@svelte-put/qr/svg';
   import { IconLoader2 } from '@tabler/icons-svelte';
@@ -23,9 +24,6 @@
   const codCharges = $derived(Number(state.payment?.sum_fee_cod ?? 0));
   const nonCodCharges = $derived(Number(state.payment?.sum_fee_non_cod ?? 0));
 
-  function money(value: number): string {
-    return `Rp${new Intl.NumberFormat('id-ID', { maximumFractionDigits: 0 }).format(value)}`;
-  }
 
   $effect(() => {
     const activePickup = open ? pickupNumber : '';
@@ -81,13 +79,13 @@
         <svg use:qr={{ data: qrContent, margin: 4, moduleFill: 'black', anchorOuterFill: 'black', anchorInnerFill: 'black' }} class="size-64 max-w-full bg-white" role="img" aria-label={i18n.scanToPay ?? 'Payment QR code'}></svg>
         <div class="text-center">
           <strong>{i18n.code ?? 'Code'}: {state.payment.payment_data?.payment_id || pickupNumber}</strong>
-          <div class="text-lg font-bold text-info">{money(nonCodCharges)}</div>
+          <div class="text-lg font-bold text-info">{kiriof_money_format(nonCodCharges)}</div>
         </div>
       </div>
       <dl class="m-0 !grid gap-2 rounded-lg border border-border bg-background p-3 text-sm">
-        <div class="!flex !justify-between gap-4"><dt>{i18n.codCharges ?? 'COD Package Charges'}</dt><dd class="m-0 font-semibold">{money(codCharges)}</dd></div>
-        <div class="!flex !justify-between gap-4"><dt>{i18n.nonCodCharges ?? 'Non-COD Package Charges'}</dt><dd class="m-0 font-semibold">{money(nonCodCharges)}</dd></div>
-        <div class="!flex !justify-between gap-4 border-t border-border pt-2"><dt>{i18n.totalCharges ?? 'Total Charges'}</dt><dd class="m-0 font-semibold">{money(codCharges + nonCodCharges)}</dd></div>
+        <div class="!flex !justify-between gap-4"><dt>{i18n.codCharges ?? 'COD Package Charges'}</dt><dd class="m-0 font-semibold">{kiriof_money_format(codCharges)}</dd></div>
+        <div class="!flex !justify-between gap-4"><dt>{i18n.nonCodCharges ?? 'Non-COD Package Charges'}</dt><dd class="m-0 font-semibold">{kiriof_money_format(nonCodCharges)}</dd></div>
+        <div class="!flex !justify-between gap-4 border-t border-border pt-2"><dt>{i18n.totalCharges ?? 'Total Charges'}</dt><dd class="m-0 font-semibold">{kiriof_money_format(codCharges + nonCodCharges)}</dd></div>
       </dl>
       {#if state.payment.expired_at}
         <div class="text-center text-sm text-muted-foreground">{i18n.expiresAt ?? 'QR will expire at'}: <strong>{state.payment.expired_at}</strong></div>

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { kiriof_money_format } from '$lib/wordpress/money';
   import { guardModalDismissal } from '$lib/ui/modal-dismissal';
   const guardedModalId = $props.id();
   guardModalDismissal(guardedModalId, () => loading);
@@ -195,9 +196,6 @@
     return `${courier} ${service}`.trim();
   }
 
-  function formatCurrency(value: number): string {
-    return `Rp${new Intl.NumberFormat('id-ID', { maximumFractionDigits: 0 }).format(Math.max(0, value))}`;
-  }
 
   function hasAmountChanged(previous = 0, next = 0): boolean {
     return Math.abs(next - previous) >= 0.5;
@@ -437,7 +435,7 @@
                   class="!flex !items-center !justify-between gap-3 border-b border-border py-2 text-muted-foreground"
                 >
                   <span>{i18n.orderSubtotal ?? 'Sub Total'}</span><strong class="text-foreground">
-                    {formatCurrency(originCheck.comparison.previous_subtotal ?? 0)}
+                    {kiriof_money_format(originCheck.comparison.previous_subtotal)}
                   </strong>
                 </div>
                 <div
@@ -445,14 +443,14 @@
                 >
                   <span>{i18n.shipping ?? 'Shipping'}</span><span class="!flex items-center gap-1">
                     <span>
-                      {formatCurrency(originCheck.comparison.previous_paid_shipping ?? 0)}
+                      {kiriof_money_format(originCheck.comparison.previous_paid_shipping)}
                     </span>{#if hasAmountChanged(originCheck.comparison.previous_paid_shipping, originCheck.comparison.new_paid_shipping)}<strong
                         class={amountTone(
                           originCheck.comparison.previous_paid_shipping,
                           originCheck.comparison.new_paid_shipping,
                         )}
                       >
-                        → {formatCurrency(originCheck.comparison.new_paid_shipping ?? 0)}
+                        → {kiriof_money_format(originCheck.comparison.new_paid_shipping)}
                       </strong>{/if}
                   </span>
                 </div>
@@ -463,14 +461,14 @@
                       {i18n.shippingDiscount ?? 'Shipping discount'}
                     </span><span class="!flex items-center gap-1">
                       <span>
-                        {formatCurrency(originCheck.comparison.previous_discount ?? 0)}
+                        {kiriof_money_format(originCheck.comparison.previous_discount)}
                       </span>{#if hasAmountChanged(originCheck.comparison.previous_discount, originCheck.comparison.new_discount)}<strong
                           class={amountTone(
                             originCheck.comparison.previous_discount,
                             originCheck.comparison.new_discount,
                           )}
                         >
-                          → {formatCurrency(originCheck.comparison.new_discount ?? 0)}
+                          → {kiriof_money_format(originCheck.comparison.new_discount)}
                         </strong>{/if}
                     </span>
                   </div>{/if}
@@ -483,14 +481,14 @@
                       {i18n.blocked ?? 'Blocked'}
                     </strong>{:else}<span class="!flex items-center gap-1">
                       <strong class="text-foreground">
-                        {formatCurrency(originCheck.comparison.previous_total ?? 0)}
+                        {kiriof_money_format(originCheck.comparison.previous_total)}
                       </strong>{#if hasAmountChanged(originCheck.comparison.previous_total, originCheck.comparison.new_total)}<strong
                           class={amountTone(
                             originCheck.comparison.previous_total,
                             originCheck.comparison.new_total,
                           )}
                         >
-                          → {formatCurrency(originCheck.comparison.new_total ?? 0)}
+                          → {kiriof_money_format(originCheck.comparison.new_total)}
                         </strong>{/if}
                     </span>{/if}
                 </div>
@@ -542,24 +540,24 @@
         />
       </label>
       <p class="m-0 text-xs text-muted-foreground">
-        {i18n.minimumCod ?? 'Minimum'}: {formatCurrency(minimumCod)}{#if maximumCod}
-          · {i18n.maximumCod ?? 'Maximum'}: {formatCurrency(maximumCod)}{/if}
+        {i18n.minimumCod ?? 'Minimum'}: {kiriof_money_format(minimumCod)}{#if maximumCod}
+          · {i18n.maximumCod ?? 'Maximum'}: {kiriof_money_format(maximumCod)}{/if}
       </p>
       <dl class="!grid gap-2 rounded-lg border border-border p-3 text-sm">
         <div class="!flex !items-center !justify-between gap-4 text-muted-foreground">
           <dt>{i18n.orderSubtotal ?? 'Sub Total'}</dt>
           <dd class="m-0 text-foreground">
-            {formatCurrency(action.data.itemPrice)}
+            {kiriof_money_format(action.data.itemPrice)}
           </dd>
         </div>
         <div class="!flex !items-center !justify-between gap-4 text-muted-foreground">
           <dt>{i18n.totalShipping ?? 'Total Shipping'}</dt>
-          <dd class="m-0 text-foreground">{formatCurrency(totalShipping)}</dd>
+          <dd class="m-0 text-foreground">{kiriof_money_format(totalShipping)}</dd>
         </div>
         <div class="!flex !items-center !justify-between gap-4 pl-4 text-muted-foreground">
           <dt>{i18n.shipping ?? 'Shipping'}</dt>
           <dd class="m-0 text-foreground">
-            {formatCurrency(action.data.shippingCost)}
+            {kiriof_money_format(action.data.shippingCost)}
           </dd>
         </div>
         {#if action.data.insuranceFee > 0}<div
@@ -567,7 +565,7 @@
           >
             <dt>{i18n.insurance ?? 'Insurance'}</dt>
             <dd class="m-0 text-foreground">
-              {formatCurrency(action.data.insuranceFee)}
+              {kiriof_money_format(action.data.insuranceFee)}
             </dd>
           </div>{/if}
         {#if action.data.codFee > 0}<div
@@ -575,7 +573,7 @@
           >
             <dt>{i18n.codFee ?? 'COD Fee'}</dt>
             <dd class="m-0 text-foreground">
-              {formatCurrency(action.data.codFee)}
+              {kiriof_money_format(action.data.codFee)}
             </dd>
           </div>{/if}
         {#if action.data.itemDiscount > 0}<div
@@ -585,7 +583,7 @@
               {action.data.itemCoupon || i18n.itemDiscount || 'Item Discount'}
             </dt>
             <dd class="m-0 text-emerald-700">
-              −{formatCurrency(action.data.itemDiscount)}
+              −{kiriof_money_format(action.data.itemDiscount)}
             </dd>
           </div>{/if}
         {#if action.data.shippingDiscount > 0}<div
@@ -595,7 +593,7 @@
               {action.data.shippingCoupon || i18n.shippingDiscount || 'Shipping Discount'}
             </dt>
             <dd class="m-0 text-emerald-700">
-              −{formatCurrency(action.data.shippingDiscount)}
+              −{kiriof_money_format(action.data.shippingDiscount)}
             </dd>
           </div>{/if}
         <div class="!flex !items-center !justify-between gap-4 border-t border-border pt-2">
@@ -603,7 +601,7 @@
             {i18n.codPaidByBuyer ?? 'COD Paid By Buyer'}
           </dt>
           <dd class="m-0 font-semibold text-foreground">
-            {formatCurrency(adjustedCod)}
+            {kiriof_money_format(adjustedCod)}
           </dd>
         </div>
         <div class="!flex !items-center !justify-between gap-4">
@@ -614,7 +612,7 @@
             class:!text-destructive={estimatedPayout < 0}
             class="m-0 font-semibold text-emerald-700"
           >
-            {formatCurrency(estimatedPayout)}
+            {kiriof_money_format(estimatedPayout)}
           </dd>
         </div>
       </dl>
