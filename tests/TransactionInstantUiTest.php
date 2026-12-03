@@ -156,6 +156,27 @@ PHP;
         }
     }
 
+    public function test_instant_steps_use_utc_and_do_not_confuse_payment_with_delivery(): void {
+        foreach ( array( 'detail', 'fallback' ) as $mode ) {
+            $row = $this->runFixture( 'transaction-instant-ui-runtime.php', array(
+                'mode' => $mode,
+                'delivery_type' => 'instant',
+                'service' => 'gosend',
+                'status' => 'pending',
+                'instant_status_code' => 100,
+                'instant_payment_status' => 'paid',
+                'date_options' => array( 'timezone_string' => 'Asia/Jakarta', 'date_format' => 'Y-m-d', 'time_format' => 'H:i' ),
+                'created_at' => '2026-01-02 08:00:00',
+                'request_pickup_at' => '2026-01-02 09:00:00',
+                'shipped_at' => '2026-01-02 10:00:00',
+                'finished_at' => '',
+            ) );
+            $this->assertCount( 4, $row['steps'] );
+            $this->assertSame( array( '2026-01-02 15:00', '2026-01-02 16:00', '2026-01-02 17:00', '' ), array_column( $row['steps'], 'date' ) );
+            $this->assertFalse( $row['steps'][3]['completed'] );
+        }
+    }
+
     public function test_list_schema_exposes_lifecycle_products_amounts_and_top_level_cancellation(): void {
         $row = $this->runFixture( 'transaction-instant-ui-runtime.php', array(
             'status' => 'canceled',

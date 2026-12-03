@@ -18,6 +18,7 @@
         Section,
         Grid,
         QueryContainer,
+        Box,
         Icon,
     } from "@yan-ad/woopify";
     import {
@@ -289,6 +290,7 @@
                     <Section
                         heading={`${i18n.detail || "Detail"}: ${transaction.orderNumber}`}
                         subheading={`${i18n.createdAt || "Created at"}: ${transaction.createdAt}`}
+                        padding={transaction.deliveryType === "instant" ? "none" : "base"}
                     >
                         {#snippet graphic()}<Icon type={Inbox} />{/snippet}
                         {#snippet supplemental()}
@@ -361,12 +363,13 @@
                                     </Badge>{/if}
                             </div>
                         {/snippet}
-                        {#if transaction.deliveryType === "express" && progressSteps.length}
-                            <Stepper
-                                steps={progressSteps}
-                                accessibilityLabel={i18n.shipmentProgress ||
-                                    "Shipment progress"}
-                            />
+                        {#if progressSteps.length}
+                            <Box padding={transaction.deliveryType === "instant" ? "base" : "none"}>
+                              <Stepper
+                                  steps={progressSteps}
+                                  accessibilityLabel={i18n.shipmentProgress || "Shipment progress"}
+                              />
+                            </Box>
                         {/if}
                         {#if transaction.deliveryType === "instant"}
                             <InstantRouteMap

@@ -138,6 +138,7 @@ describe('TransactionDetail shipment (compiled production Svelte)', () => {
       const heading = header.querySelector('h2')!;
       expect(heading.textContent).toBe('Detail: #42');
       expect(h.detail.getAttribute('aria-labelledby')).toBe(heading.id);
+      expect(h.detail.querySelector(':scope > .body')?.classList.contains('padded')).toBe(deliveryType !== 'instant');
       expect(header.querySelector('p')?.textContent).toBe('Created at: 02 Dec 2026, 10:30');
       expect(header.querySelector('[aria-hidden="true"] svg.lucide-inbox')).not.toBeNull();
       expect(header.querySelector('.title')?.textContent).not.toContain('Delivered');
@@ -195,9 +196,13 @@ describe('TransactionDetail shipment (compiled production Svelte)', () => {
     }
   });
 
-  test('Instant keeps its embedded map boundary without an express Stepper even with milestones', async () => {
+  test('Instant renders its native Stepper above the immersive embedded map', async () => {
     const h = await fixture({ deliveryType: 'instant', steps: [{ label: 'Pickup', date: '', completed: false }] });
-    try { expect(h.detail.querySelector('.stepper, ol[aria-label="Shipment progress"]')).toBeNull(); }
+    try {
+      expect(h.detail.querySelectorAll('.stepper')).toHaveLength(1);
+      expect(h.detail.querySelector('ol[aria-label="Shipment progress"]')).not.toBeNull();
+      expect(h.detail.querySelector(':scope > .body')?.classList.contains('padded')).toBe(false);
+    }
     finally { await h.cleanup(); }
   });
 

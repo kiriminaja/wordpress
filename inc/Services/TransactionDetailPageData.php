@@ -192,7 +192,7 @@ class TransactionDetailPageData
                 "supportsLiveTracking" => $is_express && "" !== $awb && "-" !== $awb && "" !== (string) ($transaction->order_id ?? ""),
                 "pickupNumber" => (string) ($transaction->pickup_number ?? ""),
                 "status" => $this->status_presentation($transaction),
-                "steps" => $is_express ? $this->steps($transaction, $status) : [],
+                "steps" => $this->steps($transaction, $status),
                 "sender" => $sender,
                 "recipient" => [
                     "name" => trim(
@@ -390,7 +390,7 @@ class TransactionDetailPageData
                 "supportsLiveTracking" => false,
                 "pickupNumber" => (string) ($transaction->pickup_number ?? ""),
                 "status" => $this->status_presentation($transaction),
-                "steps" => $is_express ? $this->steps($transaction, $status) : [],
+                "steps" => $this->steps($transaction, $status),
                 "sender" => ["name" => __("Default origin", "kiriminaja-official"), "phone" => "", "address" => []],
                 "recipient" => ["name" => "", "phone" => "", "address" => []],
                 "package" => ["weight" => (int) ($transaction->weight ?? 0), "length" => (float) ($transaction->length ?? 0), "width" => (float) ($transaction->width ?? 0), "height" => (float) ($transaction->height ?? 0)],
@@ -557,9 +557,19 @@ class TransactionDetailPageData
             "shipping" => in_array($status, ["shipped", "finished"], true),
             "delivered" => "finished" === $status,
         ];
+        $instant = 'instant' === TransactionDeliveryType::resolve( $transaction );
+        if ( $instant ) {
+            $key = InstantDeliveryStatus::describe( $transaction )['key'];
+            $completed = array(
+                'created' => true,
+                'pickup' => '' !== trim( (string) ( $transaction->request_pickup_at ?? '' ) ) || in_array( $key, array( 'ready_delivered', 'on_delivery', 'finish' ), true ),
+                'shipping' => '' !== trim( (string) ( $transaction->shipped_at ?? '' ) ) || in_array( $key, array( 'on_delivery', 'finish' ), true ),
+                'delivered' => 'finish' === $key,
+            );
+        }
         foreach ($stages as &$stage) {
             $stage["completed"] = $completed[$stage["key"]];
-            $stage["date"] = AdminDateFormatter::format( (string) $stage["date"], in_array( $stage["key"], array( "shipping", "delivered" ), true ) ? "Asia/Bangkok" : "UTC" );
+            $stage["date"] = AdminDateFormatter::format( (string) $stage["date"], ! $instant && in_array( $stage["key"], array( "shipping", "delivered" ), true ) ? "Asia/Bangkok" : "UTC" );
             unset($stage["key"]);
         }
         return $stages;
