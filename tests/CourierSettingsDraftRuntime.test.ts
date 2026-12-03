@@ -292,6 +292,8 @@ test('courier summaries and layout use native Section/Text semantics', () => {
   expect(source).toContain('heading={deliveryType');
   expect(source).toContain('{#snippet accessory()}');
   expect(source).not.toContain('services enabled');
+  expect(source).not.toContain('noSelectionHint');
+  expect(source).not.toContain('Customers cannot use KiriminAja shipping');
   expect(source).toContain('({enabled} / {available.length})');
   const expanded = source.slice(source.indexOf('{#if open && courier.services.length > 1}'));
   expect(expanded.indexOf('<Switch')).toBeLessThan(expanded.indexOf('<label'));

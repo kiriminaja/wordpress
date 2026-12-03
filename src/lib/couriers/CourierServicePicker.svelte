@@ -112,11 +112,6 @@
       </ButtonGroup>
     {/snippet}
     <Stack direction="block" gap="none">
-    {#if courierCount === 0}
-      <p class="!m-0 px-4 pb-3 text-xs text-muted-foreground" role="status">
-        {i18n.noSelectionHint ?? 'No courier services are enabled. Customers cannot use KiriminAja shipping until you enable a service.'}
-      </p>
-    {/if}
     {#each visibleRows as { courier, status } (courier.code)}
       {@const open = expanded.includes(courier.code)}
       <Divider marginInline="none" />

@@ -180,7 +180,7 @@
 />
 <Page heading={bootstrap.toolbar.title} inlineSize="base">
     <Stack direction="block" alignItems="center" gap="none">
-        <div class="grid! min-w-0 gap-4">
+        <div class="grid! min-w-0 w-full gap-4">
             {#if loading}
                 <div
                     class="flex min-h-40 flex-col items-center justify-center gap-3 text-sm text-muted-foreground"
