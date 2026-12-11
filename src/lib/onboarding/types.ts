@@ -4,13 +4,27 @@ import type { MapProviderConfigInput } from '../../buyer/map/config';
 export type OnboardingBootstrap = {
   map?: MapProviderConfigInput & { enabled?: boolean };
   initialStep: OnboardingStep;
-  steps: Array<{ key: OnboardingStep; label: string; done: boolean }>;
+  steps: Array<{ key: OnboardingStep; label: string; done: boolean; required?: boolean }>;
   ajaxUrl: string;
   nonce: string;
   shippingUrl: string;
   dashboardUrl?: string;
   helpUrl?: string;
   i18n: {
+    optionalTitle?: string;
+    optionalDescription?: string;
+    optionalLabel?: string;
+    checkShipping?: string;
+    shippingChecked?: string;
+    stepProgress?: string;
+    welcomeTitle?: string;
+    welcomeDescription?: string;
+    setupLabel?: string;
+    dialogTitle?: string;
+    close?: string;
+    completeTitle?: string;
+    completeDescription?: string;
+    dashboard?: string;
     back: string;
     continue: string;
     finish: string;
@@ -85,6 +99,15 @@ export type OnboardingBootstrap = {
       retry?: string;
     };
   };
+  products?: {
+    title: string;
+    description: string;
+    ready: boolean;
+    total: number;
+    incomplete: number;
+    settingsUrl: string;
+    i18n: { openSettings: string; checkAgain: string; ready: string; pending: string; empty: string };
+  };
   shipping: {
     title: string;
     description: string;
@@ -102,5 +125,5 @@ export type OnboardingBootstrap = {
   };
 };
 
-export type OnboardingStep = 'account' | 'address' | 'couriers' | 'shipping' | 'complete';
+export type OnboardingStep = 'account' | 'address' | 'couriers' | 'shipping' | 'products' | 'complete';
 export type OnboardingCourier = Courier;

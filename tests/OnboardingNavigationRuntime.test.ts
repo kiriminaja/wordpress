@@ -90,7 +90,7 @@ async function assertCompletionLink(
   try {
     window.document.body.innerHTML = app.html(data);
     const links = [...window.document.querySelectorAll('a')].filter(
-      (link) => link.textContent?.trim() === 'Go to KiriminAja',
+      (link) => link.textContent?.trim() === (data.i18n.dashboard || 'Go to KiriminAja'),
     );
     expect(links).toHaveLength(1);
     const link = links[0];

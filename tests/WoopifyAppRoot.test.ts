@@ -284,79 +284,22 @@ describe('Native AppRoot and Page shell (Happy DOM, not browser E2E)', () => {
     } finally { await h.cleanup(); }
   });
 
-  test('unconfigured SettingsRoot uses the native password visibility control and retries failed form connections', async () => {
-    const data = {
-      ...bootstrap(),
-      mode: 'unconfigured',
-      helpUrl: 'https://example.test/connect',
-      i18n: {
-        setupKey: 'Setup key', setupKeyPlaceholder: 'Enter your setup key',
-        enterSetupKey: 'Please enter a setup key', connect: 'Connect account',
-        connecting: 'Connecting account', connectionFailed: 'Unable to connect',
-        howToConnect: 'How to connect',
-      },
-    };
-    const h = await fixture({ mode: 'settings', bootstrap: data });
-    try {
-      const input = h.target.querySelector<HTMLInputElement>('#kiriof-setup-key')!;
-      const form = input.closest('form')!;
-      const action = form.querySelector<HTMLButtonElement>('button[type="submit"]')!;
-      const visibility = form.querySelector<HTMLButtonElement>('button[aria-label="Show password"]')!;
-      expect(input.type).toBe('password');
-      expect(form.querySelector(`label[for="${input.id}"]`)?.textContent).toContain(data.i18n.setupKey);
-      expect(input.placeholder).toBe(data.i18n.setupKeyPlaceholder);
-      expect(input.autocomplete).toBe('off');
-      expect(visibility.type).toBe('button');
-      expect(visibility.getAttribute('aria-controls')).toBe(input.id);
-      expect(visibility.querySelector('svg path')).not.toBeNull();
-
-      input.value = '  setup-key-secret  ';
-      input.dispatchEvent(new h.window.Event('input', { bubbles: true }));
-      await h.settle();
-      visibility.click();
-      await h.settle();
-      expect(input.type).toBe('text');
-      expect(visibility.getAttribute('aria-label')).toBe('Hide password');
-      expect(visibility.querySelector('svg path')).not.toBeNull();
-      visibility.click();
-      await h.settle();
-      expect(input.type).toBe('password');
-      expect(visibility.getAttribute('aria-label')).toBe('Show password');
-      expect(visibility.querySelector('svg path')).not.toBeNull();
-      expect(input.value).toBe('  setup-key-secret  ');
-      expect(h.runtime.requests).toHaveLength(0);
-
-      // Exercise the form-submit path used by Enter, not a click-only handler.
-      // Happy DOM does not emulate a browser's implicit keyboard submission.
-      form.requestSubmit();
-      await h.settle();
-      expect(h.runtime.requests).toHaveLength(1);
-      expect(h.runtime.requests[0].action).toBe('kiriof_store_integration_data');
-      expect(h.runtime.requests[0].data).toEqual({ setup_key: 'setup-key-secret' });
-      expect(action.disabled).toBe(true);
-      expect(action.textContent).toContain(data.i18n.connecting);
-      action.click();
-      await h.settle();
-      expect(h.runtime.requests).toHaveLength(1);
-
-      h.runtime.requests[0].reject(new Error('Setup key was rejected'));
-      await h.settle();
-      expect(form.querySelector('.banner[role="alert"] .message')?.textContent?.trim()).toBe('Setup key was rejected');
-      expect(action.disabled).toBe(false);
-      expect(action.textContent).toContain(data.i18n.connect);
-      expect(input.value).toBe('  setup-key-secret  ');
-      form.requestSubmit();
-      await h.settle();
-      expect(h.runtime.requests).toHaveLength(2);
-      expect(h.runtime.requests[1].action).toBe('kiriof_store_integration_data');
-      expect(h.runtime.requests[1].data).toEqual({ setup_key: 'setup-key-secret' });
-      expect(action.disabled).toBe(true);
-      expect(form.querySelector('[role="alert"]')).toBeNull();
-      h.runtime.requests[1].reject(new Error('Please try again later'));
-      await h.settle();
-      expect(action.disabled).toBe(false);
-      expect(form.querySelector('.banner[role="alert"] .message')?.textContent?.trim()).toBe('Please try again later');
-    } finally { await h.cleanup(); }
+  test('SettingsRoot has no duplicate account authentication form', () => {
+    const source = read('src/lib/SettingsRoot.svelte');
+    const nodes: any[] = [];
+    function walk(node: any) {
+      if (!node || typeof node !== 'object') return;
+      nodes.push(node);
+      for (const value of Object.values(node)) {
+        if (Array.isArray(value)) value.forEach(walk);
+        else if (value && typeof value === 'object') walk(value);
+      }
+    }
+    walk(parse(source, { modern: true }).fragment);
+    expect(nodes.some(node => node.type === 'RegularElement' && node.name === 'form')).toBe(false);
+    expect(nodes.some(node => node.type === 'Component' && node.name === 'PasswordField')).toBe(false);
+    expect(source).not.toContain('kiriof_store_integration_data');
+    expect(source).not.toContain('kiriof-setup-key');
   });
 
   test('an explicitly supplied empty menu omits the overflow control', async () => {
@@ -424,9 +367,9 @@ test('one persistent layout owns native chrome while all nine routes own only Pa
   expect((source.match(/<AppRoot\b/g) ?? [])).toHaveLength(1);
   expect(routedViews).toHaveLength(9);
   expect(source).not.toContain('{#key page.key}');
-  expect(source).toMatch(/flushSync\(\(\) => \{ outlet = null; \}\);\s*await tick\(\);\s*if \(sequence !== replacementSequence\) return;\s*page = next;\s*outlet = next;/);
-  expect(source).toContain('{#if outlet}');
-  expect(source).toContain('<PageComponent bind:this={pageInstance} {...outlet.props} />');
+  expect(source).toMatch(/flushSync\(\(\) => \{ outlet = null; \}\);\s*await tick\(\);\s*if \(sequence !== replacementSequence\) return;\s*page = next;\s*if \(!onboarding && next\.toolbar\.onboarding\) onboarding = next\.toolbar\.onboarding;\s*outlet = next;/);
+  expect(source).toContain('{#each outlet ? [outlet] : [] as route (route.key)}');
+  expect(source).toContain('<PageComponent bind:this={pageInstance} {...route.props} />');
   expect(source).toContain('moreActions={page.toolbar.menu?.items.length ? headerMenu : undefined}');
   expect(source).toContain('{#snippet actions()}');
   for (const name of ['PluginUpdateDialog', 'RevampAnnouncementDialog']) {

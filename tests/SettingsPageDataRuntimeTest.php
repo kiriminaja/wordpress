@@ -10,6 +10,17 @@ use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
+/** Keep settings dispatch independent of the optional onboarding integration. */
+final class SettingsPageWorkspaceToolbarFixture {
+	public static function attach_onboarding( array $toolbar ): array {
+		return $toolbar;
+	}
+}
+
+// The real toolbar's WordPress/WooCommerce dependencies are exercised by
+// OnboardingBackendLoadingRuntimeTest, not this settings section fixture.
+class_alias( SettingsPageWorkspaceToolbarFixture::class, 'KiriminAjaOfficial\\Services\\WorkspaceToolbarService' );
+
 if ( ! defined( 'ABSPATH' ) ) {
 	define( 'ABSPATH', PLUGIN_DIR . '/' );
 }
@@ -169,6 +180,7 @@ final class SettingsPageDataRuntimeTest extends TestCase {
 			$cache
 		);
 		$shared = $settingsPageData->prepare( false );
+		$approvedSetupKey = $shared['approvedSetupKey'];
 		$productVolumetricReadiness = $shared['productVolumetricReadiness'];
 		$this->assertSame( array(), $productVolumetricReadiness );
 		$this->assertStringContainsString( '->prepare( false )', file_get_contents( PLUGIN_DIR . '/templates/setting/index.php' ) );
@@ -178,7 +190,7 @@ final class SettingsPageDataRuntimeTest extends TestCase {
 		$GLOBALS['kiriof_settings_page_allowed'] = true;
 		ob_start();
 		try {
-			include PLUGIN_DIR . '/templates/setting/' . ( $connected ? 'setuped' : 'unsetuped' ) . '/index.php';
+			include PLUGIN_DIR . '/templates/setting/setuped/index.php';
 		} finally {
 			ob_end_clean();
 			$_GET = $previous_get;
@@ -186,12 +198,33 @@ final class SettingsPageDataRuntimeTest extends TestCase {
 		}
 		$this->assertSame( $connected ? 'setup-123' : '', $shared['approvedSetupKey']->value );
 		if ( $is_root ) {
+			$this->assertSame( 'root', $kiriof_settings_bootstrap['view'] );
+			$this->assertSame( 'configured', $kiriof_settings_bootstrap['mode'] );
 			$this->assertSame( '3 / 4 Need Action', $kiriof_settings_bootstrap['productAlert']['status'] );
 		} elseif ( ! $connected ) {
-			$this->assertSame( 'unconfigured', $kiriof_settings_bootstrap['mode'] );
+			$this->assertSame( 'account', $kiriof_settings_bootstrap['view'] );
+			$this->assertFalse( $kiriof_settings_bootstrap['connected'] );
+			$expected = $settingsPageData->prepareAccountBootstrap( $settingsPageData->prepareAccount() );
+			// Announcement visibility is request-scoped; compare the account contract separately.
+			unset( $expected['toolbar'] );
+			$actual = $kiriof_settings_bootstrap;
+			unset( $actual['toolbar'] );
+			$this->assertSame( $expected, $actual );
+			$this->assertSame( 'Account Configuration', $kiriof_settings_bootstrap['toolbar']['title'] );
+			$this->assertArrayNotHasKey( 'mode', $kiriof_settings_bootstrap );
 		} else {
 			$this->assertSame( $is_technical ? 'technical' : $section, $kiriof_settings_bootstrap['view'] );
 		}
+	}
+
+	#[Test]
+	public function settings_parent_uses_shared_dispatch_without_disconnected_wrapper(): void {
+		$parent = file_get_contents( PLUGIN_DIR . '/templates/setting/index.php' );
+
+		$this->assertStringContainsString( "include KIRIOF_DIR . 'templates/setting/setuped/index.php'", $parent );
+		$this->assertStringContainsString( "current_user_can( 'manage_woocommerce' )", $parent );
+		$this->assertStringNotContainsString( 'unsetuped/index.php', $parent );
+		$this->assertFileDoesNotExist( PLUGIN_DIR . '/templates/setting/unsetuped/index.php' );
 	}
 
 	#[Test]

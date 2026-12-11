@@ -120,6 +120,30 @@ async function fixture(overrides: Partial<AccountBootstrap> = {}) {
 }
 
 describe('Account configuration (compiled production, Happy DOM; not browser E2E)', () => {
+  test('disconnected accounts render one connect form without stale profile or connection warnings', async () => {
+    const h = await fixture({ connected: false, profile: null, profileError: true, couriers: [] });
+    try {
+      expect(h.target.querySelectorAll('form')).toHaveLength(1);
+      expect(h.target.querySelectorAll('#kiriof-account-key')).toHaveLength(1);
+      expect(h.target.textContent).not.toContain('Fixture Merchant');
+      expect(h.target.textContent).not.toContain('Linked account');
+      expect(h.target.textContent).not.toContain('Account unavailable');
+      expect(h.target.textContent).not.toContain('Connected profile unavailable');
+      expect(h.target.querySelectorAll('.badge')).toHaveLength(0);
+      expect(h.button('Connect account').disabled).toBe(true);
+      expect(h.input().type).toBe('password');
+      expect(h.input().required).toBe(true);
+      await h.fill('draft-key');
+      h.button('Show password').click(); await h.settle();
+      expect(h.input().type).toBe('text');
+      h.button('Hide password').click(); await h.settle();
+      expect(h.input().type).toBe('password');
+      expect(h.input().value).toBe('draft-key');
+      expect(h.button('Connect account').disabled).toBe(false);
+      expect(h.requests).toHaveLength(0);
+    } finally { await h.cleanup(); }
+  });
+
   test('uses one Connection section, native profile badges, required password form and policy links without courier logos/sidebar', async () => {
     const h = await fixture();
     try {
@@ -156,6 +180,13 @@ describe('Account configuration (compiled production, Happy DOM; not browser E2E
   test('submits the raw trimmed key through production AJAX, locks busy actions and updates profile/connection while clearing the key', async () => {
     const h = await fixture({ connected: false, profile: null });
     try {
+      let refreshes = 0;
+      let reloads = 0;
+      let assignments = 0;
+      const href = h.window.location.href;
+      h.window.addEventListener('kiriof:workspace-refresh', () => { refreshes++; });
+      h.window.location.reload = () => { reloads++; };
+      h.window.location.assign = () => { assignments++; };
       const raw = '  key+/=&<raw>  ';
       await h.fill(raw);
       expect(h.input().value).toBe(raw);
@@ -172,6 +203,7 @@ describe('Account configuration (compiled production, Happy DOM; not browser E2E
       expect(h.button('Refresh').disabled).toBe(true);
       h.button('Connecting').click(); await h.submit();
       expect(h.requests).toHaveLength(1);
+      expect(refreshes).toBe(0);
       await h.respond(0, { connected: true, profile: { name: 'Updated Merchant', email: 'updated@example.test', paymentMethod: 'COD', status: 'active' }, profileError: false });
       expect(h.target.textContent).toContain('Updated Merchant');
       expect(h.target.textContent).toContain('updated@example.test');
@@ -181,12 +213,18 @@ describe('Account configuration (compiled production, Happy DOM; not browser E2E
       expect(h.input().disabled).toBe(false);
       expect(h.button('Update connection').disabled).toBe(true);
       expect(h.button('Refresh').disabled).toBe(false);
+      expect(refreshes).toBe(1);
+      expect(reloads).toBe(0);
+      expect(assignments).toBe(0);
+      expect(h.window.location.href).toBe(href);
     } finally { await h.cleanup(); }
   });
 
   test('service and transport errors retain the key and existing profile for retry', async () => {
     const h = await fixture();
     try {
+      let refreshes = 0;
+      h.window.addEventListener('kiriof:workspace-refresh', () => { refreshes++; });
       await h.fill('  retry-secret  '); await h.submit();
       await h.respond(0, {}, 422, 'Setup key rejected');
       expect(h.target.textContent).toContain('Setup key rejected');
@@ -203,6 +241,7 @@ describe('Account configuration (compiled production, Happy DOM; not browser E2E
       h.requests[2].reject('non-Error transport failure'); await h.settle();
       expect(h.target.textContent).toContain('Connection failed');
       expect(h.input().value).toBe('  retry-secret  ');
+      expect(refreshes).toBe(0);
     } finally { await h.cleanup(); }
   });
 

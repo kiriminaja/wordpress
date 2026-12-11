@@ -20,18 +20,14 @@
         PackageSearch,
     } from "@lucide/svelte";
     import { Page } from "@yan-ad/woopify";
-    import { ExternalLink as WoopifyExternalLink } from "@lucide/svelte";
-    import { CircleAlert, Package } from "@lucide/svelte";
+    import { CircleAlert } from "@lucide/svelte";
     import { Banner } from "@yan-ad/woopify";
     import {
         Button,
-        ButtonGroup,
-        PasswordField,
         SaveBar,
         Switch,
         useToast,
     } from "@yan-ad/woopify";
-    import { IconLink } from "@tabler/icons-svelte";
     import type { SettingsBootstrap } from "./settings/types";
     import { postWordPressAction } from "./wordpress/ajax";
     import {
@@ -56,8 +52,6 @@
     function initialToggle(kind: "insurance" | "cod"): boolean {
         return bootstrap.toggles?.[kind] ?? false;
     }
-    let setupKey = $state("");
-    let connecting = $state(false);
     let error = $state("");
     let insurance = $state(initialToggle("insurance"));
     let cod = $state(initialToggle("cod"));
@@ -77,30 +71,6 @@
         return false;
     }
     const dirty = $derived(insurance !== savedInsurance || cod !== savedCod);
-
-    async function connect(): Promise<void> {
-        const key = setupKey.trim();
-        if (!key) {
-            error = bootstrap.i18n.enterSetupKey;
-            return;
-        }
-
-        connecting = true;
-        error = "";
-
-        try {
-            await postWordPressAction("kiriof_store_integration_data", {
-                setup_key: key,
-            });
-            window.location.reload();
-        } catch (requestError) {
-            error =
-                requestError instanceof Error
-                    ? requestError.message
-                    : bootstrap.i18n.connectionFailed;
-            connecting = false;
-        }
-    }
 
     async function save(): Promise<boolean> {
         if (saving) return false;
@@ -151,79 +121,10 @@
 </script>
 
 <Page heading={bootstrap.toolbar.title} inlineSize="base">
-    {#if bootstrap.mode === "unconfigured"}
-        <section
-            class="kiriof-shadcn kiriof-connect"
-            aria-labelledby="kiriof-connect-title"
-        >
-            <div class="kiriof-connect__identity" aria-hidden="true">
-                <span>W</span>
-                <span class="kiriof-connect__link">
-                    <IconLink size={18} stroke={2} />
-                </span>
-                <span class="kiriof-connect__brand">K</span>
-            </div>
-            <h2 id="kiriof-connect-title">KiriminAja</h2>
-            <form
-                onsubmit={(event) => {
-                    event.preventDefault();
-                    void connect();
-                }}
-            >
-                <PasswordField
-                    id="kiriof-setup-key"
-                    label={bootstrap.i18n.setupKey}
-                    bind:value={setupKey}
-                    placeholder={bootstrap.i18n.setupKeyPlaceholder}
-                    autocomplete="off"
-                />
-                {#if error}
-                    <Banner tone="critical" icon={CircleAlert}>
-                        {error}
-                    </Banner>
-                {/if}
-                <ButtonGroup>
-                    <Button
-                        type="submit"
-                        disabled={connecting}
-                        loading={connecting}
-                        variant="primary"
-                    >
-                        {connecting
-                            ? bootstrap.i18n.connecting
-                            : bootstrap.i18n.connect}
-                    </Button>
-                    <Button
-                        variant="secondary"
-                        href={bootstrap.helpUrl}
-                        target="_blank"
-                        icon={WoopifyExternalLink}
-                    >
-                        {bootstrap.i18n.howToConnect}
-                    </Button>
-                </ButtonGroup>
-            </form>
-        </section>
-    {:else}
         <div class="grid">
             {#if error}
                 <Banner tone="critical" icon={CircleAlert}>
                     {error}
-                </Banner>
-            {/if}
-            {#if bootstrap.productAlert}
-                {@const productAlert = bootstrap.productAlert}
-                <Banner
-                    tone={productAlert.tone === "warning" ? "warning" : "info"}
-                    heading={productAlert.title}
-                    icon={Package}
-                >
-                    {productAlert.description}
-                    {#snippet secondaryActions()}
-                        <a href={productAlert.href}>
-                            {productAlert.status}
-                        </a>
-                    {/snippet}
                 </Banner>
             {/if}
             <div class="grid">
@@ -348,6 +249,5 @@
                 {/each}
             </div>
         </div>
-    {/if}
 </Page>
 <SaveBar bind:this={saveBar} open={dirty} onSave={save} onDiscard={discard} />

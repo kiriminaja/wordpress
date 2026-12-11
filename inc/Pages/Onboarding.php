@@ -11,16 +11,12 @@ use KiriminAjaOfficial\Services\OnboardingSetupStateService;
 
 class Onboarding extends BaseInit {
 	private const PAGE_SLUG = 'kiriminaja-onboarding';
-	private const REDIRECT_OPTION = 'kiriof_onboarding_activation_redirect';
-	private const UPDATE_REDIRECT_OPTION = 'kiriof_onboarding_update_redirect';
 
 	public function register(): void {
 		add_action( 'admin_menu', array( $this, 'register_page' ), 20 );
 		// Hide only after WordPress validates the registered page capability.
 		add_action( 'admin_head', array( $this, 'hide_page' ) );
-		add_action( 'current_screen', array( $this, 'suppress_admin_notices' ), 1 );
-		add_action( 'admin_init', array( $this, 'redirect_incomplete_setup' ), 20 );
-		add_filter( 'admin_body_class', array( $this, 'add_body_class' ) );
+		add_action( 'admin_init', array( $this, 'redirect_legacy_page' ), 20 );
 	}
 
 	public function register_page(): void {
@@ -38,49 +34,90 @@ class Onboarding extends BaseInit {
 		remove_submenu_page( 'kiriminaja-setting', self::PAGE_SLUG );
 	}
 
-	public function suppress_admin_notices( $screen = null ): void {
-		if ( ! $this->is_onboarding_page() ) {
+	/** Redirect bookmarks to the workspace before WordPress sends admin output. */
+	public function redirect_legacy_page(): void {
+		if ( ! is_admin() || is_network_admin() || wp_doing_ajax() || wp_doing_cron() || ! $this->is_onboarding_page() || ! current_user_can( 'manage_woocommerce' ) ) {
 			return;
 		}
 
-		remove_all_actions( 'admin_notices' );
-		remove_all_actions( 'all_admin_notices' );
-		remove_all_actions( 'network_admin_notices' );
-		remove_all_actions( 'user_admin_notices' );
+		if ( ( defined( 'WP_CLI' ) && WP_CLI ) || ( defined( 'REST_REQUEST' ) && REST_REQUEST ) ) {
+			return;
+		}
+
+		$this->render_page();
 	}
 
+	/** Legacy menu callback; onboarding now lives in the workspace toolbar. */
 	public function render_page(): void {
 		if ( ! current_user_can( 'manage_woocommerce' ) ) {
 			wp_die( esc_html__( 'You do not have sufficient permissions to access this page.', 'kiriminaja-official' ) );
 		}
 
+		wp_safe_redirect( admin_url( 'admin.php?page=kiriminaja-transaction' ) );
+		exit;
+	}
+
+	/**
+	 * Return modal data while any onboarding step is incomplete.
+	 *
+	 * @return array<string, mixed>|null Workspace onboarding bootstrap.
+	 */
+	public function get_workspace_bootstrap(): ?array {
+		if ( ! current_user_can( 'manage_woocommerce' ) ) {
+			return null;
+		}
+
 		$state_service = new OnboardingSetupStateService();
-		$steps            = $state_service->get_required_steps();
+		$optional_completed = (bool) get_option( 'kiriof_onboarding_optional_completed', false );
+		if ( $optional_completed ) {
+			$required_steps = $state_service->get_required_steps();
+			if ( $required_steps['account']['done'] && $required_steps['address']['done'] && $required_steps['couriers']['done'] ) {
+				return null;
+			}
+		}
+		$steps         = $state_service->get_onboarding_steps();
+		// Merge optional readiness only for the modal; global shipping requirements remain unchanged.
+		$steps['shipping']['required'] = false;
+		$steps['shipping']['done']     = ( $steps['shipping']['done'] && $steps['products']['done'] )
+			|| $optional_completed;
+		$current_step = 'complete';
+		foreach ( $steps as $key => $step ) {
+			if ( 'products' === $key ) {
+				continue;
+			}
+			if ( ! $step['done'] ) {
+				$current_step = $key;
+				break;
+			}
+		}
+		if ( 'complete' === $current_step ) {
+			return null;
+		}
+
 		$origin_values    = $state_service->get_origin_values();
 		$connection_state = $state_service->get_connection_state();
-		$current_step     = $state_service->is_required_complete() ? 'complete' : $state_service->get_first_incomplete_step( true );
 
 		$kiriof_is_connected = $connection_state['is_connected'];
 		$kiriof_profile      = $connection_state['profile'];
 		$kiriof_profile_err  = $connection_state['profile_err'];
-		$kiriof_onboarding_bootstrap = $this->build_bootstrap(
+		return $this->build_bootstrap(
 			$steps,
 			$origin_values,
 			$current_step,
 			(bool) $kiriof_is_connected,
 			$kiriof_profile,
-			(bool) $kiriof_profile_err
+			(bool) $kiriof_profile_err,
+			$state_service->get_product_readiness()
 		);
-
-		include KIRIOF_DIR . 'templates/onboarding/index.php';
 	}
 
-	private function build_bootstrap( array $steps, array $origin_values, string $current_step, bool $is_connected, $profile, bool $profile_error ): array {
-		$required_steps = array_filter(
+	private function build_bootstrap( array $steps, array $origin_values, string $current_step, bool $is_connected, $profile, bool $profile_error, ?array $product_readiness = null ): array {
+		$progress = array_filter(
 			$steps,
-			static function ( $step ) {
-				return $step['required'];
-			}
+			static function ( $key ) {
+				return ! in_array( $key, array( 'complete', 'products' ), true );
+			},
+			ARRAY_FILTER_USE_KEY
 		);
 		$progress_steps = array_values(
 			array_map(
@@ -89,13 +126,14 @@ class Onboarding extends BaseInit {
 						'key'   => $step['key'],
 						'label' => $step['nav_title'] ?? $step['title'],
 						'done'  => (bool) $step['done'],
+						'required' => (bool) $step['required'],
 					);
 				},
-				$required_steps
+				$progress
 			)
 		);
 
-        return array(
+		$bootstrap = array(
 			'map'          => \KiriminAjaOfficial\Services\InstantDetailMapData::mapConfig(),
 			'initialStep'  => $current_step,
 			'steps'        => $progress_steps,
@@ -105,6 +143,21 @@ class Onboarding extends BaseInit {
 			'dashboardUrl' => admin_url( 'admin.php?page=kiriminaja-transaction' ),
 			'helpUrl'      => 'https://kiriminaja.com/solusi/plugin-woocommerce',
 			'i18n'         => array(
+				'stepProgress' => __( '%1$d of %2$d', 'kiriminaja-official' ),
+				'welcomeTitle'              => __( 'Welcome to KiriminAja', 'kiriminaja-official' ),
+				'welcomeDescription'        => __( 'Complete your setup to start shipping with KiriminAja.', 'kiriminaja-official' ),
+				/* translators: %1$d: completed required steps, %2$d: total required steps. */
+				'setupLabel'                => __( 'Complete setup (%1$d/%2$d)', 'kiriminaja-official' ),
+				'dialogTitle'               => __( 'Set up KiriminAja', 'kiriminaja-official' ),
+				'close'                     => __( 'Close', 'kiriminaja-official' ),
+				'completeTitle'             => __( "You're done", 'kiriminaja-official' ),
+				'completeDescription'       => __( 'Your account, address, and courier services are configured. You can manage optional shipping settings and product details later.', 'kiriminaja-official' ),
+				'optionalTitle'             => __( 'Additional configuration', 'kiriminaja-official' ),
+				'optionalDescription'       => __( 'Configure checkout shipping and product details now, or manage them later in settings.', 'kiriminaja-official' ),
+				'checkShipping' => __( 'Check shipping settings', 'kiriminaja-official' ),
+				'shippingChecked' => __( 'Shipping settings checked.', 'kiriminaja-official' ),
+				'optionalLabel'             => __( 'Optional', 'kiriminaja-official' ),
+				'dashboard'                 => __( 'Go to workspace', 'kiriminaja-official' ),
 				'back'                      => __( 'Back', 'kiriminaja-official' ),
 				'continue'                  => __( 'Continue', 'kiriminaja-official' ),
 				'finish'                    => __( 'Finish setup', 'kiriminaja-official' ),
@@ -204,85 +257,27 @@ class Onboarding extends BaseInit {
 				),
 			),
 		);
-	}
-
-	public function redirect_incomplete_setup(): void {
-		$has_activation_redirect = (bool) get_option( self::REDIRECT_OPTION, false );
-		$has_update_redirect     = (bool) get_option( self::UPDATE_REDIRECT_OPTION, false );
-		$should_redirect         = $this->should_consume_activation_redirect()
-			&& ( $has_activation_redirect || $has_update_redirect || $this->is_kiriminaja_admin_page() );
-
-		if ( ! $should_redirect ) {
-			return;
+		if ( isset( $steps['products'] ) && null !== $product_readiness ) {
+			$bootstrap['products'] = array(
+				'title'       => $steps['products']['title'],
+				'description' => $steps['products']['description'],
+				'ready'       => (bool) $product_readiness['ready'],
+				'total'       => (int) $product_readiness['total'],
+				'incomplete'  => max( 0, (int) $product_readiness['total'] - (int) $product_readiness['configured'] ),
+				'settingsUrl' => admin_url( 'edit.php?post_type=product' ),
+				'i18n'        => array(
+					'openSettings' => __( 'Open product settings', 'kiriminaja-official' ),
+					'checkAgain'   => __( 'Check again', 'kiriminaja-official' ),
+					'ready'        => __( 'Product details are complete.', 'kiriminaja-official' ),
+					'pending'      => __( 'Some products need weight and dimensions.', 'kiriminaja-official' ),
+					'empty'        => __( 'No shippable products found.', 'kiriminaja-official' ),
+				),
+			);
 		}
-
-		$state_service = new OnboardingSetupStateService();
-		if ( $state_service->is_required_complete() ) {
-			delete_option( self::REDIRECT_OPTION );
-			delete_option( self::UPDATE_REDIRECT_OPTION );
-			return;
-		}
-
-		if ( $has_activation_redirect ) {
-			delete_option( self::REDIRECT_OPTION );
-		}
-		if ( $has_update_redirect ) {
-			delete_option( self::UPDATE_REDIRECT_OPTION );
-		}
-		wp_safe_redirect( admin_url( 'admin.php?page=' . self::PAGE_SLUG ) );
-		exit;
-	}
-
-	public function add_body_class( string $classes ): string {
-		if ( $this->is_onboarding_page() ) {
-			$classes .= ' kiriof-onboarding-screen';
-		}
-
-		return $classes;
-	}
-
-	private function should_consume_activation_redirect(): bool {
-		if ( ! is_admin() || ! current_user_can( 'manage_woocommerce' ) || is_network_admin() ) {
-			return false;
-		}
-
-		if ( ( defined( 'WP_CLI' ) && WP_CLI ) || wp_doing_ajax() || wp_doing_cron() || ( defined( 'REST_REQUEST' ) && REST_REQUEST ) ) {
-			return false;
-		}
-
-		if ( $this->is_onboarding_page() ) {
-			return false;
-		}
-
-		global $pagenow;
-		if ( in_array( $pagenow, array( 'admin-ajax.php', 'admin-post.php', 'async-upload.php', 'plugins.php', 'plugin-install.php', 'update.php', 'update-core.php', 'profile.php', 'user-edit.php' ), true ) ) {
-			return false;
-		}
-
-		$page = filter_input( INPUT_GET, 'page', FILTER_SANITIZE_SPECIAL_CHARS );
-		$tab  = filter_input( INPUT_GET, 'tab', FILTER_SANITIZE_SPECIAL_CHARS );
-		if ( 'wc-settings' === $page && in_array( $tab, array( 'shipping', 'kiriminaja_warehouses' ), true ) ) {
-			return false;
-		}
-
-		return true;
+		return $bootstrap;
 	}
 
 	private function is_onboarding_page(): bool {
 		return self::PAGE_SLUG === filter_input( INPUT_GET, 'page', FILTER_SANITIZE_SPECIAL_CHARS );
-	}
-
-	private function is_kiriminaja_admin_page(): bool {
-		$page = filter_input( INPUT_GET, 'page', FILTER_SANITIZE_SPECIAL_CHARS );
-
-		return in_array(
-			$page,
-			array(
-				'kiriminaja-setting',
-				'kiriminaja-transaction',
-				'kiriminaja-request-pickup',
-			),
-			true
-		);
 	}
 }

@@ -40,6 +40,7 @@
       profile = response.data?.profile ?? profile;
       profileError = response.data?.profileError ?? !profile;
       setupKey = '';
+      window.dispatchEvent(new Event('kiriof:workspace-refresh'));
     } catch (error) {
       message = error instanceof Error ? error.message : bootstrap.i18n.connectionFailed;
     } finally {
@@ -59,7 +60,7 @@
     </ButtonGroup>
   {/snippet}
   <Section heading={bootstrap.i18n.connection}>
-    <form onsubmit={(event) => { event.preventDefault(); if (!busy) void updateConnection(); }}>
+    <form method="post" onsubmit={(event) => { event.preventDefault(); if (!busy) void updateConnection(); }}>
       <Stack direction="block" gap="large">
         {#if connected && profile}
           <Box border="base" borderRadius="base" padding="base">

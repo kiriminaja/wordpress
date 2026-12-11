@@ -9,6 +9,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 use KiriminAjaOfficial\Contracts\TrackingPageRepositoryInterface;
 use KiriminAjaOfficial\Repositories\SettingRepository;
 use Throwable;
+use KiriminAjaOfficial\Services\OnboardingSetupStateService;
 class SettingController{
     private TrackingPageRepositoryInterface $tracking_page_repository;
     private SettingRepository $setting_repository;
@@ -57,6 +58,9 @@ class SettingController{
         /** storeCourierWhitelist*/
         add_action('wp_ajax_kiriof_store_courier_whitelist', array($this,'storeCourierWhitelist'));
 
+		add_action( 'wp_ajax_kiriof_onboarding_product_readiness', array( $this, 'getOnboardingProductReadiness' ) );
+		add_action( 'wp_ajax_kiriof_finish_onboarding', array( $this, 'finishOnboarding' ) );
+
 		add_action( 'wp_ajax_kiriof_enable_shipping_method', array( $this, 'enableShippingMethod' ) );
 
         /** storeInsuranceData*/
@@ -74,6 +78,65 @@ class SettingController{
         add_action( 'woocommerce_update_options_advanced', array( $this, 'syncWooCommerceAdvancedSettings' ) );
         add_action( 'admin_post_kiriof_download_plugin_logs', array( $this, 'downloadPluginLogs' ) );
     }
+
+	/** Finish optional modal configuration only after the core setup is actually ready. */
+	public function finishOnboarding(): void {
+		if ( ! current_user_can( 'manage_woocommerce' ) ) {
+			wp_send_json_error( array( 'status' => 403, 'message' => __( 'Insufficient permissions', 'kiriminaja-official' ) ) );
+			return;
+		}
+
+		$nonce = isset( $_POST['data']['nonce'] ) && is_string( $_POST['data']['nonce'] ) ? sanitize_text_field( wp_unslash( $_POST['data']['nonce'] ) ) : '';
+		if ( ! wp_verify_nonce( $nonce, KIRIOF_NONCE ) ) {
+			wp_send_json_error( array( 'status' => 403, 'message' => __( 'Security check failed', 'kiriminaja-official' ) ) );
+			return;
+		}
+
+		try {
+			$steps = ( new OnboardingSetupStateService() )->get_required_steps();
+			foreach ( array( 'account', 'address', 'couriers' ) as $key ) {
+				if ( ! $steps[ $key ]['done'] ) {
+					wp_send_json_error( array( 'status' => 400, 'message' => __( 'Complete previous required steps before finishing.', 'kiriminaja-official' ) ) );
+					return;
+				}
+			}
+
+			update_option( 'kiriof_onboarding_optional_completed', true );
+			wp_send_json_success( array( 'status' => 200, 'data' => array( 'completed' => true ) ) );
+		} catch ( Throwable $error ) {
+			wp_send_json_error( array( 'status' => 400, 'message' => __( 'Could not finish setup.', 'kiriminaja-official' ) ) );
+		}
+	}
+
+	/** Read product readiness without disclosing product or credential data. */
+	public function getOnboardingProductReadiness(): void {
+		if ( ! current_user_can( 'manage_woocommerce' ) ) {
+			wp_send_json_error( array( 'status' => 403, 'message' => __( 'Insufficient permissions', 'kiriminaja-official' ) ) );
+			return;
+		}
+
+		$nonce = isset( $_POST['data']['nonce'] ) && is_string( $_POST['data']['nonce'] ) ? sanitize_text_field( wp_unslash( $_POST['data']['nonce'] ) ) : '';
+		if ( ! wp_verify_nonce( $nonce, KIRIOF_NONCE ) ) {
+			wp_send_json_error( array( 'status' => 403, 'message' => __( 'Security check failed', 'kiriminaja-official' ) ) );
+			return;
+		}
+
+		try {
+			$readiness = ( new OnboardingSetupStateService() )->get_product_readiness();
+			wp_send_json_success(
+				array(
+					'status' => 200,
+					'data'   => array(
+						'ready'      => (bool) $readiness['ready'],
+						'total'      => (int) $readiness['total'],
+						'incomplete' => max( 0, (int) $readiness['total'] - (int) $readiness['configured'] ),
+					),
+				)
+			);
+		} catch ( Throwable $error ) {
+			wp_send_json_error( array( 'status' => 400, 'message' => __( 'Could not check product readiness.', 'kiriminaja-official' ) ) );
+		}
+	}
 
     public function enqueueSettingsScript() {
         $screen    = function_exists( 'get_current_screen' ) ? get_current_screen() : null;

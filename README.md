@@ -10,6 +10,19 @@ A WordPress/WooCommerce plugin that integrates [KiriminAja](https://kiriminaja.c
 
 ## Features
 
+### Simulate the welcome announcement
+
+The “KiriminAja has a new look” announcement is dismissed locally per browser/origin,
+not through WordPress user meta. To show it again, run this in the browser console
+on the WordPress admin site, then refresh:
+
+```js
+localStorage.removeItem('kiriof:revamp-announcement:seen-version');
+location.reload();
+```
+
+This resets only the welcome announcement, not onboarding completion or plugin updates.
+
 - Live shipping rate calculation at checkout
 - Multi-courier support (JNE, J&T, SiCepat, and more)
 - Shipping discounts via WooCommerce coupons (fixed/percentage shipping) with courier/area restrictions

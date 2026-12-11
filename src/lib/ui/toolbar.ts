@@ -1,3 +1,5 @@
+import type { OnboardingBootstrap } from '$lib/onboarding/types';
+
 export type ToolbarUpdate = {
   label: string;
   title: string;
@@ -29,6 +31,7 @@ export type ToolbarMenu = {
 };
 
 export type ToolbarAnnouncement = {
+  version: string;
   imageUrl: string;
   title: string;
   description: string;
@@ -42,6 +45,7 @@ export type ToolbarConfig = {
   rootUrl: string;
   rootLabel: string;
   title: string;
+  onboarding?: OnboardingBootstrap;
   update?: ToolbarUpdate;
   announcement?: ToolbarAnnouncement;
   menu?: ToolbarMenu;

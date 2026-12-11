@@ -1,17 +1,13 @@
 <script lang="ts">
-  import { X as WoopifyX } from '@lucide/svelte';
   import { RefreshCw as WoopifyRefresh } from '@lucide/svelte';
-  import { CircleHelp as WoopifyHelp } from '@lucide/svelte';
   import { LocateFixed as WoopifyCurrentLocation } from '@lucide/svelte';
   import { ChevronRight as WoopifyChevronRight } from '@lucide/svelte';
   import { ChevronLeft as WoopifyChevronLeft } from '@lucide/svelte';
-  import { Check as WoopifyCheck } from '@lucide/svelte';
   import {
     Box,
     Button,
     Divider,
     PasswordField,
-    SearchField,
     Spinner,
     Stack,
     Text,
@@ -19,13 +15,13 @@
     TextField,
     Tooltip,
   } from '@yan-ad/woopify';
-  import { onDestroy, onMount } from 'svelte';
+  import { onDestroy, onMount, untrack, type Snippet } from 'svelte';
   import type * as L from '../../leaflet';
   import { preloadedLeaflet } from '../transaction-detail/instant-route-map';
   import { resolveMapConfig } from '../../buyer/map/config';
   import type { MapSession } from '../../buyer/map/types';
   import { Banner } from '@yan-ad/woopify';
-  import { CircleAlert, CircleCheck, Circle, MapPin, Plug, Truck } from '@lucide/svelte';
+  import { CircleAlert, CircleCheck, Circle, MapPin, Plug, Truck, Package } from '@lucide/svelte';
   import { Badge } from '@yan-ad/woopify';
   import { Icon, Section } from '@yan-ad/woopify';
 
@@ -33,7 +29,6 @@
     initializeSelection,
     hasSelection,
     selectionPayload,
-    setAllServices,
     type CourierPayload,
     type SelectionState,
   } from '$lib/couriers/selection';
@@ -49,16 +44,30 @@
 
   let {
     bootstrap,
+    active = true,
+    onprogress,
+    onfinish,
+    embedded = false,
+    actions = $bindable(),
   }: {
     bootstrap: OnboardingBootstrap;
+    active?: boolean;
+    onprogress?: (steps: OnboardingBootstrap['steps']) => void;
+    onfinish?: () => void;
+    embedded?: boolean;
+    actions?: Snippet;
   } = $props();
 
   function getInitialState(): { current: Step; done: Record<string, boolean> } {
     return {
-      current: bootstrap.initialStep,
+      current: bootstrap.initialStep === 'products' ? 'shipping' : bootstrap.initialStep,
       done: Object.fromEntries(bootstrap.steps.map((step) => [step.key, step.done])),
     };
   }
+
+  $effect(() => {
+    onprogress?.(bootstrap.steps.map((step) => ({ ...step, done: Boolean(done[step.key]) })));
+  });
 
   const initial = getInitialState();
   let current = $state<Step>(initial.current);
@@ -100,18 +109,10 @@
   let searchTimer: ReturnType<typeof setTimeout> | undefined;
 
   const order: Step[] = ['account', 'address', 'couriers', 'shipping', 'complete'];
+  let products = $state(untrack(() => bootstrap.products ? structuredClone(bootstrap.products) : undefined));
   const currentIndex = $derived(order.indexOf(current));
   const accountReady = $derived(Boolean(account.connected || done.account));
   const canSubmitAccount = $derived(Boolean(accountReady || setupKey.trim()));
-  const allCouriersEnabled = $derived(
-    couriers.length > 0 &&
-      couriers.every((courier) =>
-        courier.services.every((service) =>
-          (courierState.selection[courier.code] ?? []).includes(service.code),
-        ),
-      ),
-  );
-
   const stepTitle = $derived.by(() => {
     switch (current) {
       case 'account':
@@ -121,9 +122,11 @@
       case 'couriers':
         return bootstrap.couriers.title;
       case 'shipping':
-        return bootstrap.shipping.title;
+        return bootstrap.i18n.optionalTitle || 'Additional configuration';
+      case 'products':
+        return products?.title || '';
       case 'complete':
-        return 'Your store is ready to ship';
+        return bootstrap.i18n.completeTitle || "You're done";
       default:
         return '';
     }
@@ -138,9 +141,11 @@
       case 'couriers':
         return bootstrap.couriers.description;
       case 'shipping':
-        return bootstrap.shipping.description;
+        return bootstrap.i18n.optionalDescription || 'Optional settings you can review now or manage later.';
+      case 'products':
+        return products?.description || '';
       case 'complete':
-        return 'KiriminAja is configured. You can now manage shipments from your WordPress dashboard.';
+        return bootstrap.i18n.completeDescription || 'KiriminAja is configured. You can now manage shipments from your WordPress dashboard.';
       default:
         return '';
     }
@@ -202,7 +207,8 @@
     if (!done.account) return false;
     if (step === 'couriers') return Boolean(done.account);
     if (step === 'shipping') return Boolean(done.address && done.couriers);
-    if (step === 'complete') return Boolean(done.shipping);
+    if (step === 'products') return Boolean(done.shipping);
+    if (step === 'complete') return Boolean(done.account && done.address && done.couriers);
     return true;
   }
 
@@ -219,7 +225,6 @@
     current = step;
     setMessage('');
     if (step === 'couriers') void loadCouriers();
-    if (step === 'address') setTimeout(initMap, 50);
   }
 
   function next(): void {
@@ -421,16 +426,6 @@
     }
   }
 
-  function enableAllCouriers(): void {
-    if (!courierLoaded || couriersLoading || busy) return;
-    changeCourierSelection(setAllServices(courierState, couriers, true));
-  }
-
-  function disableAllCouriers(): void {
-    if (!courierLoaded || couriersLoading || busy) return;
-    changeCourierSelection(setAllServices(courierState, couriers, false));
-  }
-
   async function saveCouriers(): Promise<void> {
     if (busy || couriersLoading || !courierLoaded || courierLoadError) return;
     if (!hasSelection(courierState.selection)) {
@@ -469,8 +464,39 @@
         return;
       }
       done.shipping = true;
+      setMessage(bootstrap.i18n.shippingChecked || 'Shipping settings checked.', true);
+    } catch (requestError) {
+      setMessage(requestError instanceof Error ? requestError.message : bootstrap.i18n.saveFailed);
+    } finally {
       busy = false;
-      next();
+    }
+  }
+
+  async function checkProducts(): Promise<void> {
+    if (busy || !products) return;
+    busy = true;
+    setMessage('');
+    try {
+      const result = await post<{ ready: boolean; total: number; incomplete: number }>('kiriof_onboarding_product_readiness', {});
+      products = { ...products, ...result };
+      done.products = result.ready;
+    } catch (requestError) {
+      setMessage(requestError instanceof Error ? requestError.message : bootstrap.i18n.networkError);
+    } finally {
+      busy = false;
+    }
+  }
+
+  async function finishSetup(): Promise<void> {
+    if (busy) return;
+    busy = true;
+    setMessage('');
+    try {
+      await post('kiriof_finish_onboarding', {});
+      done.shipping = true;
+      done.products = true;
+      busy = false;
+      go('complete');
     } catch (requestError) {
       setMessage(requestError instanceof Error ? requestError.message : bootstrap.i18n.saveFailed);
     } finally {
@@ -520,7 +546,7 @@
 
   async function initMap(): Promise<void> {
     disposeMap();
-    if (!mapElement || current !== 'address') return;
+    if (!active || !mapElement || current !== 'address') return;
     const generation = mapGeneration;
     const element = mapElement;
     const latValue = Number(address.origin_latitude);
@@ -613,8 +639,16 @@
     }
   }
 
+  $effect(() => {
+    if (active && current === 'address' && mapElement) {
+      const timer = setTimeout(initMap, 50);
+      return () => { clearTimeout(timer); disposeMap(); };
+    }
+  });
+
+  $effect(() => { actions = navigationActions; });
+
   onMount(() => {
-    if (current === 'address') setTimeout(initMap, 50);
     if (current === 'couriers') void loadCouriers();
   });
 
@@ -626,52 +660,22 @@
   });
 </script>
 
-<div
-  class="kiriof-shadcn kiriof-onboarding-app relative flex h-full max-h-screen w-full flex-col items-center justify-between overflow-hidden box-border p-3 sm:p-4 md:p-6"
->
-  <div
-    class="kiriof-onboarding-background fixed inset-0 pointer-events-none"
-    aria-hidden="true"
-  ></div>
-
-  <div class="absolute right-3 top-3 z-20 flex items-center gap-2 sm:right-4 sm:top-4">
-    {#if bootstrap.helpUrl}
-      <Tooltip content="Need help?">
-        {#snippet trigger()}
-          <Button
-            variant="secondary"
-            onclick={() => window.open(bootstrap.helpUrl, '_blank', 'noopener,noreferrer')}
-            accessibilityLabel="Need help?"
-            icon={WoopifyHelp}
-          />
-        {/snippet}
-      </Tooltip>
-    {/if}
-    {#if bootstrap.dashboardUrl}
-      <Tooltip content="Close setup">
-        {#snippet trigger()}
-          <Button
-            variant="secondary"
-            disabled={busy}
-            onclick={() => window.location.assign(bootstrap.dashboardUrl || 'admin.php')}
-            accessibilityLabel="Close setup"
-            icon={WoopifyX}
-          />
-        {/snippet}
-      </Tooltip>
-    {/if}
-  </div>
-
-  <div
-    class="relative z-10 my-auto flex w-full max-w-[640px] flex-col items-center justify-center min-h-0"
-  >
+<div class="kiriof-onboarding-app w-full min-w-0">
+  <div class="w-full min-w-0">
     <Section heading={stepTitle} subheading={stepDescription}>
+      {#snippet supplemental()}
+        <span class="flex items-center gap-2" role="status">
+          {#if current === 'shipping'}<Badge>{bootstrap.i18n.optionalLabel || 'Optional'}</Badge>{/if}
+          <Badge>{(bootstrap.i18n.stepProgress || '%1$d of %2$d').replace('%1$d', String(currentIndex + 1)).replace('%2$d', String(order.length))}</Badge></span>
+      {/snippet}
       {#snippet graphic()}
         <Icon>
           {#if current === 'account'}
             <Plug />
           {:else if current === 'address'}
             <MapPin />
+          {:else if current === 'products'}
+            <Package />
           {:else if current === 'couriers' || current === 'shipping'}
             <Truck />
           {:else}
@@ -697,7 +701,7 @@
       {/if}
 
       <!-- Step Content Panels (scrollable internally if viewport is small) -->
-      <div class="min-h-0 max-h-[calc(100dvh-16rem)] overflow-y-auto">
+      <div class="min-w-0">
         {#if current === 'account'}
           {#if accountReady}
             <Section
@@ -833,41 +837,6 @@
             </Stack>
           </div>
         {:else if current === 'couriers'}
-          <div class="mb-4 flex min-w-0 flex-wrap items-center gap-2">
-            <div class="w-full min-w-0 sm:w-auto sm:flex-1">
-              <SearchField
-                id={`${prefix}-courier-search`}
-                bind:value={courierSearch}
-                accessibilityLabel={bootstrap.couriers.i18n.searchCouriers ?? 'Search couriers or services'}
-                placeholder={bootstrap.couriers.i18n.searchCouriers ??
-                  'Search couriers or services'}
-              />
-            </div>
-            <Button
-              variant="secondary"
-              disabled={busy ||
-                couriersLoading ||
-                !courierLoaded ||
-                couriers.length === 0 ||
-                allCouriersEnabled}
-              onclick={enableAllCouriers}
-              icon={WoopifyCheck}
-            >
-              {bootstrap.couriers.i18n.enableAll || 'Enable all'}
-            </Button>
-            <Button
-              variant="secondary"
-              disabled={busy ||
-                couriersLoading ||
-                !courierLoaded ||
-                !hasSelection(courierState.selection)}
-              onclick={disableAllCouriers}
-              icon={WoopifyX}
-            >
-              {bootstrap.couriers.i18n.disableAll || 'Disable all'}
-            </Button>
-          </div>
-
           {#if couriersLoading}
             <div
               class="flex min-h-40 flex-col items-center justify-center gap-3 text-sm text-muted-foreground"
@@ -901,7 +870,6 @@
                   {couriers}
                   compact
                   bind:search={courierSearch}
-                  showSearch={false}
                   state={courierState}
                   i18n={bootstrap.couriers.i18n}
                   disabled={busy || couriersLoading || !courierLoaded}
@@ -909,10 +877,6 @@
                 />
               {/snippet}
             </DeferredStep>
-            <p class="mt-3 text-xs leading-5 text-muted-foreground">
-              {bootstrap.couriers.i18n.onboardingSaveHint ||
-                'Your selection is saved when you continue.'}
-            </p>
           {/if}
         {:else if current === 'shipping'}
           <div class="space-y-3">
@@ -934,6 +898,11 @@
           </div>
 
           <div class="pt-2">
+            <Button onclick={enableShipping} disabled={busy} loading={busy} variant="secondary">
+              {bootstrap.i18n.checkShipping || 'Check shipping settings'}
+            </Button>
+          </div>
+          <div class="pt-2">
             <a
               href={bootstrap.shipping.settingsUrl || bootstrap.shippingUrl}
               target="_blank"
@@ -944,8 +913,36 @@
               <IconExternalLink class="h-3.5 w-3.5" />
             </a>
           </div>
+          {#if products}
+            <Divider />
+            <Section heading={products.title} subheading={products.description}>
+          <div class="flex flex-col gap-4">
+            <Banner tone={products.ready ? 'success' : 'warning'}>
+              {products.total === 0 ? products.i18n.empty : products.ready ? products.i18n.ready : products.i18n.pending}
+              {#snippet secondaryActions()}
+                <Badge>{products?.incomplete} / {products?.total}</Badge>
+              {/snippet}
+            </Banner>
+            <div>
+              <Button href={products.settingsUrl} target="_blank" variant="secondary">
+                {products.i18n.openSettings}
+              </Button>
+            </div>
+          </div>
+              <Button onclick={checkProducts} disabled={busy} loading={busy} variant="secondary">
+                {products.i18n.checkAgain}
+              </Button>
+            </Section>
+          {/if}
         {/if}
       </div>
+
+    </Section>
+    {#if !embedded}
+      <div class="mt-4 flex flex-wrap justify-end gap-2">{@render navigationActions()}</div>
+    {/if}
+  </div>
+</div>
 
       {#snippet secondaryActions()}
         {#if currentIndex > 0 && current !== 'complete'}
@@ -993,22 +990,21 @@
             {/if}
           </Button>
         {:else if current === 'shipping'}
-          <Button onclick={enableShipping} disabled={busy} variant="primary" loading={busy} icon={WoopifyChevronRight}>
-            {#if busy}
-              <span>Finishing…</span>
-            {:else}
-              <span>{bootstrap.i18n.finish || 'Finish setup'}</span>
-            {/if}
+          <Button onclick={finishSetup} disabled={busy} variant="primary" loading={busy} icon={WoopifyChevronRight}>
+            {bootstrap.i18n.finish || 'Finish setup'}
           </Button>
         {:else}
           <Button
-            href={bootstrap.dashboardUrl || 'admin.php?page=kiriminaja-transaction'}
+            onclick={onfinish}
+            href={onfinish ? undefined : bootstrap.dashboardUrl || 'admin.php?page=kiriminaja-transaction'}
             variant="primary"
           >
-            Go to KiriminAja
+            {bootstrap.i18n.dashboard || 'Go to KiriminAja'}
           </Button>
         {/if}
       {/snippet}
-    </Section>
-  </div>
-</div>
+
+{#snippet navigationActions()}
+  {@render secondaryActions()}
+  {@render primaryAction()}
+{/snippet}

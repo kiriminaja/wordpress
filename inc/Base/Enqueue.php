@@ -728,7 +728,7 @@ class Enqueue extends BaseInit{
 
 
         // Lists can navigate into detail through the workspace without a full reload.
-        $needs_leaflet = 'leaflet' === ( new \KiriminAjaOfficial\Services\GoogleMapsSettings() )->config()['provider'] && ( in_array( $page, array( 'kiriminaja-setting', 'kiriminaja-transaction', 'kiriminaja-transaction-detail' ), true ) || $is_wc_warehouses_settings || $is_wc_general_settings );
+        $needs_leaflet = 'leaflet' === ( new \KiriminAjaOfficial\Services\GoogleMapsSettings() )->config()['provider'] && ( in_array( $page, array( 'kiriminaja-setting', 'kiriminaja-transaction', 'kiriminaja-transaction-detail', 'kiriminaja-request-pickup', 'kiriminaja-request-pickup-detail' ), true ) || $is_wc_warehouses_settings || $is_wc_general_settings );
 
         if ( $needs_leaflet ) {
             wp_enqueue_style( 'kiriof-leaflet-style', $this->plugin_url . 'assets/lib/leaflet/leaflet.css', array(), '2.0.0-beta.5' );
@@ -833,7 +833,7 @@ class Enqueue extends BaseInit{
         if ( 'kiriminaja-request-pickup' === $page ) {
 			$workspace_script = KIRIOF_DIR . 'assets/admin/dist/kiriminaja-admin-workspace.js';
 			$this->enqueue_workspace_style();
-			$this->enqueue_workspace_script( $workspace_script );
+			$this->enqueue_workspace_script( $workspace_script, $needs_leaflet ? array( 'kiriof-leaflet-script' ) : array() );
         }
 
    

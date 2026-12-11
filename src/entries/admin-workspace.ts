@@ -496,6 +496,7 @@ async function start(): Promise<void> {
   document.addEventListener('pointerover', handlePreload);
   document.addEventListener('focusin', handlePreload);
   window.addEventListener('popstate', () => void navigate(window.location.href, false));
+  window.addEventListener('kiriof:workspace-refresh', () => void navigate(window.location.href, false));
   window.addEventListener('kiriof:settings-navigate', (event) => {
     const href = (event as CustomEvent<{ href: string }>).detail?.href;
     if (href) void navigate(href);

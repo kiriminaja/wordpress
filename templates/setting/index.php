@@ -11,12 +11,8 @@ class Kiriof_SettingIndex {
 		$settingsPageData = new \KiriminAjaOfficial\Services\SettingsPageData();
 		extract( $settingsPageData->prepare( false ), EXTR_SKIP );
     
-        /** Return vars and view*/
-        if ( ! empty( $approvedSetupKey->value ?? null ) ){
-            include 'setuped/index.php';
-            return;
-        }
-        include 'unsetuped/index.php';
+		// Share section dispatch and the account authentication view in both states.
+		include KIRIOF_DIR . 'templates/setting/setuped/index.php';
     }
 }
 

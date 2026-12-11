@@ -33,6 +33,9 @@ namespace {
 	$profile_reads = 0;
 	$tracking_reads = 0;
 	$options = array();
+	if ( 'completed' === ( $argv[4] ?? '' ) ) {
+		$options['kiriof_onboarding_optional_completed'] = true;
+	}
 	$deleted = array();
 	$request = array();
 	$pagenow = 'index.php';
@@ -46,9 +49,15 @@ namespace {
 	function current_user_can( $capability ) { return 'forbidden' !== $GLOBALS['scenario']; }
 	function esc_html__( $text, $domain ) { return $text; }
 	function wp_die( $message ) { throw new RuntimeException( $message ); }
+	function sanitize_text_field( $value ) { return strip_tags( $value ); }
+	function wp_unslash( $value ) { return stripslashes( $value ); }
+	function wp_verify_nonce( $nonce, $action ) { return 'fixture-nonce' === $nonce; }
+	function wp_send_json_success( $data ) { $GLOBALS['response'] = array( 'success' => true, 'data' => $data ); }
+	function wp_send_json_error( $data ) { $GLOBALS['response'] = array( 'success' => false, 'data' => $data ); }
 	function wp_create_nonce( $action ) { return 'fixture-nonce'; }
 	function wp_json_encode( $value, $flags = 0 ) { return json_encode( $value, $flags | JSON_THROW_ON_ERROR ); }
 	function get_option( $key, $default = false ) { return $GLOBALS['options'][ $key ] ?? $default; }
+	function update_option( $key, $value ) { $GLOBALS['options'][ $key ] = $value; return true; }
 	function delete_option( $key ) { $GLOBALS['deleted'][] = $key; unset( $GLOBALS['options'][ $key ] ); }
 	function is_admin() { return true; }
 	function is_network_admin() { return false; }
@@ -101,6 +110,8 @@ namespace {
 		}
 		public function get_var( $sql ) {
 			$this->queries[] = $sql;
+			if ( 'product-error' === $GLOBALS['scenario'] ) { throw new RuntimeException( 'private-db-error' ); }
+			if ( 'empty-products' === $GLOBALS['scenario'] ) { return 0; }
 			if ( false === strpos( $sql, 'COUNT(DISTINCT p.ID)' ) ) { throw new RuntimeException( 'Unexpected scalar SQL: ' . $sql ); }
 			return false === strpos( $sql, 'weight_meta' ) || 'products-ready' === $GLOBALS['scenario'] || 'optional-complete' === $GLOBALS['scenario'] ? 3 : 1;
 		}
@@ -126,27 +137,51 @@ namespace {
 	require $source . 'OnboardingSetupStateService.php';
 	require ( 'baseline' === $version ? __DIR__ . '/onboarding-backend-baseline/' : $root . '/inc/Pages/' ) . 'Onboarding.php';
 	$result = array();
-	if ( 'page' === $operation ) {
+	if ( 'page' === $operation || 'legacy' === $operation ) {
 		ob_start();
-		try { ( new \KiriminAjaOfficial\Pages\Onboarding() )->render_page(); }
+		try {
+			if ( 'baseline' === $version || 'legacy' === $operation ) {
+				( new \KiriminAjaOfficial\Pages\Onboarding() )->render_page();
+			} else {
+				$result['bootstrap'] = ( new \KiriminAjaOfficial\Pages\Onboarding() )->get_workspace_bootstrap();
+			}
+		}
 		catch ( RuntimeException $error ) { $result['error'] = $error->getMessage(); }
 		$html = ob_get_clean();
 		if ( preg_match( '/data-kiriof-onboarding-payload>(.*?)<\/script>/s', $html, $matches ) ) {
 			$result['bootstrap'] = json_decode( $matches[1], true, 512, JSON_THROW_ON_ERROR );
 		}
+	} elseif ( 'ajax' === $operation || 'finish' === $operation ) {
+		$_POST = array( 'data' => array( 'nonce' => 'invalid-nonce' === $scenario ? 'bad' : ( 'array-nonce' === $scenario ? array() : 'fixture-nonce' ) ) );
+		if ( 'missing-nonce' === $scenario ) { $_POST = array(); }
+		require __DIR__ . '/courier-setting-controller.php';
+		$controller = courier_setting_controller( new \KiriminAjaOfficial\Repositories\SettingRepository() );
+		if ( 'finish' === $operation ) {
+			$controller->finishOnboarding();
+		} else {
+			$controller->getOnboardingProductReadiness();
+		}
+		$result['response'] = $GLOBALS['response'];
+		$result['options'] = $options;
+	} elseif ( 'toolbar' === $operation ) {
+		$result['toolbar'] = \KiriminAjaOfficial\Services\WorkspaceToolbarService::attach_onboarding( array( 'title' => 'Workspace' ) );
 	} elseif ( 'redirect' === $operation ) {
 		$options['kiriof_onboarding_activation_redirect'] = true;
 		$options['kiriof_onboarding_update_redirect'] = true;
 		if ( 'onboarding-page' === $scenario ) { $request['page'] = 'kiriminaja-onboarding'; }
 		if ( 'shipping-settings' === $scenario ) { $request = array( 'page' => 'wc-settings', 'tab' => 'shipping' ); }
 		if ( 'plugins-page' === $scenario ) { $pagenow = 'plugins.php'; }
-		try { ( new \KiriminAjaOfficial\Pages\Onboarding() )->redirect_incomplete_setup(); }
+		try { ( new \KiriminAjaOfficial\Pages\Onboarding() )->redirect_legacy_page(); }
 		catch ( RuntimeException $error ) { $result['redirect'] = $error->getMessage(); }
 		$result['deleted'] = $deleted;
 		$result['options'] = $options;
 	} else {
 		$service = new \KiriminAjaOfficial\Services\OnboardingSetupStateService();
-		if ( 'required' === $operation ) {
+		if ( 'onboarding' === $operation ) {
+			$result['steps'] = $service->get_onboarding_steps();
+			$result['repeated'] = $service->get_onboarding_steps();
+			$result['readiness'] = $service->get_product_readiness();
+		} elseif ( 'required' === $operation ) {
 			$result['steps'] = $service->get_required_steps();
 			$result['complete'] = $service->is_required_complete();
 			$result['first'] = $service->get_first_incomplete_step( true );

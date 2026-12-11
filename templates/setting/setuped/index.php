@@ -12,6 +12,9 @@ if ( 'cache' === $kiriof_section ) {
 if ( 'webhooks' === $kiriof_section ) {
 	$kiriof_section = 'technical';
 }
+if ( empty( $approvedSetupKey->value ?? null ) ) {
+	$kiriof_section = 'account';
+}
 
 switch ( $kiriof_section ) {
 	case 'account':

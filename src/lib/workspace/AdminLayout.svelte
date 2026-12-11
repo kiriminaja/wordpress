@@ -3,6 +3,7 @@
   import { AppRoot, Button as HeaderButton } from '@yan-ad/woopify';
   import type { ToolbarConfig } from '$lib/ui/toolbar';
   import type { LayoutNavigation, LayoutPage, LayoutPageInstance } from './types';
+  import OnboardingDialog from '$lib/onboarding/OnboardingDialog.svelte';
 
   let { initialPage, onNavigate }: {
     initialPage: LayoutPage;
@@ -12,6 +13,7 @@
   let pageInstance: LayoutPageInstance | Record<string, unknown> | undefined = $state();
   let outlet = $state.raw<LayoutPage | null>(untrack(() => page));
   let replacementSequence = 0;
+  let onboarding = $state(untrack(() => initialPage.toolbar.onboarding));
 
   /** Replace only route content, leaving AppRoot and its context mounted. */
   export async function updatePage(next: LayoutPage): Promise<void> {
@@ -21,6 +23,7 @@
     await tick();
     if (sequence !== replacementSequence) return;
     page = next;
+    if (!onboarding && next.toolbar.onboarding) onboarding = next.toolbar.onboarding;
     outlet = next;
     await tick();
   }
@@ -33,6 +36,7 @@
   export async function updateBootstrap(next: unknown): Promise<void> {
     if (next && typeof next === 'object' && 'toolbar' in next && next.toolbar) {
       page = { ...page, toolbar: next.toolbar as ToolbarConfig };
+      if (!onboarding && page.toolbar.onboarding) onboarding = page.toolbar.onboarding;
     }
     if (typeof pageInstance?.updateBootstrap === 'function') await pageInstance.updateBootstrap(next);
     await tick();
@@ -74,6 +78,10 @@
       {/await}
     {/if}
   {/snippet}
+
+  {#if onboarding}
+    <OnboardingDialog bootstrap={onboarding} narrow={page.key.startsWith('settings')} visible={!page.key.startsWith('settings:account:')} />
+  {/if}
 
   {#each outlet ? [outlet] : [] as route (route.key)}
     {@const PageComponent = route.component}

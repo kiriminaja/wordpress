@@ -159,14 +159,16 @@ describe('Settings production chunk graph', () => {
   });
 
   test('uses the shared Woopify connection button without the bits-ui button dependency', () => {
-    const source = readFileSync(resolve(root, 'src/lib/SettingsRoot.svelte'), 'utf8');
+    const source = readFileSync(resolve(root, 'src/lib/settings/AccountSection.svelte'), 'utf8');
+    const settingsRoot = readFileSync(resolve(root, 'src/lib/SettingsRoot.svelte'), 'utf8');
     expect(source).not.toContain("from 'bits-ui'");
     expect(source).toMatch(/import\s*\{[^}]*\bButton\b[^}]*\}\s*from\s*['"]@yan-ad\/woopify['"]/);
-    expect(source).toMatch(/<Button\s+type="submit"\s+disabled=\{connecting\}\s+loading=\{connecting\}\s+variant="primary"\s*>/);
-    expect(source).toContain('void connect();');
+    expect(source).toContain('<Button type="submit"');
+    expect(source).toContain('void updateConnection()');
     expect(source).toContain('<PasswordField');
-    expect(source).toMatch(/\{connecting\s*\? bootstrap\.i18n\.connecting\s*: bootstrap\.i18n\.connect\}/);
-    expect(source).toMatch(/<Button\s+variant="secondary"\s+href=\{bootstrap\.helpUrl\}\s+target="_blank"\s+icon=\{WoopifyExternalLink\}\s*>/);
+    expect(source).toContain('connected ? bootstrap.i18n.updateConnection : bootstrap.i18n.connect');
+    expect(settingsRoot).not.toContain('<PasswordField');
+    expect(settingsRoot).not.toContain('void connect()');
   });
 });
 
