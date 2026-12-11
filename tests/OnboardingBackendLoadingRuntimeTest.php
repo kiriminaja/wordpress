@@ -158,7 +158,7 @@ final class OnboardingBackendLoadingRuntimeTest extends TestCase {
 		$this->assertSame( 'Additional configuration', $bootstrap['i18n']['optionalTitle'] );
 		$this->assertSame( 'Optional', $bootstrap['i18n']['optionalLabel'] );
 		$products = $bootstrap['products'];
-		$this->assertSame( array( 'title', 'description', 'ready', 'total', 'incomplete', 'settingsUrl', 'i18n' ), array_keys( $products ) );
+		$this->assertSame( array( 'title', 'description', 'ready', 'total', 'incomplete', 'settingsUrl', 'editorI18n', 'i18n' ), array_keys( $products ) );
 		$this->assertFalse( $products['ready'] );
 		$this->assertSame( 3, $products['total'] );
 		$this->assertSame( 2, $products['incomplete'] );

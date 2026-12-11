@@ -30,6 +30,53 @@ function bootstrap(): OnboardingBootstrap {
   return data;
 }
 
+function productBootstrap(): OnboardingBootstrap {
+  const data = bootstrap();
+  data.initialStep = 'shipping';
+  data.steps = data.steps.map((step) => ({ ...step, done: step.key !== 'shipping' }));
+  data.products = {
+    title: 'Product Volumetric Configurations', description: 'Set weight, length, width, and height for every product and variation.',
+    ready: false, total: 9, incomplete: 3, settingsUrl: 'https://fixture.test/wp-admin/edit.php?post_type=product',
+    i18n: { openSettings: 'Review products', checkAgain: 'Check again', ready: 'All products ready', pending: 'Products need attention', empty: 'No products yet' },
+    editorI18n: {
+      weight: 'Weight', length: 'Length', width: 'Width', height: 'Height',
+      variations: 'Edit variations', backToProducts: 'Back to products', optional: 'Optional variation',
+      inheritanceHint: 'Leave variation fields blank to inherit the parent product values.',
+      loading: 'Loading products', loadFailed: 'Unable to load products', retry: 'Retry',
+      previous: 'Previous page', next: 'Next page', empty: 'No products to edit',
+    },
+  };
+  return data;
+}
+
+const productValues = { weight: '1.25', length: '20', width: '10', height: '5' };
+const blankValues = { weight: '', length: '', width: '', height: '' };
+function productListing(parentId = 0) {
+  return {
+    rows: parentId ? [{
+      id: 102, name: 'Fixture shirt / Blue', parentId, variation: true, hasVariations: false,
+      values: { ...blankValues }, inherited: { ...productValues },
+    }] : [{
+      id: 101, name: 'Fixture shirt', parentId: 0, variation: false, hasVariations: true,
+      values: { ...productValues }, inherited: { ...blankValues },
+    }],
+    page: 1, pages: 1, total: 1, units: { weight: 'kg', dimension: 'cm' },
+  };
+}
+
+function productInput(h: Awaited<ReturnType<typeof fixture>>, id: number, field: string): HTMLInputElement {
+  const input = h.dialog()!.querySelector<HTMLInputElement>(`input[id$="-${id}-${field}"]`);
+  if (!input) throw new Error(`Missing product input: ${id} ${field}`);
+  return input;
+}
+
+async function editProduct(h: Awaited<ReturnType<typeof fixture>>, id: number, field: string, value: string) {
+  const input = productInput(h, id, field);
+  input.value = value;
+  input.dispatchEvent(new h.window.Event('input', { bubbles: true }));
+  await h.settle();
+}
+
 async function buildBundle() {
   const directory = (buildDirectory = mkdtempSync(join(root, 'node_modules', '.onboarding-dialog-build-')));
   // Both components and the lazy import are production code; only browser gaps and HTTP are faked.
@@ -278,6 +325,7 @@ describe('onboarding dialog (compiled production components)', () => {
     const h = await fixture();
     try {
       h.respond((body) => {
+        if (body.get('action') === 'kiriof_onboarding_products') return productListing();
         expect(body.get('action')).toBe('kiriof_store_integration_data');
         return { connected: true, profile: { name: 'Fixture account', email: 'shop@fixture.test', status: 'active', paymentMethod: 'deposit' } };
       });
@@ -364,14 +412,7 @@ describe('onboarding dialog (compiled production components)', () => {
   });
 
   test('shipping and products share one optional step and unfinished products do not block finishing', async () => {
-    const data = bootstrap();
-    data.initialStep = 'shipping';
-    data.steps = data.steps.map((step) => ({ ...step, done: step.key !== 'shipping' }));
-    data.products = {
-      title: 'Product Volumetric Configurations', description: 'Set weight, length, width, and height for every product and variation.',
-      ready: false, total: 9, incomplete: 3, settingsUrl: 'https://fixture.test/wp-admin/edit.php?post_type=product',
-      i18n: { openSettings: 'Review products', checkAgain: 'Check again', ready: 'All products ready', pending: 'Products need attention', empty: 'No products yet' },
-    };
+    const data = productBootstrap();
     const h = await fixture(data);
     try {
       h.respond((body) => {
@@ -391,13 +432,184 @@ describe('onboarding dialog (compiled production components)', () => {
       expect(h.dialog()!.textContent).not.toContain('Unable to continue');
       h.button(data.i18n.finish).click();
       await h.settle();
-      expect(h.requests).toHaveLength(2);
+      expect(h.requests.map(({ body }) => body.get('action'))).toEqual([
+        'kiriof_onboarding_products', 'kiriof_onboarding_product_readiness', 'kiriof_finish_onboarding',
+      ]);
       expect(h.dialog()!.textContent).toContain("You're done");
       expect(h.dialog()!.textContent).toContain('5 of 5');
       expect(h.target.textContent).not.toContain('Complete setup (3/4)');
     } finally { await h.cleanup(); }
   });
 
+  test('inline product editor lists raw values with store units and preserves parent drafts across variation navigation', async () => {
+    const h = await fixture(productBootstrap());
+    try {
+      h.respond((body) => {
+        expect(body.get('action')).toBe('kiriof_onboarding_products');
+        expect(body.get('page')).toBe('1');
+        return productListing(Number(body.get('parentId') || 0));
+      });
+      await h.open('Complete setup (3/4)');
+      expect(h.dialog()!.textContent).toContain('Fixture shirt');
+      for (const [field, value] of Object.entries(productValues)) {
+        const input = productInput(h, 101, field);
+        expect(input.value).toBe(value);
+        expect(h.dialog()!.querySelector(`label[for="${input.id}"]`)?.textContent).toContain(
+          `${h.data.products!.editorI18n![field]} (${field === 'weight' ? 'kg' : 'cm'})`,
+        );
+      }
+      await editProduct(h, 101, 'weight', '2.5');
+      await editProduct(h, 101, 'length', '30');
+      h.button('Edit variations').click();
+      await h.settle();
+      expect(h.dialog()!.textContent).toContain('Fixture shirt / Blue');
+      expect(h.dialog()!.textContent).toContain('Optional variation');
+      expect(h.dialog()!.textContent).toContain(h.data.products!.editorI18n!.inheritanceHint);
+      for (const [field, value] of Object.entries({ ...productValues, weight: '2.5', length: '30' })) {
+        const input = productInput(h, 102, field);
+        expect(input.value).toBe('');
+        expect(input.placeholder).toBe(value);
+        expect(input.required).toBe(false);
+        expect(input.getAttribute('aria-required')).not.toBe('true');
+      }
+      h.button('Back to products').click();
+      await h.settle();
+      expect(productInput(h, 101, 'weight').value).toBe('2.5');
+      expect(productInput(h, 101, 'length').value).toBe('30');
+      await editProduct(h, 101, 'weight', '3.75');
+      h.button('Edit variations').click();
+      await h.settle();
+      expect(productInput(h, 102, 'weight').value).toBe('');
+      expect(productInput(h, 102, 'weight').placeholder).toBe('3.75');
+      expect(h.requests.map(({ body }) => body.get('parentId'))).toEqual([null, '101', null, '101']);
+    } finally { await h.cleanup(); }
+  });
+
+  test('finish saves only changed product fields before completing, omitting untouched blank variations and reverted fields', async () => {
+    const h = await fixture(productBootstrap());
+    try {
+      h.respond((body) => {
+        switch (body.get('action')) {
+          case 'kiriof_onboarding_products': return productListing(Number(body.get('parentId') || 0));
+          case 'kiriof_onboarding_save_products': return { saved: true };
+          case 'kiriof_finish_onboarding': return { completed: true };
+          default: throw new Error(`Unexpected action: ${body.get('action')}`);
+        }
+      });
+      await h.open('Complete setup (3/4)');
+      await editProduct(h, 101, 'weight', '2.5');
+      await editProduct(h, 101, 'length', '30');
+      await editProduct(h, 101, 'width', '15');
+      await editProduct(h, 101, 'width', productValues.width);
+      h.button('Edit variations').click();
+      await h.settle();
+      expect(productInput(h, 102, 'weight').value).toBe('');
+      h.button(h.data.i18n.finish).click();
+      await h.settle();
+      expect(h.requests.map(({ body }) => body.get('action'))).toEqual([
+        'kiriof_onboarding_products', 'kiriof_onboarding_products',
+        'kiriof_onboarding_save_products', 'kiriof_finish_onboarding',
+      ]);
+      const save = h.requests[2];
+      expect(JSON.parse(save.body.get('rows')!)).toEqual([{ id: 101, values: { weight: '2.5', length: '30' } }]);
+      expect(save.body.get('data[rows]')).toBe(save.body.get('rows'));
+      expect(save.body.get('nonce')).toBe(h.data.nonce);
+      expect(save.body.get('data[nonce]')).toBe(h.data.nonce);
+      expect(h.dialog()!.textContent).toContain('5 of 5');
+      expect(h.dialog()!.textContent).toContain("You're done");
+    } finally { await h.cleanup(); }
+  });
+
+  test('finishing after viewing untouched blank variations does not save product rows', async () => {
+    const h = await fixture(productBootstrap());
+    try {
+      h.respond((body) => {
+        if (body.get('action') === 'kiriof_onboarding_products') return productListing(Number(body.get('parentId') || 0));
+        expect(body.get('action')).toBe('kiriof_finish_onboarding');
+        return { completed: true };
+      });
+      await h.open('Complete setup (3/4)');
+      h.button('Edit variations').click();
+      await h.settle();
+      for (const field of Object.keys(blankValues)) expect(productInput(h, 102, field).value).toBe('');
+      h.button(h.data.i18n.finish).click();
+      await h.settle();
+      expect(h.requests.map(({ body }) => body.get('action'))).toEqual([
+        'kiriof_onboarding_products', 'kiriof_onboarding_products', 'kiriof_finish_onboarding',
+      ]);
+      expect(h.dialog()!.textContent).toContain('5 of 5');
+    } finally { await h.cleanup(); }
+  });
+
+  test('an explicit variation dimension override saves only that raw field, not inherited placeholders', async () => {
+    const h = await fixture(productBootstrap());
+    try {
+      h.respond((body) => {
+        switch (body.get('action')) {
+          case 'kiriof_onboarding_products': return productListing(Number(body.get('parentId') || 0));
+          case 'kiriof_onboarding_save_products': return { saved: true };
+          case 'kiriof_finish_onboarding': return { completed: true };
+          default: throw new Error(`Unexpected action: ${body.get('action')}`);
+        }
+      });
+      await h.open('Complete setup (3/4)');
+      h.button('Edit variations').click();
+      await h.settle();
+      await editProduct(h, 102, 'width', '7.5');
+      h.button('Back to products').click();
+      await h.settle();
+      h.button('Edit variations').click();
+      await h.settle();
+      expect(productInput(h, 102, 'width').value).toBe('7.5');
+      expect(productInput(h, 102, 'weight').value).toBe('');
+      h.button(h.data.i18n.finish).click();
+      await h.settle();
+      expect(h.requests.slice(-2).map(({ body }) => body.get('action'))).toEqual([
+        'kiriof_onboarding_save_products', 'kiriof_finish_onboarding',
+      ]);
+      expect(JSON.parse(h.requests.at(-2)!.body.get('rows')!)).toEqual([{ id: 102, values: { width: '7.5' } }]);
+      expect(h.dialog()!.textContent).toContain('5 of 5');
+    } finally { await h.cleanup(); }
+  });
+
+  test('failed product save keeps the wizard open with its draft and retries before finishing', async () => {
+    const h = await fixture(productBootstrap());
+    let saves = 0;
+    try {
+      h.respond((body) => {
+        switch (body.get('action')) {
+          case 'kiriof_onboarding_products': return productListing();
+          case 'kiriof_onboarding_save_products':
+            saves++;
+            return saves === 1 ? { status: 422, message: 'Product save failed; please retry.' } : { saved: true };
+          case 'kiriof_finish_onboarding': return { completed: true };
+          default: throw new Error(`Unexpected action: ${body.get('action')}`);
+        }
+      });
+      await h.open('Complete setup (3/4)');
+      await editProduct(h, 101, 'height', '12.5');
+      h.button(h.data.i18n.finish).click();
+      await h.settle();
+      expect(h.dialog()).not.toBeNull();
+      expect(h.dialog()!.textContent).toContain('4 of 5');
+      expect(h.dialog()!.textContent).toContain('Product save failed; please retry.');
+      expect(productInput(h, 101, 'height').value).toBe('12.5');
+      expect(h.button(h.data.i18n.finish).disabled).toBe(false);
+      expect(h.requests.map(({ body }) => body.get('action'))).toEqual([
+        'kiriof_onboarding_products', 'kiriof_onboarding_save_products',
+      ]);
+      h.button(h.data.i18n.finish).click();
+      await h.settle();
+      expect(h.requests.map(({ body }) => body.get('action'))).toEqual([
+        'kiriof_onboarding_products', 'kiriof_onboarding_save_products',
+        'kiriof_onboarding_save_products', 'kiriof_finish_onboarding',
+      ]);
+      expect(JSON.parse(h.requests[1].body.get('rows')!)).toEqual([{ id: 101, values: { height: '12.5' } }]);
+      expect(h.requests[2].body.get('rows')).toBe(h.requests[1].body.get('rows'));
+      expect(h.dialog()!.textContent).toContain('5 of 5');
+      expect(h.dialog()!.textContent).not.toContain('Product save failed; please retry.');
+    } finally { await h.cleanup(); }
+  });
   test('workspace route keys own only the outlet, not the persistent onboarding dialog', () => {
     const layout = readFileSync(join(root, 'src/lib/workspace/AdminLayout.svelte'), 'utf8');
     const routeStart = layout.indexOf('{#each outlet ? [outlet] : [] as route (route.key)}');

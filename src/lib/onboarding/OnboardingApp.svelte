@@ -39,6 +39,8 @@
 
   type Step = OnboardingStep;
   type Area = { id: string | number; text?: string; label?: string };
+  const loadProductEditor = () => import('./ProductEditor.svelte');
+  let productDrafts = $state<Record<number, Partial<Record<'weight' | 'length' | 'width' | 'height', string>>>>({});
   const loadCourierPicker = () => import('../couriers/CourierServicePicker.svelte');
   const loadSubdistrictCombobox = () => import('./SubdistrictCombobox.svelte');
 
@@ -492,6 +494,14 @@
     busy = true;
     setMessage('');
     try {
+      const changed = Object.entries(productDrafts).map(([id, values]) => ({ id: Number(id), values }));
+      for (let offset = 0; offset < changed.length; offset += 50) {
+        const batch = changed.slice(offset, offset + 50);
+        await post('kiriof_onboarding_save_products', { rows: JSON.stringify(batch) });
+        const remaining = { ...productDrafts };
+        for (const row of batch) delete remaining[row.id];
+        productDrafts = remaining;
+      }
       await post('kiriof_finish_onboarding', {});
       done.shipping = true;
       done.products = true;
@@ -923,11 +933,11 @@
                 <Badge>{products?.incomplete} / {products?.total}</Badge>
               {/snippet}
             </Banner>
-            <div>
-              <Button href={products.settingsUrl} target="_blank" variant="secondary">
-                {products.i18n.openSettings}
-              </Button>
-            </div>
+            <DeferredStep load={loadProductEditor} i18n={bootstrap.couriers.i18n}>
+              {#snippet children(loaded)}
+                <loaded.default request={post} bind:drafts={productDrafts} {busy} i18n={products?.editorI18n ?? {}} />
+              {/snippet}
+            </DeferredStep>
           </div>
               <Button onclick={checkProducts} disabled={busy} loading={busy} variant="secondary">
                 {products.i18n.checkAgain}

@@ -10,6 +10,7 @@ use KiriminAjaOfficial\Contracts\TrackingPageRepositoryInterface;
 use KiriminAjaOfficial\Repositories\SettingRepository;
 use Throwable;
 use KiriminAjaOfficial\Services\OnboardingSetupStateService;
+use KiriminAjaOfficial\Services\OnboardingProductEditorService;
 class SettingController{
     private TrackingPageRepositoryInterface $tracking_page_repository;
     private SettingRepository $setting_repository;
@@ -59,6 +60,8 @@ class SettingController{
         add_action('wp_ajax_kiriof_store_courier_whitelist', array($this,'storeCourierWhitelist'));
 
 		add_action( 'wp_ajax_kiriof_onboarding_product_readiness', array( $this, 'getOnboardingProductReadiness' ) );
+		add_action( 'wp_ajax_kiriof_onboarding_products', array( $this, 'getOnboardingProducts' ) );
+		add_action( 'wp_ajax_kiriof_onboarding_save_products', array( $this, 'saveOnboardingProducts' ) );
 		add_action( 'wp_ajax_kiriof_finish_onboarding', array( $this, 'finishOnboarding' ) );
 
 		add_action( 'wp_ajax_kiriof_enable_shipping_method', array( $this, 'enableShippingMethod' ) );
@@ -78,6 +81,40 @@ class SettingController{
         add_action( 'woocommerce_update_options_advanced', array( $this, 'syncWooCommerceAdvancedSettings' ) );
         add_action( 'admin_post_kiriof_download_plugin_logs', array( $this, 'downloadPluginLogs' ) );
     }
+
+	/** List ten parents or ten variations belonging to the requested parent. */
+	public function getOnboardingProducts(): void {
+		$this->onboardingProductEditorRequest( false );
+	}
+
+	/** Persist only explicitly changed measurements using WooCommerce CRUD. */
+	public function saveOnboardingProducts(): void {
+		$this->onboardingProductEditorRequest( true );
+	}
+
+	/** Shared authenticated boundary; JSON is decoded and validated in the service. */
+	private function onboardingProductEditorRequest( bool $save ): void {
+		if ( ! current_user_can( 'manage_woocommerce' ) ) {
+			wp_send_json_error( array( 'status' => 403, 'message' => __( 'Insufficient permissions', 'kiriminaja-official' ) ) );
+			return;
+		}
+		$nonce = isset( $_POST['data'] ) && is_array( $_POST['data'] ) && isset( $_POST['data']['nonce'] ) && is_string( $_POST['data']['nonce'] ) ? sanitize_text_field( wp_unslash( $_POST['data']['nonce'] ) ) : '';
+		if ( ! wp_verify_nonce( $nonce, KIRIOF_NONCE ) ) {
+			wp_send_json_error( array( 'status' => 403, 'message' => __( 'Security check failed', 'kiriminaja-official' ) ) );
+			return;
+		}
+		try {
+			// phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- Preserve JSON structure for strict field/type validation; the service sanitizes individual scalar inputs.
+			$data = wp_unslash( $_POST['data'] );
+			$service = new OnboardingProductEditorService();
+			$response = $save ? $service->save_products( $data['rows'] ?? null ) : $service->get_products( $data );
+			wp_send_json_success( $response );
+		} catch ( \InvalidArgumentException $error ) {
+			wp_send_json_error( array( 'status' => 403 === $error->getCode() ? 403 : 400, 'message' => $error->getMessage() ) );
+		} catch ( Throwable $error ) {
+			wp_send_json_error( array( 'status' => 400, 'message' => __( 'Could not update product setup.', 'kiriminaja-official' ) ) );
+		}
+	}
 
 	/** Finish optional modal configuration only after the core setup is actually ready. */
 	public function finishOnboarding(): void {
