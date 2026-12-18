@@ -45,8 +45,9 @@ of `KIRIOF_SDK_DEBUG`. Reproduce the operation, then inspect the plugin logs
 (source `kiriminaja_sdk`, including WooCommerce → Status → Logs when available).
 Captures run before response validation/formatting for utility envelopes, generic
 GET/POST SDK requests, typed repository SDK calls, direct COD fee calculation,
-and the bounded Instant transport. Typed calls identify the repository class and
-method (or a fixed SDK-layer label); known static endpoint labels are retained,
+and the bounded Instant transport. Typed calls identify the repository adapter
+class and `call_sdk` boundary (or a fixed SDK-layer label), without inspecting the
+call stack; known static endpoint labels are retained,
 while dynamic path identifiers, queries, request bodies, headers,
 caller arguments, and caller-provided log context are not recorded.
 

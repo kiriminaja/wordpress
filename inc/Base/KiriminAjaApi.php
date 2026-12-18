@@ -23,7 +23,7 @@ class KiriminAjaApi {
     protected function call_sdk( callable $callback, callable $success_formatter ): array {
         try {
             $response = $callback();
-            SdkDiagnostics::response( 'SDK', '', $response instanceof ServiceResponse, $response, array(), array(), SdkDiagnostics::caller() );
+            SdkDiagnostics::response( 'SDK', '', $response instanceof ServiceResponse, $response, array(), array(), static::class . '::call_sdk' );
             if ( ! $response instanceof ServiceResponse ) {
                 return $this->error_response( 'Invalid SDK response' );
             }
@@ -39,7 +39,7 @@ class KiriminAjaApi {
                 'data'   => $this->objectify( $body ),
             );
         } catch ( \Throwable $throwable ) {
-            SdkDiagnostics::exception( SdkDiagnostics::caller(), $throwable );
+            SdkDiagnostics::exception( static::class . '::call_sdk', $throwable );
             return $this->error_response( $throwable->getMessage() );
         }
     }

@@ -1827,7 +1827,7 @@ class CheckoutController
 
     /** Native Express and Instant rates have final quote validators at order creation. */
     private function kiriof_requires_legacy_checkout_token( array $packages ): bool {
-        // phpcs:ignore WordPress.Security.NonceVerification.Missing -- WooCommerce verifies final checkout; review rendering verifies the plugin nonce.
+        // phpcs:ignore WordPress.Security.NonceVerification.Missing, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- WooCommerce verifies final checkout; review rendering verifies the plugin nonce. Compare exact unslashed rate IDs below; sanitization could turn malformed methods into valid selections.
         $methods = array_key_exists( 'shipping_method', $_POST ) ? wp_unslash( $_POST['shipping_method'] ) : WC()->session->get( 'chosen_shipping_methods', array() );
         if ( empty( $packages ) || ! is_array( $methods ) || count( $methods ) !== count( $packages ) ) {
             return true;

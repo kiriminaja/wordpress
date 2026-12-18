@@ -221,6 +221,7 @@ final class ClassicDistrictAddressSync {
 		foreach ( array( '' => 'billing', 's_' => 'shipping' ) as $prefix => $scope ) {
 			foreach ( array( 'country', 'address', 'address_2' ) as $field ) {
 				$key = $prefix . $field;
+				// phpcs:ignore WordPress.Security.NonceVerification.Missing -- WooCommerce verifies the review nonce before this hook; inspect alias presence only.
 				if ( ! array_key_exists( $key, $_POST ) ) {
 					continue;
 				}
@@ -400,7 +401,8 @@ final class ClassicDistrictAddressSync {
 			foreach ( array( 'city', 'state', 'postcode' ) as $field ) {
 				$alias = $prefix . $field;
 				// phpcs:ignore WordPress.Security.NonceVerification.Missing, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- WooCommerce verified the review nonce; only absence or blank strings are inspected.
-				$value = $_POST[ $alias ] ?? null;
+				$value = wp_unslash( $_POST[ $alias ] ?? null );
+				// phpcs:ignore WordPress.Security.NonceVerification.Missing -- WooCommerce verifies the review nonce before this hook; distinguish absent aliases from malformed values.
 				if ( array_key_exists( $alias, $_POST ) && ( ! is_string( $value ) || '' !== trim( $value ) ) ) {
 					continue;
 				}

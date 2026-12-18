@@ -124,6 +124,16 @@ final class ClassicDistrictAddressSyncRuntimeTest extends TestCase {
 		$this->assertSame( array(), $result['calls'] );
 	}
 
+	public function test_review_alias_blank_check_unslashes_without_sanitizing_nonblank_values(): void {
+		$form = array_replace( $this->form(), array( 'billing_city' => 'Client city', 'billing_state' => 'JK', 'billing_postcode' => '11111' ) );
+		$post = array( 'city' => "\0", 'state' => ' ', 'postcode' => '', 's_city' => '\\ ', 's_state' => '<b></b>', 's_postcode' => "O'Neil" );
+		$result = $this->runFixture( array( 'form' => $form, 'post' => $post, 'mode' => 'review' ) );
+		foreach ( array( 'city' => 'Sleman', 'state' => 'YO', 'postcode' => '55581' ) as $field => $value ) {
+			$this->assertSame( $value, $result['unslashed'][ $field ] );
+			$this->assertSame( $post[ 's_' . $field ], $result['unslashed'][ 's_' . $field ] );
+		}
+	}
+
 	public function test_review_populated_native_fields_do_not_bypass_alias_evidence_checks(): void {
 		$form = array_replace( $this->form(), array( 'billing_city' => 'Client city', 'billing_state' => 'JK', 'billing_postcode' => '11111' ) );
 		$post = array( 'city' => '', 'state' => '', 'postcode' => '', 's_city' => '', 's_state' => '', 's_postcode' => '' );

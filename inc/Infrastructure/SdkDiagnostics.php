@@ -11,21 +11,6 @@ final class SdkDiagnostics {
 		return true;
 	}
 
-	/** Identify a typed repository operation without capturing arguments or identifiers. */
-	public static function caller(): string {
-		foreach ( debug_backtrace( DEBUG_BACKTRACE_IGNORE_ARGS, 5 ) as $frame ) {
-			if ( 'call_sdk' === ( $frame['function'] ?? '' ) || __CLASS__ === ( $frame['class'] ?? '' ) ) {
-				continue;
-			}
-			$class = $frame['class'] ?? '';
-			$method = $frame['function'] ?? '';
-			if ( preg_match( '/\AKiriminAjaOfficial\\\\[A-Za-z0-9_\\\\]+\z/', $class ) && preg_match( '/\A[A-Za-z_][A-Za-z0-9_]*\z/', $method ) ) {
-				return $class . '::' . $method;
-			}
-		}
-		return 'sdk.typed';
-	}
-
 	/** Normalize public object properties without invoking serializers, getters, or casts. */
 	private static function normalize( mixed $value, int $depth = 0, int &$remaining = 2000 ): mixed {
 		if ( $depth > 16 || --$remaining < 0 ) {
