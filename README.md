@@ -58,10 +58,14 @@ removed. Unknown field names are replaced by numbered placeholders. Arbitrary
 text is omitted rather than assumed safe; JSON-encoded object/array text is
 recursively redacted. Only narrowly recognized status strings and status/code
 numbers are retained. This is a redacted schema/status diagnostic, not a complete
-wire dump. Traversal has depth/item limits, and encoded text parsing is limited
+wire dump. Traversal has depth/item limits shared across decoded text during
+redaction; depth-truncated nodes still consume the normalization budget. Numeric
+map/object keys are anonymized, while list indices are retained. Encoded text parsing is limited
 to 2048 bytes. Private object properties and unsupported values are not captured.
 
 HTTP status and recognized transport error codes are recorded when available.
+Transport failures use the error level; successful transport captures use info.
+The Technical Log download includes the `kiriminaja_sdk` source and its rotated files.
 Typed SDK service envelopes do not expose the underlying HTTP metadata, and
 HTTP-error bodies discarded by the upstream SDK cannot be recovered here.
 Bounded Instant transport captures only already-decoded responses within its

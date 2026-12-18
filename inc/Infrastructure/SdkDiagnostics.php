@@ -13,20 +13,23 @@ final class SdkDiagnostics {
 
 	/** Normalize public object properties without invoking serializers, getters, or casts. */
 	private static function normalize( mixed $value, int $depth = 0, int &$remaining = 2000 ): mixed {
-		if ( $depth > 16 || --$remaining < 0 ) {
+		if ( --$remaining < 0 || $depth > 16 ) {
 			return '[truncated]';
 		}
-		if ( is_object( $value ) ) {
+		$is_object = is_object( $value );
+		if ( $is_object ) {
 			$value = get_object_vars( $value );
 		}
 		if ( is_array( $value ) ) {
 			$result = array();
+			$is_list = ! $is_object && array_is_list( $value );
 			foreach ( $value as $key => $item ) {
 				if ( $remaining <= 0 ) {
 					$result[] = '[truncated]';
 					break;
 				}
-				$result[ $key ] = self::normalize( $item, $depth + 1, $remaining );
+				$safe_key = is_int( $key ) && ! $is_list ? 'field_' . count( $result ) : $key;
+				$result[ $safe_key ] = self::normalize( $item, $depth + 1, $remaining );
 			}
 			return $result;
 		}
@@ -34,7 +37,10 @@ final class SdkDiagnostics {
 	}
 
 	/** Keep schema/status facts, never arbitrary free text, identities, or financial values. */
-	private static function redact( mixed $value, string $key = '', int $depth = 0 ): mixed {
+	private static function redact( mixed $value, string $key = '', int $depth = 0, int &$remaining = 2000 ): mixed {
+		if ( --$remaining < 0 || $depth > 16 ) {
+			return '[truncated]';
+		}
 		if ( '[truncated]' === $value ) {
 			return $value;
 		}
@@ -46,19 +52,24 @@ final class SdkDiagnostics {
 		}
 		if ( is_array( $value ) ) {
 			$result = array();
+			$is_list = array_is_list( $value );
 			$fields = array( 'status', 'name', 'data', 'result', 'results', 'response', 'message', 'text', 'errors', 'error', 'code', 'status_code', 'payment_status', 'method', 'service', 'service_type', 'courier', 'couriers', 'packages', 'items', 'nested', 'metadata', 'success', 'error_code', 'http_status' );
 			foreach ( $value as $field => $item ) {
+				if ( $remaining <= 0 ) {
+					$result[] = '[truncated]';
+					break;
+				}
 				// Upstream object keys can themselves be customer identifiers.
-				$safe_field = is_int( $field ) || in_array( $field, $fields, true ) || preg_match( '/\A(?:payment_id|payment_code|order_id|id|amount|price|balance|shipping_cost|fee|pin|token|qr_content|qr_url|receiver_name|sender_name|address|phone|email|description|account|bank)\z/', (string) $field );
-				$result[ $safe_field ? $field : 'field_' . count( $result ) ] = self::redact( $item, (string) $field, $depth + 1 );
+				$safe_field = ( $is_list && is_int( $field ) ) || in_array( $field, $fields, true ) || preg_match( '/\A(?:payment_id|payment_code|order_id|id|amount|price|balance|shipping_cost|fee|pin|token|qr_content|qr_url|receiver_name|sender_name|address|phone|email|description|account|bank)\z/', (string) $field );
+				$result[ $safe_field ? $field : 'field_' . count( $result ) ] = self::redact( $item, (string) $field, $depth + 1, $remaining );
 			}
 			return $result;
 		}
 		if ( is_string( $value ) ) {
 			if ( strlen( $value ) <= 2048 && $depth < 16 ) {
-				$decoded = json_decode( $value, true, 16 );
-				if ( is_array( $decoded ) ) {
-					return self::redact( $decoded, '', $depth + 1 );
+				$decoded = json_decode( $value, false, 16 );
+				if ( is_array( $decoded ) || is_object( $decoded ) ) {
+					return self::redact( self::normalize( $decoded ), '', $depth + 1, $remaining );
 				}
 			}
 			if ( in_array( $key, array( 'status', 'payment_status', 'code', 'method' ), true ) && in_array( strtolower( $value ), array( 'success', 'error', 'failed', 'failure', 'pending', 'unpaid', 'paid', 'cancelled', 'completed', 'get', 'post', 'delete' ), true ) ) {
@@ -113,7 +124,7 @@ final class SdkDiagnostics {
 		try {
 			$normalized = self::normalize( $response );
 			$code = $diagnostics['error_code'] ?? $diagnostics['code'] ?? null;
-			kiriof_log( 'info', 'KiriminAja SDK response before validation.', array(
+			kiriof_log( $transport ? 'info' : 'error', 'KiriminAja SDK response before validation.', array(
 				'source'        => 'kiriminaja_sdk',
 				'operation'     => $operation,
 				'method'        => in_array( $method, array( 'GET', 'POST', 'DELETE' ), true ) ? $method : 'SDK',
