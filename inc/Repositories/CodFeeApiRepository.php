@@ -8,6 +8,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 use KiriminAja\Services\KiriminAja;
 use KiriminAjaOfficial\Base\KiriminAjaApi;
+use KiriminAjaOfficial\Infrastructure\SdkDiagnostics;
 
 class CodFeeApiRepository extends KiriminAjaApi {
     /**
@@ -36,7 +37,13 @@ class CodFeeApiRepository extends KiriminAjaApi {
             'exclude_cod_amount_validation' => (bool) ( $data['exclude_cod_amount_validation'] ?? false ),
             'data'                          => $couriers,
         );
-        $response = KiriminAja::calculateCOD( $payload );
+        try {
+            $response = KiriminAja::calculateCOD( $payload );
+            SdkDiagnostics::response( 'SDK', '', true, $response, array(), $payload, 'sdk.calculateCOD' );
+        } catch ( \Throwable $throwable ) {
+            SdkDiagnostics::exception( 'sdk.calculateCOD', $throwable );
+            throw $throwable;
+        }
 
         if ( ! $response->status || ! is_array( $response->data ) || empty( $response->data ) ) {
             kiriof_log(
@@ -46,7 +53,6 @@ class CodFeeApiRepository extends KiriminAjaApi {
                     'source'        => 'kiriminaja_payment',
                     'operation'     => 'calculate_bulk_cod',
                     'courier_count' => count( $couriers ),
-                    'response'      => $response->message,
                 )
             );
             return null;

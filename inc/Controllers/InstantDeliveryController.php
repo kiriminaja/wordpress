@@ -155,6 +155,7 @@ class InstantDeliveryController {
 			);
 			return;
 		} catch ( \Throwable $error ) {
+			\KiriminAjaOfficial\Infrastructure\SdkDiagnostics::exception( $operation, $error );
 			wp_send_json_error(
 				array(
 					'status'  => 503,
@@ -195,6 +196,7 @@ class InstantDeliveryController {
 			wp_die( esc_html( $error->getMessage() ) );
 			return;
 		} catch ( \Throwable $error ) {
+			\KiriminAjaOfficial\Infrastructure\SdkDiagnostics::exception( 'labels', $error );
 			wp_die( esc_html( $this->failureMessage() ) );
 			return;
 		}

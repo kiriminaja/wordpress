@@ -124,6 +124,8 @@ jobs:
         include:
           - wp: "7.1"
             wc: "11.x"
+          - wp: "7.2"
+            wc: "11.x"
     runs-on: ubuntu-latest
     needs: build
 

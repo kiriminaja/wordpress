@@ -87,6 +87,7 @@ class WordPressPaymentListQuery implements PaymentListQueryInterface {
             }
             // Compare the column directly with literals so its collation wins even
             // when the connection differs. Return the page identity for PHP grouping.
+            // phpcs:ignore WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber -- Each UNION branch has four placeholders and four corresponding arguments in the flattened array.
             $members = $wpdb->get_results( $wpdb->prepare(
                 // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared -- Only the branch count is dynamic; each branch prepares its identifier and all values.
                 implode( ' UNION ALL ', array_fill( 0, count( $instant_ids ), 'SELECT %s AS instant_payment_id, order_id FROM %i WHERE delivery_type = %s AND instant_payment_id = %s' ) ) . ' ORDER BY order_id ASC',

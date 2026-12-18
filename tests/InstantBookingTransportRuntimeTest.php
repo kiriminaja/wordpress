@@ -2,6 +2,8 @@
 
 use PHPUnit\Framework\TestCase;
 
+require_once __DIR__ . '/helpers/sdk-diagnostic-logs.php';
+
 /** Real bounded transport and repository, with only its HTTP client replaced. */
 final class InstantBookingTransportRuntimeTest extends TestCase {
 	private function run_fixture( int $http_status, string $body, string $mode = '' ): array {
@@ -100,7 +102,9 @@ PHP;
 		$code = 'namespace { define( "ROOT", ' . var_export( PLUGIN_DIR, true ) . ' ); define( "HTTP_STATUS", ' . $http_status . ' ); define( "BODY", ' . var_export( $body, true ) . ' ); define( "MODE", ' . var_export( $mode, true ) . ' ); }' . $fixture;
 		exec( escapeshellarg( PHP_BINARY ) . ' -r ' . escapeshellarg( $code ) . ' 2>&1', $output, $status );
 		$this->assertSame( 0, $status, implode( "\n", $output ) );
-		return json_decode( implode( "\n", $output ), true, 512, JSON_THROW_ON_ERROR );
+		$result = json_decode( implode( "\n", $output ), true, 512, JSON_THROW_ON_ERROR );
+		$result['logs'] = kiriof_test_domain_logs( $this, $result['logs'], array( 'private-token', '123456', 'Private name', 'Private address', '081234567890' ) );
+		return $result;
 	}
 
 	public function test_only_proven_pre_send_failures_allow_safe_retry(): void {

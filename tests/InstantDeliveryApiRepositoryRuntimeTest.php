@@ -2,6 +2,8 @@
 
 use PHPUnit\Framework\TestCase;
 
+require_once __DIR__ . '/helpers/sdk-diagnostic-logs.php';
+
 /** Isolated runtime fixture: real base adapter/DTO, stub SDK facade and transport. */
 final class InstantDeliveryApiRepositoryRuntimeTest extends TestCase {
 	private function run_fixture( string $scenario ): array {
@@ -184,7 +186,9 @@ PHP;
 		$code = 'namespace { define( "ROOT", ' . var_export( PLUGIN_DIR, true ) . ' ); }' . $fixture . "\n" . $scenario . "\necho json_encode( array( 'result' => \$result, 'calls' => \$GLOBALS['calls'], 'logs' => \$GLOBALS['logs'] ) );\n}";
 		exec( escapeshellarg( PHP_BINARY ) . ' -r ' . escapeshellarg( $code ) . ' 2>&1', $output, $status );
 		$this->assertSame( 0, $status, implode( "\n", $output ) );
-		return json_decode( implode( "\n", $output ), true, 512, JSON_THROW_ON_ERROR );
+		$result = json_decode( implode( "\n", $output ), true, 512, JSON_THROW_ON_ERROR );
+		$result['logs'] = kiriof_test_domain_logs( $this, $result['logs'], array( 'private-token', '123456', 'private address', 'Origin address', 'Destination address', '081234567890', '081234567891' ) );
+		return $result;
 	}
 
 	public function test_booking_normalizes_formatted_origin_and_destination_phones_on_wire(): void {
