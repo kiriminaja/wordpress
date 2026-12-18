@@ -37,6 +37,11 @@ namespace {
 		return $GLOBALS['input']['service_result'] ?? array( 'spy_result' => $method );
 	}
 }
+namespace KiriminAjaOfficial\Infrastructure {
+	class SdkDiagnostics {
+		public static function exception( string $operation, \Throwable $error ): void {}
+	}
+}
 namespace KiriminAjaOfficial\Repositories {
 	class TransactionRepository {}
 	class InstantDeliveryApiRepository {}

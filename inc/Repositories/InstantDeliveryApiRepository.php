@@ -397,9 +397,19 @@ class InstantDeliveryApiRepository extends KiriminAjaApi {
 		if ( '' === trim( $id ) ) {
 			return $this->failure( 'Instant payment ID is required.' );
 		}
-		// Installed ShippingInstantRepository/GetPaymentInstantService use this
-		// POST endpoint (without an /instant segment) and the result envelope.
-		return $this->fetch_utility( 'POST', 'api/mitra/v2/get_payment', array( 'payment_id' => $id ), array( 'result' => 'object' ) );
+		// Current payment responses use data; retain the legacy result envelope.
+		$response = $this->fetch_utility( 'POST', 'api/mitra/v2/get_payment', array( 'payment_id' => $id ) );
+		if ( true !== $response['status'] ) {
+			return $response;
+		}
+		$envelope = $response['data'];
+		$payment  = $envelope->data ?? $envelope->result ?? null;
+		if ( ! is_object( $payment ) || array() === get_object_vars( $payment ) ) {
+			return $this->failure( 'Invalid KiriminAja payment response.' );
+		}
+		// The dispatch service consumes result for all Instant operations.
+		$envelope->result = $payment;
+		return $response;
 	}
 
 	public function profile(): array {

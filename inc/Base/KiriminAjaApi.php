@@ -7,6 +7,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 use KiriminAjaOfficial\Infrastructure\WordPressApiClient;
+use KiriminAjaOfficial\Infrastructure\SdkDiagnostics;
 use KiriminAja\Base\Config\Cache\Mode;
 use KiriminAja\Base\Config\KiriminAjaConfig;
 use KiriminAja\Responses\ServiceResponse;
@@ -22,6 +23,7 @@ class KiriminAjaApi {
     protected function call_sdk( callable $callback, callable $success_formatter ): array {
         try {
             $response = $callback();
+            SdkDiagnostics::response( 'SDK', '', $response instanceof ServiceResponse, $response, array(), array(), SdkDiagnostics::caller() );
             if ( ! $response instanceof ServiceResponse ) {
                 return $this->error_response( 'Invalid SDK response' );
             }
@@ -37,6 +39,7 @@ class KiriminAjaApi {
                 'data'   => $this->objectify( $body ),
             );
         } catch ( \Throwable $throwable ) {
+            SdkDiagnostics::exception( SdkDiagnostics::caller(), $throwable );
             return $this->error_response( $throwable->getMessage() );
         }
     }
@@ -69,6 +72,7 @@ class KiriminAjaApi {
 		try {
 			$client = $this->create_api_client();
 			[ $transport, $response ] = 'GET' === $method ? $client->get( $endpoint, $body ) : $client->post( $endpoint, $body );
+			SdkDiagnostics::clientResponse( $method, true === $transport, $response, $client, 'sdk.utility', $endpoint );
 			if ( true !== $transport || ! is_array( $response ) || ( array_key_exists( 'status', $response ) ? true !== $response['status'] : $require_status ) ) {
 				return $this->error_response( 'Could not load utility data from KiriminAja.' );
 			}
@@ -94,6 +98,7 @@ class KiriminAjaApi {
 			$response['status'] = true;
 			return array( 'status' => true, 'data' => $this->objectify( $response ) );
 		} catch ( \Throwable $throwable ) {
+			SdkDiagnostics::exception( 'sdk.utility', $throwable );
 			// Utility errors can echo credentials or payment details.
 			return $this->error_response( 'Could not load utility data from KiriminAja.' );
 		}
@@ -138,7 +143,8 @@ class KiriminAjaApi {
 
     private function request_with_sdk( string $method, string $endpoint, $body, array $log_context ): array {
         $endpoint     = ltrim( (string) $endpoint, '/' );
-        $request_meta = $this->build_request_log_context( $method, $endpoint, $body, $log_context );
+        // Caller-supplied context and paths can contain customer/request identifiers.
+        unset( $log_context );
 
         try {
             $client = $this->create_api_client();
@@ -148,16 +154,8 @@ class KiriminAjaApi {
                 [ $transport_status, $response ] = $client->post( $endpoint, $body );
             }
 
+            SdkDiagnostics::clientResponse( $method, true === $transport_status, $response, $client, 'sdk.generic', $endpoint );
             if ( ! $transport_status ) {
-                kiriof_log(
-                    'error',
-                    'KiriminAja SDK request failed.',
-                    array_merge(
-                        $request_meta,
-                        array( 'sdk_error' => is_scalar( $response ) ? (string) $response : 'Unknown SDK error' )
-                    )
-                );
-
                 return $this->error_response( is_scalar( $response ) ? (string) $response : 'KiriminAja SDK request failed' );
             }
 
@@ -174,15 +172,7 @@ class KiriminAjaApi {
                 'data'   => $this->objectify( $response ),
             );
         } catch ( \Throwable $throwable ) {
-            kiriof_log(
-                'error',
-                'KiriminAja SDK request threw an exception.',
-                array_merge(
-                    $request_meta,
-                    array( 'sdk_error' => $throwable->getMessage() )
-                )
-            );
-
+            SdkDiagnostics::exception( 'sdk.generic', $throwable );
             return $this->error_response( $throwable->getMessage() );
         }
     }
@@ -266,15 +256,4 @@ class KiriminAjaApi {
         return (string) ( $response['text'] ?? $response['message'] ?? 'Unknown error' );
     }
 
-    private function build_request_log_context( string $method, string $endpoint, $body, array $log_context = array() ): array {
-        return array_merge(
-            array(
-                'source'       => 'kiriminaja_api',
-                'method'       => $method,
-                'endpoint'     => $endpoint,
-                'request_keys' => is_array( $body ) ? array_values( array_keys( $body ) ) : array(),
-            ),
-            $log_context
-        );
-    }
 }

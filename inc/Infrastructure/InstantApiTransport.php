@@ -69,6 +69,8 @@ class InstantApiTransport extends WordPressApiClient {
 	private function boundedRequest( $method, $endpoint, $data, bool $query_only = false ): array {
 		$failure = array( false, 'Instant network request failed.' );
 		$started = hrtime( true );
+		$decoded = null;
+		$transport_ok = false;
 		$this->error_response = null;
 		$this->diagnostics = array(
 			'code'        => 'transport_exception',
@@ -150,7 +152,8 @@ class InstantApiTransport extends WordPressApiClient {
 			if ( is_array( $decoded ) && false === ( $decoded['status'] ?? null ) ) {
 				$this->diagnostics['error_body'] = $this->errorSummary( $decoded, is_array( $data ) ? $data : array(), $token );
 			}
-			return is_array( $decoded ) ? array( true, $decoded ) : $failure;
+			$transport_ok = is_array( $decoded );
+			return $transport_ok ? array( true, $decoded ) : $failure;
 		} catch ( \Throwable $throwable ) {
 			$this->diagnostics['network_failure'] = $throwable instanceof \Psr\Http\Client\NetworkExceptionInterface;
 			// Never log or return exception text, credentials, PINs, or response bodies.
@@ -162,6 +165,16 @@ class InstantApiTransport extends WordPressApiClient {
 			return $failure;
 		} finally {
 			$this->diagnostics['elapsed_ms'] = (int) ( ( hrtime( true ) - $started ) / 1000000 );
+			$this->captureResponse( $method, $transport_ok, $decoded, $endpoint );
+		}
+	}
+
+	/** Best-effort capture cannot replace a bounded transport return or exception. */
+	private function captureResponse( $method, bool $transport_ok, mixed $decoded, $endpoint ): void {
+		try {
+			SdkDiagnostics::response( is_string( $method ) ? $method : 'SDK', is_string( $endpoint ) ? $endpoint : '', $transport_ok, $decoded, $this->diagnostics, array(), 'sdk.instant.bounded' );
+		} catch ( \Throwable $error ) {
+			// Preserve transport behavior even if diagnostics cannot be loaded.
 		}
 	}
 
