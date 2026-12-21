@@ -5,7 +5,7 @@ Tags: shipping, woocommerce, kiriminaja, ecommerce, cod
 Requires at least: 7.0
 Tested up to: 7.2
 Requires PHP: 8.3.0
-Stable tag: 3.0.23
+Stable tag: 3.0.24
 License: GPL-2.0-or-later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 WC requires at least: 11.0.0
@@ -147,6 +147,14 @@ Create a WordPress page and add the KiriminAja tracking shortcode available from
 7. Technical page for cache and support tools.
 
 == Changelog ==
+= 3.0.24 =
+- chore: require WordPress 7.0 or newer (#336)
+- chore: require PHP 8.3 or newer (#337)
+- fix: revalidate merchant profiles and require reconnect on failure (#338)
+- fix: WooCommerce 11 compatibility and remove deployment workflows (#339)
+
+Full Changelog: https://github.com/kiriminaja/wordpress/compare/v3.0.23...v3.0.24
+
 = 3.0.23 =
 - fix: Instant payment response handling and SDK diagnostics (#335)
 
