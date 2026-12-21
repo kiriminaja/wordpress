@@ -11,7 +11,7 @@ use KiriminAjaOfficial\Repositories\KiriminajaApiRepository;
 class KiriminajaApiService extends BaseService{
     private const KIRIOF_PROFILE_CACHE_KEY = 'kiriof_profile_cache';
     private const KIRIOF_PROFILE_LAST_SUCCESS_CACHE_KEY = 'kiriof_profile_last_success_cache';
-    private const KIRIOF_PROFILE_CACHE_TTL = 60;
+    private const KIRIOF_PROFILE_CACHE_TTL = 300; // Five minutes, shared by every profile consumer.
 
     private KiriminajaApiRepository $repository;
 
@@ -171,6 +171,13 @@ class KiriminajaApiService extends BaseService{
 
         return self::success($rows);
     }
+    /**
+     * Revalidate the account on access after at most five minutes.
+     *
+     * Expired profiles are never a fallback for rejected or failed requests.
+     *
+     * @return \KiriminAjaOfficial\Utils\ServiceResponse Profile or refresh error.
+     */
     public function getProfile(){
         $cachedProfile = get_transient(self::KIRIOF_PROFILE_CACHE_KEY);
         if (false !== $cachedProfile) {
@@ -179,19 +186,8 @@ class KiriminajaApiService extends BaseService{
 
         $repo = $this->repository->getProfile();
         if ( empty( $repo['status'] ) || ! is_object( $repo['data'] ?? null ) || empty( $repo['data']->status ) ) {
-            $cachedProfile = get_transient(self::KIRIOF_PROFILE_LAST_SUCCESS_CACHE_KEY);
-            if (false !== $cachedProfile) {
-                kiriof_log(
-                    'warning',
-                    'Profile lookup used the cached fallback because the live API request failed.',
-                    array(
-                        'source' => 'kiriminaja_api',
-                    )
-                );
-                set_transient(self::KIRIOF_PROFILE_CACHE_KEY, $cachedProfile, self::KIRIOF_PROFILE_CACHE_TTL);
-                return self::success($cachedProfile);
-            }
-
+            // Account validity must never fall back to an expired profile.
+            $this->invalidateProfileCache();
             return self::error( array(), $this->extractErrorMessage( $repo, 'Failed to load profile' ) );
         }
 
@@ -201,10 +197,10 @@ class KiriminajaApiService extends BaseService{
             $profile = $body;
         }
         if ( empty( $profile ) ) {
+            $this->invalidateProfileCache();
             return self::error( array(), $this->extractErrorMessage( $repo, 'Failed to load profile' ) );
         }
         set_transient(self::KIRIOF_PROFILE_CACHE_KEY, $profile, self::KIRIOF_PROFILE_CACHE_TTL);
-        set_transient(self::KIRIOF_PROFILE_LAST_SUCCESS_CACHE_KEY, $profile, DAY_IN_SECONDS);
 
         return self::success($profile);
     }

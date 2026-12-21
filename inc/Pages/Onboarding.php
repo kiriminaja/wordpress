@@ -207,6 +207,10 @@ class Onboarding extends BaseInit {
 	}
 
 	public function redirect_incomplete_setup(): void {
+		if ( \KiriminAjaOfficial\Controllers\ProfileGuardController::is_account_configuration() ) {
+			return;
+		}
+
 		$has_activation_redirect = (bool) get_option( self::REDIRECT_OPTION, false );
 		$has_update_redirect     = (bool) get_option( self::UPDATE_REDIRECT_OPTION, false );
 		$should_redirect         = $this->should_consume_activation_redirect()
