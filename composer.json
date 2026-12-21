@@ -13,7 +13,7 @@
   ],
   "license": "GPL-2.0-or-later",
   "require": {
-    "php": ">=8.2.35",
+    "php": ">=8.3.0",
     "kiriminaja/kiriminaja-php": "^2.1.9"
   },
   "require-dev": {
@@ -40,7 +40,7 @@
   "config": {
     "platform-check": false,
     "platform": {
-      "php": "8.2.35"
+      "php": "8.3.0"
     },
     "sort-packages": true,
     "allow-plugins": {

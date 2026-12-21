@@ -3,7 +3,7 @@ includes:
 
 parameters:
     level: 5
-    phpVersion: 80235
+    phpVersion: 80300
 
     stubFiles:
         - stubs/wordpress-hooks.stub.php
