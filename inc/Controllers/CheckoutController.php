@@ -22,6 +22,9 @@ class CheckoutController
 
     private bool $kiriof_resolving_cod_gateways = false;
 
+    private bool $kiriof_blocks_initialized = false;
+    private bool $kiriof_block_checkout_fields_registered = false;
+
     private SettingRepository $setting_repository;
     private TransactionRepository $transaction_repository;
     private WpPostMetaRepository $wp_post_meta_repository;
@@ -205,11 +208,15 @@ class CheckoutController
 
             // Block checkout: register District as additional field and expose a Store API
             // update callback so React/block themes (ShopVerse etc.) can refresh fees.
-            add_action('woocommerce_blocks_loaded', array($this, 'kiriof_register_block_checkout_fields'));
-            add_action('woocommerce_blocks_loaded', array($this, 'kiriof_register_store_api_update_callback'));
-            add_action('woocommerce_blocks_loaded', array($this, 'kiriof_register_destination_schema'));
-            add_action( 'woocommerce_blocks_loaded', array( $this, 'kiriof_register_coverage_schema' ) );
-            add_action( 'woocommerce_blocks_loaded', array( $this, 'kiriof_register_instant_status_schema' ) );
+            add_action( 'woocommerce_blocks_loaded', array( $this, 'kiriof_initialize_blocks' ) );
+            if ( did_action( 'woocommerce_blocks_loaded' ) ) {
+                $this->kiriof_initialize_blocks();
+            }
+            // WC 11 requires additional fields on woocommerce_init or later, not Blocks bootstrap.
+            add_action( 'woocommerce_init', array( $this, 'kiriof_register_block_checkout_fields' ) );
+            if ( did_action( 'woocommerce_init' ) ) {
+                $this->kiriof_register_block_checkout_fields();
+            }
             add_action('init', array($this, 'kiriof_register_district_checkout_block'));
             add_filter( 'render_block', array( $this, 'kiriof_identify_checkout_child' ), 9, 2 );
 
@@ -2423,12 +2430,27 @@ class CheckoutController
         return $block_content;
     }
 
+    /** Register Store API extensions even when Blocks loaded before our service. */
+    public function kiriof_initialize_blocks(): void {
+        if ( $this->kiriof_blocks_initialized || ! did_action( 'woocommerce_blocks_loaded' ) ) {
+            return;
+        }
+        $this->kiriof_blocks_initialized = true;
+        $this->kiriof_register_store_api_update_callback();
+        $this->kiriof_register_destination_schema();
+        $this->kiriof_register_coverage_schema();
+        $this->kiriof_register_instant_status_schema();
+    }
+
     /**
      * Register District field for block checkout (ShopVerse etc.).
      * woocommerce_checkout_fields doesn't work with the checkout block —
      * fields must be explicitly registered via the Blocks API.
      */
     public function kiriof_register_block_checkout_fields() {
+        if ( $this->kiriof_block_checkout_fields_registered || ! did_action( 'woocommerce_init' ) ) {
+            return;
+        }
         $register_fn = null;
         $is_v2 = false;
         if ( function_exists( 'woocommerce_register_additional_checkout_field' ) ) {
@@ -2483,6 +2505,7 @@ class CheckoutController
                 array( 'address_type' => array( 'shipping' ) )
             );
         }
+        $this->kiriof_block_checkout_fields_registered = true;
     }
 
     /**

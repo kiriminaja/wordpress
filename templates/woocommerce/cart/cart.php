@@ -43,18 +43,20 @@ do_action( 'woocommerce_before_cart' ); ?>
                 foreach ( WC()->cart->get_cart() as $cart_item_key => $cart_item ) {
                     $kiriof_product   = apply_filters( 'woocommerce_cart_item_product', $cart_item['data'], $cart_item, $cart_item_key );
                     $kiriof_product_id = apply_filters( 'woocommerce_cart_item_product_id', $cart_item['product_id'], $cart_item, $cart_item_key );
-                    /**
-                     * Filter the product name.
-                     *
-                     * @since 2.1.0
-                     * @param string $product_name Name of the product in the cart.
-                     * @param array $cart_item The product in the cart.
-                     * @param string $cart_item_key Key for the product in the cart.
-                     */
-                    // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedVariableFound -- WooCommerce template variable
-                    $product_name = apply_filters( 'woocommerce_cart_item_name', $kiriof_product->get_name(), $cart_item, $cart_item_key );
+                    if ( $kiriof_product instanceof WC_Product && $kiriof_product->exists() && $cart_item['quantity'] > 0 && apply_filters( 'woocommerce_cart_item_visible', true, $cart_item, $cart_item_key ) ) {
+                        // WC 11.2 adds selected variation attributes to the display name.
+                        $kiriof_cart_item_name = method_exists( WC()->cart, 'get_item_product_name' ) ? WC()->cart->get_item_product_name( $cart_item, $kiriof_product ) : $kiriof_product->get_name();
+                        /**
+                         * Filter the product name.
+                         *
+                         * @since 2.1.0
+                         * @param string $product_name Name of the product in the cart.
+                         * @param array $cart_item The product in the cart.
+                         * @param string $cart_item_key Key for the product in the cart.
+                         */
+                        // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedVariableFound -- WooCommerce template variable
+                        $product_name = apply_filters( 'woocommerce_cart_item_name', $kiriof_cart_item_name, $cart_item, $cart_item_key );
 
-                    if ( $kiriof_product && $kiriof_product->exists() && $cart_item['quantity'] > 0 && apply_filters( 'woocommerce_cart_item_visible', true, $cart_item, $cart_item_key ) ) {
                         // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedVariableFound -- WooCommerce template variable
                         $product_permalink = apply_filters( 'woocommerce_cart_item_permalink', $kiriof_product->is_visible() ? $kiriof_product->get_permalink( $cart_item ) : '', $cart_item, $cart_item_key );
                         ?>
@@ -100,18 +102,18 @@ do_action( 'woocommerce_before_cart' ); ?>
                                  *
                                  * @since 2.1.0
                                  */
-                                echo wp_kses_post( apply_filters( 'woocommerce_cart_item_name', sprintf( '<a href="%s">%s</a>', esc_url( $product_permalink ), $kiriof_product->get_name() ), $cart_item, $cart_item_key ) );
+                                echo wp_kses_post( apply_filters( 'woocommerce_cart_item_name', sprintf( '<a href="%s">%s</a>', esc_url( $product_permalink ), $kiriof_cart_item_name ), $cart_item, $cart_item_key ) );
                             }
 
                             do_action( 'woocommerce_after_cart_item_name', $cart_item, $cart_item_key );
 
-                            // Meta data.
+                            // WC 11.2 uses the resolved name to avoid duplicate attributes; earlier userland signatures ignore the extra argument.
                             // PHPCS: XSS ok.
-                            echo wp_kses_post( wc_get_formatted_cart_item_data( $cart_item ) );
+                            echo wp_kses_post( wc_get_formatted_cart_item_data( $cart_item, false, $kiriof_cart_item_name ) );
 
                             // Backorder notification.
                             if ( $kiriof_product->backorders_require_notification() && $kiriof_product->is_on_backorder( $cart_item['quantity'] ) ) {
-                                echo wp_kses_post( apply_filters( 'woocommerce_cart_item_backorder_notification', '<p class="backorder_notification">' . esc_html__( 'Available on backorder', 'kiriminaja-official' ) . '</p>', $kiriof_product_id ) );
+                                echo wp_kses_post( apply_filters( 'woocommerce_cart_item_backorder_notification', '<p class="backorder_notification">' . esc_html__( 'Available on backorder', 'kiriminaja-official' ) . '</p>', $kiriof_product_id, $cart_item, $cart_item_key ) );
                             }
                             ?>
                             </td>
