@@ -2,7 +2,7 @@
 Contributors: kiriminaja
 Donate link: https://developer.kiriminaja.com/kopi
 Tags: shipping, woocommerce, kiriminaja, ecommerce, cod
-Requires at least: 6.8
+Requires at least: 7.0
 Tested up to: 7.2
 Requires PHP: 8.3.0
 Stable tag: 3.0.23
