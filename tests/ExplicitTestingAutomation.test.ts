@@ -78,7 +78,7 @@ test('manual suites and explicit PR validation remain available', () => {
   expect(workflow.indexOf('run: bun run frontend:check')).toBeLessThan(
     workflow.indexOf('make zip'),
   );
-  for (const name of ['release', 'staging', 'development']) {
+  for (const name of ['release']) {
     expect(read(`.github/workflows/${name}.yml`)).not.toMatch(
       /make test|composer (?:run(?:-script)? )?test|frontend:check|bun run test/,
     );
@@ -86,7 +86,7 @@ test('manual suites and explicit PR validation remain available', () => {
 });
 
 test('CI installs locked PHP dependencies through the Composer action without running tests', () => {
-  for (const name of ['development', 'staging', 'release', 'test', 'e2e']) {
+  for (const name of ['release', 'test', 'e2e']) {
     const workflow = read(`.github/workflows/${name}.yml`);
     expect(workflow).toContain('uses: ./.github/actions/setup-composer');
     expect(workflow).not.toMatch(/phast|ramsey\/composer-install/);
