@@ -17,6 +17,7 @@ $GLOBALS['rate_ordering_hooks'] = array();
 $GLOBALS['rate_ordering_network_calls'] = 0;
 function is_plugin_active( $plugin ) { return 'woocommerce/woocommerce.php' === $plugin; }
 function add_action( $hook, $callback, $priority = 10, $accepted_args = 1 ) { return true; }
+function did_action( $hook ) { return 0; }
 function add_filter( $hook, $callback, $priority = 10, $accepted_args = 1 ) {
 	$GLOBALS['rate_ordering_hooks'][$hook][] = compact( 'callback', 'priority', 'accepted_args' );
 	return true;

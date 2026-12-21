@@ -20,7 +20,7 @@ function wp_kses_post( $value ) {
 function do_action( $name, ...$args ) {}
 function wc_get_cart_url() { return '/cart/'; }
 function wc_get_cart_remove_url( $key ) { return '/cart/?remove_item=' . $key; }
-function wc_get_formatted_cart_item_data( $item ) { return ''; }
+function wc_get_formatted_cart_item_data( $item, $flat = false, $product_name = '' ) { return ''; }
 function wc_coupons_enabled() { return false; }
 function wc_wp_theme_get_element_class_name( $element ) { return ''; }
 function wp_nonce_field( $action, $name ) {}
@@ -47,7 +47,9 @@ function woocommerce_quantity_input( $args, $product, $echo ) {
 	return $html . ' /></div>';
 }
 
-$product = new class {
+class WC_Product {}
+
+$product = new class extends WC_Product {
 	public function exists() { return true; }
 	public function get_name() { return 'Fixture shirt'; }
 	public function is_visible() { return false; }

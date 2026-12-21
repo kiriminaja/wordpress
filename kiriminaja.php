@@ -13,8 +13,8 @@
  * Requires Plugins: woocommerce
  * Requires at least: 7.0
  * Requires PHP: 8.3.0
- * WC requires at least: 8.5
- * WC tested up to: 11.2
+ * WC requires at least: 11.0.0
+ * WC tested up to: 11.4.1
  */
 
 /** prevent unauthorized access other than wordpress */

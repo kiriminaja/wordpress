@@ -38,7 +38,7 @@ namespace {
 		$GLOBALS['hooks'][] = array( 'name' => $name, 'rate' => isset( $args[0]->id ) ? $args[0]->id : null );
 	}
 	function wc_price( $value ) { return '<span class="amount">Rp ' . number_format( $value, 0, '.', ',' ) . '</span>'; }
-	function wc_get_formatted_cart_item_data( $item ) { return ''; }
+	function wc_get_formatted_cart_item_data( $item, $flat = false, $product_name = '' ) { return ''; }
 	function wc_cart_totals_subtotal_html() { echo wc_price( 120000 ); }
 	function wc_cart_totals_order_total_html() { echo '<strong>' . wc_price( 120000 + ( 'discounted' === ( $GLOBALS['input']['scene'] ?? '' ) ? 6000 : ( WC()->rates[0]->cost ?? 0 ) ) ) . '</strong>'; }
 	function wc_cart_totals_shipping_method_label( $rate ) { return esc_html( $rate->get_label() ) . ': ' . wc_price( $rate->cost ); }
@@ -62,7 +62,9 @@ namespace {
 		public function get_label() { return $this->label; }
 		public function get_meta( $key, $single = true ) { return ''; }
 	}
-	$product = new class {
+	class WC_Product {}
+
+	$product = new class extends WC_Product {
 		public function exists() { return true; }
 		public function get_name() { return 'Fixture coffee'; }
 	};
