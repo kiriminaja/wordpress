@@ -255,4 +255,135 @@ class ShipmentLocationService
 
         return implode(' · ', $lines);
     }
+
+    /** Whether a location has everything pricing and pickup need. */
+    public static function isValid(array $data): bool
+    {
+        $latitude  = isset($data['latitude']) && is_numeric($data['latitude']) ? (float) $data['latitude'] : null;
+        $longitude = isset($data['longitude']) && is_numeric($data['longitude']) ? (float) $data['longitude'] : null;
+        $name      = trim((string) ($data['name'] ?? ''));
+        $length    = function_exists('mb_strlen') ? mb_strlen($name) : strlen($name);
+
+        return 3 <= $length
+            && 40 >= $length
+            && '' !== trim((string) ($data['phone'] ?? ''))
+            && '' !== trim((string) ($data['address'] ?? ''))
+            && 0 < (int) ($data['sub_district_id'] ?? 0)
+            && '' !== trim((string) ($data['zip_code'] ?? ''))
+            && null !== $latitude
+            && -90 <= $latitude
+            && 90 >= $latitude
+            && null !== $longitude
+            && -180 <= $longitude
+            && 180 >= $longitude;
+    }
+
+    /**
+     * Create (ID 0) or update one location.
+     *
+     * @param int   $id   Location ID.
+     * @param array $data Sanitized column values.
+     */
+    public function save(int $id, array $data): bool
+    {
+        if (0 < $id) {
+            $existing = $this->repository->getById($id);
+            if (! $existing) {
+                return false;
+            }
+            // The default origin can never be switched off.
+            if (1 === (int) $existing->is_default) {
+                $data['is_active']  = 1;
+                $data['is_default'] = 1;
+            }
+            if (! self::isValid($data) || ! $this->repository->update($id, $data)) {
+                return false;
+            }
+        } elseif (! $this->repository->canCreateCustomLocation() || ! self::isValid($data) || false === $this->repository->insert($data)) {
+            return false;
+        }
+
+        return $this->syncDefaultOrigin();
+    }
+
+    public function remove(int $id): bool
+    {
+        return $this->repository->delete($id) && $this->syncDefaultOrigin();
+    }
+
+    public function makeDefault(int $id): bool
+    {
+        return $this->repository->getById($id) && $this->repository->setDefault($id) && $this->syncDefaultOrigin();
+    }
+
+    /** Rows and limits for the admin warehouse page. */
+    public function adminData(): array
+    {
+        $locations = array();
+        $custom    = 0;
+        foreach ($this->repository->getAll() as $row) {
+            $custom += empty($row->is_default) ? 1 : 0;
+            $locations[] = array(
+                'id'                => (int) $row->id,
+                'name'              => (string) $row->name,
+                'phone'             => (string) $row->phone,
+                'address'           => (string) $row->address,
+                'address_2'         => (string) ($row->address_2 ?? ''),
+                'city'              => (string) ($row->city ?? ''),
+                'country'           => (string) ($row->country ?? ''),
+                'state'             => (string) ($row->state ?? ''),
+                'sub_district_id'   => (int) $row->sub_district_id,
+                'sub_district_name' => (string) ($row->sub_district_name ?? ''),
+                'zip_code'          => (string) $row->zip_code,
+                'latitude'          => (string) $row->latitude,
+                'longitude'         => (string) $row->longitude,
+                'is_default'        => 1 === (int) $row->is_default,
+                'is_active'         => 1 === (int) $row->is_active,
+            );
+        }
+
+        return array(
+            'locations'   => $locations,
+            'customCount' => $custom,
+            'customLimit' => defined('KIRIOF_MAX_CUSTOM_SHIPMENT_LOCATIONS') ? max(0, (int) KIRIOF_MAX_CUSTOM_SHIPMENT_LOCATIONS) : 5,
+        );
+    }
+
+    /** Keep the WooCommerce store address and legacy origin settings on the default location. */
+    private function syncDefaultOrigin(): bool
+    {
+        $this->defaultCache = null;
+        if (! $this->repository->ensureDefaultExists()) {
+            return false;
+        }
+
+        $default = $this->repository->getDefault();
+        if (! $default) {
+            return true;
+        }
+
+        $payload = array(
+            'origin_name'              => (string) $default->name,
+            'origin_phone'             => (string) $default->phone,
+            'origin_address'           => (string) $default->address,
+            'origin_zip_code'          => (string) $default->zip_code,
+            'origin_sub_district_id'   => (string) $default->sub_district_id,
+            'origin_sub_district_name' => (string) $default->sub_district_name,
+            'origin_latitude'          => (string) $default->latitude,
+            'origin_longitude'         => (string) $default->longitude,
+        );
+
+        update_option('kiriof_wc_origin_name', $payload['origin_name']);
+        update_option('kiriof_wc_origin_phone', $payload['origin_phone']);
+        update_option('kiriof_wc_origin_area', $payload['origin_sub_district_id']);
+        update_option('woocommerce_store_address', $payload['origin_address']);
+        update_option('woocommerce_store_postcode', $payload['origin_zip_code']);
+        update_option('woocommerce_store_address_2', (string) $default->address_2);
+        update_option('woocommerce_store_city', (string) $default->city);
+        update_option('woocommerce_default_country', (string) $default->country . ('' !== (string) $default->state ? ':' . (string) $default->state : ''));
+
+        $this->setting_repository->storeOriginMirrorData($payload);
+
+        return true;
+    }
 }

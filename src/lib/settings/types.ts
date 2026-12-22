@@ -1,3 +1,4 @@
+import type { MapProviderConfigInput } from '../../buyer/map/config';
 export type SettingsIconName =
   | 'account'
   | 'tracking'
@@ -193,7 +194,36 @@ export type CouriersBootstrap = {
   };
 };
 
+export type Warehouse = {
+  id: number;
+  name: string;
+  phone: string;
+  address: string;
+  address_2: string;
+  city: string;
+  country: string;
+  state: string;
+  sub_district_id: number;
+  sub_district_name: string;
+  zip_code: string;
+  latitude: string;
+  longitude: string;
+  is_default: boolean;
+  is_active: boolean;
+};
+
+export type WarehouseData = { locations: Warehouse[]; customCount: number; customLimit: number };
+
+export type WarehouseBootstrap = {
+  view: 'warehouse';
+  toolbar: ToolbarConfig;
+  data: WarehouseData;
+  map: MapProviderConfigInput;
+  i18n: Record<string, string>;
+};
+
 export type SettingsAppBootstrap =
+  | WarehouseBootstrap
   | SettingsBootstrap
   | TechnicalBootstrap
   | TrackingBootstrap

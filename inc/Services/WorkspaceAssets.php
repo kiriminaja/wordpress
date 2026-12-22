@@ -35,6 +35,7 @@ final class WorkspaceAssets {
 		$sections = array(
 			'account'   => 'AccountSection',
 			'couriers'  => 'CouriersSection',
+			'warehouse' => 'WarehouseSection',
 			'tracking'  => 'TrackingSection',
 			'technical' => 'TechnicalSection',
 		);

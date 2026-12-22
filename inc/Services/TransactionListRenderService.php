@@ -205,7 +205,7 @@ class TransactionListRenderService
             ),
             "shipmentLocations" => $kiriof_shipment_locations,
             "locationsUrl" => admin_url(
-                "admin.php?page=wc-settings&tab=kiriminaja_warehouses",
+                "admin.php?page=kiriminaja-setting&section=warehouse",
             ),
             "bulk" => [
                 "showPrint" => "express" === $filters["delivery_type"] && ("all" === $kiriof_status_filter || in_array("processed", explode(",", $kiriof_status_filter), true)),

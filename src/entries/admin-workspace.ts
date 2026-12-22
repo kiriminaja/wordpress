@@ -86,6 +86,8 @@ const loaders = {
         return import('../lib/settings/AccountSection.svelte');
       case 'couriers':
         return import('../lib/settings/CouriersSection.svelte');
+      case 'warehouse':
+        return import('../lib/settings/WarehouseSection.svelte');
       case 'tracking':
         return import('../lib/settings/TrackingSection.svelte');
       case 'technical':
