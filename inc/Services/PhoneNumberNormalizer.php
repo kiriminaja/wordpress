@@ -32,6 +32,11 @@ final class PhoneNumberNormalizer {
         return 1 === preg_match( '/\A(?:08|62)[0-9]+\z/', $digits ) ? $digits : '';
     }
 
+    /** Stored +62 sender numbers go to the provider in the local 08 form it has always received. */
+    public static function to_local( $value ) {
+        return is_string( $value ) && 1 === preg_match( '/\A\+62([1-9][0-9]{6,11})\z/', $value, $match ) ? '0' . $match[1] : $value;
+    }
+
     /** Canonical +62 form for stored sender numbers, or '' when it is not an Indonesian number. */
     public static function to_e164( $value ): string {
         if ( ! is_string( $value ) ) {
