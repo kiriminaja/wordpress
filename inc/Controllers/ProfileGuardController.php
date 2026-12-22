@@ -58,8 +58,9 @@ class ProfileGuardController {
 
 	/** Keep the reconnect destination accessible without an onboarding redirect loop. */
 	public static function is_account_configuration(): bool {
-		// Read-only routing: no action is processed from these query parameters.
+		// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Read-only routing: no action is processed from this query parameter.
 		$page    = isset( $_GET['page'] ) ? sanitize_key( wp_unslash( $_GET['page'] ) ) : '';
+		// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Read-only routing: no action is processed from this query parameter.
 		$section = isset( $_GET['section'] ) ? sanitize_key( wp_unslash( $_GET['section'] ) ) : '';
 		return 'kiriminaja-setting' === $page && 'account' === $section;
 	}
