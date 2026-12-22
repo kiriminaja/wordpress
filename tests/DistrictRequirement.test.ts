@@ -29,4 +29,25 @@ describe('District required marker follows the chosen courier', () => {
 		expect(row.classList.contains('validate-required')).toBe(true);
 		window.happyDOM.abort();
 	});
+
+	test('explains what District adds only while empty and another courier is listed', () => {
+		const window = new happy.Window();
+		const document = window.document;
+		document.body.innerHTML = `<form class="checkout"><p id="kiriof_destination_area_field"><label>District</label><select><option value="">Choose</option><option value="7">Gambir</option></select></p><input type="radio" name="shipping_method[0]" value="flat_rate:1" checked></form>`;
+		const form = document.querySelector('form') as unknown as HTMLFormElement;
+		const select = document.querySelector('select') as any;
+		const hints = () => {
+			syncDistrictRequirement(form, '', 'More options');
+			syncDistrictRequirement(form, '', 'More options');
+			return Array.from(document.querySelectorAll('.kiriof-district-hint'), (node: any) => node.textContent);
+		};
+
+		expect(hints()).toEqual(['More options']);
+		select.value = '7';
+		expect(hints()).toEqual([]);
+		select.value = '';
+		(document.querySelector('input') as any).value = 'kiriminaja-official_jne_REG';
+		expect(hints()).toEqual([]);
+		window.happyDOM.abort();
+	});
 });

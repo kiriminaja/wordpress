@@ -7,16 +7,22 @@ const fieldIds = [
  * Keep the District required marker in step with the chosen courier. PHP decides what is
  * validated, but WooCommerce does not re-render checkout fields when the courier changes.
  */
-export function syncDistrictRequirement(form: HTMLFormElement, optionalText = '') {
-  const chosen = Array.from(
+export function syncDistrictRequirement(
+  form: HTMLFormElement,
+  optionalText = '',
+  moreOptionsText = '',
+) {
+  const rates = Array.from(
     form.querySelectorAll<HTMLInputElement>('input[name^="shipping_method"]'),
-  )
+  );
+  const foreign = (rate: string) => Boolean(rate) && !/^kiriminaja-(official|instant)/.test(rate);
+  // Without a District only other couriers are listed, so say what choosing one adds.
+  const hasOtherCouriers = rates.some((input) => foreign(input.value));
+  const chosen = rates
     .filter((input) => input.type === 'hidden' || input.checked)
     .map((input) => input.value);
   // Same rule as the server: only a complete choice of other couriers makes it optional.
-  const required = !(
-    chosen.length && chosen.every((rate) => rate && !/^kiriminaja-(official|instant)/.test(rate))
-  );
+  const required = !(chosen.length && chosen.every(foreign));
   for (const id of fieldIds) {
     const row = form.querySelector<HTMLElement>(`#${id}`);
     const label = row?.querySelector('label');
@@ -26,6 +32,15 @@ export function syncDistrictRequirement(form: HTMLFormElement, optionalText = ''
     const select = row.querySelector('select');
     if (select && select.getAttribute('aria-required') !== String(required))
       select.setAttribute('aria-required', String(required));
+    let hint = row.querySelector('.kiriof-district-hint');
+    if (moreOptionsText && hasOtherCouriers && select && !select.value) {
+      if (!hint) {
+        hint = form.ownerDocument.createElement('small');
+        hint.className = 'kiriof-district-hint';
+        hint.textContent = moreOptionsText;
+        row.append(hint);
+      }
+    } else hint?.remove();
     const marker = label.querySelector('.required');
     const optional = label.querySelector('.optional');
     if (required) {

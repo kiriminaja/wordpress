@@ -53,6 +53,7 @@
 .woocommerce form.checkout .kiriof-classic-shipping-package .kiriof-shipping-methods-list:not(.kiriof-shipping-methods-list--enhanced) > li > label { flex: 1; min-width: 0; margin: 0; }
 .woocommerce form.checkout .kiriof-classic-shipping-package .kiriof-shipping-methods-list:not(.kiriof-shipping-methods-list--enhanced) .kiriof-shipping-method-extensions { flex-basis: 100%; }
 .woocommerce form.checkout .kiriof-classic-shipping-package .kiriof-shipping-methods-list:not(.kiriof-shipping-methods-list--enhanced) .kiriof-shipping-method-extensions:empty { display: none; }
+.woocommerce form.checkout .kiriof-district-hint { display: block; margin-top: 0.25rem; font-size: 0.875em; }
 .woocommerce form.checkout .kiriof-classic-package-label { margin: 0 0 0.5rem; font-weight: 600; }
 .woocommerce form.checkout .kiriof-shipping-selection-error { margin: 0.75rem 0; color: #a12622; }
 .woocommerce form.checkout .kiriof-shipping-selection-error[hidden] { display: none !important; }

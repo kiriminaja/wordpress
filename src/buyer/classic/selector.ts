@@ -666,6 +666,7 @@ export function startClassicSelectors(
         form,
         (root as { wc_address_i18n_params?: { i18n_optional_text?: string } })
           .wc_address_i18n_params?.i18n_optional_text,
+        strings.districtMoreOptions,
       ),
     );
     for (const record of records.values()) {
