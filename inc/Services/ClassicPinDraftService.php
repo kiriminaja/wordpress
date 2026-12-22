@@ -85,6 +85,37 @@ final class ClassicPinDraftService {
 				$this->destination( null );
 			}
 		}
+		if ( function_exists( 'do_action' ) ) {
+			do_action( 'kiriof_checkout_pin_saved', $coordinates, $scope );
+		}
+	}
+
+	/** Lets another integration suggest a starting pin where the buyer has none yet. */
+	public static function initialPoints( $session ): array {
+		$drafts = (array) $session->get( self::SESSION_KEY, array() );
+		if ( ! function_exists( 'apply_filters' ) || $session->get( 'kiriof_buyer_destination_coordinates', null ) ) {
+			return $drafts;
+		}
+		foreach ( array( 'billing', 'shipping' ) as $scope ) {
+			// A stored null means the buyer removed the pin; never restore it.
+			if ( array_key_exists( $scope, $drafts ) ) {
+				continue;
+			}
+			$point = apply_filters( 'kiriof_checkout_initial_pin', null, $scope );
+			if ( ! is_array( $point ) || ! isset( $point['latitude'], $point['longitude'] ) ) {
+				continue;
+			}
+			try {
+				$latitude  = BuyerDestination::coordinate( $point['latitude'], 90 );
+				$longitude = BuyerDestination::coordinate( $point['longitude'], 180 );
+			} catch ( \InvalidArgumentException $error ) {
+				continue;
+			}
+			if ( '' !== $latitude && '' !== $longitude ) {
+				$drafts[ $scope ] = array( 'latitude' => $latitude, 'longitude' => $longitude );
+			}
+		}
+		return $drafts;
 	}
 
 	public function review( $post_data ): void {

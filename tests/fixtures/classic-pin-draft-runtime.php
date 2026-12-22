@@ -9,6 +9,11 @@ $hooks = array();
 $calls = array();
 function add_action( $name, $callback, $priority = 10, $args = 1 ) { $GLOBALS['hooks'][ $name ] = $priority; }
 function add_filter( $name, $callback, $priority = 10, $args = 1 ) { add_action( $name, $callback, $priority, $args ); }
+$actions = array();
+function do_action( $name, ...$args ) { $GLOBALS['actions'][] = array_merge( array( $name ), $args ); }
+function apply_filters( $name, $value, ...$args ) {
+	return 'kiriof_checkout_initial_pin' === $name ? ( $GLOBALS['input']['initial_pin'][ $args[0] ] ?? $value ) : $value;
+}
 function current_filter() { return $GLOBALS['hook']; }
 function sanitize_text_field( $value ) { return trim( strip_tags( $value ) ); }
 function wp_unslash( $value ) { return is_array( $value ) ? array_map( 'wp_unslash', $value ) : ( is_string( $value ) ? stripslashes( $value ) : $value ); }
@@ -65,6 +70,7 @@ foreach ( $input['reviews'] ?? array() as $form ) {
 	$service->review( http_build_query( $form ) );
 	$reviews[] = $wc->session->data;
 }
+$initial = \KiriminAjaOfficial\Services\ClassicPinDraftService::initialPoints( $wc->session );
 $before = count( $wc->session->writes );
 if ( ! empty( $input['repeat'] ) ) { $service->review( http_build_query( $input['form'] ) ); }
-echo json_encode( array( 'session' => $wc->session->data, 'writes' => $wc->session->writes, 'repeat_writes' => array_slice( $wc->session->writes, $before ), 'errors' => $errors, 'calls' => $calls, 'post' => wp_unslash( $_POST ), 'posted' => $posted, 'hooks' => $hooks, 'reviews' => $reviews ), JSON_THROW_ON_ERROR );
+echo json_encode( array( 'session' => $wc->session->data, 'writes' => $wc->session->writes, 'repeat_writes' => array_slice( $wc->session->writes, $before ), 'errors' => $errors, 'calls' => $calls, 'post' => wp_unslash( $_POST ), 'posted' => $posted, 'hooks' => $hooks, 'reviews' => $reviews, 'actions' => $actions, 'initial' => $initial ), JSON_THROW_ON_ERROR );

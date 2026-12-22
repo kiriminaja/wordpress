@@ -81,6 +81,20 @@
       disposed = true; map?.dispose(); if (session === map) session = undefined;
     };
   });
+
+  // A point set outside this map (see kiriof:set-pin) must move the marker too.
+  $effect(() => {
+    const point = view.point;
+    untrack(() => {
+      if (!session) return;
+      const shown = session.getPoint();
+      if (!point) {
+        if (shown) session.clear();
+      } else if (shown?.latitude !== point.latitude || shown?.longitude !== point.longitude) {
+        session.pick(point.latitude, point.longitude, true);
+      }
+    });
+  });
 </script>
 
 <label for="kiriof-classic-map">{strings.mapTitle || 'Delivery pin'}</label>

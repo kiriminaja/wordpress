@@ -75,6 +75,37 @@ test('compiled pin mounts without geolocation, accepts suggestions before distri
   } finally {await h.cleanup();}
 });
 
+test('another integration can read and set the pin through body events', async () => {
+  const h = await fixture(); try {
+    const body = h.window.document.body;
+    const seen: any[] = [];
+    body.addEventListener('kiriof:pin-changed', (event: any) => seen.push(event.detail));
+    const set = async (detail: any) => { body.dispatchEvent(new h.window.CustomEvent('kiriof:set-pin', { detail })); await h.settle(); };
+    const point = { latitude: '-6.2500000', longitude: '106.8500000' };
+
+    const views: any[] = [];
+    h.maps[0].setView = function (center: any) { views.push(center); return this; };
+
+    await set({ coordinates: point });
+    expect(views).toEqual([[-6.25, 106.85]]);
+    expect(seen).toEqual([{ scope: 'billing', coordinates: point }]);
+    expect(h.requests.map(request => request.coordinates)).toEqual([point]);
+
+    await set({ coordinates: point });
+    await set({ coordinates: { latitude: '91', longitude: '0' } });
+    await set({ coordinates: {} });
+    await set({});
+    await set({ scope: 'shipping', coordinates: null });
+    expect(h.requests).toHaveLength(1);
+    expect(h.bridge.controller.getState().point).toEqual(point);
+
+    await set({ coordinates: null });
+    expect(seen.at(-1)).toEqual({ scope: 'billing', coordinates: null });
+    expect(h.requests.at(-1).coordinates).toBeNull();
+    expect(h.maps).toHaveLength(1);
+  } finally { await h.cleanup(); }
+});
+
 test('country and pickup hide and dispose the map without mutating native controls', async()=> {
   const h=await fixture();try {
     const method=h.window.document.querySelector<HTMLInputElement>('.shipping_method')!;method.value='local_pickup:1';h.bridge.changed();await h.settle();

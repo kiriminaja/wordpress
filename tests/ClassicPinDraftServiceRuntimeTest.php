@@ -27,6 +27,23 @@ final class ClassicPinDraftServiceRuntimeTest extends TestCase {
 		$this->assertSame( array( 3 ), $result['errors'] );
 	}
 
+	public function test_saved_pin_is_published_to_other_integrations_only_when_accepted(): void {
+		$save   = $this->save();
+		$result = $this->runFixture( array( 'saves' => array( $save, array_replace( $save, array( 'address_scope' => 'invalid' ) ) ) ) );
+		$this->assertSame( array( array( 'kiriof_checkout_pin_saved', $save['coordinates'], 'billing' ) ), $result['actions'] );
+	}
+
+	public function test_suggested_initial_pin_is_validated_and_never_replaces_a_buyer_choice(): void {
+		$point  = array( 'latitude' => '-7.7', 'longitude' => '110.4' );
+		$result = $this->runFixture( array( 'initial_pin' => array( 'billing' => $point, 'shipping' => array( 'latitude' => '91', 'longitude' => '0' ) ) ) );
+		$this->assertSame( array( 'billing' => $point ), $result['initial'] );
+		$this->assertArrayNotHasKey( 'kiriof_classic_pin_drafts', $result['session'] );
+
+		$cleared = array_replace( $this->save(), array( 'coordinates' => null ) );
+		$result  = $this->runFixture( array( 'saves' => array( $cleared ), 'initial_pin' => array( 'billing' => $point ) ) );
+		$this->assertSame( array( 'billing' => null ), $result['initial'] );
+	}
+
 	public function test_partial_step_review_keeps_saved_coordinates_for_the_next_complete_address(): void {
 		foreach ( array( 'billing', 'shipping' ) as $scope ) {
 			$complete = $this->form( $scope );

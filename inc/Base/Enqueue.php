@@ -440,7 +440,7 @@ class Enqueue extends BaseInit{
                 $config['enabled'] = $this->classic_instant_enabled();
                 $config['ownsDistrict'] = false;
                 $session = function_exists( 'WC' ) && WC() ? WC()->session : null;
-                $config['savedPinDrafts'] = $session ? (array) $session->get( \KiriminAjaOfficial\Services\ClassicPinDraftService::SESSION_KEY, array() ) : array();
+                $config['savedPinDrafts'] = $session ? \KiriminAjaOfficial\Services\ClassicPinDraftService::initialPoints( $session ) : array();
                 $config['i18n']['pinSaveFailed'] = __( 'Could not save the delivery pin. Please retry.', 'kiriminaja-official' );
                 $config['i18n']['pinSaving'] = __( 'Saving delivery pin…', 'kiriminaja-official' );
                 $config['i18n']['pinCompleteAddress'] = __( 'Pin saved. Complete your address and subdistrict to check shipping.', 'kiriminaja-official' );
