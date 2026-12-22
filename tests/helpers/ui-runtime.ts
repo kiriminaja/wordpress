@@ -14,5 +14,18 @@ export const happy = { ...dom, Window: class extends dom.Window {
 	constructor(...args: any[]) {
 		super(...args);
 		if (!('WebKitCSSMatrix' in this)) (this as any).WebKitCSSMatrix = class {};
+		// happy-dom has no layout, yet implements checkVisibility(), so Woopify's
+		// overlays would read every anchor as scrolled out of view and close.
+		((this as any).Element.prototype as any).checkVisibility = undefined;
+		// happy-dom rejects `finished` on every cancel(), even with no listener.
+		// Browsers only surface that rejection to code that awaits it.
+		const animation = (this as any).Animation?.prototype;
+		if (animation) {
+			const cancel = animation.cancel;
+			animation.cancel = function () {
+				this.finished.catch(() => {});
+				return cancel.call(this);
+			};
+		}
 	}
 } };

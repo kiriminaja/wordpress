@@ -103,7 +103,13 @@ export type OnboardingBootstrap = {
     incomplete: number;
     settingsUrl: string;
     editorI18n?: Record<string, string>;
-    i18n: { openSettings: string; checkAgain: string; ready: string; pending: string; empty: string };
+    i18n: {
+      openSettings: string;
+      checkAgain: string;
+      ready: string;
+      pending: string;
+      empty: string;
+    };
   };
   shipping: {
     title: string;
@@ -122,5 +128,11 @@ export type OnboardingBootstrap = {
   };
 };
 
-export type OnboardingStep = 'account' | 'address' | 'couriers' | 'shipping' | 'products' | 'complete';
+export type OnboardingStep =
+  | 'account'
+  | 'address'
+  | 'couriers'
+  | 'shipping'
+  | 'products'
+  | 'complete';
 export type OnboardingCourier = Courier;

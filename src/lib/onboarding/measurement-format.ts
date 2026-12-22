@@ -8,7 +8,9 @@ export function formatMeasurement(value: string, format: NumberFormat): string {
   const match = /^(\d*)(?:\.(\d*))?$/.exec(value);
   if (!match) return value;
   const [, whole, fraction] = match;
-  const grouped = format.thousand ? whole!.replace(/\B(?=(\d{3})+$)/g, () => format.thousand) : whole!;
+  const grouped = format.thousand
+    ? whole!.replace(/\B(?=(\d{3})+$)/g, () => format.thousand)
+    : whole!;
   return fraction === undefined ? grouped : `${grouped}${format.decimal}${fraction}`;
 }
 

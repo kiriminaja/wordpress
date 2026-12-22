@@ -24,9 +24,9 @@ describe('pending workspace tab counts', () => {
       const filters = { status, key: 'filtered order', courier: 'jne', cod: '1', print_status: '1', date_from: '2026-01-01', date_to: '2026-01-31' };
       const workspace = { ...bootstrap, filters, deliveryCounts: { regular: 3, instant: 2, issue: 4 } };
       expect(scopeTabs(workspace, filters)).toEqual([
-        { value: 'regular', label: 'Regular Delivery', count: 3 },
-        { value: 'instant', label: 'Instant Delivery', count: 2 },
-        { value: 'order-issue', label: 'Order Issue', count: 4 },
+        { value: 'regular', label: 'Regular Delivery (3)' },
+        { value: 'instant', label: 'Instant Delivery (2)' },
+        { value: 'order-issue', label: 'Order Issue (4)' },
       ]);
       expect(workspace.statusOptions).toEqual(historicalStatusOptions);
       expect(workspace.pagination.total).toBe(47);
@@ -36,7 +36,7 @@ describe('pending workspace tab counts', () => {
   test('legacy bootstraps and explicit zero never fall back to historical issue totals', () => {
     for (const deliveryCounts of [undefined, { regular: 3, instant: 2 }, { regular: 3, instant: 2, issue: 0 }]) {
       const tabs = scopeTabs({ ...bootstrap, deliveryCounts }, { status: 'order-issue' });
-      expect(tabs[2]).toEqual({ value: 'order-issue', label: 'Order Issue', count: 0 });
+      expect(tabs[2]).toEqual({ value: 'order-issue', label: 'Order Issue (0)' });
     }
   });
 });
