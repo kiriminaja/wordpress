@@ -82,7 +82,7 @@ namespace {
 		new ReviewFixtureRate( 'kiriminaja-official:1:jne:reg', 'Fixture JNE Express REG', 15000 ),
 		new ReviewFixtureRate( 'kiriminaja-instant:1:gosend:instant', 'Fixture GOSEND Instant', 20000 ),
 		new ReviewFixtureRate( 'kiriminaja-official:1:lion:reg', 'Fixture Lion Parcel REG', 18000 ),
-		new ReviewFixtureRate( 'flat_rate:9', 'Third-party JNE delivery', 12000 ),
+		new ReviewFixtureRate( 'kiriminaja-official:9:unlisted:reg', 'Third-party JNE delivery', 12000 ),
 		new ReviewFixtureRate( 'kiriminaja-official:1:fixture:regular', 'Unknown plugin courier', 17000 ),
 	);
 	if ( 'missing-api' === ( $input['scene'] ?? '' ) ) { $rates = array(); }
