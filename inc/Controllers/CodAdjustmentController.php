@@ -4,6 +4,7 @@ namespace KiriminAjaOfficial\Controllers;
 use KiriminAjaOfficial\Repositories\CodFeeApiRepository;
 use KiriminAjaOfficial\Repositories\KiriminajaApiRepository;
 use KiriminAjaOfficial\Repositories\TransactionRepository;
+use KiriminAjaOfficial\Services\OrderCancellationGuard;
 use KiriminAjaOfficial\Services\TransactionDeliveryType;
 
 // Exit if accessed directly
@@ -292,17 +293,39 @@ class CodAdjustmentController {
         }
 
         // Update DB.
-        $repo->updateTransactionByCallback( [
-            'changes'   => [ 'status' => 'cancel', 'is_deficit' => 0 ],
+        $updated = $repo->updateTransactionByCallbackVerified( [
+            'changes'   => [
+                'canceled_at' => kiriof_helper()->dateConvertGMT( gmdate( 'Y-m-d H:i:s' ) ),
+                'status'      => 'canceled',
+                'is_deficit'  => 0,
+            ],
             'condition' => [ 'order_id' => $kaOrderId ],
         ] );
+
+        if ( ! $updated ) {
+            // Leave the WooCommerce order alone so the carrier webhook can still sync both records.
+            kiriof_log(
+                'error',
+                'Deficit shipment was cancelled by the carrier but could not be saved to the transaction table.',
+                array(
+                    'source'           => 'kiriminaja_payment',
+                    'order_package_id' => $kaOrderId,
+                    'woocommerce_id'   => (int) ( $transaction->wp_wc_order_stat_order_id ?? 0 ),
+                )
+            );
+            wp_send_json_error( [ 'status' => 500, 'message' => __( 'The shipment was cancelled, but the transaction could not be updated.', 'kiriminaja-official' ) ] );
+        }
 
         // Update WC order.
         $wcOrderId = (int) ( $transaction->wp_wc_order_stat_order_id ?? 0 );
         if ( $wcOrderId > 0 ) {
             $wcOrder = wc_get_order( $wcOrderId );
             if ( $wcOrder ) {
-                $wcOrder->update_status( 'cancelled' );
+                // The shipment is already cancelled; the WooCommerce listener must not cancel it again.
+                OrderCancellationGuard::run(
+                    $wcOrderId,
+                    static fn() => $wcOrder->update_status( 'cancelled' )
+                );
                 $wcOrder->update_meta_data( 'cod-deficit', '0' );
                 $wcOrder->add_order_note( __( 'Deficit COD order cancelled by merchant via KiriminAja.', 'kiriminaja-official' ) );
                 $wcOrder->save();
