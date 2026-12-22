@@ -108,7 +108,14 @@ export function syncDistrictAddress(
       postcode: parts[4],
       state: matches.length === 1 ? matches[0][0] : '',
     };
+    // A visible "City, District, ..." text value belongs to another plugin's location
+    // picker, which also depends on the matching State. Postcode still follows District.
+    const cityField = form.querySelector<HTMLInputElement>(
+      `input[name="${scope}_city"], input#${scope}_city`,
+    );
+    const externalLocation = !hidden.includes('city') && Boolean(cityField?.value.includes(','));
     for (const key of targets) {
+      if (externalLocation && key !== 'postcode') continue;
       let field = form.querySelector<HTMLInputElement | HTMLSelectElement>(
         `[name="${scope}_${key}"], #${scope}_${key}`,
       );
@@ -121,8 +128,17 @@ export function syncDistrictAddress(
         form.append(input);
         field = input;
       }
+      let value = values[key];
+      // Another plugin's City or Postcode dropdown keeps its own values.
+      if (key !== 'state' && field?.tagName === 'SELECT') {
+        const option = Array.from((field as HTMLSelectElement).options).find((item) =>
+          [item.value, item.text].some((text) => text && decode(text) === decode(value)),
+        );
+        if (!option) continue;
+        value = option.value;
+      }
       // Unknown province mappings remain invalid; never invent a WooCommerce state code.
-      if (field && field.value !== values[key]) field.value = values[key];
+      if (field && field.value !== value) field.value = value;
     }
   }
 }

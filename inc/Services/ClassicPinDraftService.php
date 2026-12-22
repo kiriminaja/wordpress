@@ -85,6 +85,44 @@ final class ClassicPinDraftService {
 				$this->destination( null );
 			}
 		}
+		if ( function_exists( 'do_action' ) ) {
+			try {
+				do_action( 'kiriof_checkout_pin_saved', $coordinates, $scope );
+			} catch ( \Throwable $error ) {
+				// The pin is already stored; another integration must not turn that into a failed save.
+				if ( function_exists( 'kiriof_log' ) ) {
+					kiriof_log( 'error', 'A checkout pin listener failed.', array( 'code' => 'pin_listener_failed', 'backtrace' => false ) );
+				}
+			}
+		}
+	}
+
+	/** Lets another integration suggest a starting pin where the buyer has none yet. */
+	public static function initialPoints( $session ): array {
+		$drafts = (array) $session->get( self::SESSION_KEY, array() );
+		if ( ! function_exists( 'apply_filters' ) || $session->get( 'kiriof_buyer_destination_coordinates', null ) ) {
+			return $drafts;
+		}
+		foreach ( array( 'billing', 'shipping' ) as $scope ) {
+			// A stored null means the buyer removed the pin; never restore it.
+			if ( array_key_exists( $scope, $drafts ) ) {
+				continue;
+			}
+			$point = apply_filters( 'kiriof_checkout_initial_pin', null, $scope );
+			if ( ! is_array( $point ) || ! isset( $point['latitude'], $point['longitude'] ) ) {
+				continue;
+			}
+			try {
+				$latitude  = BuyerDestination::coordinate( $point['latitude'], 90 );
+				$longitude = BuyerDestination::coordinate( $point['longitude'], 180 );
+			} catch ( \InvalidArgumentException $error ) {
+				continue;
+			}
+			if ( '' !== $latitude && '' !== $longitude ) {
+				$drafts[ $scope ] = array( 'latitude' => $latitude, 'longitude' => $longitude );
+			}
+		}
+		return $drafts;
 	}
 
 	public function review( $post_data ): void {

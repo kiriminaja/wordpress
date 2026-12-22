@@ -39,6 +39,18 @@ test('enhancement collapses empty bordered rate rows and restores labelled hook 
   await assertIdle(browser);
 });
 
+test('a package with another provider rate keeps the native radio list', async ({ app, browser }) => {
+  await openFixture(app, browser);
+  const html = render('classic-shipping-presentation-runtime.php', { chosen: express, rates: [
+    { id: express, label: 'Mixed JNE Regular', cost: 15000 },
+    { id: 'flat_rate:9', label: 'Mixed flat rate', cost: 12000 },
+  ] });
+  await browser.evaluate((fragment: string) => (window as any).__replaceReview(fragment, true), replaceShippingRows(review(), html));
+  await expect(browser.locator(`${section} input.shipping_method[value="flat_rate:9"]`)).toBeVisible();
+  expect(await browser.evaluate(() => document.querySelectorAll('.kiriof-classic-shipping-method-select-wrap, .kiriof-shipping-methods-list--enhanced').length)).toBe(0);
+  await assertIdle(browser);
+});
+
 function fragment(generation: number, packages = 1, virtual = false) {
   const rows = Array.from({ length: packages }, (_, index) => render('classic-shipping-presentation-runtime.php', {
     index, chosen: instant, rates: [

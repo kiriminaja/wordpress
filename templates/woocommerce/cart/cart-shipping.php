@@ -164,7 +164,15 @@ if ( $kiriof_is_cart_totals_shipping ) {
 
 				return wp_kses_post( $kiriof_method_label_html );
 			};
+			// The dropdown replaces the native list, so use it only for our own rates: other
+			// providers add markup after their rates that would appear a second time.
 			$kiriof_use_classic_shipping_select = ! empty( $available_methods );
+			foreach ( $available_methods as $kiriof_owned_check ) {
+				if ( 1 !== preg_match( '/^kiriminaja-(official|instant)/', (string) $kiriof_owned_check->id ) ) {
+					$kiriof_use_classic_shipping_select = false;
+					break;
+				}
+			}
 		?>
 			<?php if ( $kiriof_use_classic_shipping_select ) : ?>
 				<div class="kiriof-classic-shipping-method-select-wrap">

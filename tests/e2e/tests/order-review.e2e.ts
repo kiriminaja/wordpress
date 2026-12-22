@@ -124,7 +124,7 @@ for (const broken of [false, true]) {
     expect(await browser.evaluate(() => Array.from(document.querySelectorAll<HTMLOptionElement>('.kiriof-classic-shipping-method-select option')).filter(option => option.value).map(option => ({ value: option.value, courier: option.getAttribute('data-courier') || '' })))).toEqual([
       { value: express, courier: 'jne' }, { value: instant, courier: 'gosend' },
       { value: 'kiriminaja-official:1:lion:reg', courier: 'lion' },
-      { value: 'flat_rate:9', courier: '' }, { value: 'kiriminaja-official:1:fixture:regular', courier: '' },
+      { value: 'kiriminaja-official:9:unlisted:reg', courier: '' }, { value: 'kiriminaja-official:1:fixture:regular', courier: '' },
     ]);
     await expect.poll(() => browser.evaluate(() => {
       const image = document.querySelector<HTMLImageElement>('.kiriof-buyer-combobox-trigger img');

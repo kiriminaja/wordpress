@@ -4,6 +4,7 @@ import { SelectorState } from '../state/selector-state.svelte';
 import { searchSubdistrict } from '../api/subdistrict';
 import type { SelectorBridge, SelectorConfig, SelectorOption } from '../types/selector';
 import { syncDistrictAddress } from './district-address';
+import { syncDistrictRequirement } from './district-requirement';
 import { isFunnelKitCheckout, usesShippingAddress } from './address-scope';
 import { clearFunnelKitLayout, syncFunnelKitLayout } from './funnelkit-layout';
 import { syncClassicFieldStyle } from './field-style';
@@ -660,6 +661,16 @@ export function startClassicSelectors(
       document
         .querySelectorAll<HTMLFormElement>('form.checkout, form.woocommerce-checkout')
         .forEach((form) => syncDistrictAddress(form, config.indonesiaStates));
+    document
+      .querySelectorAll<HTMLFormElement>('form.checkout, form.woocommerce-checkout')
+      .forEach((form) =>
+        syncDistrictRequirement(
+          form,
+          (root as { wc_address_i18n_params?: { i18n_optional_text?: string } })
+            .wc_address_i18n_params?.i18n_optional_text,
+          strings.districtMoreOptions,
+        ),
+      );
     for (const record of records.values()) {
       if (!active() || !record.select.isConnected || !eligible(record.select)) {
         destroy(record);

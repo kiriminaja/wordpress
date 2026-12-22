@@ -47,6 +47,13 @@
 .woocommerce form.checkout .kiriof-classic-shipping-insurance #kiriof-classic-insurance-field { margin: 0.75rem 0 0; font-size: inherit; font-weight: normal; line-height: inherit; }
 .woocommerce form.checkout .kiriof-classic-shipping-insurance label { display: flex; align-items: flex-start; gap: 0.5rem; }
 .woocommerce form.checkout .kiriof-classic-shipping-insurance input[type=checkbox] { flex-shrink: 0; margin-top: 0.25em; }
+.woocommerce form.checkout .kiriof-classic-shipping-package .kiriof-shipping-methods-list:not(.kiriof-shipping-methods-list--enhanced) { margin: 0; padding: 0; list-style: none; }
+.woocommerce form.checkout .kiriof-classic-shipping-package .kiriof-shipping-methods-list:not(.kiriof-shipping-methods-list--enhanced) > li { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 0.5rem; margin: 0 0 0.5rem; padding: 10px 12px; border: 1px solid #d9dee8; border-radius: 10px; text-indent: 0; }
+.woocommerce form.checkout .kiriof-classic-shipping-package .kiriof-shipping-methods-list:not(.kiriof-shipping-methods-list--enhanced) > li:has(> input:checked) { border-color: #1f6fb2; box-shadow: 0 0 0 1px #1f6fb2 inset; }
+.woocommerce form.checkout .kiriof-classic-shipping-package .kiriof-shipping-methods-list:not(.kiriof-shipping-methods-list--enhanced) > li > label { flex: 1; min-width: 0; margin: 0; }
+.woocommerce form.checkout .kiriof-classic-shipping-package .kiriof-shipping-methods-list:not(.kiriof-shipping-methods-list--enhanced) .kiriof-shipping-method-extensions { flex-basis: 100%; }
+.woocommerce form.checkout .kiriof-classic-shipping-package .kiriof-shipping-methods-list:not(.kiriof-shipping-methods-list--enhanced) .kiriof-shipping-method-extensions:empty { display: none; }
+.woocommerce form.checkout .kiriof-district-hint { display: block; margin-top: 0.25rem; font-size: 0.875em; }
 .woocommerce form.checkout .kiriof-classic-package-label { margin: 0 0 0.5rem; font-weight: 600; }
 .woocommerce form.checkout .kiriof-shipping-selection-error { margin: 0.75rem 0; color: #a12622; }
 .woocommerce form.checkout .kiriof-shipping-selection-error[hidden] { display: none !important; }

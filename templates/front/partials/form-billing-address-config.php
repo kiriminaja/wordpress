@@ -63,6 +63,7 @@ return array(
         'shippingSelectionChanged' => __( 'Shipping options changed. Please review and select your courier again before placing the order.', 'kiriminaja-official' ),
         'district'        => __( 'Subdistrict', 'kiriminaja-official' ),
         'selectDistrict'  => __( 'Select Subdistrict', 'kiriminaja-official' ),
+        'districtMoreOptions' => __( 'Choose a subdistrict to see more shipping options.', 'kiriminaja-official' ),
         'districtWarning' => __( 'Please select your Subdistrict to view shipping options.', 'kiriminaja-official' ),
         'selectOption'    => __( 'Select Option', 'kiriminaja-official' ),
         'searchMinChars'  => __( 'Enter at least 3 characters', 'kiriminaja-official' ),

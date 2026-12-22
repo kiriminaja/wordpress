@@ -53,7 +53,7 @@
           ...provider, google, document: root.document, window: root as GoogleMapsWindow,
           node: canvas, leaflet: root.L, coverage: config.map?.coverage,
           defaultCenter: config.map?.defaultCenter, permissions: root.navigator?.permissions,
-          initial: state.point, initialView, geolocation: root.navigator?.geolocation,
+          initial: controller.getState().point, initialView, geolocation: root.navigator?.geolocation,
           onMove: next => { if (current()) moving = next; },
           onSelect: next => current() && select(next, controller.getState().address),
           onError: code => { if (current()) mapError = (code === 'permission' ? strings.mapPermission : code === 'location' ? strings.mapLocationFailed : strings.mapUnavailable) || 'Map unavailable'; },
@@ -80,6 +80,20 @@
       cameraScope = scopeKey;
       disposed = true; map?.dispose(); if (session === map) session = undefined;
     };
+  });
+
+  // A point set outside this map (see kiriof:set-pin) must move the marker too.
+  $effect(() => {
+    const point = view.point;
+    untrack(() => {
+      if (!session) return;
+      const shown = session.getPoint();
+      if (!point) {
+        if (shown) session.clear();
+      } else if (shown?.latitude !== point.latitude || shown?.longitude !== point.longitude) {
+        session.pick(point.latitude, point.longitude, true);
+      }
+    });
   });
 </script>
 

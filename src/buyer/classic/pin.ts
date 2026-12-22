@@ -99,6 +99,16 @@ export function startClassicPin(
       }),
     );
   const presentation = createPinPresentation();
+  // Public contract with other checkout map integrations: docs/architecture/CHECKOUT-PIN-HOOKS.md.
+  const announce = (name: 'kiriof:pin-ready' | 'kiriof:pin-changed') => {
+    const { scope, point } = controller.getState();
+    root.document.body.dispatchEvent(
+      new (root as Window & typeof globalThis).CustomEvent(name, {
+        detail: { scope, coordinates: point ? { ...point } : null },
+      }),
+    );
+  };
+  let announced = 'null';
   const place = () =>
     placeNativePin(
       form,
@@ -119,6 +129,11 @@ export function startClassicPin(
     panel.hidden = !presentation.visible;
     presentation.requirement = '';
     place();
+    const point = JSON.stringify(controller.getState().point);
+    if (point !== announced) {
+      announced = point;
+      announce('kiriof:pin-changed');
+    }
   };
   const controller = createClassicPin({
     address: native.address(),
@@ -144,6 +159,13 @@ export function startClassicPin(
   panel.append(instantStatus);
   const select = (next: Point | null, expected: NativeAddress) =>
     controller.selectPoint(next, expected);
+  const receive = (event: Event) => {
+    const detail = (event as CustomEvent).detail;
+    if (!detail || typeof detail.coordinates !== 'object') return;
+    const state = controller.getState();
+    if (detail.scope && detail.scope !== state.scope) return;
+    select(detail.coordinates, state.address);
+  };
   function changed() {
     if (disposed) return;
     // Woo can replace native fields before the selector's queued refresh runs.
@@ -157,6 +179,7 @@ export function startClassicPin(
     }
     render();
   }
+  announced = JSON.stringify(controller.getState().point);
   contactKey = currentContactKey();
   const current = native.district();
   lastDistrict = current?.id || '';
@@ -239,6 +262,7 @@ export function startClassicPin(
     if (disposed) return;
     disposed = true;
     observer.disconnect();
+    root.document.body.removeEventListener('kiriof:set-pin', receive);
     clearTimeout(timer);
     controller.dispose();
     $(form).off('.kiriofClassicPin');
@@ -263,5 +287,7 @@ export function startClassicPin(
   };
   const bridge = { controller, changed, restore, dispose };
   root.kiriofBuyerPin = bridge;
+  root.document.body.addEventListener('kiriof:set-pin', receive);
+  announce('kiriof:pin-ready');
   return bridge;
 }

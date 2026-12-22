@@ -5984,3 +5984,7 @@ msgstr "Nomor telepon penerima tidak valid"
 #: inc/Services/TransactionPhoneIssue.php
 msgid "The recipient phone number is invalid. Correct the shipping or billing phone in the WooCommerce order before requesting pickup."
 msgstr "Nomor telepon penerima tidak valid. Perbaiki nomor telepon pengiriman atau penagihan pada pesanan WooCommerce sebelum meminta pickup."
+
+#: templates/front/partials/form-billing-address-config.php
+msgid "Choose a subdistrict to see more shipping options."
+msgstr "Pilih desa / kelurahan untuk melihat lebih banyak pilihan pengiriman."

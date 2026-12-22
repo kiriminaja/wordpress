@@ -42,6 +42,17 @@ final class ClassicShippingPresentationRuntimeTest extends TestCase {
 		return $row;
 	}
 
+	public function test_another_providers_rate_keeps_the_native_radio_list(): void {
+		$result = $this->render( array( 'chosen' => 'flat_rate:4', 'rates' => array(
+			array( 'id' => 'kiriminaja-official_jne_REG', 'label' => 'JNE REG' ),
+			array( 'id' => 'flat_rate:4', 'label' => 'Flat rate' ),
+		) ) );
+		$this->assertStringNotContainsString( '<select', $result['html'] );
+		$this->assertStringNotContainsString( 'kiriof-shipping-methods-list--enhanced', $result['html'] );
+		$this->assertSame( 2, substr_count( $result['html'], 'type="radio"' ) );
+		$this->assertCount( 2, $result['hooks'] );
+	}
+
 	public function test_checkout_preserves_legacy_dropdown_radio_sync_coupon_prices_and_hooks(): void {
 		$result = $this->render( array(
 			'index' => 2,
@@ -49,7 +60,7 @@ final class ClassicShippingPresentationRuntimeTest extends TestCase {
 			'session' => array( 'kiriof_shipping_coupon_rate_meta' => array( 'kiriminaja-official_gosend_instant' => array( 'original_cost' => 25000, 'discount_amount' => 5000, 'badge' => 'Promo <offer>' ) ) ),
 			'rates' => array(
 				array( 'id' => 'kiriminaja-official_gosend_instant', 'label' => 'GOSEND Instant', 'meta' => array( 'kiriof_rate_description' => 'Instant service • No Insurance Support', 'kiriof_rate_eta' => '1-2 hours' ) ),
-				array( 'id' => 'flat_rate:4', 'label' => 'Local <courier>', 'description' => 'Local delivery', 'delivery_time' => 'Tomorrow' ),
+				array( 'id' => 'kiriminaja-official_local', 'label' => 'Local <courier>', 'description' => 'Local delivery', 'delivery_time' => 'Tomorrow' ),
 			),
 		) );
 		$html = $result['html'];
@@ -80,7 +91,7 @@ final class ClassicShippingPresentationRuntimeTest extends TestCase {
 			$this->assertStringNotContainsString( $copy, $html, 'Legacy courier UI must not add service descriptions or ETA metadata.' );
 		}
 		$this->assertSame( array(
-			'native flat rate option' => true,
+			'second courier option' => true,
 			'escaped courier label' => true,
 			'raw courier label' => false,
 			'escaped promo badge' => true,
@@ -88,9 +99,9 @@ final class ClassicShippingPresentationRuntimeTest extends TestCase {
 			'discounted price markup' => true,
 			'coupon savings' => true,
 			'combined coupon label' => true,
-			'hooks' => array( array( 'kiriminaja-official_gosend_instant', 2 ), array( 'flat_rate:4', 2 ) ),
+			'hooks' => array( array( 'kiriminaja-official_gosend_instant', 2 ), array( 'kiriminaja-official_local', 2 ) ),
 		), array(
-			'native flat rate option' => str_contains( $html, 'value="flat_rate:4"' ),
+			'second courier option' => str_contains( $html, 'value="kiriminaja-official_local"' ),
 			'escaped courier label' => str_contains( $html, 'Local &lt;courier&gt;' ),
 			'raw courier label' => str_contains( $html, 'Local <courier>' ),
 			'escaped promo badge' => str_contains( $html, 'Promo &lt;offer&gt;' ),
@@ -103,7 +114,7 @@ final class ClassicShippingPresentationRuntimeTest extends TestCase {
 	}
 
 	public function test_single_rate_preserves_label_eta_and_uses_the_custom_select(): void {
-		$result = $this->render( array( 'chosen' => 'legacy', 'rates' => array( array( 'id' => 'legacy', 'label' => 'JNE REG (1-2 days) <script>', 'meta' => array( 'kiriof_rate_eta' => '1-2 days', 'kiriof_rate_description' => 'Regular & safe <script>alert(1)</script>' ) ) ) ) );
+		$result = $this->render( array( 'chosen' => 'kiriminaja-official_legacy', 'rates' => array( array( 'id' => 'kiriminaja-official_legacy', 'label' => 'JNE REG (1-2 days) <script>', 'meta' => array( 'kiriof_rate_eta' => '1-2 days', 'kiriof_rate_description' => 'Regular & safe <script>alert(1)</script>' ) ) ) ) );
 		$this->assertSame( array(
 			'label matched' => 1,
 			'ETA occurrences' => 1,
@@ -121,7 +132,7 @@ final class ClassicShippingPresentationRuntimeTest extends TestCase {
 			'native radio checked' => true,
 			'excludes select' => true,
 			'excludes kiriof-shipping-methods-list--enhanced' => true,
-			'hooks' => array( array( 'legacy', 0 ) ),
+			'hooks' => array( array( 'kiriminaja-official_legacy', 0 ) ),
 		), array(
 			'ETA occurrences' => substr_count( $options, '1-2 days' ),
 			'raw script markup' => str_contains( $result['html'], '<script>' ),
@@ -159,8 +170,8 @@ final class ClassicShippingPresentationRuntimeTest extends TestCase {
 
 	public function test_unselected_checkout_preserves_placeholder_and_ignores_description_eta_metadata(): void {
 		$result = $this->render( array( 'rates' => array(
-			array( 'id' => 'instant', 'label' => 'GRAB Instant', 'description' => 'Native fallback should not appear', 'delivery_time' => 'Days must not appear', 'meta' => array( 'kiriof_rate_description' => 'Instant delivery in 1-2 hours', 'kiriof_rate_eta' => '1-2 hours' ) ),
-			array( 'id' => 'other', 'label' => 'Other courier' ),
+			array( 'id' => 'kiriminaja-official_instant', 'label' => 'GRAB Instant', 'description' => 'Native fallback should not appear', 'delivery_time' => 'Days must not appear', 'meta' => array( 'kiriof_rate_description' => 'Instant delivery in 1-2 hours', 'kiriof_rate_eta' => '1-2 hours' ) ),
+			array( 'id' => 'kiriminaja-official_other', 'label' => 'Other courier' ),
 		) ) );
 		$this->assertStringContainsString( '<option value="" selected="selected" disabled="disabled">Select Option</option>', $result['html'] );
 		foreach ( array( '1-2 hours', 'Native fallback', 'Days must not appear', 'checked="checked"' ) as $copy ) {
@@ -168,7 +179,7 @@ final class ClassicShippingPresentationRuntimeTest extends TestCase {
 		}
 		$this->assertSame( array(
 			'html' => 2,
-			'hooks' => array( array( 'instant', 0 ), array( 'other', 0 ) ),
+			'hooks' => array( array( 'kiriminaja-official_instant', 0 ), array( 'kiriminaja-official_other', 0 ) ),
 		), array(
 			'html' => substr_count( $result['html'], 'type="radio"' ),
 			'hooks' => $result['hooks'],
@@ -194,7 +205,7 @@ final class ClassicShippingPresentationRuntimeTest extends TestCase {
 				'checked count' => 1,
 				'chosen radio checked' => 1,
 				'hooks' => array_map( static function ( $rate ) use ( $index ) { return array( $rate['id'], $index ); }, $rates ),
-				'dropdown count' => 1,
+				'dropdown count' => 3 === $index ? 0 : 1,
 			), array(
 				'contains Shipping Options' => str_contains( $options, '<th scope="row">Shipping Options</th>' ),
 				'contains GoSend Instant' => str_contains( $options, '<td data-title="Shipping Options">GoSend Instant</td>' ),

@@ -2803,3 +2803,7 @@ msgstr ""
 #: inc/Controllers/ShippingDiscountCouponController.php
 msgid "Select the couriers eligible for this coupon. Choose \"All Couriers\" to include every courier."
 msgstr ""
+
+#: templates/front/partials/form-billing-address-config.php
+msgid "Choose a subdistrict to see more shipping options."
+msgstr ""
