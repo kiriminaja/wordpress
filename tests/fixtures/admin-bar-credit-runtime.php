@@ -16,6 +16,7 @@ namespace {
 	$top_checks = 0;
 	$balance_reads = 0;
 	define('ABSPATH', dirname(__DIR__, 2) . '/');
+	function get_option($name, $default = false) { return $GLOBALS['scenario']['money_options'][$name] ?? $default; }
 	function is_admin_bar_showing() { return $GLOBALS['scenario']['show_bar']; }
 	function current_user_can($capability) { return $GLOBALS['scenario']['authorized']; }
 	function kiriof_check_woocommerce() { return true; }
@@ -27,7 +28,9 @@ namespace {
 	function esc_html($text) { return htmlspecialchars((string) $text, ENT_QUOTES); }
 	function esc_html__($text, $domain) { return esc_html($text); }
 	function esc_attr__($text, $domain) { return esc_attr($text); }
-	function kiriof_money_format($balance) { return number_format($balance, 0, ',', '.'); }
+	require_once ABSPATH . 'inc/Services/MoneyFormatter.php';
+    function wp_strip_all_tags($text) { return strip_tags($text); }
+    function kiriof_money_format($balance) { return \KiriminAjaOfficial\Services\MoneyFormatter::format($balance); }
 	function admin_url($path) { return '/wp-admin/' . $path; }
 	require_once ABSPATH . 'inc/Pages/Admin.php';
 	$admin = ( new \ReflectionClass(\KiriminAjaOfficial\Pages\Admin::class) )->newInstanceWithoutConstructor();

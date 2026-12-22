@@ -1,18 +1,21 @@
 import { expect, setSystemTime, test } from 'bun:test';
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
-import { compile } from 'svelte/compiler';
+import { compile, compileModule } from 'svelte/compiler';
 import { happy } from './helpers/ui-runtime';
+import { installNativeDialog, escapeNativeDialog } from './helpers/native-dialog';
 
 const root = resolve(import.meta.dir, '..');
 
 test('rescheduling filters expired API slots and rechecks full-hour API selections at submit', async () => {
   const directory = mkdtempSync(join(root, 'node_modules', '.reschedule-runtime-'));
   const window = new happy.Window({ url: 'https://fixture.test' });
+  installNativeDialog(window);
   const saved = new Map<string, PropertyDescriptor | undefined>();
   const requests: URLSearchParams[] = [];
   let runtime: any;
   let host: any;
+  let finishSubmission!: () => void;
   setSystemTime(new Date('2026-09-30T09:00:00+07:00'));
   try {
     const globals = {
@@ -23,11 +26,23 @@ test('rescheduling filters expired API slots and rechecks full-hour API selectio
       Element: window.Element,
       HTMLElement: window.HTMLElement,
       HTMLButtonElement: window.HTMLButtonElement,
+      HTMLInputElement: window.HTMLInputElement,
+      HTMLSelectElement: window.HTMLSelectElement,
+      HTMLMediaElement: window.HTMLMediaElement,
+      SVGElement: window.SVGElement,
+      DocumentFragment: window.DocumentFragment,
+      CustomEvent: window.CustomEvent,
+      MutationObserver: window.MutationObserver,
+      ResizeObserver: window.ResizeObserver,
+      getComputedStyle: window.getComputedStyle.bind(window),
+      requestAnimationFrame: window.requestAnimationFrame.bind(window),
+      cancelAnimationFrame: window.cancelAnimationFrame.bind(window),
       Text: window.Text,
       Comment: window.Comment,
       Event: window.Event,
       fetch: async (_url: string, options: any) => {
         requests.push(new URLSearchParams(options.body));
+        if (requests.length > 1) await new Promise<void>((resolve) => { finishSubmission = resolve; });
         return {
           ok: true,
           json: async () => ({
@@ -54,29 +69,8 @@ test('rescheduling filters expired API slots and rechecks full-hour API selectio
       Object.defineProperty(globalThis, key, { configurable: true, writable: true, value });
     }
     const put = (name: string, source: string) => writeFileSync(join(directory, name), source);
-    put(
-      'Dialog.svelte',
-      `<script>let {children, open, onPrimary, primaryDisabled, primaryLabel} = $props();</script>{#if open}{@render children?.()}<button disabled={primaryDisabled} onclick={onPrimary}>{primaryLabel}</button>{/if}`,
-    );
-    put(
-      'Root.svelte',
-      `<script>let {children, value = $bindable('')} = $props();</script><div>{@render children?.()}</div>`,
-    );
-    put('Item.svelte', `<script>let {value} = $props();</script><input type="radio" {value} />`);
-    put(
-      'Button.svelte',
-      `<script>let {children, onclick} = $props();</script><button {onclick}>{@render children?.()}</button>`,
-    );
-    put(
-      'radio.ts',
-      `export {default as Root} from './Root.svelte'; export {default as Item} from './Item.svelte';`,
-    );
-    put('button.ts', `export {default as Button} from './Button.svelte';`);
     let source = readFileSync(join(root, 'src/lib/payments/PaymentScheduleDialog.svelte'), 'utf8');
     for (const [from, to] of Object.entries({
-      '$lib/ui/KiriofDialog.svelte': './Dialog.svelte',
-      '$lib/components/ui/button': './button.ts',
-      '$lib/components/ui/radio-group': './radio.ts',
       '$lib/transactions/pickup-schedule': join(root, 'src/lib/transactions/pickup-schedule.ts'),
       './payment-request': join(root, 'src/lib/payments/payment-request.ts'),
     }))
@@ -96,11 +90,16 @@ test('rescheduling filters expired API slots and rechecks full-hour API selectio
         {
           name: 'svelte',
           setup(builder) {
+            builder.onResolve({ filter: /^\$lib\/utils(?:\.js)?$/ }, () => ({ path: join(root, 'src/lib/utils.ts') }));
             builder.onResolve({ filter: /^svelte$/ }, () => ({
               path: join(root, 'node_modules/svelte/src/index-client.js'),
             }));
+            builder.onLoad({ filter: /\.svelte\.[jt]s$/ }, ({ path }) => ({
+              contents: compileModule(path.endsWith('.ts') ? new Bun.Transpiler({ loader: 'ts' }).transformSync(readFileSync(path, 'utf8')) : readFileSync(path, 'utf8'), { filename: path, generate: 'client' }).js.code,
+              loader: 'js',
+            }));
             builder.onLoad({ filter: /\.svelte$/ }, ({ path }) => ({
-              contents: compile(readFileSync(path, 'utf8'), { filename: path, generate: 'client' })
+              contents: compile(path.endsWith('/woopify/dist/components/feedback/Spinner.svelte') ? '<span aria-hidden="true"></span>' : readFileSync(path, 'utf8'), { filename: path, generate: 'client' })
                 .js.code,
               loader: 'js',
             }));
@@ -127,6 +126,18 @@ test('rescheduling filters expired API slots and rechecks full-hour API selectio
       '2026-09-30 10:00:00',
       '2026-09-30 21:00:00',
     ]);
+    const group = target.querySelector('fieldset[role="radiogroup"]')!;
+    expect(group.getAttribute('data-variant')).toBe('card');
+    const radios = [...group.querySelectorAll<HTMLInputElement>('input[type="radio"]')];
+    expect(radios.every(radio => radio.required)).toBe(true);
+    expect(radios[0].checked).toBe(true);
+    expect(radios[0].closest('label')?.querySelector('.check-icon svg.lucide-circle-check')).not.toBeNull();
+    expect(radios[1].closest('label')?.querySelector('.check-icon svg')).toBeNull();
+    radios[1].click(); await settle();
+    expect(radios[1].checked).toBe(true);
+    expect(radios[1].closest('label')?.querySelector('.check-icon svg.lucide-circle-check')).not.toBeNull();
+    expect(radios[0].closest('label')?.querySelector('.check-icon svg')).toBeNull();
+    radios[0].click(); await settle();
     setSystemTime(new Date('2026-09-30T09:00:01+07:00'));
     (Array.from(target.querySelectorAll('button')).at(-1) as HTMLButtonElement).click();
     await settle();
@@ -139,6 +150,17 @@ test('rescheduling filters expired API slots and rechecks full-hour API selectio
     await settle();
     expect(requests).toHaveLength(2);
     expect(requests[1].get('data[schedule]')).toBe('2026-09-30 21:00:00');
+    expect((target.querySelector('input[type="radio"]') as HTMLInputElement).disabled).toBe(true);
+    const dialog = target.querySelector('dialog[open]')!;
+    expect(dialog.querySelector('h1')?.textContent).toBe('Schedule for Pickup');
+    (dialog.querySelector('header button') as HTMLButtonElement).click();
+    await settle();
+    expect(target.querySelector('dialog[open]') === dialog).toBe(true);
+    escapeNativeDialog(dialog);
+    await settle();
+    expect(target.querySelector('dialog[open]') === dialog).toBe(true);
+    finishSubmission();
+    await settle();
   } finally {
     if (host) await runtime.unmount(host);
     window.happyDOM.abort();

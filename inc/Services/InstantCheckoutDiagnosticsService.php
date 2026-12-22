@@ -7,6 +7,8 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
+require_once __DIR__ . '/InstantPhoneNumber.php';
+
 /** Local configuration diagnostics, not a live quote or package availability check. */
 class InstantCheckoutDiagnosticsService {
 	private ?SettingRepository $settings;
@@ -127,7 +129,7 @@ class InstantCheckoutDiagnosticsService {
 				$address .= ', ' . $part;
 			}
 		}
-		$phone = $this->text( $origin, 'origin_phone' );
+		$phone = InstantPhoneNumber::normalize( $this->text( $origin, 'origin_phone' ) );
 		$country = $this->text( $origin, 'origin_country' );
 		$timezone = '';
 		$timezone_valid = false;

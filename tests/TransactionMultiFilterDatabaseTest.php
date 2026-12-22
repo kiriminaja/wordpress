@@ -10,12 +10,13 @@ final class TransactionMultiFilterDatabaseTest extends TestCase
 {
     private const STATUSES = ['wc-processing', 'wc-on-hold', 'wc-pending', 'processed', 'wc-cancelled'];
 
-    private function execute(bool $hpos, array $requests): array
+    private function execute(bool $hpos, array $requests, string $scenario = ''): array
     {
         if (!extension_loaded('pdo_sqlite')) {
             $this->markTestSkipped('Database regression tests require pdo_sqlite.');
         }
-        $command = escapeshellarg(PHP_BINARY) . ' ' . escapeshellarg(PLUGIN_DIR . '/tests/fixtures/transaction-multi-filter-database.php') . ' ' . escapeshellarg(json_encode(['hpos' => $hpos, 'requests' => $requests], JSON_THROW_ON_ERROR));
+
+        $command = escapeshellarg(PHP_BINARY) . ' ' . escapeshellarg(PLUGIN_DIR . '/tests/fixtures/transaction-multi-filter-database.php') . ' ' . escapeshellarg(json_encode(['hpos' => $hpos, 'requests' => $requests, 'scenario' => $scenario], JSON_THROW_ON_ERROR));
         $output = shell_exec($command);
         $responses = json_decode((string) $output, true, 512, JSON_THROW_ON_ERROR);
         $execution = [];
@@ -24,6 +25,49 @@ final class TransactionMultiFilterDatabaseTest extends TestCase
         }
         $this->assertSame(array_fill(0, count($requests), ['error' => '', 'executed' => true]), $execution);
         return $responses;
+    }
+
+    #[Test]
+    public function deleted_draft_orphan_and_placeholder_orders_never_affect_lists_counts_or_pagination(): void {
+        $expected = array(
+            'all' => array( 1, 2, 3, 4, 5, 6, 7, 12, 14, 16, 17, 18, 19, 20, 21, 22, 23 ),
+            'processed' => array( 4, 6, 14, 16, 17, 18, 19, 20, 21, 22 ),
+            'wc-cancelled' => array( 5, 6, 23 ),
+            'order-issue' => array( 8 ),
+            'wc-processing' => array( 1 ),
+            'wc-on-hold' => array( 2 ),
+            'wc-pending' => array( 3 ),
+            'wc-processing,processed,wc-cancelled' => array( 1, 4, 5, 6, 14, 16, 17, 18, 19, 20, 21, 22, 23 ),
+        );
+        foreach ( array( false, true ) as $hpos ) {
+            $requests = array();
+            foreach ( $expected as $status => $ids ) {
+                $requests[] = array( 'filters' => array( 'status' => $status ), 'counts' => true );
+            }
+            $responses = $this->execute( $hpos, $requests, 'visibility' );
+            foreach ( array_values( $expected ) as $index => $ids ) {
+                $this->assertSet( $ids, $responses[ $index ], array_keys( $expected )[ $index ] );
+                foreach ( $responses[ $index ]['counts'] as $status => $count ) {
+                    $this->assertSame( count( $expected[ $status ] ), $count, $status );
+                }
+            }
+            // Invisible rows have newer dates and would otherwise fill the first
+            // page; a custom status and a cancelled order must still survive.
+            $filters = array( 'status' => 'processed,wc-cancelled' );
+            $pages = $this->execute( $hpos, array(
+                array( 'filters' => $filters, 'page' => 1, 'per_page' => 2 ),
+                array( 'filters' => $filters, 'page' => 99, 'per_page' => 2 ),
+            ), 'visibility' );
+            $first = $this->ids( $pages[0] );
+            sort( $first );
+            $this->assertSame( array( 22, 23 ), $first );
+            $this->assertSame( array( 5, 4 ), $this->ids( $pages[1] ) );
+            foreach ( $pages as $page ) {
+                $this->assertSame( 12, $page['page']['total'] );
+                $this->assertSame( 6, $page['page']['total_pages'] );
+            }
+            $this->assertSame( 6, $pages[1]['page']['page'] );
+        }
     }
 
     private function ids(array $response): array

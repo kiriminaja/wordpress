@@ -48,3 +48,9 @@ test('stale, denied, throwing and malformed GPS never override the fallback', as
   }
   await settle(); expect(centers).toEqual([]);
 });
+
+test('Leaflet 2 longitude aliases produce the same configured center', () => {
+  for (const defaultCenter of [{ lat: -6.2, lng: 106.8 }, { lat: -6.2, lon: 106.8 }]) {
+    expect(fallbackMapCenter({ defaultCenter }, normalizePoint)).toEqual([-6.2, 106.8]);
+  }
+});

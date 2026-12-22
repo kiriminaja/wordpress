@@ -129,7 +129,6 @@ $settings->clearCache();
 $_GET = array( 'page' => 'kiriminaja-setting', 'section' => 'account' );
 $guard->validate_account();
 guard_check( 1 === $guard->redirects, 'Account configuration must not redirect to itself.' );
-( new \KiriminAjaOfficial\Pages\Onboarding() )->redirect_incomplete_setup();
 $GLOBALS['wpdb']->values['setup_key'] = 'new setup';
 $GLOBALS['wpdb']->values['api_key'] = 'new token';
 $settings->clearCache();

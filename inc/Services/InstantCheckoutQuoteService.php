@@ -208,7 +208,7 @@ class InstantCheckoutQuoteService {
 		$origin = array(
 			'location_id' => $this->integer( $source['location_id'] ?? $source['id'] ?? 0, 0, 'origin_invalid' ),
 			'name' => $this->text( $source, array( 'origin_name', 'location_name', 'name' ) ),
-			'phone' => InstantPhoneNumber::normalize( array_key_exists( 'origin_phone', $source ) ? $source['origin_phone'] : ( $source['phone'] ?? null ) ),
+			'phone' => InstantPhoneNumber::normalize( PhoneNumberNormalizer::to_local( array_key_exists( 'origin_phone', $source ) ? $source['origin_phone'] : ( $source['phone'] ?? null ) ) ),
 			'address' => $this->text( $source, array( 'origin_address', 'address', 'address_1' ) ),
 			'zipcode' => $this->text( $source, array( 'origin_zip_code', 'zip_code', 'postcode', 'zipcode' ) ),
 		);

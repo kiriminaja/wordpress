@@ -28,7 +28,7 @@ namespace {
         // fragments from an outer prepare(). Remove only immediately before execution.
         private const PERCENT = '{transaction-database-percent}';
 
-        public function __construct(bool $instant_print = false) {
+        public function __construct(bool $instant_print = false, bool $visibility = false) {
             $this->db = class_exists('Pdo\\Sqlite') ? new \Pdo\Sqlite('sqlite::memory:') : new PDO('sqlite::memory:');
             $this->db->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
             // SQLite LIKE lacks MySQL's default backslash escape. Register that
@@ -66,6 +66,37 @@ namespace {
                 $this->db->exec('ALTER TABLE wp_kiriminaja_transactions ADD instant_status_code INTEGER');
             }
             $this->seed($instant_print);
+            if ( $visibility ) {
+                $id = 100;
+                // Retain transactions, payments and physical line items after
+                // deletion, status changes and HPOS placeholder synchronization.
+                foreach ( array( 'trash', 'wc-trash', 'auto-draft', 'wc-auto-draft', 'draft', 'wc-draft', 'checkout-draft', 'wc-checkout-draft', 'missing', 'placeholder', 'refund' ) as $state ) {
+                    foreach ( array( 'new', 'shipped', 'issue', 'cancelled' ) as $workflow ) {
+                        ++$id;
+                        $status = in_array( $state, array( 'placeholder', 'refund', 'missing' ), true ) ? ( 'cancelled' === $workflow ? 'wc-cancelled' : 'wc-processing' ) : $state;
+                        $type = 'placeholder' === $state ? 'shop_order_placehold' : ( 'refund' === $state ? 'shop_order_refund' : 'shop_order' );
+                        if ( 'missing' !== $state ) {
+                            $this->insert( 'wp_posts', array( $id, '2026-01-01 12:00:00', $status, $type ) );
+                            $this->insert( 'wp_wc_orders', array( $id, '2026-01-01 12:00:00', $status, $type ) );
+                        }
+                        $pickup = 'DELETED-' . $id;
+                        $this->insert( 'wp_kiriminaja_transactions', array( $id, $id, 'shipped' === $workflow ? 'shipped' : 'new', $pickup, 'issue' === $workflow ? 1 : 0, 100, 'deleted-only', 'express', 0, 'DELETED', 'DELETED', '2020-01-01 00:00:00' ) );
+                        $this->insert( 'wp_kiriminaja_payments', array( $id * 10, $pickup ) );
+                        $this->insert( 'wp_woocommerce_order_items', array( $id, $id, 'line_item' ) );
+                        $this->insert( 'wp_woocommerce_order_itemmeta', array( $id, '_product_id', 1000 + $id ) );
+                        $this->insert( 'wp_postmeta', array( 1000 + $id, '_virtual', 'no' ) );
+                    }
+                }
+                foreach ( array( 22 => 'wc-custom-ready', 23 => 'wc-cancelled' ) as $id => $status ) {
+                    $this->insert( 'wp_posts', array( $id, '2025-04-' . $id . ' 12:00:00', $status, 'shop_order' ) );
+                    $this->insert( 'wp_wc_orders', array( $id, '2025-04-' . $id . ' 12:00:00', $status, 'shop_order' ) );
+                    $this->insert( 'wp_kiriminaja_transactions', array( $id, $id, 22 === $id ? 'shipped' : 'canceled', 'VISIBLE-' . $id, 0, 100, 'jne', 'express', 0, 'VISIBLE', 'VISIBLE', '2025-04-' . $id . ' 12:00:00' ) );
+                    $this->insert( 'wp_kiriminaja_payments', array( $id * 10, 'VISIBLE-' . $id ) );
+                    $this->insert( 'wp_woocommerce_order_items', array( $id, $id, 'line_item' ) );
+                    $this->insert( 'wp_woocommerce_order_itemmeta', array( $id, '_product_id', 1000 + $id ) );
+                    $this->insert( 'wp_postmeta', array( 1000 + $id, '_virtual', 'no' ) );
+                }
+            }
         }
 
         public function esc_like($value): string { return addcslashes((string) $value, '_%\\'); }
@@ -177,14 +208,15 @@ namespace {
 
     $payload = json_decode($argv[1] ?? '{}', true, 512, JSON_THROW_ON_ERROR);
     \Automattic\WooCommerce\Utilities\OrderUtil::$enabled = !empty($payload['hpos']);
-    $wpdb = new TransactionMultiFilterDatabaseWpdb('instant-print' === ($payload['scenario'] ?? ''));
+    $wpdb = new TransactionMultiFilterDatabaseWpdb('instant-print' === ($payload['scenario'] ?? ''), 'visibility' === ($payload['scenario'] ?? ''));
     $query = new \KiriminAjaOfficial\Queries\WordPressTransactionListQuery($wpdb);
     $defaults = ['key' => '', 'month' => '', 'status' => 'all', 'cod' => '', 'courier' => '', 'print_status' => '', 'delivery_type' => 'express'];
     $responses = [];
     foreach ($payload['requests'] ?? [$payload] as $request) {
         $wpdb->queries = [];
         $page = $query->getPage(array_replace($defaults, $request['filters'] ?? []), (int) ($request['page'] ?? 1), (int) ($request['per_page'] ?? 100));
-        $responses[] = ['page' => $page, 'queries' => $wpdb->queries, 'last_error' => $wpdb->last_error];
+        $counts = ! empty( $request['counts'] ) ? $query->getStatusCounts() : null;
+        $responses[] = ['page' => $page, 'counts' => $counts, 'queries' => $wpdb->queries, 'last_error' => $wpdb->last_error];
     }
     echo json_encode($responses, JSON_THROW_ON_ERROR);
 }

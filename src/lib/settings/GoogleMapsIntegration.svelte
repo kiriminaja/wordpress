@@ -1,11 +1,9 @@
 <script lang="ts">
+  import { MapPin, CircleAlert, CircleCheck, Trash2, RefreshCw as WoopifyRefresh } from '@lucide/svelte';
   import { onMount } from 'svelte';
-  import { IconEye, IconEyeOff, IconRefresh, IconCheck } from '@tabler/icons-svelte';
-  import { Button } from '$lib/components/ui/button';
-  import { Spinner } from '$lib/components/ui/spinner';
-  import * as Field from '$lib/components/ui/field';
-  import * as InputGroup from '$lib/components/ui/input-group';
-  import * as Alert from '$lib/components/ui/alert';
+  import { IconCheck } from '@tabler/icons-svelte';
+  import { Section, Icon, Badge, Button, TextField, PasswordField, Spinner, Stack, Grid, Text } from '@yan-ad/woopify';
+  import { Banner } from '@yan-ad/woopify';
   import { postWordPressAction } from '../wordpress/ajax';
   import { mapsCheckResult, mapsCheckUrl, type MapsCheckCode } from './google-maps-check';
   import type { GoogleMapsBootstrap, GoogleMapsSummary } from './types';
@@ -19,19 +17,26 @@
   let busy = $state(false);
   let message = $state('');
   let failed = $state(false);
-  let reveal = $state(false);
   let preview = $state<HTMLIFrameElement>();
   let probe = $state<{ url: string; channel: string; origin: string } | null>(null);
   let checkState = $state<'idle' | 'checking' | 'ready' | 'error'>('idle');
   let checkCode = $state<MapsCheckCode>('not_configured');
-  let testedOrigin = $state('');
   let mounted = false;
   let timer: ReturnType<typeof setTimeout> | undefined;
-  const safeMask = (value: string) => /^[A-Za-z0-9_-]{4}\*{4,249}[A-Za-z0-9_-]{3}$/.test(value) ? value : '';
+  const safeMask = (value: string) =>
+    /^[A-Za-z0-9_-]{4}\*{4,249}[A-Za-z0-9_-]{3}$/.test(value) ? value : '';
   const checkMessage = $derived(
-    checkState === 'checking' ? bootstrap.i18n.checking : checkState === 'ready' ? bootstrap.i18n.browserReady :
-    checkCode === 'not_configured' ? bootstrap.i18n.browserNotConfigured :
-    checkCode === 'network_error' ? bootstrap.i18n.browserNetwork : checkCode === 'timeout' ? bootstrap.i18n.browserTimeout : bootstrap.i18n.browserFailed,
+    checkState === 'checking'
+      ? bootstrap.i18n.checking
+      : checkState === 'ready'
+        ? bootstrap.i18n.browserReady
+        : checkCode === 'not_configured'
+          ? bootstrap.i18n.browserNotConfigured
+          : checkCode === 'network_error'
+            ? bootstrap.i18n.browserNetwork
+            : checkCode === 'timeout'
+              ? bootstrap.i18n.browserTimeout
+              : bootstrap.i18n.browserFailed,
   );
 
   function stopCheck(): void {
@@ -49,14 +54,13 @@
     }
     const bytes = new Uint8Array(16);
     window.crypto.getRandomValues(bytes);
-    const channel = Array.from(bytes, byte => byte.toString(16).padStart(2, '0')).join('');
+    const channel = Array.from(bytes, (byte) => byte.toString(16).padStart(2, '0')).join('');
     const url = mapsCheckUrl(bootstrap.browserCheckUrl, channel, window.location);
     if (!url) {
       checkState = 'error';
       checkCode = 'network_error';
       return;
     }
-    testedOrigin = url.origin;
     checkState = 'checking';
     probe = { url: url.href, origin: url.origin, channel };
     timer = setTimeout(() => {
@@ -100,9 +104,17 @@
         { mode, ...(mode === 'save' ? { key } : {}) },
         { nonce: bootstrap.nonce },
       );
-      if (!result.data || typeof result.data.configured !== 'boolean' || typeof result.data.maskedKey !== 'string') throw new Error();
+      if (
+        !result.data ||
+        typeof result.data.configured !== 'boolean' ||
+        typeof result.data.maskedKey !== 'string'
+      )
+        throw new Error();
       if (!mounted) return;
-      summary = { configured: result.data.configured, maskedKey: safeMask(result.data.maskedKey) };
+      summary = {
+        configured: result.data.configured,
+        maskedKey: safeMask(result.data.maskedKey),
+      };
       message = bootstrap.i18n.saved;
     } catch {
       if (!mounted) return;
@@ -110,74 +122,113 @@
       message = bootstrap.i18n.failed;
     } finally {
       key = '';
-      reveal = false;
       busy = false;
       if (mounted) checkBrowser();
     }
   }
 </script>
 
-<section class="kiriof-section-card kiriof-shadcn min-w-0" aria-labelledby="kiriof-google-maps-title">
-  <h2 id="kiriof-google-maps-title">{bootstrap.i18n.title}</h2>
-  <div class="flex min-w-0 flex-col gap-3">
+<form class="min-w-0 w-full"
+  onsubmit={(event) => {
+    event.preventDefault();
+    void update('save');
+  }}
+>
+  <Section heading={bootstrap.i18n.title}>
+    {#snippet graphic()}<Icon type={MapPin} />{/snippet}
+    {#snippet supplemental()}
+      <Badge tone={summary.configured ? 'success' : 'warning'}>
+        {summary.configured ? bootstrap.i18n.configured : bootstrap.i18n.notConfigured}
+      </Badge>
+    {/snippet}
+    {#snippet primaryAction()}
+      <Button type="submit" disabled={busy} variant="primary" loading={busy}>
+        {busy ? bootstrap.i18n.busy : bootstrap.i18n.save}
+      </Button>
+    {/snippet}
+    {#snippet secondaryActions()}
       {#if summary.configured}
-        <p class="m-0! flex flex-wrap items-center gap-x-2 gap-y-1">{bootstrap.i18n.configured}: <code class="break-all">{safeMask(summary.maskedKey)}</code></p>
-      {:else}
-        <p class="m-0!">{bootstrap.i18n.notConfigured}</p>
+        <Button type="button" variant="tertiary" disabled={busy} onclick={() => update('remove')} icon={Trash2} accessibilityLabel={bootstrap.i18n.remove} />
       {/if}
-      <form onsubmit={(event) => { event.preventDefault(); void update('save'); }}>
-        <Field.FieldGroup class="gap-3">
-          <Field.Field data-disabled={busy} data-invalid={failed}>
-            <Field.FieldLabel for="kiriof-google-maps-key">{bootstrap.i18n.keyLabel}</Field.FieldLabel>
-            <div class="flex min-w-0 flex-wrap items-center gap-2">
-            <InputGroup.Root class="min-w-0 basis-full sm:basis-64 sm:flex-1">
-              <InputGroup.Input id="kiriof-google-maps-key" type={reveal ? 'text' : 'password'} bind:value={key} autocomplete="new-password" spellcheck="false" autocapitalize="none" placeholder={bootstrap.i18n.placeholder} disabled={busy} aria-invalid={failed} aria-describedby="kiriof-google-maps-key-hint" />
-              <InputGroup.Addon align="inline-end">
-                <InputGroup.Button type="button" size="icon-sm" disabled={busy} aria-label={reveal ? bootstrap.i18n.hideKey : bootstrap.i18n.showKey} aria-pressed={reveal} onclick={() => { reveal = !reveal; }}>
-                  {#if reveal}<IconEyeOff />{:else}<IconEye />{/if}
-                </InputGroup.Button>
-              </InputGroup.Addon>
-            </InputGroup.Root>
-            <Button type="submit" class="kiriof-settings-action-button" disabled={busy}>{#if busy}<Spinner data-icon="inline-start" />{/if}{busy ? bootstrap.i18n.busy : bootstrap.i18n.save}</Button>
-            {#if summary.configured}<Button type="button" variant="ghost" class="kiriof-settings-action-button" disabled={busy} onclick={() => update('remove')}>{bootstrap.i18n.remove}</Button>{/if}
-            </div>
-            <span id="kiriof-google-maps-key-hint" hidden>{bootstrap.i18n.placeholder} {bootstrap.i18n.keyHint}</span>
-          </Field.Field>
-          {#if message}
-            {#if failed}
-            <Alert.Root variant="destructive" role="alert" id="kiriof-google-maps-save-message">
-              <Alert.Description>{message}</Alert.Description>
-            </Alert.Root>
-            {:else}
-              <p class="m-0!" role="status" id="kiriof-google-maps-save-message">{message}</p>
-            {/if}
-          {/if}
-        </Field.FieldGroup>
-      </form>
-      <div class="flex min-w-0 flex-wrap items-center justify-between gap-x-3 gap-y-1">
-        <div class="min-w-0 basis-full sm:basis-64 sm:flex-1" data-kiriof-google-maps-check role={checkState === 'error' ? 'alert' : 'status'} aria-live="polite" aria-busy={checkState === 'checking'}>
-          {#if checkState === 'error'}
-            <Alert.Root variant="destructive" role="presentation"><Alert.Description>{checkMessage}</Alert.Description></Alert.Root>
+      <Button
+        type="button"
+        variant="tertiary"
+        disabled={busy || !summary.configured}
+        loading={checkState === 'checking'}
+        onclick={checkBrowser}
+        icon={WoopifyRefresh}
+        accessibilityLabel={bootstrap.i18n.checkAgain}
+      />
+    {/snippet}
+    <!-- A fixed single track avoids wrapped-column intrinsic widths from error banners. -->
+    <Grid gap="base" gridTemplateColumns="minmax(0, 1fr)">
+      {#if summary.configured}
+        <TextField id="kiriof-google-maps-saved-key" label={bootstrap.i18n.configured} value={safeMask(summary.maskedKey)} disabled />
+      {/if}
+      <Stack gap="base" inlineSize="100%" minInlineSize="0">
+        <PasswordField
+          id="kiriof-google-maps-key"
+          label={bootstrap.i18n.keyLabel}
+          bind:value={key}
+          autocomplete="new-password"
+          placeholder={bootstrap.i18n.placeholder}
+          disabled={busy}
+          error={failed ? bootstrap.i18n.failed : undefined}
+          details={`${bootstrap.i18n.placeholder} ${bootstrap.i18n.keyHint}`}
+        />
+        {#if message}
+          {#if failed}
+            <Banner tone="critical" icon={CircleAlert} id="kiriof-google-maps-save-message">
+              {message}
+            </Banner>
           {:else}
-            <p class="m-0! flex items-center gap-2">
-              {#if checkState === 'checking'}<Spinner aria-hidden="true" />{:else if checkState === 'ready'}<IconCheck class="size-4 shrink-0" aria-hidden="true" />{/if}
-              {checkMessage}
-            </p>
+            <Banner tone="success" icon={CircleCheck} id="kiriof-google-maps-save-message">
+              {message}
+            </Banner>
+          {/if}
+        {/if}
+      </Stack>
+      <div class="flex min-w-0 flex-wrap items-center justify-between gap-x-3 gap-y-1">
+        <div
+          class="min-w-0 basis-full sm:basis-64 sm:flex-1"
+          data-kiriof-google-maps-check
+          role={checkState === 'error' ? undefined : 'status'}
+          aria-live={checkState === 'error' ? undefined : 'polite'}
+          aria-busy={checkState === 'checking'}
+        >
+          {#if checkState === 'error'}
+            <Banner tone="critical" icon={CircleAlert}>
+              <span class="break-words">{checkMessage}</span>
+            </Banner>
+          {:else}
+            <Stack direction="inline" alignItems="center" gap="small">
+              {#if checkState === 'checking'}<Spinner
+                  accessibilityLabel={bootstrap.i18n.checking}
+                />{:else if checkState === 'ready'}<IconCheck
+                  class="size-4 shrink-0"
+                  aria-hidden="true"
+                />{/if}
+              <Text>{checkMessage}</Text>
+            </Stack>
           {/if}
         </div>
-        <Button type="button" variant="ghost" class="kiriof-settings-action-button" disabled={busy || !summary.configured} onclick={checkBrowser}>
-          <IconRefresh data-icon="inline-start" />{bootstrap.i18n.checkAgain}
-        </Button>
+
       </div>
-      <div class="flex min-w-0 flex-col gap-3">
-        <p class="m-0! text-muted-foreground">{bootstrap.i18n.guidance}</p>
-        <p class="m-0! text-muted-foreground">{bootstrap.i18n.browserCheckGuidance}</p>
-        {#if testedOrigin}<p class="m-0!">{bootstrap.i18n.originLabel}: <span class="break-all">{testedOrigin}</span></p>{/if}
+      <Stack gap="base" inlineSize="100%" minInlineSize="0">
+        <Text color="subdued">{bootstrap.i18n.guidance}</Text>
         {#if probe}
           {#key probe.channel}
-            <iframe bind:this={preview} src={probe.url} title={bootstrap.i18n.previewTitle} data-kiriof-google-maps-probe class="box-border block h-52 w-full rounded-md border" referrerpolicy="strict-origin-when-cross-origin"></iframe>
+            <iframe
+              bind:this={preview}
+              src={probe.url}
+              title={bootstrap.i18n.previewTitle}
+              data-kiriof-google-maps-probe
+              class="box-border block h-52 w-full rounded-md border"
+              referrerpolicy="strict-origin-when-cross-origin"
+            ></iframe>
           {/key}
         {/if}
-      </div>
-  </div>
-</section>
+      </Stack>
+    </Grid>
+  </Section>
+</form>

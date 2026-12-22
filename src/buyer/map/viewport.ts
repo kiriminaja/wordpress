@@ -19,7 +19,7 @@ export function fallbackMapCenter(
   const point = Array.isArray(configured)
     ? normalize(configured[0], configured[1])
     : configured && 'lat' in configured
-      ? normalize(configured.lat, configured.lng)
+      ? normalize(configured.lat, 'lng' in configured ? configured.lng : configured.lon)
       : null;
   return point ? [Number(point.latitude), Number(point.longitude)] : [...BUYER_MAP_CENTER];
 }

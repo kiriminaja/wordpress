@@ -9,6 +9,8 @@ if ( ! defined( 'ABSPATH' ) ) {
 use KiriminAjaOfficial\Contracts\TrackingPageRepositoryInterface;
 use KiriminAjaOfficial\Repositories\SettingRepository;
 use Throwable;
+use KiriminAjaOfficial\Services\OnboardingSetupStateService;
+use KiriminAjaOfficial\Services\OnboardingProductEditorService;
 class SettingController{
     private TrackingPageRepositoryInterface $tracking_page_repository;
     private SettingRepository $setting_repository;
@@ -57,6 +59,11 @@ class SettingController{
         /** storeCourierWhitelist*/
         add_action('wp_ajax_kiriof_store_courier_whitelist', array($this,'storeCourierWhitelist'));
 
+		add_action( 'wp_ajax_kiriof_onboarding_product_readiness', array( $this, 'getOnboardingProductReadiness' ) );
+		add_action( 'wp_ajax_kiriof_onboarding_products', array( $this, 'getOnboardingProducts' ) );
+		add_action( 'wp_ajax_kiriof_onboarding_save_products', array( $this, 'saveOnboardingProducts' ) );
+		add_action( 'wp_ajax_kiriof_finish_onboarding', array( $this, 'finishOnboarding' ) );
+
 		add_action( 'wp_ajax_kiriof_enable_shipping_method', array( $this, 'enableShippingMethod' ) );
 
         /** storeInsuranceData*/
@@ -64,9 +71,7 @@ class SettingController{
 
         add_filter( 'woocommerce_general_settings', array( $this, 'injectWooCommerceGeneralSettings' ) );
         add_filter( 'woocommerce_settings_tabs_array', array( $this, 'registerWarehousesSettingsTab' ), 50 );
-        add_action( 'woocommerce_settings_kiriminaja_warehouses', array( $this, 'renderWarehousesSettingsTab' ) );
         add_action( 'woocommerce_update_options_general', array( $this, 'syncWooCommerceDefaultLocation' ) );
-        add_action( 'woocommerce_update_options_kiriminaja_warehouses', array( $this, 'syncWooCommerceGeneralSettings' ) );
         add_filter( 'woocommerce_get_settings_advanced', array( $this, 'injectWooCommerceAdvancedSettings' ) );
         add_action( 'woocommerce_admin_field_kiriof_area_select', array( $this, 'renderWooCommerceAreaSelectField' ) );
         add_action( 'woocommerce_admin_field_kiriof_pin_location', array( $this, 'renderWooCommercePinLocationField' ) );
@@ -74,6 +79,99 @@ class SettingController{
         add_action( 'woocommerce_update_options_advanced', array( $this, 'syncWooCommerceAdvancedSettings' ) );
         add_action( 'admin_post_kiriof_download_plugin_logs', array( $this, 'downloadPluginLogs' ) );
     }
+
+	/** List ten parents or ten variations belonging to the requested parent. */
+	public function getOnboardingProducts(): void {
+		$this->onboardingProductEditorRequest( false );
+	}
+
+	/** Persist only explicitly changed measurements using WooCommerce CRUD. */
+	public function saveOnboardingProducts(): void {
+		$this->onboardingProductEditorRequest( true );
+	}
+
+	/** Shared authenticated boundary; JSON is decoded and validated in the service. */
+	private function onboardingProductEditorRequest( bool $save ): void {
+		if ( ! current_user_can( 'manage_woocommerce' ) ) {
+			wp_send_json_error( array( 'status' => 403, 'message' => __( 'Insufficient permissions', 'kiriminaja-official' ) ) );
+			return;
+		}
+		$nonce = isset( $_POST['data'] ) && is_array( $_POST['data'] ) && isset( $_POST['data']['nonce'] ) && is_string( $_POST['data']['nonce'] ) ? sanitize_text_field( wp_unslash( $_POST['data']['nonce'] ) ) : '';
+		if ( ! wp_verify_nonce( $nonce, KIRIOF_NONCE ) ) {
+			wp_send_json_error( array( 'status' => 403, 'message' => __( 'Security check failed', 'kiriminaja-official' ) ) );
+			return;
+		}
+		try {
+			// phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- Preserve JSON structure for strict field/type validation; the service sanitizes individual scalar inputs.
+			$data = wp_unslash( $_POST['data'] );
+			$service = new OnboardingProductEditorService();
+			$response = $save ? $service->save_products( $data['rows'] ?? null ) : $service->get_products( $data );
+			wp_send_json_success( $response );
+		} catch ( \InvalidArgumentException $error ) {
+			wp_send_json_error( array( 'status' => 403 === $error->getCode() ? 403 : 400, 'message' => $error->getMessage() ) );
+		} catch ( Throwable $error ) {
+			wp_send_json_error( array( 'status' => 400, 'message' => __( 'Could not update product setup.', 'kiriminaja-official' ) ) );
+		}
+	}
+
+	/** Finish optional modal configuration only after the core setup is actually ready. */
+	public function finishOnboarding(): void {
+		if ( ! current_user_can( 'manage_woocommerce' ) ) {
+			wp_send_json_error( array( 'status' => 403, 'message' => __( 'Insufficient permissions', 'kiriminaja-official' ) ) );
+			return;
+		}
+
+		$nonce = isset( $_POST['data']['nonce'] ) && is_string( $_POST['data']['nonce'] ) ? sanitize_text_field( wp_unslash( $_POST['data']['nonce'] ) ) : '';
+		if ( ! wp_verify_nonce( $nonce, KIRIOF_NONCE ) ) {
+			wp_send_json_error( array( 'status' => 403, 'message' => __( 'Security check failed', 'kiriminaja-official' ) ) );
+			return;
+		}
+
+		try {
+			$steps = ( new OnboardingSetupStateService() )->get_required_steps();
+			foreach ( array( 'account', 'address', 'couriers' ) as $key ) {
+				if ( ! $steps[ $key ]['done'] ) {
+					wp_send_json_error( array( 'status' => 400, 'message' => __( 'Complete previous required steps before finishing.', 'kiriminaja-official' ) ) );
+					return;
+				}
+			}
+
+			update_option( 'kiriof_onboarding_optional_completed', true );
+			wp_send_json_success( array( 'status' => 200, 'data' => array( 'completed' => true ) ) );
+		} catch ( Throwable $error ) {
+			wp_send_json_error( array( 'status' => 400, 'message' => __( 'Could not finish setup.', 'kiriminaja-official' ) ) );
+		}
+	}
+
+	/** Read product readiness without disclosing product or credential data. */
+	public function getOnboardingProductReadiness(): void {
+		if ( ! current_user_can( 'manage_woocommerce' ) ) {
+			wp_send_json_error( array( 'status' => 403, 'message' => __( 'Insufficient permissions', 'kiriminaja-official' ) ) );
+			return;
+		}
+
+		$nonce = isset( $_POST['data']['nonce'] ) && is_string( $_POST['data']['nonce'] ) ? sanitize_text_field( wp_unslash( $_POST['data']['nonce'] ) ) : '';
+		if ( ! wp_verify_nonce( $nonce, KIRIOF_NONCE ) ) {
+			wp_send_json_error( array( 'status' => 403, 'message' => __( 'Security check failed', 'kiriminaja-official' ) ) );
+			return;
+		}
+
+		try {
+			$readiness = ( new OnboardingSetupStateService() )->get_product_readiness();
+			wp_send_json_success(
+				array(
+					'status' => 200,
+					'data'   => array(
+						'ready'      => (bool) $readiness['ready'],
+						'total'      => (int) $readiness['total'],
+						'incomplete' => max( 0, (int) $readiness['total'] - (int) $readiness['configured'] ),
+					),
+				)
+			);
+		} catch ( Throwable $error ) {
+			wp_send_json_error( array( 'status' => 400, 'message' => __( 'Could not check product readiness.', 'kiriminaja-official' ) ) );
+		}
+	}
 
     public function enqueueSettingsScript() {
         $screen    = function_exists( 'get_current_screen' ) ? get_current_screen() : null;
@@ -87,13 +185,13 @@ class SettingController{
 
         $is_plugin_settings = 'kiriminaja-setting' === $page;
         $is_wc_settings     = 'woocommerce_page_wc-settings' === $screen_id
-            && ( '' === $tab || 'general' === $tab || 'kiriminaja_warehouses' === $tab );
+            && ( '' === $tab || 'general' === $tab );
 
         if ( ! $is_plugin_settings && ! $is_wc_settings ) {
             return;
         }
 
-		if ( $is_plugin_settings && in_array( $section, array( '', 'account', 'couriers', 'tracking', 'technical' ), true ) ) {
+		if ( $is_plugin_settings && in_array( $section, array( '', 'account', 'couriers', 'tracking', 'technical', 'warehouse' ), true ) ) {
 			$workspace_script = KIRIOF_DIR . 'assets/admin/dist/kiriminaja-admin-workspace.js';
 			$workspace_style  = KIRIOF_DIR . 'assets/admin/dist/kiriminaja-admin-workspace.css';
 			$admin_list_style = KIRIOF_DIR . 'assets/admin/dist/kiriminaja-admin-list.css';
@@ -194,24 +292,6 @@ class SettingController{
 
     }
 
-    private function isValidShipmentLocationData( $data ) {
-        $latitude  = isset( $data['latitude'] ) && is_numeric( $data['latitude'] ) ? (float) $data['latitude'] : null;
-        $longitude = isset( $data['longitude'] ) && is_numeric( $data['longitude'] ) ? (float) $data['longitude'] : null;
-
-        return is_array( $data )
-            && 3 <= ( function_exists( 'mb_strlen' ) ? mb_strlen( trim( (string) ( $data['name'] ?? '' ) ) ) : strlen( trim( (string) ( $data['name'] ?? '' ) ) ) )
-            && 40 >= ( function_exists( 'mb_strlen' ) ? mb_strlen( trim( (string) ( $data['name'] ?? '' ) ) ) : strlen( trim( (string) ( $data['name'] ?? '' ) ) ) )
-            && '' !== trim( (string) ( $data['phone'] ?? '' ) )
-            && '' !== trim( (string) ( $data['address'] ?? '' ) )
-            && 0 < (int) ( $data['sub_district_id'] ?? 0 )
-            && '' !== trim( (string) ( $data['zip_code'] ?? '' ) )
-            && null !== $latitude
-            && -90 <= $latitude
-            && 90 >= $latitude
-            && null !== $longitude
-            && -180 <= $longitude
-            && 180 >= $longitude;
-    }
     function getIntegrationData() {
         try {
             if ( ! current_user_can( 'manage_woocommerce' ) ) {
@@ -630,16 +710,16 @@ class SettingController{
             return $settings;
         }
 
-        $warehouses_url = admin_url( 'admin.php?page=wc-settings&tab=kiriminaja_warehouses' );
+        $warehouses_url = admin_url( 'admin.php?page=kiriminaja-setting&section=warehouse' );
 
         $notice_field = array(
             array(
                 'title' => __( 'Shipping Address', 'kiriminaja-official' ),
-                /* translators: %s: URL to the Warehouses settings tab. */
+                /* translators: %s: URL to the Warehouses settings page. */
                 'text'  => sprintf(
                     wp_kses(
-                        /* translators: %s: URL to the Warehouses settings tab. */
-                        __( 'This is the default address used for shipping calculations. To manage multiple pickup addresses, go to the <a href="%s">Warehouses</a> tab.', 'kiriminaja-official' ),
+                        /* translators: %s: URL to the Warehouses settings page. */
+                        __( 'This is the default address used for shipping calculations. To manage multiple pickup addresses, go to the <a href="%s">Warehouses</a> page.', 'kiriminaja-official' ),
                         array( 'a' => array( 'href' => array() ) )
                     ),
                     esc_url( $warehouses_url )
@@ -838,446 +918,6 @@ class SettingController{
     }
 
     /**
-     * Renders the whole "Warehouses" settings tab: the locations list, or the
-     * Add/Edit detail screen when a location is being edited. This tab owns
-     * its own content area (WooCommerce does not wrap it in a form-table),
-     * so both views render without being nested inside any card/table.
-     */
-    public function renderWarehousesSettingsTab() {
-        $editing_key = $this->getCurrentShipmentLocationEditingKey();
-
-        if ( '' !== $editing_key ) {
-            $this->renderShipmentLocationDetailPage();
-            return;
-        }
-
-        // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedVariableFound -- WooCommerce reads this core settings global.
-        $GLOBALS['hide_save_button'] = true;
-
-        $service   = new \KiriminAjaOfficial\Services\ShipmentLocationService();
-        $locations = $service->repository()->getAll();
-
-        if ( empty( $locations ) ) {
-            $service->seedDefaultFromGlobalOrigin();
-            $locations = $service->repository()->getAll();
-        }
-
-        ?>
-        <h2><?php esc_html_e( 'Warehouses', 'kiriminaja-official' ); ?></h2>
-        <p><?php esc_html_e( 'Manage every pickup address used for shipping calculations. The default location is used when no other rule applies.', 'kiriminaja-official' ); ?></p>
-        <?php $this->renderShipmentLocationListPage( $locations ); ?>
-        <?php
-        $this->renderShipmentLocationListStyles();
-        $this->renderShipmentLocationsInlineScript();
-    }
-
-    /**
-     * Reads the `kiriof_location` query var used to route between the locations
-     * list and detail views. Read-only, no state change.
-     *
-     * @return string
-     */
-    private function getCurrentShipmentLocationEditingKey() {
-        // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only view routing, no state change.
-        return isset( $_GET['kiriof_location'] ) ? sanitize_text_field( wp_unslash( $_GET['kiriof_location'] ) ) : '';
-    }
-
-    /**
-     * Renders the Add/Edit Shipment Location screen completely outside of
-     * WooCommerce's form-table markup, matching the "no card" look WooCommerce
-     * itself uses for its Shipping Zones detail screen.
-     */
-    public function renderShipmentLocationDetailPage() {
-        $editing_key = $this->getCurrentShipmentLocationEditingKey();
-
-        if ( '' === $editing_key ) {
-            return;
-        }
-
-        $service   = new \KiriminAjaOfficial\Services\ShipmentLocationService();
-        $locations = $service->repository()->getAll();
-
-        $id       = ( 'new' === $editing_key ) ? 0 : absint( $editing_key );
-        $location = null;
-
-        if ( $id > 0 ) {
-            foreach ( $locations as $candidate ) {
-                if ( (int) $candidate->id === $id ) {
-                    $location = $candidate;
-                    break;
-                }
-            }
-
-            if ( ! $location ) {
-                $id = 0;
-            }
-        }
-
-        $use_store_fallback = ( 0 === $id && empty( $locations ) );
-        $back_url           = $this->getShipmentLocationDetailUrl( '' );
-        $custom_limit       = defined( 'KIRIOF_MAX_CUSTOM_SHIPMENT_LOCATIONS' ) ? max( 0, (int) KIRIOF_MAX_CUSTOM_SHIPMENT_LOCATIONS ) : 5;
-        $custom_count       = count( array_filter( (array) $locations, static function ( $candidate ) {
-            return empty( $candidate->is_default );
-        } ) );
-
-        if ( 0 === $id && ! $use_store_fallback && $custom_count >= $custom_limit ) {
-            if ( class_exists( '\WC_Admin_Settings' ) ) {
-                \WC_Admin_Settings::add_error( __( 'The custom shipment address limit has been reached. Edit or delete an existing custom address first.', 'kiriminaja-official' ) );
-            }
-            wp_safe_redirect( $back_url );
-            exit;
-        }
-
-        wc_back_header(
-            $id > 0 ? __( 'Edit Shipment Location', 'kiriminaja-official' ) : __( 'Add Shipment Location', 'kiriminaja-official' ),
-            __( 'Back to Shipment Locations', 'kiriminaja-official' ),
-            $back_url
-        );
-        ?>
-        <div class="kiriof-wc-location-page" id="kiriof-shipment-locations">
-            <?php $this->renderShipmentLocationCard( $id, $location, $use_store_fallback ); ?>
-        </div>
-        <?php
-        $this->renderShipmentLocationDetailStyles();
-        $this->renderShipmentLocationsInlineScript();
-    }
-
-    private function renderShipmentLocationListPage( $locations ) {
-        $custom_limit = defined( 'KIRIOF_MAX_CUSTOM_SHIPMENT_LOCATIONS' ) ? max( 0, (int) KIRIOF_MAX_CUSTOM_SHIPMENT_LOCATIONS ) : 5;
-        $custom_count = count( array_filter( (array) $locations, static function ( $location ) {
-            return empty( $location->is_default );
-        } ) );
-        $at_limit = $custom_count >= $custom_limit;
-        ?>
-        <p class="submit">
-            <?php if ( ! $at_limit ) : ?>
-                <a class="button kiriof-wc-locations-add" href="<?php echo esc_url( $this->getShipmentLocationDetailUrl( 'new' ) ); ?>"><?php esc_html_e( 'Add Shipment Location', 'kiriminaja-official' ); ?></a>
-            <?php else : ?>
-                <button class="button" type="button" disabled><?php esc_html_e( 'Add Shipment Location', 'kiriminaja-official' ); ?></button>
-            <?php endif; ?>
-            <span class="description kiriof-location-limit-description">
-                <?php
-                printf(
-                    /* translators: 1: current custom location count, 2: custom location limit. */
-                    esc_html__( '%1$d of %2$d custom shipment addresses used. The default origin is not counted.', 'kiriminaja-official' ),
-                    (int) $custom_count,
-                    (int) $custom_limit
-                );
-                ?>
-            </span>
-        </p>
-        <table class="wc-shipping-zones widefat kiriof-wc-locations-table">
-            <thead>
-                <tr>
-                    <th class="wc-shipping-zone-sort"></th>
-                    <th class="wc-shipping-zone-name"><?php esc_html_e( 'Warehouse name', 'kiriminaja-official' ); ?></th>
-                    <th class="wc-shipping-zone-region"><?php esc_html_e( 'Region(s)', 'kiriminaja-official' ); ?></th>
-                    <th class="wc-shipping-zone-methods"><?php esc_html_e( 'Status', 'kiriminaja-official' ); ?></th>
-                    <th></th>
-                </tr>
-            </thead>
-            <tbody class="kiriof-wc-locations-rows">
-                <?php
-                foreach ( array_values( $locations ) as $location ) {
-                    $this->renderShipmentLocationRow( (int) $location->id, $location, false );
-                }
-                ?>
-            </tbody>
-        </table>
-        <?php
-    }
-
-    /**
-     * Builds the URL back to the WooCommerce General settings screen, optionally
-     * pointing at a specific shipment location's detail view.
-     *
-     * @param string $key Location id, 'new', or '' for the list view.
-     */
-    private function getShipmentLocationDetailUrl( $key ) {
-        $url = admin_url( 'admin.php?page=wc-settings&tab=kiriminaja_warehouses' );
-
-        if ( '' !== $key ) {
-            $url = add_query_arg( 'kiriof_location', $key, $url );
-        }
-
-        return $url;
-    }
-
-    private function renderShipmentLocationListStyles() {
-        ?>
-        <style>
-            .kiriof-wc-locations-table { width: 100%; }
-            .kiriof-wc-locations-table th { font-weight: 600; }
-            .kiriof-wc-locations-table tbody td { vertical-align: middle; }
-            .kiriof-wc-locations-table .wc-shipping-zone-sort { width: 1%; padding: 0; }
-            .kiriof-wc-locations-table .wc-shipping-zone-name .row-title {
-                font-size: 14px !important;
-                font-weight: 600;
-            }
-            .kiriof-wc-locations-table .dashicons-yes-alt { color: #46b450; }
-            .kiriof-wc-location-status-active { color: #007017; }
-            .kiriof-wc-location-status-inactive { color: #787c82; }
-            .wc-shipping-zone-actions { white-space: nowrap; }
-            .wc-shipping-zone-actions .button-link {
-                vertical-align: baseline;
-                padding: 0;
-                border: 0;
-                background: none;
-                cursor: pointer;
-                text-decoration: underline;
-                color: #2271b1;
-            }
-        </style>
-        <?php
-    }
-
-    private function renderShipmentLocationDetailStyles() {
-        ?>
-        <style>
-            .kiriof-wc-location-page { max-width: 720px; }
-            .kiriof-wc-location-card__body { border-collapse: collapse; width: 100%; }
-            .kiriof-wc-location-card__body th,
-            .kiriof-wc-location-card__body td { padding: 8px 0; border: 0; vertical-align: middle; text-align: left; }
-            .kiriof-wc-location-card__body th { width: 150px; padding-right: 16px; padding-top: 14px; font-weight: 600; }
-            .kiriof-wc-location-card__body td { padding-top: 14px; }
-            .kiriof-wc-location-card__body input[type="text"],
-            .kiriof-wc-location-card__body input[type="url"],
-            .kiriof-wc-location-card__body input[type="email"],
-            .kiriof-wc-location-card__body textarea,
-            .kiriof-wc-location-card__body select { width: 100%; min-height: 30px; margin: 0; box-sizing: border-box; font-size: 14px; line-height: 1.5; }
-            .kiriof-wc-location-card__body textarea { min-height: 80px; resize: vertical; }
-            .kiriof-wc-location-card__body .select2-container { width: 100% !important; }
-            .kiriof-wc-location-card__body tr:first-child th,
-            .kiriof-wc-location-card__body tr:first-child td { padding-top: 0; }
-            .kiriof-wc-location-active-toggle { display: inline-flex; align-items: center; gap: 6px; font-weight: 400; }
-            .kiriof-wc-origin-map { width: 100%; height: 220px; border-radius: 4px; border: 1px solid #ddd; }
-            .kiriof-wc-origin-my-location { margin-top: 8px; }
-        </style>
-        <?php
-    }
-
-    private function resolveShipmentLocationFields( $location, $use_store_fallback ) {
-        if ( ! $location && $use_store_fallback ) {
-            $fallback_address       = (string) get_option( 'woocommerce_store_address' );
-            $fallback_zip           = (string) get_option( 'woocommerce_store_postcode', '' );
-            $fallback_address_2     = (string) get_option( 'woocommerce_store_address_2', '' );
-            $fallback_city          = (string) get_option( 'woocommerce_store_city', '' );
-            $fallback_country_state = (string) get_option( 'woocommerce_default_country', '' );
-        } else {
-            $fallback_address       = '';
-            $fallback_zip           = '';
-            $fallback_address_2     = '';
-            $fallback_city          = '';
-            $fallback_country_state = '';
-        }
-
-        $country = $location ? (string) $location->country : 'ID';
-        $state   = $location ? (string) $location->state : '';
-        if ( 'ID' === $country && '' !== $fallback_country_state ) {
-            $country = $fallback_country_state;
-            if ( false !== strpos( $fallback_country_state, ':' ) ) {
-                list( $country, $state ) = explode( ':', $fallback_country_state, 2 );
-            }
-        }
-
-        return array(
-            'name'       => $location ? (string) $location->name : '',
-            'phone'      => $location ? (string) $location->phone : '',
-            'address'    => $location ? (string) $location->address : $fallback_address,
-            'area_id'    => $location ? (string) $location->sub_district_id : '',
-            'area_name'  => $location ? (string) $location->sub_district_name : '',
-            'zip'        => $location ? (string) $location->zip_code : $fallback_zip,
-            'address_2'  => $location ? (string) $location->address_2 : $fallback_address_2,
-            'city'       => $location ? (string) $location->city : $fallback_city,
-            'country'    => $country,
-            'state'      => $state,
-            'lat'        => $location ? (string) $location->latitude : '',
-            'lng'        => $location ? (string) $location->longitude : '',
-            'is_default' => $location && 1 === (int) $location->is_default,
-            'is_active'  => ! $location || 1 === (int) $location->is_active,
-        );
-    }
-
-    private function renderShipmentLocationRow( $id, $location, $use_store_fallback = false ) {
-        $key        = $id > 0 ? (string) $id : 'new';
-        $fields     = $this->resolveShipmentLocationFields( $location, $use_store_fallback );
-        $name       = $fields['name'];
-        $area_name  = $fields['area_name'];
-        $city       = $fields['city'];
-        $is_default = $fields['is_default'];
-        $is_active  = $fields['is_active'];
-        $is_default = $fields['is_default'];
-        $title      = $id > 0 ? ( '' !== $name ? $name : __( 'Shipment Location', 'kiriminaja-official' ) ) : __( 'Add Shipment Location', 'kiriminaja-official' );
-        $region     = trim( $area_name . ( '' !== $area_name && '' !== $city ? ', ' : '' ) . $city );
-        if ( '' === $region ) {
-            $region = '—';
-        }
-        ?>
-        <?php if ( $id > 0 ) : ?>
-        <tr class="kiriof-wc-location-summary">
-            <td class="wc-shipping-zone-sort"></td>
-            <td class="wc-shipping-zone-name">
-                <a class="row-title" href="<?php echo esc_url( $this->getShipmentLocationDetailUrl( $key ) ); ?>"><?php echo esc_html( $title ); ?></a>
-                <?php if ( $is_default ) : ?>
-                    <span class="dashicons dashicons-yes-alt" title="<?php esc_attr_e( 'Default', 'kiriminaja-official' ); ?>"></span>
-                <?php endif; ?>
-            </td>
-            <td class="wc-shipping-zone-region"><?php echo esc_html( $region ); ?></td>
-            <td class="wc-shipping-zone-methods">
-                <?php if ( $is_active ) : ?>
-                    <span class="kiriof-wc-location-status-active"><?php esc_html_e( 'Active', 'kiriminaja-official' ); ?></span>
-                <?php else : ?>
-                    <span class="kiriof-wc-location-status-inactive"><?php esc_html_e( 'Inactive', 'kiriminaja-official' ); ?></span>
-                <?php endif; ?>
-            </td>
-            <td class="wc-shipping-zone-actions">
-                <?php if ( ! $is_default ) : ?>
-                    <input type="hidden" name="save" value="1" />
-                    <button type="submit" name="kiriof_default_location_id" value="<?php echo esc_attr( $id ); ?>" class="button-link kiriof-wc-location-set-default"><?php esc_html_e( 'Set Primary', 'kiriminaja-official' ); ?></button> |
-                <?php endif; ?>
-                <a class="wc-shipping-zone-action-edit kiriof-wc-location-edit" href="<?php echo esc_url( $this->getShipmentLocationDetailUrl( $key ) ); ?>"><?php esc_html_e( 'Edit', 'kiriminaja-official' ); ?></a>
-                <?php if ( ! $is_default ) : ?>
-                    | <a href="#" class="wc-shipping-zone-delete wc-shipping-zone-actions kiriof-wc-location-delete" data-location-key="<?php echo esc_attr( $key ); ?>"><?php esc_html_e( 'Delete', 'kiriminaja-official' ); ?></a>
-                <?php endif; ?>
-            </td>
-        </tr>
-        <?php endif; ?>
-        <?php
-    }
-
-    private function renderShipmentLocationCard( $id, $location, $use_store_fallback = false ) {
-        $key        = $id > 0 ? (string) $id : 'new';
-        $prefix     = 'kiriof_locations[' . $key . ']';
-        $fields     = $this->resolveShipmentLocationFields( $location, $use_store_fallback );
-        $name       = $fields['name'];
-        $phone      = $fields['phone'];
-        $address    = $fields['address'];
-        $area_id    = $fields['area_id'];
-        $area_name  = $fields['area_name'];
-        $zip        = $fields['zip'];
-        $address_2  = $fields['address_2'];
-        $city       = $fields['city'];
-        $lat        = $fields['lat'];
-        $lng        = $fields['lng'];
-        $is_active  = $fields['is_active'];
-        ?>
-        <table class="form-table kiriof-wc-location-card__body">
-            <caption class="screen-reader-text"><?php esc_html_e( 'Shipment location details', 'kiriminaja-official' ); ?></caption>
-            <tr class="kiriof-wc-location-required-note">
-                <th scope="row"></th>
-                <td><span class="description"><span class="required" aria-hidden="true">*</span> <?php esc_html_e( 'Required fields', 'kiriminaja-official' ); ?></span></td>
-            </tr>
-            <tr>
-                <th scope="row"><label><?php esc_html_e( 'Sender Name', 'kiriminaja-official' ); ?> <span class="required" aria-hidden="true">*</span></label></th>
-                <td>
-                    <input type="text" name="<?php echo esc_attr( $prefix . '[name]' ); ?>" value="<?php echo esc_attr( $name ); ?>"
-                        placeholder="<?php esc_attr_e( 'e.g. Gudang Utama Jakarta', 'kiriminaja-official' ); ?>" required aria-required="true" />
-                    <?php if ( 0 === $id ) : ?>
-                        <input type="hidden" name="<?php echo esc_attr( $prefix . '[is_active]' ); ?>" value="1" />
-                    <?php endif; ?>
-                </td>
-            </tr>
-            <?php if ( $id > 0 ) : ?>
-            <tr>
-                <th scope="row"><label><?php esc_html_e( 'Active', 'kiriminaja-official' ); ?></label></th>
-                <td>
-                    <label class="kiriof-wc-location-active-toggle">
-                        <input type="checkbox" name="<?php echo esc_attr( $prefix . '[is_active]' ); ?>" value="1" <?php checked( $is_active ); ?> <?php disabled( $is_default ); ?> />
-                        <?php if ( $is_default ) : ?>
-                            <input type="hidden" name="<?php echo esc_attr( $prefix . '[is_active]' ); ?>" value="1" />
-                        <?php endif; ?>
-                        <?php esc_html_e( 'Location is active', 'kiriminaja-official' ); ?>
-                    </label>
-                </td>
-            </tr>
-            <?php endif; ?>
-            <tr>
-                <th scope="row"><label><?php esc_html_e( 'Sender Phone', 'kiriminaja-official' ); ?> <span class="required" aria-hidden="true">*</span></label></th>
-                <td><input type="text" name="<?php echo esc_attr( $prefix . '[phone]' ); ?>" value="<?php echo esc_attr( $phone ); ?>"
-                    placeholder="<?php esc_attr_e( 'e.g. 081234567890', 'kiriminaja-official' ); ?>" required aria-required="true" /></td>
-            </tr>
-            <tr>
-                <th scope="row"><label><?php esc_html_e( 'Address', 'kiriminaja-official' ); ?> <span class="required" aria-hidden="true">*</span></label></th>
-                <td><textarea rows="3" cols="50" name="<?php echo esc_attr( $prefix . '[address]' ); ?>"
-                    placeholder="<?php esc_attr_e( 'e.g. Jl. Sudirman No. 123, Kelurahan X', 'kiriminaja-official' ); ?>" required aria-required="true"><?php echo esc_textarea( $address ); ?></textarea></td>
-            </tr>
-            <tr>
-                <th scope="row"><label><?php esc_html_e( 'Address line 2', 'kiriminaja-official' ); ?> <span class="description"><?php esc_html_e( '(Optional)', 'kiriminaja-official' ); ?></span></label></th>
-                <td><input type="text" name="<?php echo esc_attr( $prefix . '[address_2]' ); ?>" value="<?php echo esc_attr( $address_2 ); ?>"
-                    placeholder="<?php esc_attr_e( 'e.g. Blok A, Lantai 2', 'kiriminaja-official' ); ?>" /></td>
-            </tr>
-            <tr>
-                <th scope="row"><label><?php esc_html_e( 'City', 'kiriminaja-official' ); ?> <span class="description"><?php esc_html_e( '(Optional)', 'kiriminaja-official' ); ?></span></label></th>
-                <td><input type="text" name="<?php echo esc_attr( $prefix . '[city]' ); ?>" value="<?php echo esc_attr( $city ); ?>"
-                    placeholder="<?php esc_attr_e( 'e.g. Jakarta Selatan', 'kiriminaja-official' ); ?>" /></td>
-            </tr>
-            <tr class="kiriof-wc-location-area-row">
-                <th scope="row"><label><?php esc_html_e( 'Area', 'kiriminaja-official' ); ?> <span class="required" aria-hidden="true">*</span></label></th>
-                <td>
-                    <select class="kiriof-wc-origin-area-select" name="<?php echo esc_attr( $prefix . '[sub_district_id]' ); ?>"
-                        data-placeholder="<?php esc_attr_e( 'Search for sub-district or area&hellip;', 'kiriminaja-official' ); ?>" required aria-required="true">
-
-                        <?php if ( '' !== $area_id && '0' !== $area_id ) : ?>
-                            <option value="<?php echo esc_attr( $area_id ); ?>" selected="selected"><?php echo esc_html( $area_name ); ?></option>
-                        <?php endif; ?>
-                    </select>
-                    <input type="hidden" class="kiriof-wc-location-area-name" name="<?php echo esc_attr( $prefix . '[sub_district_name]' ); ?>" value="<?php echo esc_attr( $area_name ); ?>" />
-                </td>
-            </tr>
-            <tr>
-                <th scope="row"><label><?php esc_html_e( 'Zip', 'kiriminaja-official' ); ?> <span class="required" aria-hidden="true">*</span></label></th>
-                <td><input type="text" class="kiriof-wc-location-zip" size="8" name="<?php echo esc_attr( $prefix . '[zip_code]' ); ?>" value="<?php echo esc_attr( $zip ); ?>"
-                    placeholder="<?php esc_attr_e( 'e.g. 12950', 'kiriminaja-official' ); ?>" required aria-required="true" /></td>
-            </tr>
-            <input type="hidden" name="<?php echo esc_attr( $prefix . '[country_state]' ); ?>" value="<?php echo esc_attr( $fields['country'] . ( '' !== $fields['state'] ? ':' . $fields['state'] : '' ) ); ?>" />
-            <tr>
-                <th scope="row"><label><?php esc_html_e( 'Pin Location', 'kiriminaja-official' ); ?> <span class="required" aria-hidden="true">*</span></label></th>
-                <td>
-                    <div class="kiriof-wc-origin-map" data-lat="<?php echo esc_attr( $lat ); ?>" data-lng="<?php echo esc_attr( $lng ); ?>"></div>
-                    <input type="hidden" class="kiriof-wc-location-latitude" name="<?php echo esc_attr( $prefix . '[latitude]' ); ?>" value="<?php echo esc_attr( $lat ); ?>" />
-                    <input type="hidden" class="kiriof-wc-location-longitude" name="<?php echo esc_attr( $prefix . '[longitude]' ); ?>" value="<?php echo esc_attr( $lng ); ?>" />
-                    <button type="button" class="button kiriof-wc-origin-my-location"><?php esc_html_e( 'My Location', 'kiriminaja-official' ); ?></button>
-                </td>
-            </tr>
-        </table>
-        <?php
-    }
-
-    private function renderCountryStateOptions( $country, $state ) {
-        $selected  = $country . ( '' !== $state ? ':' . $state : '' );
-        $html      = '';
-        $countries = function_exists( 'WC' ) && WC() && WC()->countries ? WC()->countries->get_countries() : array();
-
-        foreach ( $countries as $code => $label ) {
-            $states = function_exists( 'WC' ) && WC() && WC()->countries ? WC()->countries->get_states( $code ) : array();
-            if ( is_array( $states ) && ! empty( $states ) ) {
-                $html .= '<optgroup label="' . esc_attr( $label ) . '">';
-                $html .= '<option value="' . esc_attr( $code ) . '"' . selected( $selected, $code, false ) . '>' . esc_html( $label ) . '</option>';
-                foreach ( $states as $state_code => $state_label ) {
-                    $value = $code . ':' . $state_code;
-                    $html .= '<option value="' . esc_attr( $value ) . '"' . selected( $selected, $value, false ) . '>' . esc_html( $state_label ) . '</option>';
-                }
-                $html .= '</optgroup>';
-            } else {
-                $html .= '<option value="' . esc_attr( $code ) . '"' . selected( $selected, $code, false ) . '>' . esc_html( $label ) . '</option>';
-            }
-        }
-
-        return $html;
-    }
-
-    private function renderShipmentLocationsInlineScript() {
-        wp_localize_script(
-            'kiriof-settings',
-            'kiriofLocationsL10n',
-            array(
-                'confirmDelete' => __( 'Are you sure you want to delete this shipment location?', 'kiriminaja-official' ),
-            )
-        );
-    }
-
-
-    /**
      * Persist the default shipment location fields injected into the
      * WooCommerce > Settings > General tab (Sender Name/Phone, Area, Pin
      * Location alongside the native store address fields).
@@ -1361,139 +1001,6 @@ class SettingController{
                 $repository->setDefault( (int) $id );
             }
         }
-    }
-
-    public function syncWooCommerceGeneralSettings() {
-        if ( ! current_user_can( 'manage_woocommerce' ) ) {
-            return;
-        }
-        if ( ! $this->verifyWooCommerceSettingsNonce() ) {
-            return;
-        }
-
-        // phpcs:disable WordPress.Security.NonceVerification.Missing -- WooCommerce settings nonce verified above.
-        $service    = new \KiriminAjaOfficial\Services\ShipmentLocationService();
-        $repository = $service->repository();
-
-        $posted     = isset( $_POST['kiriof_locations'] ) ? map_deep( wp_unslash( $_POST['kiriof_locations'] ), 'sanitize_textarea_field' ) : array();
-        $default_id = isset( $_POST['kiriof_default_location_id'] ) ? absint( $_POST['kiriof_default_location_id'] ) : 0;
-
-		// The warehouse detail screen submits exactly one location. Restrict the
-		// payload to that route key so stale/duplicated fields cannot overwrite
-		// another saved address.
-		$editing_key = $this->getCurrentShipmentLocationEditingKey();
-		if ( '' !== $editing_key && is_array( $posted ) ) {
-			$posted_key = 'new' === $editing_key ? 'new' : (string) absint( $editing_key );
-			$posted     = isset( $posted[ $posted_key ] ) ? array( $posted_key => $posted[ $posted_key ] ) : array();
-		}
-
-        $mutation_failed = false;
-        if ( is_array( $posted ) ) {
-            foreach ( $posted as $key => $raw ) {
-                if ( ! is_array( $raw ) ) {
-                    continue;
-                }
-
-                $data = array(
-                    'name'              => isset( $raw['name'] ) ? sanitize_text_field( $raw['name'] ) : '',
-                    'phone'             => isset( $raw['phone'] ) ? sanitize_text_field( $raw['phone'] ) : '',
-                    'address'           => isset( $raw['address'] ) ? sanitize_textarea_field( $raw['address'] ) : '',
-                    'sub_district_id'   => isset( $raw['sub_district_id'] ) ? sanitize_text_field( $raw['sub_district_id'] ) : '',
-                    'sub_district_name' => isset( $raw['sub_district_name'] ) ? sanitize_text_field( $raw['sub_district_name'] ) : '',
-                    'zip_code'          => isset( $raw['zip_code'] ) ? sanitize_text_field( $raw['zip_code'] ) : '',
-                    'address_2'         => isset( $raw['address_2'] ) ? sanitize_text_field( $raw['address_2'] ) : '',
-                    'city'              => isset( $raw['city'] ) ? sanitize_text_field( $raw['city'] ) : '',
-                    'latitude'          => isset( $raw['latitude'] ) ? sanitize_text_field( $raw['latitude'] ) : '',
-                    'longitude'         => isset( $raw['longitude'] ) ? sanitize_text_field( $raw['longitude'] ) : '',
-                    'is_active'         => ! empty( $raw['is_active'] ) ? 1 : 0,
-                );
-
-                $raw_country_state = isset( $raw['country_state'] ) ? sanitize_text_field( $raw['country_state'] ) : '';
-                $data['country']   = $raw_country_state;
-                $data['state']     = '';
-                if ( false !== strpos( $raw_country_state, ':' ) ) {
-                    list( $data['country'], $data['state'] ) = explode( ':', $raw_country_state, 2 );
-                }
-
-                if ( 'new' === (string) $key ) {
-                    if ( ! $repository->canCreateCustomLocation() ) {
-                        $mutation_failed = true;
-                    } elseif ( $this->isValidShipmentLocationData( $data ) ) {
-                        $mutation_failed = false === $repository->insert( $data ) || $mutation_failed;
-                    } elseif ( array_filter( $data ) ) {
-                        $mutation_failed = true;
-                    }
-                    continue;
-                }
-
-                $location_id = absint( $key );
-                if ( $location_id <= 0 ) {
-                    continue;
-                }
-                $existing_location = $repository->getById( $location_id );
-                if ( ! $existing_location ) {
-                    $mutation_failed = true;
-                    continue;
-                }
-                if ( ! empty( $raw['remove'] ) ) {
-                    $mutation_failed = ! $repository->delete( $location_id ) || $mutation_failed;
-                    continue;
-                }
-
-                if ( 1 === (int) $existing_location->is_default ) {
-                    $data['is_active']  = 1;
-                    $data['is_default'] = 1;
-                }
-                if ( ! $this->isValidShipmentLocationData( $data ) || ! $repository->update( $location_id, $data ) ) {
-                    $mutation_failed = true;
-                }
-            }
-        }
-
-        if ( $default_id > 0 ) {
-            $default_location = $repository->getById( $default_id );
-            $mutation_failed  = ! $default_location || ! $repository->setDefault( $default_id ) || $mutation_failed;
-        }
-        $mutation_failed = ! $repository->ensureDefaultExists() || $mutation_failed;
-
-        if ( $mutation_failed ) {
-            if ( class_exists( '\WC_Admin_Settings' ) ) {
-                \WC_Admin_Settings::add_error( __( 'Shipment location could not be saved. Check all required fields and try again.', 'kiriminaja-official' ) );
-            }
-            return;
-        }
-
-        $default = $repository->getDefault();
-        if ( $default ) {
-            $payload = array(
-                'origin_name'              => (string) $default->name,
-                'origin_phone'             => (string) $default->phone,
-                'origin_address'           => (string) $default->address,
-                'origin_zip_code'          => (string) $default->zip_code,
-                'origin_sub_district_id'   => (string) $default->sub_district_id,
-                'origin_sub_district_name' => (string) $default->sub_district_name,
-                'origin_latitude'          => (string) $default->latitude,
-                'origin_longitude'         => (string) $default->longitude,
-            );
-
-            update_option( 'kiriof_wc_origin_name', $payload['origin_name'] );
-            update_option( 'kiriof_wc_origin_phone', $payload['origin_phone'] );
-            update_option( 'kiriof_wc_origin_area', $payload['origin_sub_district_id'] );
-            update_option( 'woocommerce_store_address', $payload['origin_address'] );
-            update_option( 'woocommerce_store_postcode', $payload['origin_zip_code'] );
-            update_option( 'woocommerce_store_address_2', (string) $default->address_2 );
-            update_option( 'woocommerce_store_city', (string) $default->city );
-            $default_country_state = (string) $default->country . ( '' !== (string) $default->state ? ':' . (string) $default->state : '' );
-            update_option( 'woocommerce_default_country', $default_country_state );
-
-            $this->setting_repository->storeOriginMirrorData( $payload );
-        }
-        // phpcs:enable WordPress.Security.NonceVerification.Missing
-
-		if ( '' !== $editing_key ) {
-			wp_safe_redirect( $this->getShipmentLocationDetailUrl( '' ) );
-			exit;
-		}
     }
 
     public function syncWooCommerceAdvancedSettings() {

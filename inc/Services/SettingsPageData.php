@@ -65,7 +65,11 @@ class SettingsPageData {
 			'privacyUrl'    => 'https://kiriminaja.com/privacy-policy',
 			'dashboardUrl'  => 'https://app.kiriminaja.com',
 			'i18n'          => array(
-				'enabledCouriers'      => __( 'Enabled Couriers', 'kiriminaja-official' ),
+				'refresh'              => __( 'Refresh', 'kiriminaja-official' ),
+                'credentialsHelp'      => __( 'How to obtain credentials', 'kiriminaja-official' ),
+                /* translators: %s: number of enabled couriers. */
+                'couriersEnabled'      => __( '%s couriers enabled', 'kiriminaja-official' ),
+                'enabledCouriers'      => __( 'Enabled Couriers', 'kiriminaja-official' ),
 				'connection'           => __( 'Connection', 'kiriminaja-official' ),
 				'setupKey'             => __( 'Setup Key', 'kiriminaja-official' ),
 				'setupKeyPlaceholder'  => __( 'Input your setup key for KiriminAja', 'kiriminaja-official' ),
@@ -203,6 +207,60 @@ class SettingsPageData {
 		);
 	}
 
+	/** Prepare the warehouse (pickup location) list and its editor. */
+	public function prepareWarehouseBootstrap(): array {
+		$service = new ShipmentLocationService();
+		if ( empty( $service->repository()->getAll() ) ) {
+			$service->seedDefaultFromGlobalOrigin();
+		}
+
+		return array(
+			'view'    => 'warehouse',
+			'toolbar' => $this->settingsToolbar( __( 'Warehouses', 'kiriminaja-official' ) ),
+			'data'    => $service->adminData(),
+			'map'     => InstantDetailMapData::mapConfig(),
+			'i18n'    => array(
+				'add'               => __( 'Add warehouse', 'kiriminaja-official' ),
+				'edit'              => __( 'Edit', 'kiriminaja-official' ),
+				'delete'            => __( 'Delete', 'kiriminaja-official' ),
+				'setPrimary'        => __( 'Set Primary', 'kiriminaja-official' ),
+				'primary'           => __( 'Primary', 'kiriminaja-official' ),
+				'active'            => __( 'Active', 'kiriminaja-official' ),
+				'empty'             => __( 'No warehouses yet.', 'kiriminaja-official' ),
+				/* translators: 1: current custom location count, 2: custom location limit. */
+				'usage'             => __( '%1$d of %2$d custom shipment addresses used. The default origin is not counted.', 'kiriminaja-official' ),
+				'addTitle'          => __( 'Add warehouse', 'kiriminaja-official' ),
+				'editTitle'         => __( 'Edit warehouse', 'kiriminaja-official' ),
+				'deleteTitle'       => __( 'Delete warehouse', 'kiriminaja-official' ),
+				/* translators: %s: warehouse name. */
+				'deleteConfirm'     => __( 'Delete %s? This action cannot be undone.', 'kiriminaja-official' ),
+				'save'              => __( 'Save', 'kiriminaja-official' ),
+				'cancel'            => __( 'Cancel', 'kiriminaja-official' ),
+				'name'              => __( 'Sender Name', 'kiriminaja-official' ),
+				'phone'             => __( 'Sender Phone', 'kiriminaja-official' ),
+				'address'           => __( 'Address', 'kiriminaja-official' ),
+				'address2'          => __( 'Address line 2 (Optional)', 'kiriminaja-official' ),
+				'city'              => __( 'City (Optional)', 'kiriminaja-official' ),
+				'area'              => __( 'Area', 'kiriminaja-official' ),
+				'searchArea'        => __( 'Search for sub-district or area…', 'kiriminaja-official' ),
+				'areaLoading'       => __( 'Searching…', 'kiriminaja-official' ),
+				'areaEmpty'         => __( 'No results found.', 'kiriminaja-official' ),
+				'areaTypeMore'      => __( 'Type at least 3 characters.', 'kiriminaja-official' ),
+				'areaFailed'        => __( 'Could not search areas.', 'kiriminaja-official' ),
+				'zip'               => __( 'Zip', 'kiriminaja-official' ),
+				'pin'               => __( 'Pin Location', 'kiriminaja-official' ),
+				'myLocation'        => __( 'My Location', 'kiriminaja-official' ),
+				'mapUnavailable'    => __( 'Map unavailable', 'kiriminaja-official' ),
+				'locationFailed'    => __( 'Your location is unavailable.', 'kiriminaja-official' ),
+				'invalidPhone'      => __( 'Enter a valid Indonesian phone number, for example +6281234567890.', 'kiriminaja-official' ),
+				'required'          => __( 'Complete all required fields and place the pin.', 'kiriminaja-official' ),
+				'saved'             => __( 'Warehouse saved.', 'kiriminaja-official' ),
+				'deleted'           => __( 'Warehouse deleted.', 'kiriminaja-official' ),
+				'failed'            => __( 'Something went wrong.', 'kiriminaja-official' ),
+			),
+		);
+	}
+
 	/**
 	 * Prepare the serializable contract for the Svelte settings root.
 	 *
@@ -227,6 +285,11 @@ class SettingsPageData {
 				'enterSetupKey'       => __( 'Please enter a setup key.', 'kiriminaja-official' ),
 				'connectionFailed'    => __( 'Connection failed. Please check your setup key.', 'kiriminaja-official' ),
 				'saveFailed'          => __( 'Save failed.', 'kiriminaja-official' ),
+                'internationalInsurance' => __( 'International Insurance', 'kiriminaja-official' ),
+                'domesticInsurance' => __( 'Domestic Insurance', 'kiriminaja-official' ),
+                'comingSoon' => __( 'Coming Soon', 'kiriminaja-official' ),
+                'clearDataOnUninstall' => __( 'Clear Data on Uninstall', 'kiriminaja-official' ),
+                'clearDataUnavailable' => __( 'Automatic data cleanup on uninstall is not available yet.', 'kiriminaja-official' ),
 			),
 		);
 
@@ -280,7 +343,7 @@ class SettingsPageData {
 					$this->settingsRootItem( 'couriers', __( 'Courier List', 'kiriminaja-official' ), __( 'Choose which couriers are available at checkout.', 'kiriminaja-official' ), 'courier', $base_url . '&section=couriers', sprintf( __( '%d Enabled', 'kiriminaja-official' ), (int) ( $list_data['kiriof_enabled_courier_count'] ?? 0 ) ), (int) ( $list_data['kiriof_enabled_courier_count'] ?? 0 ) > 0 ? 'ready' : 'warning' ),
 					$this->settingsRootItem( 'insurance', __( 'Shipping Insurance', 'kiriminaja-official' ), __( 'Require shipping insurance on all orders.', 'kiriminaja-official' ), 'insurance', '', '', '', 'insurance' ),
 					$this->settingsRootItem( 'cod', __( 'Cash on Delivery', 'kiriminaja-official' ), __( 'Allow customers to pay when they receive their order.', 'kiriminaja-official' ), 'cod', '', '', '', 'cod' ),
-					$this->settingsRootItem( 'locations', __( 'Manage Locations', 'kiriminaja-official' ), __( 'Set your default and additional pickup addresses for accurate shipping rates.', 'kiriminaja-official' ), 'location', admin_url( 'admin.php?page=wc-settings&tab=kiriminaja_warehouses' ), ! empty( $list_data['kiriof_default_address_ready'] ) ? __( 'Default address ready', 'kiriminaja-official' ) : __( 'Add default address', 'kiriminaja-official' ), ! empty( $list_data['kiriof_default_address_ready'] ) ? 'ready' : 'warning' ),
+					$this->settingsRootItem( 'locations', __( 'Manage Locations', 'kiriminaja-official' ), __( 'Set your default and additional pickup addresses for accurate shipping rates.', 'kiriminaja-official' ), 'location', admin_url( 'admin.php?page=kiriminaja-setting&section=warehouse' ), ! empty( $list_data['kiriof_default_address_ready'] ) ? __( 'Default address ready', 'kiriminaja-official' ) : __( 'Add default address', 'kiriminaja-official' ), ! empty( $list_data['kiriof_default_address_ready'] ) ? 'ready' : 'warning' ),
 				),
 			),
 			array(
@@ -354,7 +417,11 @@ class SettingsPageData {
 				'validUntil' => $technical['courierValidUntil'],
 			),
 			'i18n'           => array(
-				'regionTitle'        => __( 'Region Coverage Cache', 'kiriminaja-official' ),
+				'cacheTitle'         => __( 'Cache', 'kiriminaja-official' ),
+                'cacheName'          => __( 'Name', 'kiriminaja-official' ),
+                'cacheEntries'       => __( 'Entries', 'kiriminaja-official' ),
+                'cacheAction'        => __( 'Action', 'kiriminaja-official' ),
+                'regionTitle'        => __( 'Region Coverage Cache', 'kiriminaja-official' ),
 				'regionDescription'  => __( 'Province and city data used for coupon area restrictions. Re-validate to fetch the latest data from the KiriminAja API.', 'kiriminaja-official' ),
 				'courierTitle'       => __( 'Courier List Cache', 'kiriminaja-official' ),
 				'courierDescription' => __( 'Courier names and types fetched from the KiriminAja API. Used for proper labelling in the transactions filter and coupon courier restrictions. Cached for 24 hours.', 'kiriminaja-official' ),
@@ -370,17 +437,17 @@ class SettingsPageData {
 				'couriers'           => __( 'couriers', 'kiriminaja-official' ),
 				'lastUpdated'        => __( 'Last Updated', 'kiriminaja-official' ),
 				'validUntil'         => __( 'Valid Until', 'kiriminaja-official' ),
-				'refreshRegion'      => __( 'Re-validate Region Cache', 'kiriminaja-official' ),
+				'refreshRegion'      => __( 'Re-Validate', 'kiriminaja-official' ),
 				'scheduling'         => __( 'Scheduling…', 'kiriminaja-official' ),
 				'refreshing'         => __( 'Refreshing…', 'kiriminaja-official' ),
 				'cacheUpdated'       => __( 'Cache updated successfully.', 'kiriminaja-official' ),
 				'refreshFailed'      => __( 'Re-validate failed.', 'kiriminaja-official' ),
-				'flushCouriers'      => __( 'Flush & Re-fetch Couriers', 'kiriminaja-official' ),
+				'flushCouriers'      => __( 'Re-Validate', 'kiriminaja-official' ),
 				'flushing'           => __( 'Flushing…', 'kiriminaja-official' ),
 				'cacheRefreshed'     => __( 'Cache refreshed.', 'kiriminaja-official' ),
 				'flushFailed'        => __( 'Flush failed. Please try again.', 'kiriminaja-official' ),
 				'cached'             => __( 'Cached', 'kiriminaja-official' ),
-				'notCached'          => __( 'Not cached', 'kiriminaja-official' ),
+				'notCached'          => __( 'Expired', 'kiriminaja-official' ),
 				'downloadLog'        => __( 'Download Log', 'kiriminaja-official' ),
 			),
 		);

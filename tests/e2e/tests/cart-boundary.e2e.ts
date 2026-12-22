@@ -73,10 +73,12 @@ function html() {
 
 // One journey, two viewport sizes, with fresh deployed assets on each open.
 test('Blocks Cart stays native without checkout subdistrict, pin or bridge writes before and after totals rerender', async ({ app, browser }) => {
+  // Report bundle generation/read failures directly instead of ERR_FAILED.
+  const documentHtml = html();
   const unexpected: string[] = [];
   await browser.route('**/*', (route: any) => {
     const url = new URL(route.request.url);
-    if (url.pathname === '/cart-boundary') return route.fulfill({ contentType: 'text/html', body: html() });
+    if (url.pathname === '/cart-boundary') return route.fulfill({ contentType: 'text/html', body: documentHtml });
     if (url.pathname !== '/favicon.ico') unexpected.push(route.request.method + ' ' + url.href);
     return route.fulfill({ status: 409, body: 'No lookup, live booking, map or AJAX network allowed' });
   });

@@ -8,6 +8,12 @@ final class OrderMetaboxShippingRuntimeTest extends TestCase {
         return json_decode($output, true, 512, JSON_THROW_ON_ERROR);
     }
 
+    public function test_native_amounts_use_store_display_settings_without_conversion(): void {
+        $html = $this->render(['money_options' => ['woocommerce_currency_pos' => 'right_space', 'woocommerce_price_num_decimals' => 2, 'woocommerce_price_thousand_sep' => ',', 'woocommerce_price_decimal_sep' => '.']])['html'];
+        $this->assertMatchesRegularExpression('/<td>Shipping<\/td>\s*<td>11,000\.00 Rp<\/td>/', $html);
+        $this->assertMatchesRegularExpression('/<td>Total<\/td>\s*<td>32,000\.00 Rp<\/td>/', $html);
+    }
+
     public function test_native_admin_fee_and_single_shipping_row_match_wc_order_on_both_screens(): void {
         foreach ([false, true] as $legacy) {
             $html = $this->render(['legacy' => $legacy])['html'];

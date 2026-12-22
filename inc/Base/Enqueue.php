@@ -47,6 +47,28 @@ class Enqueue extends BaseInit{
 			true
 		);
 		wp_script_add_data( 'kiriof-admin-workspace', 'type', 'module' );
+		$this->enqueue_money_format_config( 'kiriof-admin-workspace' );
+	}
+
+	/**
+	 * Publish display-only WooCommerce money settings before an admin entry.
+	 *
+	 * @param string $handle Registered script handle.
+	 * @return void
+	 */
+	private function enqueue_money_format_config( string $handle ): void {
+		$before = (array) wp_scripts()->get_data( $handle, 'before' );
+		foreach ( $before as $script ) {
+			if ( is_string( $script ) && false !== strpos( $script, 'window.kiriofMoneyFormat =' ) ) {
+				return;
+			}
+		}
+
+		wp_add_inline_script(
+			$handle,
+			'window.kiriofMoneyFormat = ' . wp_json_encode( \KiriminAjaOfficial\Services\MoneyFormatter::settings(), JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT ) . ';',
+			'before'
+		);
 	}
 
 	/** Preload only the current route and its static dependencies, never other pages. */
@@ -304,10 +326,10 @@ class Enqueue extends BaseInit{
         $leaflet = 'leaflet' === ( new \KiriminAjaOfficial\Services\GoogleMapsSettings() )->config()['provider'];
         if ( $leaflet ) {
             if ( ! wp_script_is( 'kiriof-leaflet', 'registered' ) ) {
-                wp_register_script( 'kiriof-leaflet', $this->plugin_url . 'assets/lib/leaflet/leaflet.js', array(), '1.9.4', true );
+                wp_register_script( 'kiriof-leaflet', $this->plugin_url . 'assets/lib/leaflet/leaflet.js', array(), '2.0.0-beta.5', true );
             }
             if ( ! wp_style_is( 'kiriof-leaflet', 'registered' ) ) {
-                wp_register_style( 'kiriof-leaflet', $this->plugin_url . 'assets/lib/leaflet/leaflet.css', array(), '1.9.4' );
+                wp_register_style( 'kiriof-leaflet', $this->plugin_url . 'assets/lib/leaflet/leaflet.css', array(), '2.0.0-beta.5' );
             }
         }
         if ( ! wp_script_is( 'kiriof-map-provider', 'registered' ) ) {
@@ -679,11 +701,10 @@ class Enqueue extends BaseInit{
         $is_order_screen = in_array( $screen_id, array( 'shop_order', 'woocommerce_page_wc-orders' ), true );
 
         $tab = filter_input( INPUT_GET, 'tab', FILTER_SANITIZE_SPECIAL_CHARS );
-        $is_wc_warehouses_settings = 'woocommerce_page_wc-settings' === $screen_id && 'kiriminaja_warehouses' === $tab;
         $is_wc_general_settings    = 'woocommerce_page_wc-settings' === $screen_id
                                      && ( 'general' === $tab || '' === $tab || null === $tab );
 
-        if ( ! $is_plugin_page && ! $is_order_screen && ! $is_wc_warehouses_settings && ! $is_wc_general_settings ) {
+        if ( ! $is_plugin_page && ! $is_order_screen && ! $is_wc_general_settings ) {
             return;
         }
 
@@ -706,15 +727,15 @@ class Enqueue extends BaseInit{
 
 
         // Lists can navigate into detail through the workspace without a full reload.
-        $needs_leaflet = 'leaflet' === ( new \KiriminAjaOfficial\Services\GoogleMapsSettings() )->config()['provider'] && ( in_array( $page, array( 'kiriminaja-setting', 'kiriminaja-transaction', 'kiriminaja-transaction-detail' ), true ) || $is_wc_warehouses_settings || $is_wc_general_settings );
+        $needs_leaflet = 'leaflet' === ( new \KiriminAjaOfficial\Services\GoogleMapsSettings() )->config()['provider'] && ( in_array( $page, array( 'kiriminaja-setting', 'kiriminaja-transaction', 'kiriminaja-transaction-detail', 'kiriminaja-request-pickup', 'kiriminaja-request-pickup-detail' ), true ) || $is_wc_general_settings );
 
         if ( $needs_leaflet ) {
-            wp_enqueue_style( 'kiriof-leaflet-style', $this->plugin_url . 'assets/lib/leaflet/leaflet.css', array(), '1.9.4' );
-            wp_enqueue_script( 'kiriof-leaflet-script', $this->plugin_url . 'assets/lib/leaflet/leaflet.js', array(), '1.9.4', true );
+            wp_enqueue_style( 'kiriof-leaflet-style', $this->plugin_url . 'assets/lib/leaflet/leaflet.css', array(), '2.0.0-beta.5' );
+            wp_enqueue_script( 'kiriof-leaflet-script', $this->plugin_url . 'assets/lib/leaflet/leaflet.js', array(), '2.0.0-beta.5', true );
         }
 
         $kiriof_script_dependencies = array( 'jquery', 'select2' );
-        if ( $is_wc_warehouses_settings || $is_wc_general_settings ) {
+        if ( $is_wc_general_settings ) {
             $map_bridge_path = 'assets/buyer/dist/kiriminaja-buyer-admin-maps.js';
             wp_enqueue_script( 'kiriof-admin-maps', $this->plugin_url . $map_bridge_path, array(), file_exists( KIRIOF_DIR . $map_bridge_path ) ? (string) filemtime( KIRIOF_DIR . $map_bridge_path ) : KIRIOF_VERSION, true );
             wp_localize_script( 'kiriof-admin-maps', 'kiriofAdminMapsConfig', ( new \KiriminAjaOfficial\Services\GoogleMapsSettings() )->config() );
@@ -725,6 +746,7 @@ class Enqueue extends BaseInit{
         }
 
         wp_enqueue_script( 'kiriof-script', $this->plugin_url . 'assets/admin/js/kj-admin-script.js', $kiriof_script_dependencies, KIRIOF_VERSION, true );
+		$this->enqueue_money_format_config( 'kiriof-script' );
         
         // Localize script to pass ajax URL and nonce
         wp_localize_script(
@@ -810,7 +832,7 @@ class Enqueue extends BaseInit{
         if ( 'kiriminaja-request-pickup' === $page ) {
 			$workspace_script = KIRIOF_DIR . 'assets/admin/dist/kiriminaja-admin-workspace.js';
 			$this->enqueue_workspace_style();
-			$this->enqueue_workspace_script( $workspace_script );
+			$this->enqueue_workspace_script( $workspace_script, $needs_leaflet ? array( 'kiriof-leaflet-script' ) : array() );
         }
 
    
@@ -841,6 +863,7 @@ class Enqueue extends BaseInit{
 				true
 			);
 			wp_script_add_data( 'kiriof-onboarding-progress', 'type', 'module' );
+			$this->enqueue_money_format_config( 'kiriof-onboarding-progress' );
 		}
 	}
 

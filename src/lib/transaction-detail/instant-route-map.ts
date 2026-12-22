@@ -1,4 +1,4 @@
-import type * as Leaflet from 'leaflet';
+import type * as Leaflet from '../../leaflet';
 import type { InstantRouteMapConfig, InstantRouteMapData } from './types';
 import { loadGoogleMaps } from '../../buyer/map/google-loader';
 import { resolveMapConfig } from '../../buyer/map/config';

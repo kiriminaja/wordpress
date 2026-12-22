@@ -12,6 +12,9 @@ if ( 'cache' === $kiriof_section ) {
 if ( 'webhooks' === $kiriof_section ) {
 	$kiriof_section = 'technical';
 }
+if ( empty( $approvedSetupKey->value ?? null ) ) {
+	$kiriof_section = 'account';
+}
 
 switch ( $kiriof_section ) {
 	case 'account':
@@ -28,6 +31,9 @@ switch ( $kiriof_section ) {
 		break;
 	case 'couriers':
 		$kiriof_settings_bootstrap = $settingsPageData->prepareCouriersBootstrap();
+		break;
+	case 'warehouse':
+		$kiriof_settings_bootstrap = $settingsPageData->prepareWarehouseBootstrap();
 		break;
 	case 'tracking':
 		$kiriof_settings_bootstrap = $settingsPageData->prepareTrackingBootstrap( kiriof_get_published_tracking_content() );

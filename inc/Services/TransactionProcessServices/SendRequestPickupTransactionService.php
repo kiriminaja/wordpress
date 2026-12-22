@@ -18,6 +18,8 @@ use KiriminAjaOfficial\Services\ShipmentLocationService;
 use KiriminAjaOfficial\Services\TransactionDeliveryType;
 use KiriminAjaOfficial\Services\CheckoutPhoneValidation;
 use KiriminAjaOfficial\Services\TransactionPhoneIssue;
+require_once dirname( __DIR__ ) . '/PhoneNumberNormalizer.php';
+
 class SendRequestPickupTransactionService extends BaseService
 {
     public array $orderIds = [];
@@ -278,7 +280,7 @@ class SendRequestPickupTransactionService extends BaseService
         
         $payload = [
             "address"       => $getOriginData['origin_address'] ?? '',
-            "phone"         => $getOriginData['origin_phone'] ?? '',
+            "phone"         => \KiriminAjaOfficial\Services\PhoneNumberNormalizer::to_local( $getOriginData['origin_phone'] ?? '' ),
             "kelurahan_id"  => (int) ($getOriginData['origin_sub_district_id'] ?? 0),
             "packages"      => $apiPackages,
             "name"          => $this->sanitizeApiName($getOriginData['origin_name'] ?? ''),

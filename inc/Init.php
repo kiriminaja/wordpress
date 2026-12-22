@@ -25,6 +25,7 @@ final class Init {
             Controllers\ProductController::class,
             Controllers\SettingController::class,
             Controllers\ProfileGuardController::class,
+            Controllers\WarehouseController::class,
             Controllers\GoogleMapsSettingsController::class,
             Controllers\CallbackController::class,
             Controllers\GeneralAjaxController::class,
