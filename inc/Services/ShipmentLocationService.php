@@ -309,6 +309,16 @@ class ShipmentLocationService
         return $this->syncDefaultOrigin();
     }
 
+    /** Switch one location on or off; the default origin always stays on. */
+    public function setActive(int $id, bool $active): bool
+    {
+        $location = $this->repository->getById($id);
+
+        return $location
+            && 1 !== (int) $location->is_default
+            && $this->repository->update($id, array('is_active' => $active ? 1 : 0));
+    }
+
     public function remove(int $id): bool
     {
         return $this->repository->delete($id) && $this->syncDefaultOrigin();

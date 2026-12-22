@@ -13,6 +13,7 @@ class WarehouseController {
 		add_action( 'admin_init', array( $this, 'redirect_woocommerce_tab' ), 20 );
 		add_action( 'wp_ajax_kiriof_save_warehouse', array( $this, 'save' ) );
 		add_action( 'wp_ajax_kiriof_delete_warehouse', array( $this, 'delete' ) );
+		add_action( 'wp_ajax_kiriof_toggle_warehouse', array( $this, 'toggle' ) );
 		add_action( 'wp_ajax_kiriof_set_primary_warehouse', array( $this, 'set_primary' ) );
 	}
 
@@ -64,6 +65,15 @@ class WarehouseController {
 				return $service->remove( absint( $input['id'] ?? 0 ) );
 			},
 			__( 'Shipment location could not be deleted.', 'kiriminaja-official' )
+		);
+	}
+
+	public function toggle(): void {
+		$this->handle(
+			static function ( ShipmentLocationService $service, array $input ): bool {
+				return $service->setActive( absint( $input['id'] ?? 0 ), '1' === ( $input['is_active'] ?? '' ) );
+			},
+			__( 'Shipment location could not be saved. Check all required fields and try again.', 'kiriminaja-official' )
 		);
 	}
 

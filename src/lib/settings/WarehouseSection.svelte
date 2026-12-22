@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { Badge, Banner, Button, ButtonGroup, Checkbox, Divider, Modal, Page, Section, TextArea, TextField, Tooltip, useToast } from '@yan-ad/woopify';
+  import { Badge, Banner, Button, ButtonGroup, Divider, Modal, Page, Section, Switch, TextArea, TextField, Tooltip, useToast } from '@yan-ad/woopify';
   import { MapPin, Pencil, Plus, Star, Trash2 } from '@lucide/svelte';
   import { onDestroy, untrack } from 'svelte';
   import { toE164 } from '../phone';
@@ -26,6 +26,8 @@
   let areaLoading = $state(false);
   let searchTimer: ReturnType<typeof setTimeout> | undefined;
   const toast = useToast();
+  // The translated sentence places the warehouse name, shown in bold, at %s.
+  const deletePrompt = $derived((i18n.deleteConfirm ?? '').split('%s'));
   const atLimit = $derived(data.customCount >= data.customLimit);
 
   const blank = (): Warehouse => ({
@@ -100,6 +102,14 @@
     if (await mutate('kiriof_save_warehouse', { ...values, is_active: is_active ? '1' : '0' }, i18n.saved)) editorOpen = false;
   }
 
+  async function toggle(location: Warehouse, active: boolean): Promise<void> {
+    if (busy) return;
+    const previous = data;
+    // Show the new state at once; a failed request restores the saved one.
+    data = { ...data, locations: data.locations.map((row) => (row.id === location.id ? { ...row, is_active: active } : row)) };
+    if (!(await mutate('kiriof_toggle_warehouse', { id: String(location.id), is_active: active ? '1' : '0' }, i18n.saved))) data = previous;
+  }
+
   async function remove(): Promise<void> {
     if (!removing) return;
     if (await mutate('kiriof_delete_warehouse', { id: String(removing.id) }, i18n.deleted)) deleteOpen = false;
@@ -131,10 +141,16 @@
           <div class="flex flex-wrap items-center gap-2">
             <strong>{location.name}</strong>
             {#if location.is_default}<Badge tone="success">{i18n.primary}</Badge>{/if}
-            <Badge>{location.is_active ? i18n.active : i18n.inactive}</Badge>
           </div>
           <p class="m-0 text-sm text-muted-foreground">{region(location)}</p>
         </div>
+        {#if !location.is_default}
+          <Switch
+            accessibilityLabel={`${i18n.active}: ${location.name}`}
+            disabled={busy}
+            bind:checked={() => location.is_active, (active) => toggle(location, active)}
+          />
+        {/if}
         <ButtonGroup gap="none" accessibilityLabel={location.name}>
           {#if !location.is_default}
             <Button icon={Star} accessibilityLabel={i18n.setPrimary} interestFor={`${tip}-primary`} disabled={busy || !location.is_active} onclick={() => mutate('kiriof_set_primary_warehouse', { id: String(location.id) }, i18n.saved)} />
@@ -197,9 +213,6 @@
             draft.longitude = longitude;
           }}
         />
-        {#if draft.id && !draft.is_default}
-          <Checkbox label={i18n.active} bind:checked={draft.is_active} />
-        {/if}
       </div>
     {/key}
   {/if}
@@ -212,9 +225,12 @@
 </Modal>
 
 <Modal bind:open={deleteOpen} heading={i18n.deleteTitle} size="small">
-  {#if error}<Banner tone="critical">{error}</Banner>{/if}
-  <p>{i18n.deleteConfirm}</p>
-  <p><strong>{removing?.name}</strong></p>
+  <div class="grid gap-3">
+    {#if error}<Banner tone="critical">{error}</Banner>{/if}
+    <p class="m-0 text-sm text-foreground">
+      {deletePrompt[0]}<strong class="break-words">{removing?.name}</strong>{deletePrompt[1] ?? ''}
+    </p>
+  </div>
   {#snippet secondaryActions()}
     <Button disabled={busy} onclick={() => { deleteOpen = false; }}>{i18n.cancel}</Button>
   {/snippet}

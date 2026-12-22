@@ -36,6 +36,16 @@ final class WarehouseLocationServiceTest extends TestCase {
 		$this->assertFalse( $service->save( 0, self::LOCATION ) );
 	}
 
+	public function test_only_non_primary_locations_can_be_switched_off(): void {
+		$repository = $this->createMock( ShipmentLocationRepository::class );
+		$repository->method( 'getById' )->willReturnOnConsecutiveCalls( (object) array( 'is_default' => 1 ), (object) array( 'is_default' => 0 ) );
+		$repository->expects( $this->once() )->method( 'update' )->with( 2, array( 'is_active' => 0 ) )->willReturn( true );
+		$service = $this->service( $repository );
+
+		$this->assertFalse( $service->setActive( 1, false ) );
+		$this->assertTrue( $service->setActive( 2, false ) );
+	}
+
 	private function service( ShipmentLocationRepository $repository ): ShipmentLocationService {
 		return new ShipmentLocationService( $repository, $this->createStub( SettingRepository::class ) );
 	}

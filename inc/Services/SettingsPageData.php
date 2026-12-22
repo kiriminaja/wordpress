@@ -226,14 +226,14 @@ class SettingsPageData {
 				'setPrimary'        => __( 'Set Primary', 'kiriminaja-official' ),
 				'primary'           => __( 'Primary', 'kiriminaja-official' ),
 				'active'            => __( 'Active', 'kiriminaja-official' ),
-				'inactive'          => __( 'Inactive', 'kiriminaja-official' ),
 				'empty'             => __( 'No warehouses yet.', 'kiriminaja-official' ),
 				/* translators: 1: current custom location count, 2: custom location limit. */
 				'usage'             => __( '%1$d of %2$d custom shipment addresses used. The default origin is not counted.', 'kiriminaja-official' ),
 				'addTitle'          => __( 'Add warehouse', 'kiriminaja-official' ),
 				'editTitle'         => __( 'Edit warehouse', 'kiriminaja-official' ),
 				'deleteTitle'       => __( 'Delete warehouse', 'kiriminaja-official' ),
-				'deleteConfirm'     => __( 'Are you sure you want to delete this shipment location?', 'kiriminaja-official' ),
+				/* translators: %s: warehouse name. */
+				'deleteConfirm'     => __( 'Delete %s? This action cannot be undone.', 'kiriminaja-official' ),
 				'save'              => __( 'Save', 'kiriminaja-official' ),
 				'cancel'            => __( 'Cancel', 'kiriminaja-official' ),
 				'name'              => __( 'Sender Name', 'kiriminaja-official' ),
