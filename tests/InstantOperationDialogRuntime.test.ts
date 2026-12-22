@@ -33,7 +33,6 @@ async function buildBundle(): Promise<Buffer> {
     entrypoints: [join(directory, 'entry.ts')], outdir: directory, naming: 'runtime.js',
     target: 'browser', conditions: ['browser'],
     plugins: [{ name: 'production-svelte', setup(builder) {
-      builder.onResolve({ filter: /^@tabler\/icons-svelte$/ }, () => ({ path: join(root, 'node_modules/@tabler/icons-svelte/dist/tabler-icons-svelte.js') }));
       builder.onResolve({ filter: /^\$lib\// }, ({ path }) => {
         const base = join(root, 'src/lib', path.slice(5));
         const resolved = [`${base}.ts`, join(base, 'index.ts'), ...(base.endsWith('.js') ? [base.replace(/\.js$/, '.ts')] : [])].find(candidate => existsSync(candidate));

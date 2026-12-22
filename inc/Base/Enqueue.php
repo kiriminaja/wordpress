@@ -13,6 +13,8 @@ class Enqueue extends BaseInit{
         /** enqueue js & CSS */
         /* admin */
         add_action('admin_enqueue_scripts', array($this,'enqueueAdmin'));
+        // After every page style, matching the order the bundle would append them in.
+        add_action( 'admin_enqueue_scripts', array( $this, 'enqueue_workspace_chunk_styles' ), 100 );
         add_action( 'admin_head', array( $this, 'preload_workspace_modules' ) );
         add_action( 'admin_footer', array( $this, 'renderOrderPreviewTemplate' ) );
         add_filter( 'script_loader_tag', array( $this, 'filter_module_script_tag' ), 10, 3 );
@@ -71,21 +73,41 @@ class Enqueue extends BaseInit{
 		);
 	}
 
-	/** Preload only the current route and its static dependencies, never other pages. */
-	public function preload_workspace_modules(): void {
-		if ( ! wp_script_is( 'kiriof-admin-workspace', 'enqueued' ) ) {
-			return;
+	/**
+	 * Resolve the generated files behind the current admin page.
+	 *
+	 * @param string $type Either modules or styles.
+	 * @return string[]
+	 */
+	private function workspace_files( string $type ): array {
+		if ( ! wp_script_is( 'kiriof-admin-workspace', 'enqueued' ) && ! wp_script_is( 'kiriof-onboarding-progress', 'enqueued' ) ) {
+			return array();
 		}
 
 		// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Read-only asset routing.
 		$page = isset( $_GET['page'] ) ? sanitize_key( wp_unslash( $_GET['page'] ) ) : '';
 		// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Read-only asset routing.
-		$section = isset( $_GET['section'] ) ? sanitize_key( wp_unslash( $_GET['section'] ) ) : '';
-		$assets = new \KiriminAjaOfficial\Services\WorkspaceAssets();
-		$files  = $assets->modules( KIRIOF_DIR . 'assets/admin/dist/workspace-manifest.json', $page, $section );
-		foreach ( $files as $file ) {
+		$section  = isset( $_GET['section'] ) ? sanitize_key( wp_unslash( $_GET['section'] ) ) : '';
+		$assets   = new \KiriminAjaOfficial\Services\WorkspaceAssets();
+		$manifest = KIRIOF_DIR . 'assets/admin/dist/workspace-manifest.json';
+		return 'styles' === $type ? $assets->styles( $manifest, $page, $section ) : $assets->modules( $manifest, $page, $section );
+	}
+
+	/** Load the current route's chunk styles with the page instead of after the bundle runs. */
+	public function enqueue_workspace_chunk_styles(): void {
+		foreach ( $this->workspace_files( 'styles' ) as $file ) {
+			// The hash in the name is the version. A ?ver= would stop the bundle from recognising
+			// the stylesheet as loaded, and it would download it again.
+			wp_enqueue_style( 'kiriof-workspace-chunk-' . basename( $file, '.css' ), $this->plugin_url . 'assets/admin/dist/' . $file, array(), null );
+		}
+	}
+
+	/** Preload only the current route and its static dependencies, never other pages. */
+	public function preload_workspace_modules(): void {
+		foreach ( $this->workspace_files( 'modules' ) as $file ) {
 			$url = $this->plugin_url . 'assets/admin/dist/' . $file;
-			if ( 'kiriminaja-admin-workspace.js' === $file ) {
+			// Entries have fixed names and are enqueued with ?ver=; hashed chunks are not.
+			if ( ! str_starts_with( $file, 'assets/' ) ) {
 				$path = KIRIOF_DIR . 'assets/admin/dist/' . $file;
 				if ( file_exists( $path ) ) {
 					$url = add_query_arg( 'ver', (string) filemtime( $path ), $url );
@@ -731,7 +753,15 @@ class Enqueue extends BaseInit{
 
         if ( $needs_leaflet ) {
             wp_enqueue_style( 'kiriof-leaflet-style', $this->plugin_url . 'assets/lib/leaflet/leaflet.css', array(), '2.0.0-beta.5' );
-            wp_enqueue_script( 'kiriof-leaflet-script', $this->plugin_url . 'assets/lib/leaflet/leaflet.js', array(), '2.0.0-beta.5', true );
+            wp_register_script( 'kiriof-leaflet-script', $this->plugin_url . 'assets/lib/leaflet/leaflet.js', array(), '2.0.0-beta.5', true );
+        }
+
+        // Workspace pages load Leaflet when a map opens. Legacy scripts read window.L directly.
+        $section       = sanitize_key( (string) filter_input( INPUT_GET, 'section', FILTER_SANITIZE_SPECIAL_CHARS ) );
+        $is_workspace  = $is_plugin_page && ( 'kiriminaja-setting' !== $page || in_array( $section, \KiriminAjaOfficial\Services\WorkspaceAssets::SETTINGS_SECTIONS, true ) );
+        $eager_leaflet = $needs_leaflet && ! $is_workspace;
+        if ( $eager_leaflet ) {
+            wp_enqueue_script( 'kiriof-leaflet-script' );
         }
 
         $kiriof_script_dependencies = array( 'jquery', 'select2' );
@@ -741,12 +771,15 @@ class Enqueue extends BaseInit{
             wp_localize_script( 'kiriof-admin-maps', 'kiriofAdminMapsConfig', ( new \KiriminAjaOfficial\Services\GoogleMapsSettings() )->config() );
             $kiriof_script_dependencies[] = 'kiriof-admin-maps';
         }
-        if ( $needs_leaflet ) {
+        if ( $eager_leaflet ) {
             $kiriof_script_dependencies[] = 'kiriof-leaflet-script';
         }
 
         wp_enqueue_script( 'kiriof-script', $this->plugin_url . 'assets/admin/js/kj-admin-script.js', $kiriof_script_dependencies, KIRIOF_VERSION, true );
 		$this->enqueue_money_format_config( 'kiriof-script' );
+        if ( $needs_leaflet && $is_workspace ) {
+            wp_add_inline_script( 'kiriof-script', 'window.kiriofLeafletUrl = ' . wp_json_encode( $this->plugin_url . 'assets/lib/leaflet/leaflet.js?ver=2.0.0-beta.5', JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT ) . ';', 'before' );
+        }
         
         // Localize script to pass ajax URL and nonce
         wp_localize_script(
@@ -764,7 +797,7 @@ class Enqueue extends BaseInit{
             wp_enqueue_style( 'woocommerce_admin_styles' );
 			$workspace_script = KIRIOF_DIR . 'assets/admin/dist/kiriminaja-admin-workspace.js';
 			$this->enqueue_workspace_style();
-            $this->enqueue_workspace_script( $workspace_script, $needs_leaflet ? array( 'kiriof-leaflet-script' ) : array() );
+            $this->enqueue_workspace_script( $workspace_script );
         }
 
         /** Select 2 - use WooCommerce's bundled copy */
@@ -832,7 +865,7 @@ class Enqueue extends BaseInit{
         if ( 'kiriminaja-request-pickup' === $page ) {
 			$workspace_script = KIRIOF_DIR . 'assets/admin/dist/kiriminaja-admin-workspace.js';
 			$this->enqueue_workspace_style();
-			$this->enqueue_workspace_script( $workspace_script, $needs_leaflet ? array( 'kiriof-leaflet-script' ) : array() );
+			$this->enqueue_workspace_script( $workspace_script );
         }
 
    

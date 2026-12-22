@@ -6,7 +6,7 @@
   import { CircleAlert, TriangleAlert } from '@lucide/svelte';
   import { Modal, Banner, PinInput, ButtonGroup, Button, Section, Stack, Collapsible, Badge, Text } from '@yan-ad/woopify';
   import { onDestroy, untrack } from 'svelte';
-  import { IconArrowUp, IconArrowDown } from '@tabler/icons-svelte';
+  import { ArrowUp, ArrowDown } from '@lucide/svelte';
   import { qr } from '@svelte-put/qr/svg';
   import PaymentMethodSelector from '$lib/payments/PaymentMethodSelector.svelte';
   import ShipmentSummarySkeleton from '$lib/payments/ShipmentSummarySkeleton.svelte';
@@ -546,10 +546,10 @@
                 <dd
                   class={`m-0 flex items-center gap-1 tabular-nums ${summary.gap > 0 ? 'text-destructive' : 'text-success'}`}
                 >
-                  {kiriof_money_format(Math.abs(summary.gap))}{#if summary.gap > 0}<IconArrowUp
+                  {kiriof_money_format(Math.abs(summary.gap))}{#if summary.gap > 0}<ArrowUp
                       class="size-4"
                       aria-label={text('instantPriceIncrease')}
-                    />{:else}<IconArrowDown
+                    />{:else}<ArrowDown
                       class="size-4"
                       aria-label={text('instantPriceDecrease')}
                     />{/if}

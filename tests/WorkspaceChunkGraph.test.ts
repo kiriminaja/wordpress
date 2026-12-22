@@ -122,6 +122,43 @@ afterAll(() => {
   if (outputDirectory) rmSync(outputDirectory, { recursive: true, force: true });
 });
 
+test('no chunk imports an entry, which WordPress loads from a different ?ver= URL', () => {
+  const entries = new Set(Object.keys(manifest).filter((key) => manifest[key].isEntry));
+  expect(entries.has(entry)).toBe(true);
+  for (const [key, current] of Object.entries(manifest)) {
+    const imported = (current.imports ?? []).filter((dependency) => entries.has(dependency));
+    expect({ key, imported }).toEqual({ key, imported: [] });
+  }
+});
+
+test('only entry styles keep fixed names; chunk styles carry a content hash', () => {
+  const entryStyles = new Set(
+    Object.values(manifest).filter((current) => current.isEntry).flatMap((current) => [
+      ...(current.css ?? []),
+      ...(current.file.endsWith('.css') ? [current.file] : []),
+    ]),
+  );
+  expect([...entryStyles].filter((file) => !file.startsWith('assets/')).sort()).toEqual([
+    'kiriminaja-admin-workspace.css',
+    'kiriminaja-kiriof-component.css',
+    'kiriminaja-kiriof-var.css',
+    'kiriminaja-onboarding-progress.css',
+  ]);
+  const chunkStyles = Object.values(manifest)
+    .filter((current) => !current.isEntry)
+    .flatMap((current) => current.css ?? []);
+  expect(chunkStyles.length).toBeGreaterThan(0);
+  for (const file of chunkStyles) expect(file).toMatch(/^assets\/[\w-]+-[\w-]{8}\.css$/);
+});
+
+test('small islands load the Svelte runtime without the workspace shell', () => {
+  for (const island of ['src/entries/order-metabox.ts', 'src/entries/coupon-panels.ts']) {
+    const files = [...graph([island])].map((key) => chunk(key).file);
+    expect(files).toHaveLength(2);
+    expect(files.some((file) => file.startsWith('assets/svelte-'))).toBe(true);
+  }
+});
+
 test('onboarding defers step widgets and Google code outside its full static entry graph', () => {
   const initial = graph(['src/entries/onboarding-progress.ts']);
   const files = new Set([...initial].map((key) => chunk(key).file));
@@ -139,8 +176,7 @@ test('onboarding defers step widgets and Google code outside its full static ent
     0,
   );
   expect(gzipBytes).toBeLessThan(110_000);
-  // Native Section introduces one shared layout chunk; retain the byte budget.
-  expect(files.size).toBeLessThanOrEqual(27);
+  expect(files.size).toBeLessThanOrEqual(16);
 });
 
 describe('Settings production chunk graph', () => {
@@ -153,8 +189,7 @@ describe('Settings production chunk graph', () => {
     );
     // Measure the entire entry + route static closure, including persistent chrome.
     // Moving AppRoot to AdminLayout must not exempt its bytes from this budget.
-    // Updated native feedback/layout graph measured one additional shared request.
-    expect(files.size).toBeLessThanOrEqual(28);
+    expect(files.size).toBeLessThanOrEqual(12);
     expect(bytes).toBeLessThan(81_500);
   });
 
@@ -216,7 +251,7 @@ for (const route of routes) {
         0,
       );
       expect(files.size).toBeGreaterThan(0);
-      expect(files.size).toBeLessThanOrEqual(40);
+      expect(files.size).toBeLessThanOrEqual(18);
       expect(gzipBytes).toBeLessThan(route.gzipBudget);
     });
 

@@ -35,5 +35,5 @@ Native WooCommerce settings fields, product editor controls, checkout UI, and Wo
 - JSON bootstrap payloads are emitted as non-executable `application/json` blocks.
 - Svelte calls existing AJAX endpoints; it does not duplicate domain logic.
 - New interactive primitives wrap Bits UI under `src/lib/ui/`.
-- Icons come from individual `@tabler/icons-svelte` imports.
+- Icons come from individual `@lucide/svelte` imports.
 - Generated files under `assets/admin/dist/` are ignored by Git and built by `make frontend` / `make zip`.

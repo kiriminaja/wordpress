@@ -9,7 +9,7 @@
     } from "@yan-ad/woopify";
     import { RefreshCw as WoopifyRefresh, CircleAlert } from "@lucide/svelte";
     import { onDestroy, onMount } from "svelte";
-    import { IconLoader2 } from "@tabler/icons-svelte";
+    import { LoaderCircle } from "@lucide/svelte";
     import CourierServicePicker from "$lib/couriers/CourierServicePicker.svelte";
     import {
         initializeSelection,
@@ -187,7 +187,7 @@
                     role="status"
                     aria-live="polite"
                 >
-                    <IconLoader2
+                    <LoaderCircle
                         class="h-6 w-6 animate-spin text-primary"
                         aria-hidden="true"
                     />

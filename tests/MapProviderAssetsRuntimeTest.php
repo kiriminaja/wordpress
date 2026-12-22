@@ -45,4 +45,22 @@ final class MapProviderAssetsRuntimeTest extends TestCase {
 		}
 		self::assertSame( $expected, $actual );
 	}
+
+	public function test_workspace_pages_defer_leaflet_and_legacy_screens_keep_it_ready(): void {
+		$cases = array(
+			'transactions'     => array( array( 'page' => 'kiriminaja-transaction' ), false ),
+			'detail'           => array( array( 'page' => 'kiriminaja-transaction-detail' ), false ),
+			'warehouse'        => array( array( 'page' => 'kiriminaja-setting', 'section' => 'warehouse' ), false ),
+			'legacy settings'  => array( array( 'page' => 'kiriminaja-setting', 'section' => 'other' ), true ),
+			'general settings' => array( array( 'screen' => 'woocommerce_page_wc-settings', 'tab' => 'general' ), true ),
+		);
+		foreach ( $cases as $name => list( $input, $eager ) ) {
+			$context = json_encode( $input + array( 'context' => 'admin', 'key' => '' ), JSON_THROW_ON_ERROR );
+			$output  = shell_exec( escapeshellarg( PHP_BINARY ) . ' ' . escapeshellarg( PLUGIN_DIR . '/tests/fixtures/map-provider-assets-runtime.php' ) . ' ' . escapeshellarg( $context ) );
+			$result  = json_decode( (string) $output, true, 512, JSON_THROW_ON_ERROR );
+			self::assertSame( $eager, in_array( 'kiriof-leaflet-script', $result['enqueued_scripts'], true ), $name );
+			self::assertSame( $eager, in_array( 'kiriof-leaflet-script', $result['scripts']['kiriof-script']['deps'], true ), $name );
+			self::assertSame( ! $eager, str_contains( implode( '', $result['inline'] ), 'window.kiriofLeafletUrl = "https:\/\/shop.example\/plugin\/assets\/lib\/leaflet\/leaflet.js' ), $name );
+		}
+	}
 }

@@ -20,13 +20,6 @@ async function buildBundle(): Promise<Buffer> {
   const put = (name: string, source: string) => writeFileSync(join(directory, name), source);
   put('Empty.svelte', '<script>let {open = $bindable(false), action = $bindable(null), mode, orderIds} = $props();</script>{#if open || action || mode}<output data-dialog-boundary>{JSON.stringify({open, action, mode, orderIds})}</output>{/if}');
   put('Boundary.svelte', '<script>let {children} = $props();</script>{@render children?.()}');
-  put('Icon.svelte', '<script>let props = $props();</script><svg aria-hidden="true" {...props}></svg>');
-  const iconNames = new Set<string>();
-  for (const file of readdirSync(join(root, 'src'), { recursive: true })) {
-    if (typeof file !== 'string' || !/\.(svelte|ts)$/.test(file)) continue;
-    for (const name of readFileSync(join(root, 'src', file), 'utf8').match(/\bIcon[A-Z]\w*/g) ?? []) iconNames.add(name);
-  }
-  put('icons.ts', `export {${[...iconNames].map((name) => `default as ${name}`).join(',')}} from './Icon.svelte';`);
   put('Host.svelte', `<script>
     import { AppRoot } from '@yan-ad/woopify';
     import Route from '${join(root, 'src/lib/transactions/TransactionsApp.svelte')}';
@@ -37,7 +30,6 @@ async function buildBundle(): Promise<Buffer> {
   put('entry.ts', `export {mount, unmount, flushSync} from 'svelte'; export {default as App} from './Host.svelte';`);
   const build = await Bun.build({ entrypoints: [join(directory, 'entry.ts')], outdir: directory, naming: 'runtime.js', target: 'browser', conditions: ['browser'], plugins: [{ name: 'transaction-print-production-runtime', setup(builder) {
     builder.onResolve({ filter: /(?:PrintPreviewDialog|InstantProcessDialog|RequestPickupDialog|TransactionActionDialogs|InstantOperationDialog)\.svelte$/ }, () => ({ path: join(directory, 'Empty.svelte') }));
-    builder.onResolve({ filter: /^@tabler\/icons-svelte$/ }, () => ({ path: join(directory, 'icons.ts') }));
     builder.onResolve({ filter: /^\$lib\// }, ({ path }) => {
       const base = join(root, 'src/lib', path.slice(5));
       const candidates = [base, base.replace(/\.js$/, '.ts'), `${base}.ts`, join(base, 'index.ts')];

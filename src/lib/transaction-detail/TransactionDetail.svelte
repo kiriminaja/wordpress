@@ -48,10 +48,10 @@
     } from "@yan-ad/woopify";
     import { onMount } from "svelte";
     import {
-        IconBox,
-        IconCircleCheck,
-        IconExternalLink,
-    } from "@tabler/icons-svelte";
+        Box as BoxIcon,
+        CircleCheck,
+        ExternalLink,
+    } from "@lucide/svelte";
     import { normalizeBadgeTone } from "$lib/admin-list/badge-tone";
     import DeferredDialog from "$lib/ui/DeferredDialog.svelte";
     import type {
@@ -508,7 +508,7 @@
                                         <span
                                             class="!grid size-10 shrink-0 place-items-center rounded-md bg-muted text-muted-foreground"
                                         >
-                                            <IconBox />
+                                            <BoxIcon />
                                         </span>
                                         <span
                                             class="!grid min-w-0 flex-1 gap-0.5"
@@ -540,7 +540,7 @@
                                 class="!flex !items-center !justify-between gap-3 rounded-lg border border-border p-3 text-sm"
                             >
                                 <span class="!flex min-w-0 items-center gap-2">
-                                    <IconExternalLink
+                                    <ExternalLink
                                         class="size-4 shrink-0 text-muted-foreground"
                                     /><strong class="truncate text-foreground">
                                         {transaction.orderNumber}
@@ -852,7 +852,7 @@
                                             <span
                                                 class="relative z-10 !grid size-5 place-items-center rounded-full bg-primary/10 text-primary"
                                             >
-                                                <IconCircleCheck />
+                                                <CircleCheck />
                                             </span>
                                             <div class="!grid gap-1">
                                                 <strong

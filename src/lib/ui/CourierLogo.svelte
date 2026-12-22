@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { IconTruck } from '@tabler/icons-svelte';
+  import { Truck } from '@lucide/svelte';
   import { courierImage } from '$lib/transactions/courier-images';
   import { cn } from '$lib/utils';
 
@@ -34,6 +34,6 @@
     )}
     aria-label={name || code}
   >
-    <IconTruck class="size-5" aria-hidden="true" />
+    <Truck class="size-5" aria-hidden="true" />
   </span>
 {/if}

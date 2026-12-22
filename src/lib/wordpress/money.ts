@@ -11,6 +11,22 @@ declare global {
   }
 }
 
+// Building a formatter costs far more than using it, and a list formats several amounts per row.
+const formatters = new Map<number, Intl.NumberFormat>();
+
+function decimalFormatter(decimals: number): Intl.NumberFormat {
+  let formatter = formatters.get(decimals);
+  if (!formatter) {
+    formatter = new Intl.NumberFormat('en-US', {
+      useGrouping: true,
+      minimumFractionDigits: decimals,
+      maximumFractionDigits: decimals,
+    });
+    formatters.set(decimals, formatter);
+  }
+  return formatter;
+}
+
 /** Format raw IDR amounts without currency conversion or locale-dependent separators. */
 export function kiriof_money_format(
   value: number | string | null | undefined,
@@ -40,11 +56,7 @@ export function kiriof_money_format(
 
   // Decimal formatting uses Intl's default half-expand rounding (half-up on the
   // absolute amount), not binary toFixed/Math.round or Intl currency formatting.
-  const parts = new Intl.NumberFormat('en-US', {
-    useGrouping: true,
-    minimumFractionDigits: decimals,
-    maximumFractionDigits: decimals,
-  }).formatToParts(Math.abs(amount));
+  const parts = decimalFormatter(decimals).formatToParts(Math.abs(amount));
   const nonzero = parts.some(
     (part) => (part.type === 'integer' || part.type === 'fraction') && /[1-9]/.test(part.value),
   );

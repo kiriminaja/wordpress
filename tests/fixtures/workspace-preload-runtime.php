@@ -21,7 +21,17 @@ function add_query_arg( $key, $value, $url ) {
 	return $url . '?' . rawurlencode( $key ) . '=' . rawurlencode( $value );
 }
 
+function wp_enqueue_style( $handle, $src, $deps, $version ) {
+	$GLOBALS['styles'][] = compact( 'handle', 'src', 'version' );
+}
+
 $_GET = array( 'page' => $argv[1], 'section' => $argv[3] ?? '' );
 $enqueue = ( new ReflectionClass( \KiriminAjaOfficial\Base\Enqueue::class ) )->newInstanceWithoutConstructor();
 $enqueue->plugin_url = 'https://fixture.test/shop/wp-content/plugins/kiriminaja-official/';
+if ( 'styles' === ( $argv[4] ?? '' ) ) {
+	$GLOBALS['styles'] = array();
+	$enqueue->enqueue_workspace_chunk_styles();
+	echo json_encode( $GLOBALS['styles'], JSON_THROW_ON_ERROR );
+	return;
+}
 $enqueue->preload_workspace_modules();

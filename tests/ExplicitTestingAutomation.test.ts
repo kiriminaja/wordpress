@@ -1,5 +1,5 @@
 import { afterEach, expect, test } from 'bun:test';
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
@@ -59,6 +59,33 @@ test('packaging builds both asset bundles without running validation', () => {
     /frontend:check|test-cache|vendor\/bin\/paratest|bun test|check-php-literal-escapes/,
   );
   expect(result.stdout).toContain('--exclude=tests/');
+});
+
+test('packaging leaves out hidden folders, such as agent worktrees, and build configuration', () => {
+  const plan = spawnSync('make', ['-n', 'zip'], { cwd: projectRoot, encoding: 'utf8' }).stdout;
+  const excludes = plan.match(/^rsync -a (.*) \.\/ \S+$/m)?.[1]?.split(/\s+/) ?? [];
+  expect(excludes.length).toBeGreaterThan(0);
+  const root = mkdtempSync(path.join(tmpdir(), 'kiriof-package-'));
+  roots.push(root);
+  for (const file of [
+    '.claude/worktrees/copy/vendor/package/index.php',
+    '.claude/worktrees/copy/kiriminaja.php',
+    '.env.local',
+    '.oxlintrc.json',
+    'lang/.gitignore',
+    'lang/plugin.pot',
+    'vite.config.ts',
+    'vite.leaflet.config.ts',
+    'inc/Init.php',
+    'kiriminaja.php',
+  ]) {
+    mkdirSync(path.dirname(path.join(root, 'source', file)), { recursive: true });
+    writeFileSync(path.join(root, 'source', file), '');
+  }
+  const result = spawnSync('rsync', ['-a', ...excludes, 'source/', 'package/'], { cwd: root });
+  expect(result.status).toBe(0);
+  const packaged = readdirSync(path.join(root, 'package'), { recursive: true }) as string[];
+  expect(packaged.sort()).toEqual(['inc', 'inc/Init.php', 'kiriminaja.php', 'lang', 'lang/plugin.pot']);
 });
 
 test('manual suites and explicit PR validation remain available', () => {

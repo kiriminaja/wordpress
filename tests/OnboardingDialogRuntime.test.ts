@@ -97,9 +97,6 @@ async function buildBundle() {
       {
         name: 'onboarding-dialog-production',
         setup(builder) {
-          builder.onResolve({ filter: /^@tabler\/icons-svelte$/ }, () => ({
-            path: join(root, 'node_modules/@tabler/icons-svelte/dist/tabler-icons-svelte.js'),
-          }));
           builder.onResolve({ filter: /^\$lib\// }, ({ path }) => {
             const base = join(root, 'src/lib', path.slice(5));
             const found = [

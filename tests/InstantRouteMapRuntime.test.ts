@@ -124,7 +124,7 @@ async function fixture(data: any = illustration, missingLeaflet = false, config?
     failSetup?.('mounted', directory);
     await settle();
     failSetup?.('settled', directory);
-    return { window, target, maps, lines, markers, layers, observers, timers, settle, destroy,
+    return { window, L, target, maps, lines, markers, layers, observers, timers, settle, destroy,
       requests: () => requests,
       change: async (value: any) => { host.change(value); await settle(); },
       changeConfig: async (value: any) => { host.changeConfig(value); await settle(); },
@@ -332,10 +332,12 @@ test('late Google loader completion after disposal creates no stale route map or
   }
 });
 
-const markerPaths = {
-  origin: ['M3 21v-13l9 -4l9 4v13', 'M13 13h4v8h-10v-6h6', 'M13 21v-9a1 1 0 0 0 -1 -1h-2a1 1 0 0 0 -1 1v3'],
-  destination: ['M9 11a3 3 0 1 0 6 0a3 3 0 0 0 -6 0', 'M17.657 16.657l-4.243 4.243a2 2 0 0 1 -2.827 0l-4.244 -4.243a8 8 0 1 1 11.314 0'],
+// The markers must stay identical to the icons the rest of the admin uses.
+const lucideShapes = (name: string) => {
+  const source = readFileSync(resolve(import.meta.dir, `../node_modules/@lucide/svelte/dist/icons/${name}.svelte`), 'utf8');
+  return JSON.parse(source.match(/__iconData = (\{.*\});/)![1]).node;
 };
+const markerShapes = { origin: lucideShapes('warehouse'), destination: lucideShapes('map-pin') };
 function assertMarker(node: any, kind: 'origin' | 'destination', label: string) {
   expect(node.style.width).toBe('32px'); expect(node.style.height).toBe('32px');
   expect(node.getAttribute('role')).toBe('img'); expect(node.getAttribute('aria-label')).toBe(label); expect(node.title).toBe(label);
@@ -347,8 +349,8 @@ function assertMarker(node: any, kind: 'origin' | 'destination', label: string) 
   expect(svg.getAttribute('width')).toBe('16'); expect(svg.getAttribute('height')).toBe('16');
   expect(svg.getAttribute('viewBox')).toBe('0 0 24 24'); expect(svg.getAttribute('aria-hidden')).toBe('true');
   expect(svg.getAttribute('focusable')).toBe('false');
-  expect(svg.getAttribute('data-icon')).toBe(kind === 'origin' ? 'building-warehouse' : 'map-pin');
-  expect([...svg.querySelectorAll('path')].map((path: any) => path.getAttribute('d'))).toEqual(markerPaths[kind]);
+  expect(svg.getAttribute('data-icon')).toBe(kind === 'origin' ? 'warehouse' : 'map-pin');
+  expect([...svg.children].map((shape: any) => [shape.tagName.toLowerCase(), Object.fromEntries([...shape.attributes].map((attribute: any) => [attribute.name, attribute.value]))])).toEqual(markerShapes[kind]);
 }
 
 const nearby = { origin: { latitude: 0, longitude: 0 }, destination: { latitude: 0.00001, longitude: 0.00001 }, points: [], mode: 'illustration' as const };
@@ -488,4 +490,48 @@ test('fresh map fixtures own their DOM and map resources independently', async (
 
 test('map bundle compiles at most once per suite', () => {
   expect(bundleBuildCount).toBe(bundlePromise ? 1 : 0);
+});
+
+/** Provide the packaged URL before mounting and hold its script instead of downloading it. */
+async function deferredLeaflet() {
+  const scripts: any[] = [];
+  const h = await fixture(illustration, true, undefined, undefined, (stage) => {
+    if (stage !== 'imported') return;
+    (window as any).kiriofLeafletUrl = 'https://shop.test/leaflet.js?ver=1';
+    (document.head as any).append = (node: any) => { scripts.push(node); };
+  });
+  return { h, scripts };
+}
+
+test('Leaflet is requested once, only when a map mounts, and draws after it loads', async () => {
+  const { h, scripts } = await deferredLeaflet();
+  try {
+    expect(scripts.map((script) => script.src)).toEqual(['https://shop.test/leaflet.js?ver=1']);
+    expect(h.maps).toHaveLength(0);
+    expect(h.target.querySelector('[role="status"]')).toBeNull();
+    (h.window as any).L = h.L;
+    scripts[0].onload();
+    await h.settle();
+    expect(h.maps).toHaveLength(1);
+    expect(h.target.querySelector('[role="status"]')).toBeNull();
+  } finally { await h.cleanup(); }
+});
+
+test('a failed Leaflet download reports the map error and leaving early never draws', async () => {
+  const failed = await deferredLeaflet();
+  try {
+    failed.scripts[0].onerror();
+    await failed.h.settle();
+    expect(failed.h.maps).toHaveLength(0);
+    expect(failed.h.target.querySelector('[role="status"]')).not.toBeNull();
+  } finally { await failed.h.cleanup(); }
+
+  const left = await deferredLeaflet();
+  try {
+    await left.h.destroy();
+    (left.h.window as any).L = left.h.L;
+    left.scripts[0].onload();
+    await left.h.settle();
+    expect(left.h.maps).toHaveLength(0);
+  } finally { await left.h.cleanup(); }
 });

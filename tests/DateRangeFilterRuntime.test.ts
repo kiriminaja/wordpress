@@ -16,13 +16,10 @@ async function buildBundle(): Promise<Buffer> {
   const put = (name: string, source: string) => writeFileSync(join(directory, name), source);
   // Only icon decoration and deferred module transport are replaced. Native
   // Woopify DateField validation, bindings, buttons and popovers stay real.
-  put('Icon.svelte', `<script>let props = $props();</script><svg aria-hidden="true" {...props}></svg>`);
-  put('icons.ts', `export {default as IconCalendar, default as IconChevronDown, default as IconLoader2} from './Icon.svelte';`);
   put('panel-load.ts', `let next; export let panelLoadCount = 0; export function delayPanel(){let resolve, reject; next = new Promise((yes, no) => {resolve = yes; reject = no}); return {resolve, reject};} export function loadPanel(loader){panelLoadCount++; const gate = next ?? Promise.resolve(); next = undefined; return gate.then(loader);}`);
   put('Host.svelte', `<script>import Production from '${join(root, 'src/lib/ui/DateRangeFilter.svelte')}'; let {props} = $props(); let current = $state(props); export function update(next){current = {...current, ...next};}</script><Production {...current} />`);
   put('entry.ts', `export {mount, unmount, flushSync} from 'svelte'; export {default as Host} from './Host.svelte'; export {delayPanel, panelLoadCount} from './panel-load.ts';`);
   const build = await Bun.build({ entrypoints: [join(directory, 'entry.ts')], outdir: directory, naming: 'runtime.js', target: 'browser', conditions: ['browser'], plugins: [{ name: 'date-range-svelte-runtime', setup(builder) {
-    builder.onResolve({ filter: /^@tabler\/icons-svelte$/ }, () => ({ path: join(directory, 'icons.ts') }));
     builder.onResolve({ filter: /^\$lib\/utils(?:\.js)?$/ }, () => ({ path: join(root, 'src/lib/utils.ts') }));
     builder.onResolve({ filter: /^svelte$/ }, () => ({ path: join(root, 'node_modules/svelte/src/index-client.js') }));
     builder.onLoad({ filter: /\.svelte\.[jt]s$/ }, ({ path }) => ({ contents: compileModule(path.endsWith('.ts') ? new Bun.Transpiler({ loader: 'ts' }).transformSync(readFileSync(path, 'utf8')) : readFileSync(path, 'utf8'), { filename: path, generate: 'client' }).js.code, loader: 'js' }));
