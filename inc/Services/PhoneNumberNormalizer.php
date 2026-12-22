@@ -31,4 +31,21 @@ final class PhoneNumberNormalizer {
         }
         return 1 === preg_match( '/\A(?:08|62)[0-9]+\z/', $digits ) ? $digits : '';
     }
+
+    /** Canonical +62 form for stored sender numbers, or '' when it is not an Indonesian number. */
+    public static function to_e164( $value ): string {
+        if ( ! is_string( $value ) ) {
+            return '';
+        }
+        $value = trim( $value );
+        if ( str_starts_with( $value, '8' ) ) {
+            $value = '0' . $value;
+        }
+        $digits = self::normalize( $value );
+        if ( str_starts_with( $digits, '0' ) ) {
+            $digits = '62' . substr( $digits, 1 );
+        }
+        $digits = preg_replace( '/\A620/', '62', $digits );
+        return 1 === preg_match( '/\A62[1-9][0-9]{6,11}\z/', $digits ) ? '+' . $digits : '';
+    }
 }

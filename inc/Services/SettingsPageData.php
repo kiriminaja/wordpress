@@ -252,6 +252,7 @@ class SettingsPageData {
 				'myLocation'        => __( 'My Location', 'kiriminaja-official' ),
 				'mapUnavailable'    => __( 'Map unavailable', 'kiriminaja-official' ),
 				'locationFailed'    => __( 'Your location is unavailable.', 'kiriminaja-official' ),
+				'invalidPhone'      => __( 'Enter a valid Indonesian phone number, for example +6281234567890.', 'kiriminaja-official' ),
 				'required'          => __( 'Complete all required fields and place the pin.', 'kiriminaja-official' ),
 				'saved'             => __( 'Warehouse saved.', 'kiriminaja-official' ),
 				'deleted'           => __( 'Warehouse deleted.', 'kiriminaja-official' ),

@@ -286,6 +286,9 @@ class ShipmentLocationService
      */
     public function save(int $id, array $data): bool
     {
+        // An unreadable number becomes empty and fails validation below.
+        $data['phone'] = PhoneNumberNormalizer::to_e164((string) ($data['phone'] ?? ''));
+
         if (0 < $id) {
             $existing = $this->repository->getById($id);
             if (! $existing) {

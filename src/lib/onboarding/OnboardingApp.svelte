@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { toE164 } from '../phone';
   import { RefreshCw as WoopifyRefresh } from '@lucide/svelte';
   import { LocateFixed as WoopifyCurrentLocation } from '@lucide/svelte';
   import { ChevronRight as WoopifyChevronRight } from '@lucide/svelte';
@@ -772,6 +773,7 @@
                   id="origin-phone"
                   label={bootstrap.address.i18n.senderPhone}
                   bind:value={address.origin_phone}
+                  onblur={() => { address.origin_phone = toE164(address.origin_phone) || address.origin_phone; }}
                 />
               </div>
 

@@ -60,9 +60,9 @@
   <div class="relative isolate overflow-hidden rounded-lg border border-border">
     <div bind:this={node} class="h-56 w-full" role="region" aria-label={label}></div>
     <MapPin class="pointer-events-none absolute left-1/2 top-1/2 z-[1000] size-8 -translate-x-1/2 -translate-y-full text-primary" aria-hidden="true" />
+    <div class="absolute right-2 top-2 z-[1000] rounded-full bg-card shadow-md">
+      <Button icon={LocateFixed} accessibilityLabel={locateLabel} disabled={!session} onclick={() => session?.locate()} />
+    </div>
   </div>
-  <div class="flex flex-wrap items-center justify-between gap-2">
-    <Button icon={LocateFixed} disabled={!session} onclick={() => session?.locate()}>{locateLabel}</Button>
-    <span class="text-xs tabular-nums text-muted-foreground">{latitude && longitude ? `${latitude}, ${longitude}` : ''}</span>
-  </div>
+  {#if latitude && longitude}<span class="text-right text-xs tabular-nums text-muted-foreground">{latitude}, {longitude}</span>{/if}
 </div>

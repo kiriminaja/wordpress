@@ -2,6 +2,7 @@
   import { Badge, Banner, Button, ButtonGroup, Checkbox, Divider, Modal, Page, Section, TextArea, TextField, Tooltip, useToast } from '@yan-ad/woopify';
   import { MapPin, Pencil, Plus, Star, Trash2 } from '@lucide/svelte';
   import { onDestroy, untrack } from 'svelte';
+  import { toE164 } from '../phone';
   import SubdistrictCombobox from '../onboarding/SubdistrictCombobox.svelte';
   import { postWordPressAction, postWordPressRawAction } from '../wordpress/ajax';
   import LocationMap from './LocationMap.svelte';
@@ -33,7 +34,7 @@
   });
 
   function open(location: Warehouse = blank()): void {
-    draft = { ...location };
+    draft = { ...location, phone: toE164(location.phone) || location.phone };
     areas = [];
     error = '';
     editorKey += 1;
@@ -88,6 +89,12 @@
       error = i18n.required;
       return;
     }
+    const phone = toE164(draft.phone);
+    if (!phone) {
+      error = i18n.invalidPhone;
+      return;
+    }
+    draft.phone = phone;
     const { is_default: _, is_active, ...fields } = draft;
     const values = Object.fromEntries(Object.entries(fields).map(([key, value]) => [key, String(value)]));
     if (await mutate('kiriof_save_warehouse', { ...values, is_active: is_active ? '1' : '0' }, i18n.saved)) editorOpen = false;
@@ -109,13 +116,15 @@
     <Button variant="primary" icon={Plus} disabled={busy || atLimit} onclick={() => open()}>{i18n.add}</Button>
   {/snippet}
   {#if error && !editorOpen && !deleteOpen}<Banner tone="critical">{error}</Banner>{/if}
-  <Section accessibilityLabel={bootstrap.toolbar.title}>
-    <p class="m-0 text-sm text-muted-foreground">
+  <div class="mb-3">
+    <Banner tone={atLimit ? 'warning' : 'info'}>
       {i18n.usage.replace('%1$d', String(data.customCount)).replace('%2$d', String(data.customLimit))}
-    </p>
-    {#each data.locations as location (location.id)}
+    </Banner>
+  </div>
+  <Section accessibilityLabel={bootstrap.toolbar.title}>
+    {#each data.locations as location, index (location.id)}
       {@const tip = `${uid}-${location.id}`}
-      <Divider />
+      {#if index > 0}<Divider />{/if}
       <article class="flex flex-wrap items-center gap-3 py-2">
         <MapPin class="size-5 text-muted-foreground" aria-hidden="true" />
         <div class="min-w-0 flex-1">
@@ -154,7 +163,7 @@
         {#if error}<Banner tone="critical">{error}</Banner>{/if}
         <div class="grid gap-3 sm:grid-cols-2">
           <TextField id="warehouse-name" label={i18n.name} maxLength={40} bind:value={draft.name} />
-          <TextField id="warehouse-phone" label={i18n.phone} bind:value={draft.phone} />
+          <TextField id="warehouse-phone" label={i18n.phone} bind:value={draft.phone} onblur={() => { if (draft) draft.phone = toE164(draft.phone) || draft.phone; }} />
         </div>
         <TextArea id="warehouse-address" label={i18n.address} rows={3} bind:value={draft.address} />
         <TextField id="warehouse-address-2" label={i18n.address2} bind:value={draft.address_2} />

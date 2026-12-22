@@ -20,7 +20,7 @@ final class WarehouseLocationServiceTest extends TestCase {
 		$repository->method( 'getById' )->willReturn( (object) array( 'is_default' => 1 ) );
 		$repository->method( 'ensureDefaultExists' )->willReturn( true );
 		$repository->expects( $this->once() )->method( 'update' )
-			->with( 7, $this->callback( static fn ( array $data ): bool => 1 === $data['is_active'] && 1 === $data['is_default'] ) )
+			->with( 7, $this->callback( static fn ( array $data ): bool => 1 === $data['is_active'] && 1 === $data['is_default'] && '+6281234567890' === $data['phone'] ) )
 			->willReturn( true );
 
 		$this->assertTrue( $this->service( $repository )->save( 7, self::LOCATION ) );
