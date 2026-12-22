@@ -33,6 +33,7 @@
     type SelectionState,
   } from '$lib/couriers/selection';
   import DeferredStep from './DeferredStep.svelte';
+  import CompletionCelebration from './CompletionCelebration.svelte';
 
   import { IconExternalLink } from '@tabler/icons-svelte';
   import type { OnboardingBootstrap, OnboardingCourier, OnboardingStep } from './types';
@@ -487,6 +488,26 @@
     }
   }
 
+  function close(): void {
+    if (onfinish) onfinish();
+    else window.location.assign(bootstrap.dashboardUrl || 'admin.php?page=kiriminaja-transaction');
+  }
+
+  // The finished dialog closes itself, unless there is a warning left to read.
+  const autoClose = $derived(current === 'complete' && !shippingWarning);
+  let countdown = $state(0);
+  $effect(() => {
+    if (!active || !autoClose) return;
+    countdown = 5;
+    const timer = setInterval(() => {
+      countdown -= 1;
+      if (countdown > 0) return;
+      clearInterval(timer);
+      close();
+    }, 1000);
+    return () => clearInterval(timer);
+  });
+
   function disposeMap(): void {
     mapGeneration++;
     mapReady = false;
@@ -645,11 +666,25 @@
 
 <div class="kiriof-onboarding-app w-full min-w-0">
   <div class="w-full min-w-0">
+    {#if current === 'complete'}
+      <CompletionCelebration
+        title={stepTitle}
+        description={stepDescription}
+      />
+      {#if shippingWarning}
+        <Banner tone="warning" icon={CircleAlert}>
+          {shippingWarning}
+          <a href={bootstrap.shipping.settingsUrl || bootstrap.shippingUrl} target="_blank" rel="noopener noreferrer" class="text-primary hover:underline">
+            {bootstrap.shipping.i18n.openSettings}
+          </a>
+        </Banner>
+      {/if}
+    {:else}
     <Section heading={stepTitle} subheading={stepDescription}>
       {#snippet supplemental()}
         <span class="flex items-center gap-2" role="status">
           {#if current === 'products'}<Badge>{bootstrap.i18n.optionalLabel || 'Optional'}</Badge>{/if}
-          {#if current !== 'complete'}<Badge>{(bootstrap.i18n.stepProgress || '%1$d of %2$d').replace('%1$d', String(currentIndex + 1)).replace('%2$d', String(tasks.length))}</Badge>{/if}</span>
+          <Badge>{(bootstrap.i18n.stepProgress || '%1$d of %2$d').replace('%1$d', String(currentIndex + 1)).replace('%2$d', String(tasks.length))}</Badge></span>
       {/snippet}
       {#snippet graphic()}
         <Icon>
@@ -659,10 +694,8 @@
             <MapPin />
           {:else if current === 'products'}
             <Package />
-          {:else if current === 'couriers'}
-            <Truck />
           {:else}
-            <CircleCheck />
+            <Truck />
           {/if}
         </Icon>
       {/snippet}
@@ -861,13 +894,6 @@
               {/snippet}
             </DeferredStep>
           {/if}
-        {:else if current === 'complete' && shippingWarning}
-          <Banner tone="warning" icon={CircleAlert}>
-            {shippingWarning}
-            <a href={bootstrap.shipping.settingsUrl || bootstrap.shippingUrl} target="_blank" rel="noopener noreferrer" class="text-primary hover:underline">
-              {bootstrap.shipping.i18n.openSettings}
-            </a>
-          </Banner>
         {:else if current === 'products' && products}
           <div class="flex flex-col gap-4">
             <p class="m-0 text-sm text-muted-foreground" role="status">
@@ -884,6 +910,7 @@
       </div>
 
     </Section>
+    {/if}
     {#if !embedded}
       <div class="mt-4 flex flex-wrap justify-end gap-2">{@render navigationActions()}</div>
     {/if}
@@ -945,7 +972,7 @@
             href={onfinish ? undefined : bootstrap.dashboardUrl || 'admin.php?page=kiriminaja-transaction'}
             variant="primary"
           >
-            {bootstrap.i18n.dashboard || 'Go to KiriminAja'}
+            {bootstrap.i18n.dashboard || 'Go to KiriminAja'}{autoClose && countdown > 0 ? ` (${countdown})` : ''}
           </Button>
         {/if}
       {/snippet}

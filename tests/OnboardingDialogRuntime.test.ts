@@ -372,7 +372,7 @@ describe('onboarding dialog (compiled production components)', () => {
     const h = await fixture(data, true);
     try {
       const before = h.window.location.href;
-      const finish = h.button(data.i18n.dashboard!);
+      const finish = h.button(`${data.i18n.dashboard} (5)`);
       expect(finish.tagName).toBe('BUTTON');
       expect(finish.hasAttribute('href')).toBe(false);
       expect(h.target.querySelector(`a[href="${data.dashboardUrl}"]`)).toBeNull();
@@ -393,12 +393,42 @@ describe('onboarding dialog (compiled production components)', () => {
     try {
       const before = h.window.location.href;
       await h.open();
-      h.button(data.i18n.dashboard!).click();
+      h.button(`${data.i18n.dashboard} (5)`).click();
       await h.settle();
       expect(h.dialog()).toBeNull();
       expect(h.window.location.href).toBe(before);
       expect(h.requests).toHaveLength(0);
     } finally { await h.cleanup(); }
+  });
+
+  test('the finished dialog counts down and closes itself once', async () => {
+    const data = bootstrap();
+    data.initialStep = 'complete';
+    const realSetInterval = globalThis.setInterval;
+    const ticks: (() => void)[] = [];
+    globalThis.setInterval = ((handler: () => void, delay?: number) => {
+      if (delay !== 1000) return realSetInterval(handler, delay);
+      ticks.push(handler);
+      return 0;
+    }) as unknown as typeof setInterval;
+    const h = await fixture(data);
+    try {
+      await h.open();
+      expect(h.dialog()!.textContent).not.toContain('Achievement unlocked');
+      expect(ticks).toHaveLength(1);
+      for (let remaining = 4; remaining > 0; remaining--) {
+        ticks[0]!();
+        await h.settle();
+        expect(h.button(`${data.i18n.dashboard} (${remaining})`)).toBeDefined();
+      }
+      ticks[0]!();
+      await h.settle();
+      expect(h.dialog()).toBeNull();
+      expect(h.requests).toHaveLength(0);
+    } finally {
+      globalThis.setInterval = realSetInterval;
+      await h.cleanup();
+    }
   });
 
   test('a completed bootstrap has no setup banner or automatically opened dialog', async () => {
@@ -448,6 +478,8 @@ describe('onboarding dialog (compiled production components)', () => {
       ]);
       expect(h.dialog()!.textContent).toContain("You're done");
       expect(h.dialog()!.textContent!.includes(data.i18n.shippingLocationsRequired)).toBe(!locations);
+      // A warning stays on screen: no countdown closes it.
+      expect(h.button(locations ? `${data.i18n.dashboard} (5)` : data.i18n.dashboard!)).toBeDefined();
     } finally { await h.cleanup(); }
   });
 
