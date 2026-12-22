@@ -152,10 +152,6 @@ class Onboarding extends BaseInit {
 				'close'                     => __( 'Close', 'kiriminaja-official' ),
 				'completeTitle'             => __( "You're done", 'kiriminaja-official' ),
 				'completeDescription'       => __( 'Your account, address, and courier services are configured. You can manage optional shipping settings and product details later.', 'kiriminaja-official' ),
-				'optionalTitle'             => __( 'Additional configuration', 'kiriminaja-official' ),
-				'optionalDescription'       => __( 'Configure checkout shipping and product details now, or manage them later in settings.', 'kiriminaja-official' ),
-				'checkShipping' => __( 'Check shipping settings', 'kiriminaja-official' ),
-				'shippingChecked' => __( 'Shipping settings checked.', 'kiriminaja-official' ),
 				'optionalLabel'             => __( 'Optional', 'kiriminaja-official' ),
 				'dashboard'                 => __( 'Go to workspace', 'kiriminaja-official' ),
 				'back'                      => __( 'Back', 'kiriminaja-official' ),
@@ -280,6 +276,7 @@ class Onboarding extends BaseInit {
 					'previous' => __( 'Previous', 'kiriminaja-official' ),
 					'next' => __( 'Next', 'kiriminaja-official' ),
 					'empty' => __( 'No shippable products found.', 'kiriminaja-official' ),
+					'search' => __( 'Search products', 'kiriminaja-official' ),
 				),
 				'i18n'        => array(
 					'openSettings' => __( 'Open product settings', 'kiriminaja-official' ),

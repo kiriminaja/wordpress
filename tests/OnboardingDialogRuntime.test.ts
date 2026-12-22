@@ -33,6 +33,8 @@ function bootstrap(): OnboardingBootstrap {
 function productBootstrap(): OnboardingBootstrap {
   const data = bootstrap();
   data.initialStep = 'shipping';
+  data.shipping.shippingReady = true;
+  data.shipping.locationsReady = true;
   data.steps = data.steps.map((step) => ({ ...step, done: step.key !== 'shipping' }));
   data.products = {
     title: 'Product Volumetric Configurations', description: 'Set weight, length, width, and height for every product and variation.',
@@ -43,7 +45,7 @@ function productBootstrap(): OnboardingBootstrap {
       variations: 'Edit variations', backToProducts: 'Back to products', optional: 'Optional variation',
       inheritanceHint: 'Leave variation fields blank to inherit the parent product values.',
       loading: 'Loading products', loadFailed: 'Unable to load products', retry: 'Retry',
-      previous: 'Previous page', next: 'Next page', empty: 'No products to edit',
+      previous: 'Previous page', next: 'Next page', empty: 'No products to edit', search: 'Search products',
     },
   };
   return data;
@@ -293,7 +295,7 @@ describe('onboarding dialog (compiled production components)', () => {
       expect(h.dialog()).not.toBeNull();
       expect(h.dialog()!.querySelector('h1')?.textContent).toBe(h.data.i18n.dialogTitle);
       expect(h.dialog()!.querySelector('#setup-key')).not.toBeNull();
-      expect(h.dialog()!.textContent).toContain('1 of 5');
+      expect(h.dialog()!.textContent).toContain('1 of 4');
       expect(h.dialog()!.querySelector('footer')?.textContent).toContain('Connect account');
       expect(h.dialog()!.querySelector('.body')?.textContent).not.toContain('Connect account');
       expect([...h.dialog()!.querySelectorAll('footer button')].some((button) => button.textContent?.trim() === h.data.i18n.close)).toBe(false);
@@ -347,7 +349,7 @@ describe('onboarding dialog (compiled production components)', () => {
       expect(request.body.get('setup_key')).toBe('fixture-setup-key');
       expect(request.body.get('data[setup_key]')).toBe('fixture-setup-key');
       expect(h.button('Complete setup (1/4)')).toBeDefined();
-      expect(h.dialog()!.textContent).toContain('2 of 5');
+      expect(h.dialog()!.textContent).toContain('2 of 4');
       expect(h.dialog()!.textContent).not.toContain('✓. Account');
       expect(h.dialog()!.querySelector('#origin-name')).not.toBeNull();
       expect(h.dialog()!.querySelector('footer')?.textContent).toContain(h.data.i18n.back);
@@ -411,33 +413,84 @@ describe('onboarding dialog (compiled production components)', () => {
     } finally { await h.cleanup(); }
   });
 
-  test('shipping and products share one optional step and unfinished products do not block finishing', async () => {
+  test('ready shipping needs no screen or request: products is the last step', async () => {
+    const h = await fixture(productBootstrap());
+    try {
+      h.respond((body) => body.get('action') === 'kiriof_onboarding_products' ? productListing() : { completed: true });
+      await h.open('Complete setup (3/4)');
+      expect(h.dialog()!.textContent).toContain('4 of 4');
+      expect(h.dialog()!.textContent).toContain(h.data.products!.title);
+      expect(h.dialog()!.textContent).not.toContain(h.data.shipping.i18n.methodTitle);
+      h.button(h.data.i18n.finish).click();
+      await h.settle();
+      expect(h.requests.map(({ body }) => body.get('action'))).toEqual(['kiriof_onboarding_products', 'kiriof_finish_onboarding']);
+      expect(h.dialog()!.textContent).toContain("You're done");
+      expect(h.target.textContent).not.toContain('Complete setup (3/4)');
+    } finally { await h.cleanup(); }
+  });
+
+  test.each([true, false])('finishing enables unready shipping and reports missing locations (locations=%s)', async (locations) => {
     const data = productBootstrap();
+    data.shipping.shippingReady = false;
+    data.shipping.locationsReady = false;
     const h = await fixture(data);
     try {
       h.respond((body) => {
-        if (body.get('action') === 'kiriof_onboarding_product_readiness') return { ready: false, total: 9, incomplete: 3 };
-        expect(body.get('action')).toBe('kiriof_finish_onboarding');
+        if (body.get('action') === 'kiriof_onboarding_products') return productListing();
+        if (body.get('action') === 'kiriof_enable_shipping_method') return { locations_ready: locations };
         return { completed: true };
       });
       await h.open('Complete setup (3/4)');
-      expect(h.dialog()!.textContent).toContain('4 of 5');
-      expect(h.dialog()!.textContent).toContain('Optional');
-      expect(h.dialog()!.textContent).toContain(data.shipping.i18n.methodTitle);
-      expect(h.dialog()!.textContent).toContain(data.products.title);
-      expect(h.dialog()!.textContent).toContain('3 / 9');
-      h.button('Check again').click();
-      await h.settle();
-      expect(h.dialog()!.textContent).toContain('Products need attention');
-      expect(h.dialog()!.textContent).not.toContain('Unable to continue');
       h.button(data.i18n.finish).click();
       await h.settle();
       expect(h.requests.map(({ body }) => body.get('action'))).toEqual([
-        'kiriof_onboarding_products', 'kiriof_onboarding_product_readiness', 'kiriof_finish_onboarding',
+        'kiriof_onboarding_products', 'kiriof_finish_onboarding', 'kiriof_enable_shipping_method',
       ]);
       expect(h.dialog()!.textContent).toContain("You're done");
-      expect(h.dialog()!.textContent).toContain('5 of 5');
-      expect(h.target.textContent).not.toContain('Complete setup (3/4)');
+      expect(h.dialog()!.textContent!.includes(data.i18n.shippingLocationsRequired)).toBe(!locations);
+    } finally { await h.cleanup(); }
+  });
+
+  test('measurements use the store separators on screen and a plain decimal when saved', async () => {
+    const h = await fixture(productBootstrap());
+    try {
+      h.respond((body) => {
+        if (body.get('action') !== 'kiriof_onboarding_products') return { saved: true, completed: true };
+        const listing = productListing();
+        listing.rows[0]!.values = { ...productValues, weight: '100000.5' };
+        return { ...listing, format: { decimal: ',', thousand: '.' } };
+      });
+      await h.open('Complete setup (3/4)');
+      const weight = productInput(h, 101, 'weight');
+      expect(weight.value).toBe('100.000,5');
+      weight.dispatchEvent(new h.window.FocusEvent('focus'));
+      await h.settle();
+      expect(weight.value).toBe('100000,5');
+      await editProduct(h, 101, 'weight', '2500,75');
+      weight.dispatchEvent(new h.window.FocusEvent('blur'));
+      await h.settle();
+      expect(weight.value).toBe('2.500,75');
+      await editProduct(h, 101, 'length', '1.200');
+      h.button(h.data.i18n.finish).click();
+      await h.settle();
+      const save = h.requests.find(({ body }) => body.get('action') === 'kiriof_onboarding_save_products')!;
+      expect(JSON.parse(save.body.get('rows')!)).toEqual([{ id: 101, values: { weight: '2500.75', length: '1200' } }]);
+    } finally { await h.cleanup(); }
+  });
+
+  test('product search sits above the list and requests the first matching page', async () => {
+    const h = await fixture(productBootstrap());
+    try {
+      h.respond(() => ({ ...productListing(), pages: 3 }));
+      await h.open('Complete setup (3/4)');
+      const search = h.dialog()!.querySelector<HTMLInputElement>('input[id$="-search"]')!;
+      expect(search.compareDocumentPosition(productInput(h, 101, 'weight')) & h.window.Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+      search.value = 'shirt';
+      search.dispatchEvent(new h.window.Event('input', { bubbles: true }));
+      await new Promise((resolve) => setTimeout(resolve, 300));
+      await h.settle();
+      expect(h.requests.at(-1)!.body.get('data[search]')).toBe('shirt');
+      expect(h.requests.at(-1)!.body.get('page')).toBe('1');
     } finally { await h.cleanup(); }
   });
 
@@ -455,8 +508,9 @@ describe('onboarding dialog (compiled production components)', () => {
         const input = productInput(h, 101, field);
         expect(input.value).toBe(value);
         expect(h.dialog()!.querySelector(`label[for="${input.id}"]`)?.textContent).toContain(
-          `${h.data.products!.editorI18n![field]} (${field === 'weight' ? 'kg' : 'cm'})`,
+          h.data.products!.editorI18n![field],
         );
+        expect(input.parentElement!.textContent).toContain(field === 'weight' ? 'kg' : 'cm');
       }
       await editProduct(h, 101, 'weight', '2.5');
       await editProduct(h, 101, 'length', '30');
@@ -515,7 +569,6 @@ describe('onboarding dialog (compiled production components)', () => {
       expect(save.body.get('data[rows]')).toBe(save.body.get('rows'));
       expect(save.body.get('nonce')).toBe(h.data.nonce);
       expect(save.body.get('data[nonce]')).toBe(h.data.nonce);
-      expect(h.dialog()!.textContent).toContain('5 of 5');
       expect(h.dialog()!.textContent).toContain("You're done");
     } finally { await h.cleanup(); }
   });
@@ -537,7 +590,7 @@ describe('onboarding dialog (compiled production components)', () => {
       expect(h.requests.map(({ body }) => body.get('action'))).toEqual([
         'kiriof_onboarding_products', 'kiriof_onboarding_products', 'kiriof_finish_onboarding',
       ]);
-      expect(h.dialog()!.textContent).toContain('5 of 5');
+      expect(h.dialog()!.textContent).toContain("You're done");
     } finally { await h.cleanup(); }
   });
 
@@ -568,7 +621,7 @@ describe('onboarding dialog (compiled production components)', () => {
         'kiriof_onboarding_save_products', 'kiriof_finish_onboarding',
       ]);
       expect(JSON.parse(h.requests.at(-2)!.body.get('rows')!)).toEqual([{ id: 102, values: { width: '7.5' } }]);
-      expect(h.dialog()!.textContent).toContain('5 of 5');
+      expect(h.dialog()!.textContent).toContain("You're done");
     } finally { await h.cleanup(); }
   });
 
@@ -591,7 +644,7 @@ describe('onboarding dialog (compiled production components)', () => {
       h.button(h.data.i18n.finish).click();
       await h.settle();
       expect(h.dialog()).not.toBeNull();
-      expect(h.dialog()!.textContent).toContain('4 of 5');
+      expect(h.dialog()!.textContent).toContain('4 of 4');
       expect(h.dialog()!.textContent).toContain('Product save failed; please retry.');
       expect(productInput(h, 101, 'height').value).toBe('12.5');
       expect(h.button(h.data.i18n.finish).disabled).toBe(false);
@@ -606,7 +659,7 @@ describe('onboarding dialog (compiled production components)', () => {
       ]);
       expect(JSON.parse(h.requests[1].body.get('rows')!)).toEqual([{ id: 101, values: { height: '12.5' } }]);
       expect(h.requests[2].body.get('rows')).toBe(h.requests[1].body.get('rows'));
-      expect(h.dialog()!.textContent).toContain('5 of 5');
+      expect(h.dialog()!.textContent).toContain("You're done");
       expect(h.dialog()!.textContent).not.toContain('Product save failed; please retry.');
     } finally { await h.cleanup(); }
   });

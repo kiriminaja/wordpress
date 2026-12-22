@@ -18,6 +18,7 @@ final class OnboardingProductEditorRuntimeTest extends TestCase {
 		$this->assertSame( array( 1, 3 ), array_column( $data['rows'], 'id' ) );
 		$this->assertTrue( $data['rows'][0]['hasVariations'] );
 		$this->assertSame( array( 'weight' => 'g', 'dimension' => 'mm' ), $data['units'] );
+		$this->assertSame( array( 'decimal' => '.', 'thousand' => ',' ), $data['format'] );
 		$this->assertSame( 10, $result['queries'][0]['limit'] );
 		$this->assertSame( 0, $result['queries'][0]['parent'] );
 		$this->assertSame( array(), $result['saved'] );

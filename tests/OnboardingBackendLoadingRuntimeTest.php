@@ -4,7 +4,7 @@ use PHPUnit\Framework\TestCase;
 
 final class OnboardingBackendLoadingRuntimeTest extends TestCase {
 	private function comparable_bootstrap( array $bootstrap ): array {
-		foreach ( array( 'checkShipping', 'shippingChecked', 'stepProgress', 'welcomeTitle', 'welcomeDescription', 'setupLabel', 'dialogTitle', 'close', 'completeTitle', 'completeDescription', 'dashboard', 'optionalTitle', 'optionalDescription', 'optionalLabel' ) as $key ) {
+		foreach ( array( 'stepProgress', 'welcomeTitle', 'welcomeDescription', 'setupLabel', 'dialogTitle', 'close', 'completeTitle', 'completeDescription', 'dashboard', 'optionalLabel' ) as $key ) {
 			unset( $bootstrap['i18n'][ $key ] );
 		}
 		unset(
@@ -155,7 +155,6 @@ final class OnboardingBackendLoadingRuntimeTest extends TestCase {
 		$this->assertFalse( $bootstrap['steps'][3]['done'] );
 		$this->assertSame( 'shipping', $bootstrap['initialStep'] );
 		$this->assertSame( "You're done", $bootstrap['i18n']['completeTitle'] );
-		$this->assertSame( 'Additional configuration', $bootstrap['i18n']['optionalTitle'] );
 		$this->assertSame( 'Optional', $bootstrap['i18n']['optionalLabel'] );
 		$products = $bootstrap['products'];
 		$this->assertSame( array( 'title', 'description', 'ready', 'total', 'incomplete', 'settingsUrl', 'editorI18n', 'i18n' ), array_keys( $products ) );

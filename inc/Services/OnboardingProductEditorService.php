@@ -71,6 +71,10 @@ class OnboardingProductEditorService {
 					'weight'    => (string) get_option( 'woocommerce_weight_unit', 'kg' ),
 					'dimension' => (string) get_option( 'woocommerce_dimension_unit', 'cm' ),
 				),
+				'format' => array(
+					'decimal'  => function_exists( 'wc_get_price_decimal_separator' ) ? wc_get_price_decimal_separator() : '.',
+					'thousand' => function_exists( 'wc_get_price_thousand_separator' ) ? wc_get_price_thousand_separator() : ',',
+				),
 			),
 			'',
 			200

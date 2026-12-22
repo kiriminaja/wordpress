@@ -21,7 +21,7 @@
   import { resolveMapConfig } from '../../buyer/map/config';
   import type { MapSession } from '../../buyer/map/types';
   import { Banner } from '@yan-ad/woopify';
-  import { CircleAlert, CircleCheck, Circle, MapPin, Plug, Truck, Package } from '@lucide/svelte';
+  import { CircleAlert, CircleCheck, MapPin, Plug, Truck, Package } from '@lucide/svelte';
   import { Badge } from '@yan-ad/woopify';
   import { Icon, Section } from '@yan-ad/woopify';
 
@@ -62,7 +62,8 @@
 
   function getInitialState(): { current: Step; done: Record<string, boolean> } {
     return {
-      current: bootstrap.initialStep === 'products' ? 'shipping' : bootstrap.initialStep,
+      // The server's optional 'shipping' step is shown as the product details screen.
+      current: bootstrap.initialStep === 'shipping' ? 'products' : bootstrap.initialStep,
       done: Object.fromEntries(bootstrap.steps.map((step) => [step.key, step.done])),
     };
   }
@@ -110,8 +111,11 @@
   let googleMap = $state(false);
   let searchTimer: ReturnType<typeof setTimeout> | undefined;
 
-  const order: Step[] = ['account', 'address', 'couriers', 'shipping', 'complete'];
-  let products = $state(untrack(() => bootstrap.products ? structuredClone(bootstrap.products) : undefined));
+  // One task per screen; the completion screen is not counted as a step.
+  const tasks: Step[] = ['account', 'address', 'couriers', 'products'];
+  const order: Step[] = [...tasks, 'complete'];
+  const products = untrack(() => bootstrap.products);
+  let shippingWarning = $state('');
   const currentIndex = $derived(order.indexOf(current));
   const accountReady = $derived(Boolean(account.connected || done.account));
   const canSubmitAccount = $derived(Boolean(accountReady || setupKey.trim()));
@@ -123,8 +127,6 @@
         return bootstrap.address.title;
       case 'couriers':
         return bootstrap.couriers.title;
-      case 'shipping':
-        return bootstrap.i18n.optionalTitle || 'Additional configuration';
       case 'products':
         return products?.title || '';
       case 'complete':
@@ -142,8 +144,6 @@
         return bootstrap.address.description;
       case 'couriers':
         return bootstrap.couriers.description;
-      case 'shipping':
-        return bootstrap.i18n.optionalDescription || 'Optional settings you can review now or manage later.';
       case 'products':
         return products?.description || '';
       case 'complete':
@@ -208,8 +208,7 @@
     if (step === 'account') return true;
     if (!done.account) return false;
     if (step === 'couriers') return Boolean(done.account);
-    if (step === 'shipping') return Boolean(done.address && done.couriers);
-    if (step === 'products') return Boolean(done.shipping);
+    if (step === 'products') return Boolean(done.address && done.couriers);
     if (step === 'complete') return Boolean(done.account && done.address && done.couriers);
     return true;
   }
@@ -451,41 +450,14 @@
     }
   }
 
-  async function enableShipping(): Promise<void> {
-    if (busy) return;
-    if (!done.address || !done.couriers) {
-      setMessage(bootstrap.i18n.shippingPrerequisite);
-      return;
-    }
-    busy = true;
+  /** Returns what still blocks checkout rates, or an empty string. */
+  async function enableShipping(): Promise<string> {
+    if (bootstrap.shipping.shippingReady && bootstrap.shipping.locationsReady) return '';
     try {
       const result = await post<{ locations_ready?: boolean }>('kiriof_enable_shipping_method');
-      if (!result.locations_ready) {
-        done.shipping = false;
-        setMessage(bootstrap.i18n.shippingLocationsRequired);
-        return;
-      }
-      done.shipping = true;
-      setMessage(bootstrap.i18n.shippingChecked || 'Shipping settings checked.', true);
+      return result.locations_ready ? '' : bootstrap.i18n.shippingLocationsRequired;
     } catch (requestError) {
-      setMessage(requestError instanceof Error ? requestError.message : bootstrap.i18n.saveFailed);
-    } finally {
-      busy = false;
-    }
-  }
-
-  async function checkProducts(): Promise<void> {
-    if (busy || !products) return;
-    busy = true;
-    setMessage('');
-    try {
-      const result = await post<{ ready: boolean; total: number; incomplete: number }>('kiriof_onboarding_product_readiness', {});
-      products = { ...products, ...result };
-      done.products = result.ready;
-    } catch (requestError) {
-      setMessage(requestError instanceof Error ? requestError.message : bootstrap.i18n.networkError);
-    } finally {
-      busy = false;
+      return requestError instanceof Error ? requestError.message : bootstrap.i18n.saveFailed;
     }
   }
 
@@ -503,6 +475,7 @@
         productDrafts = remaining;
       }
       await post('kiriof_finish_onboarding', {});
+      shippingWarning = await enableShipping();
       done.shipping = true;
       done.products = true;
       busy = false;
@@ -675,8 +648,8 @@
     <Section heading={stepTitle} subheading={stepDescription}>
       {#snippet supplemental()}
         <span class="flex items-center gap-2" role="status">
-          {#if current === 'shipping'}<Badge>{bootstrap.i18n.optionalLabel || 'Optional'}</Badge>{/if}
-          <Badge>{(bootstrap.i18n.stepProgress || '%1$d of %2$d').replace('%1$d', String(currentIndex + 1)).replace('%2$d', String(order.length))}</Badge></span>
+          {#if current === 'products'}<Badge>{bootstrap.i18n.optionalLabel || 'Optional'}</Badge>{/if}
+          {#if current !== 'complete'}<Badge>{(bootstrap.i18n.stepProgress || '%1$d of %2$d').replace('%1$d', String(currentIndex + 1)).replace('%2$d', String(tasks.length))}</Badge>{/if}</span>
       {/snippet}
       {#snippet graphic()}
         <Icon>
@@ -686,7 +659,7 @@
             <MapPin />
           {:else if current === 'products'}
             <Package />
-          {:else if current === 'couriers' || current === 'shipping'}
+          {:else if current === 'couriers'}
             <Truck />
           {:else}
             <CircleCheck />
@@ -888,62 +861,25 @@
               {/snippet}
             </DeferredStep>
           {/if}
-        {:else if current === 'shipping'}
-          <div class="space-y-3">
-            <Section heading={bootstrap.shipping.i18n.methodTitle} subheading={bootstrap.shipping.i18n.methodDescription}>
-              {#snippet graphic()}
-                <Icon>
-                  {#if bootstrap.shipping.shippingReady || done.shipping}<CircleCheck />{:else}<Circle />{/if}
-                </Icon>
-              {/snippet}
-            </Section>
-
-            <Section heading={bootstrap.shipping.i18n.locationsTitle} subheading={bootstrap.shipping.i18n.locationsDescription}>
-              {#snippet graphic()}
-                <Icon>
-                  {#if bootstrap.shipping.locationsReady}<CircleCheck />{:else}<Circle />{/if}
-                </Icon>
-              {/snippet}
-            </Section>
-          </div>
-
-          <div class="pt-2">
-            <Button onclick={enableShipping} disabled={busy} loading={busy} variant="secondary">
-              {bootstrap.i18n.checkShipping || 'Check shipping settings'}
-            </Button>
-          </div>
-          <div class="pt-2">
-            <a
-              href={bootstrap.shipping.settingsUrl || bootstrap.shippingUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              class="inline-flex items-center gap-1.5 text-xs font-medium text-primary hover:underline"
-            >
-              <span>{bootstrap.shipping.i18n.openSettings}</span>
-              <IconExternalLink class="h-3.5 w-3.5" />
+        {:else if current === 'complete' && shippingWarning}
+          <Banner tone="warning" icon={CircleAlert}>
+            {shippingWarning}
+            <a href={bootstrap.shipping.settingsUrl || bootstrap.shippingUrl} target="_blank" rel="noopener noreferrer" class="text-primary hover:underline">
+              {bootstrap.shipping.i18n.openSettings}
             </a>
-          </div>
-          {#if products}
-            <Divider />
-            <Section heading={products.title} subheading={products.description}>
+          </Banner>
+        {:else if current === 'products' && products}
           <div class="flex flex-col gap-4">
-            <Banner tone={products.ready ? 'success' : 'warning'}>
+            <p class="m-0 text-sm text-muted-foreground" role="status">
               {products.total === 0 ? products.i18n.empty : products.ready ? products.i18n.ready : products.i18n.pending}
-              {#snippet secondaryActions()}
-                <Badge>{products?.incomplete} / {products?.total}</Badge>
-              {/snippet}
-            </Banner>
+              {#if !products.ready && products.total > 0}({products.incomplete} / {products.total}){/if}
+            </p>
             <DeferredStep load={loadProductEditor} i18n={bootstrap.couriers.i18n}>
               {#snippet children(loaded)}
-                <loaded.default request={post} bind:drafts={productDrafts} {busy} i18n={products?.editorI18n ?? {}} />
+                <loaded.default request={post} bind:drafts={productDrafts} {busy} i18n={products.editorI18n ?? {}} />
               {/snippet}
             </DeferredStep>
           </div>
-              <Button onclick={checkProducts} disabled={busy} loading={busy} variant="secondary">
-                {products.i18n.checkAgain}
-              </Button>
-            </Section>
-          {/if}
         {/if}
       </div>
 
@@ -999,7 +935,7 @@
               <span>{bootstrap.i18n.continue || 'Continue'}</span>
             {/if}
           </Button>
-        {:else if current === 'shipping'}
+        {:else if current === 'products'}
           <Button onclick={finishSetup} disabled={busy} variant="primary" loading={busy} icon={WoopifyChevronRight}>
             {bootstrap.i18n.finish || 'Finish setup'}
           </Button>

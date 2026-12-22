@@ -11,11 +11,7 @@ export type OnboardingBootstrap = {
   dashboardUrl?: string;
   helpUrl?: string;
   i18n: {
-    optionalTitle?: string;
-    optionalDescription?: string;
     optionalLabel?: string;
-    checkShipping?: string;
-    shippingChecked?: string;
     stepProgress?: string;
     welcomeTitle?: string;
     welcomeDescription?: string;
