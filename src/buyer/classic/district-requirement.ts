@@ -1,7 +1,4 @@
-const fieldIds = [
-  'kiriof_destination_area_field',
-  'kiriof_shipping_destination_area_field',
-];
+const fieldIds = ['kiriof_destination_area_field', 'kiriof_shipping_destination_area_field'];
 
 /**
  * Keep the District required marker in step with the chosen courier. PHP decides what is

@@ -169,10 +169,7 @@ export function createClassicPin(options: ClassicPinOptions) {
       if (current.country !== 'ID' || (expected && !sameAddress(expected, current))) return false;
       const normalized = next ? normalizePoint(next.latitude, next.longitude) : null;
       if (next && !normalized) return false;
-      if (
-        normalized?.latitude === point?.latitude &&
-        normalized?.longitude === point?.longitude
-      )
+      if (normalized?.latitude === point?.latitude && normalized?.longitude === point?.longitude)
         return true;
       point = normalized;
       notify();
