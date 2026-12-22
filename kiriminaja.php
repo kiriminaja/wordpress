@@ -344,6 +344,9 @@ function kiriof_activate_plugin() {
 
     }
 
+    // Reactivation is the recovery path for missing tables. Forget the verified version so
+    // the next request checks this repair and keeps retrying it if the database refused it.
+    delete_option( \KiriminAjaOfficial\Migration\SetupMigration::SCHEMA_VERSION_OPTION );
     (new \KiriminAjaOfficial\Migration\SetupMigration())->register();
     if ( class_exists( '\\KiriminAjaOfficial\\Services\\ShipmentLocationService' ) ) {
         ( new \KiriminAjaOfficial\Services\ShipmentLocationService() )->seedDefaultFromGlobalOrigin();
@@ -452,15 +455,4 @@ function kiriof_delete_shipping_zone() {
             $data_store->delete_method( (int) $methode->instance_id );
         }
     }
-}
-
-/**
- * Add filter to disable sslverify
- * set true to enable sslverify
- * set false to disable sslverify
- */
-add_filter( 'http_request_args', 'kiriof_set_ssl_verify', 10, 2 );
-function kiriof_set_ssl_verify( $args, $url ) {
-    $args['sslverify'] = true;
-    return $args;
 }

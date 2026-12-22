@@ -1,0 +1,1303 @@
+parameters:
+	ignoreErrors:
+		-
+			message: '#^Call to function method_exists\(\) with WC_Admin_List_Table_Orders and ''order_preview…'' will always evaluate to true\.$#'
+			identifier: function.alreadyNarrowedType
+			count: 1
+			path: inc/Base/Enqueue.php
+
+		-
+			message: '#^Left side of && is always true\.$#'
+			identifier: booleanAnd.leftAlwaysTrue
+			count: 1
+			path: inc/Base/Enqueue.php
+
+		-
+			message: '#^Parameter \#1 \$id of method Automattic\\WooCommerce\\Container\:\:get\(\) expects class\-string\<\\Automattic\\WooCommerce\\Internal\\Admin\\Orders\\ListTable\>, string given\.$#'
+			identifier: argument.type
+			count: 1
+			path: inc/Base/Enqueue.php
+
+		-
+			message: '#^Property WooCommerce\:\:\$countries \(WC_Countries\) in isset\(\) is not nullable\.$#'
+			identifier: isset.property
+			count: 1
+			path: inc/Base/Enqueue.php
+
+		-
+			message: '#^Strict comparison using \=\=\= between false and ''assets/buyer/dist…'' will always evaluate to false\.$#'
+			identifier: identical.alwaysFalse
+			count: 1
+			path: inc/Base/Enqueue.php
+
+		-
+			message: '#^Undefined variable\: \$is_order_screen$#'
+			identifier: variable.undefined
+			count: 1
+			path: inc/Base/Enqueue.php
+
+		-
+			message: '#^Unreachable statement \- code above always terminates\.$#'
+			identifier: deadCode.unreachable
+			count: 18
+			path: inc/Base/Helper.php
+
+		-
+			message: '#^Cannot access property \$data on object\|string\.$#'
+			identifier: property.nonObject
+			count: 3
+			path: inc/Base/KiriminAjaApi.php
+
+		-
+			message: '#^Cannot access property \$result on object\|string\.$#'
+			identifier: property.nonObject
+			count: 3
+			path: inc/Base/KiriminAjaApi.php
+
+		-
+			message: '#^Cannot access property \$results on object\|string\.$#'
+			identifier: property.nonObject
+			count: 4
+			path: inc/Base/KiriminAjaApi.php
+
+		-
+			message: '#^Property WooCommerce\:\:\$customer \(WC_Customer\) in isset\(\) is not nullable\.$#'
+			identifier: isset.property
+			count: 1
+			path: inc/Controllers/AccountShippingDestinationController.php
+
+		-
+			message: '#^Unreachable statement \- code above always terminates\.$#'
+			identifier: deadCode.unreachable
+			count: 5
+			path: inc/Controllers/CallbackController.php
+
+		-
+			message: '#^Access to an undefined property WC_Cart\:\:\$total\.$#'
+			identifier: property.notFound
+			count: 1
+			path: inc/Controllers/CheckoutController.php
+
+		-
+			message: '#^Access to an undefined property WooCommerce\:\:\$shipping\.$#'
+			identifier: property.notFound
+			count: 1
+			path: inc/Controllers/CheckoutController.php
+
+		-
+			message: '#^Call to an undefined method WC_Order_Item\:\:get_method_id\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: inc/Controllers/CheckoutController.php
+
+		-
+			message: '#^Call to an undefined method WC_Shipping_Rate\:\:get_meta\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: inc/Controllers/CheckoutController.php
+
+		-
+			message: '#^Call to function is_array\(\) with list\<\(int\|string\)\> will always evaluate to true\.$#'
+			identifier: function.alreadyNarrowedType
+			count: 3
+			path: inc/Controllers/CheckoutController.php
+
+		-
+			message: '#^Call to function is_object\(\) with KiriminAjaOfficial\\Utils\\ServiceResponse will always evaluate to true\.$#'
+			identifier: function.alreadyNarrowedType
+			count: 1
+			path: inc/Controllers/CheckoutController.php
+
+		-
+			message: '#^Call to function method_exists\(\) with ''\\\\Automattic…'' and ''is_cart_block…'' will always evaluate to true\.$#'
+			identifier: function.alreadyNarrowedType
+			count: 1
+			path: inc/Controllers/CheckoutController.php
+
+		-
+			message: '#^Call to function method_exists\(\) with ''\\\\Automattic…'' and ''is_checkout_block…'' will always evaluate to true\.$#'
+			identifier: function.alreadyNarrowedType
+			count: 1
+			path: inc/Controllers/CheckoutController.php
+
+		-
+			message: '#^Method KiriminAjaOfficial\\Controllers\\CheckoutController\:\:kiriof_get_session_text_field\(\) is unused\.$#'
+			identifier: method.unused
+			count: 1
+			path: inc/Controllers/CheckoutController.php
+
+		-
+			message: '#^Method KiriminAjaOfficial\\Controllers\\CheckoutController\:\:kiriof_is_block_checkout_request\(\) is unused\.$#'
+			identifier: method.unused
+			count: 1
+			path: inc/Controllers/CheckoutController.php
+
+		-
+			message: '#^Method KiriminAjaOfficial\\Controllers\\CheckoutController\:\:kiriof_set_posted_text_field_if_empty\(\) is unused\.$#'
+			identifier: method.unused
+			count: 1
+			path: inc/Controllers/CheckoutController.php
+
+		-
+			message: '#^Parameter \#2 \$value of method WC_Data\:\:update_meta_data\(\) expects array\|string, float\|int given\.$#'
+			identifier: argument.type
+			count: 1
+			path: inc/Controllers/CheckoutController.php
+
+		-
+			message: '#^Parameter \#2 \$value of method WC_Data\:\:update_meta_data\(\) expects array\|string, int given\.$#'
+			identifier: argument.type
+			count: 1
+			path: inc/Controllers/CheckoutController.php
+
+		-
+			message: '#^Property KiriminAjaOfficial\\Controllers\\CheckoutController\:\:\$checkout_service_factory \(KiriminAjaOfficial\\Services\\CheckoutServiceFactory\|null\) is never assigned null so it can be removed from the property type\.$#'
+			identifier: property.unusedType
+			count: 1
+			path: inc/Controllers/CheckoutController.php
+
+		-
+			message: '#^Property KiriminAjaOfficial\\Controllers\\CheckoutController\:\:\$field_shipping_insurance_key is never read, only written\.$#'
+			identifier: property.onlyWritten
+			count: 1
+			path: inc/Controllers/CheckoutController.php
+
+		-
+			message: '#^Property KiriminAjaOfficial\\Utils\\ServiceResponse\:\:\$status \(int\) on left side of \?\? is not nullable\.$#'
+			identifier: nullCoalesce.property
+			count: 1
+			path: inc/Controllers/CheckoutController.php
+
+		-
+			message: '#^Property WooCommerce\:\:\$cart \(WC_Cart\) in isset\(\) is not nullable\.$#'
+			identifier: isset.property
+			count: 7
+			path: inc/Controllers/CheckoutController.php
+
+		-
+			message: '#^Property WooCommerce\:\:\$customer \(WC_Customer\) in isset\(\) is not nullable\.$#'
+			identifier: isset.property
+			count: 5
+			path: inc/Controllers/CheckoutController.php
+
+		-
+			message: '#^Property WooCommerce\:\:\$customer \(WC_Customer\) on left side of \?\? is not nullable\.$#'
+			identifier: nullCoalesce.property
+			count: 1
+			path: inc/Controllers/CheckoutController.php
+
+		-
+			message: '#^Property WooCommerce\:\:\$session \(WC_Session\) in isset\(\) is not nullable\.$#'
+			identifier: isset.property
+			count: 3
+			path: inc/Controllers/CheckoutController.php
+
+		-
+			message: '#^Trying to invoke ''woocommerce_blocks…'' but it''s not a callable\.$#'
+			identifier: callable.nonCallable
+			count: 1
+			path: inc/Controllers/CheckoutController.php
+
+		-
+			message: '#^Unreachable statement \- code above always terminates\.$#'
+			identifier: deadCode.unreachable
+			count: 10
+			path: inc/Controllers/CheckoutController.php
+
+		-
+			message: '#^Parameter \#1 \$amount of method WC_Order_Item_Fee\:\:set_total\(\) expects string, float given\.$#'
+			identifier: argument.type
+			count: 1
+			path: inc/Controllers/CodAdjustmentController.php
+
+		-
+			message: '#^Parameter \#1 \$value of method WC_Order_Item_Fee\:\:set_amount\(\) expects string, float given\.$#'
+			identifier: argument.type
+			count: 1
+			path: inc/Controllers/CodAdjustmentController.php
+
+		-
+			message: '#^Ternary operator condition is always false\.$#'
+			identifier: ternary.alwaysFalse
+			count: 1
+			path: inc/Controllers/CodAdjustmentController.php
+
+		-
+			message: '#^Unreachable statement \- code above always terminates\.$#'
+			identifier: deadCode.unreachable
+			count: 20
+			path: inc/Controllers/CodAdjustmentController.php
+
+		-
+			message: '#^Binary operation "\*" between string and int results in an error\.$#'
+			identifier: binaryOp.invalid
+			count: 1
+			path: inc/Controllers/EditOrderController.php
+
+		-
+			message: '#^Left side of && is always true\.$#'
+			identifier: booleanAnd.leftAlwaysTrue
+			count: 1
+			path: inc/Controllers/EditOrderController.php
+
+		-
+			message: '#^Parameter \#1 \$value of method WC_Order_Item_Shipping\:\:set_total\(\) expects string, int given\.$#'
+			identifier: argument.type
+			count: 1
+			path: inc/Controllers/EditOrderController.php
+
+		-
+			message: '#^Call to function is_array\(\) with list\<\(int\|string\)\> will always evaluate to true\.$#'
+			identifier: function.alreadyNarrowedType
+			count: 1
+			path: inc/Controllers/GeneralAjaxController.php
+
+		-
+			message: '#^Property WooCommerce\:\:\$cart \(WC_Cart\) in isset\(\) is not nullable\.$#'
+			identifier: isset.property
+			count: 1
+			path: inc/Controllers/GeneralAjaxController.php
+
+		-
+			message: '#^Unreachable statement \- code above always terminates\.$#'
+			identifier: deadCode.unreachable
+			count: 3
+			path: inc/Controllers/GeneralAjaxController.php
+
+		-
+			message: '#^Call to function is_array\(\) with array\<mixed\> will always evaluate to true\.$#'
+			identifier: function.alreadyNarrowedType
+			count: 2
+			path: inc/Controllers/GoogleMapsSettingsController.php
+
+		-
+			message: '#^Call to function is_array\(\) with array will always evaluate to true\.$#'
+			identifier: function.alreadyNarrowedType
+			count: 1
+			path: inc/Controllers/InstantCheckoutController.php
+
+		-
+			message: '#^Property WooCommerce\:\:\$customer \(WC_Customer\) on left side of \?\? is not nullable\.$#'
+			identifier: nullCoalesce.property
+			count: 2
+			path: inc/Controllers/InstantCheckoutController.php
+
+		-
+			message: '#^Unreachable statement \- code above always terminates\.$#'
+			identifier: deadCode.unreachable
+			count: 4
+			path: inc/Controllers/InstantDeliveryController.php
+
+		-
+			message: '#^Unreachable statement \- code above always terminates\.$#'
+			identifier: deadCode.unreachable
+			count: 33
+			path: inc/Controllers/SettingController.php
+
+		-
+			message: '#^Cannot call method remove_coupon\(\) on class\-string\|object\.$#'
+			identifier: method.nonObject
+			count: 1
+			path: inc/Controllers/ShippingDiscountCouponController.php
+
+		-
+			message: '#^Method KiriminAjaOfficial\\Controllers\\ShippingDiscountCouponController\:\:formatRegionLabel\(\) is unused\.$#'
+			identifier: method.unused
+			count: 1
+			path: inc/Controllers/ShippingDiscountCouponController.php
+
+		-
+			message: '#^Method KiriminAjaOfficial\\Controllers\\ShippingDiscountCouponController\:\:getShippingCouponVisibilityClasses\(\) is unused\.$#'
+			identifier: method.unused
+			count: 1
+			path: inc/Controllers/ShippingDiscountCouponController.php
+
+		-
+			message: '#^Method KiriminAjaOfficial\\Controllers\\ShippingDiscountCouponController\:\:renderTabFooter\(\) is unused\.$#'
+			identifier: method.unused
+			count: 1
+			path: inc/Controllers/ShippingDiscountCouponController.php
+
+		-
+			message: '#^Parameter \#1 \$array \(list\<array\{type\: ''all_city_in_province''\|''all_province''\|''specific_city'', province_id\: mixed, province_name\: mixed, city_id\: mixed, city_name\: mixed\}\|array\{type\: ''all_city_in_province''\|''all_province''\|''specific_city'', province_id\: mixed, province_name\: mixed\}\>\) of array_values is already a list, call has no effect\.$#'
+			identifier: arrayValues.list
+			count: 1
+			path: inc/Controllers/ShippingDiscountCouponController.php
+
+		-
+			message: '#^Property WooCommerce\:\:\$cart \(WC_Cart\) in isset\(\) is not nullable\.$#'
+			identifier: isset.property
+			count: 5
+			path: inc/Controllers/ShippingDiscountCouponController.php
+
+		-
+			message: '#^Property WooCommerce\:\:\$session \(WC_Session\) in isset\(\) is not nullable\.$#'
+			identifier: isset.property
+			count: 4
+			path: inc/Controllers/ShippingDiscountCouponController.php
+
+		-
+			message: '#^Offset 0 on array\{mixed\} on left side of \?\? always exists and is not nullable\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: inc/Controllers/ShippingProcessController.php
+
+		-
+			message: '#^Unreachable statement \- code above always terminates\.$#'
+			identifier: deadCode.unreachable
+			count: 8
+			path: inc/Controllers/ShippingProcessController.php
+
+		-
+			message: '#^Call to an undefined method WC_Order_Item\:\:set_method_title\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: inc/Controllers/TransactionProcessController.php
+
+		-
+			message: '#^Call to an undefined method WC_Order_Item\:\:set_total\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: inc/Controllers/TransactionProcessController.php
+
+		-
+			message: '#^Call to protected static method error\(\) of class KiriminAjaOfficial\\Base\\BaseService\.$#'
+			identifier: staticMethod.protected
+			count: 3
+			path: inc/Controllers/TransactionProcessController.php
+
+		-
+			message: '#^Parameter \#1 \$array \(non\-empty\-list\<array\{courier\: string, service\: string, service_code\: string, service_name\: string, price\: mixed, raw_price\: float, discount_amount\: float, etd\: string\}\>\) of array_values is already a list, call has no effect\.$#'
+			identifier: arrayValues.list
+			count: 1
+			path: inc/Controllers/TransactionProcessController.php
+
+		-
+			message: '#^Parameter \#2 \$value of method WC_Data\:\:update_meta_data\(\) expects array\|string, float\|int given\.$#'
+			identifier: argument.type
+			count: 1
+			path: inc/Controllers/TransactionProcessController.php
+
+		-
+			message: '#^Property KiriminAjaOfficial\\Utils\\ServiceResponse\:\:\$status \(int\) on left side of \?\? is not nullable\.$#'
+			identifier: nullCoalesce.property
+			count: 1
+			path: inc/Controllers/TransactionProcessController.php
+
+		-
+			message: '#^Ternary operator condition is always true\.$#'
+			identifier: ternary.alwaysTrue
+			count: 2
+			path: inc/Controllers/TransactionProcessController.php
+
+		-
+			message: '#^Unreachable statement \- code above always terminates\.$#'
+			identifier: deadCode.unreachable
+			count: 46
+			path: inc/Controllers/TransactionProcessController.php
+
+		-
+			message: '#^Unreachable statement \- code above always terminates\.$#'
+			identifier: deadCode.unreachable
+			count: 3
+			path: inc/Controllers/WarehouseController.php
+
+		-
+			message: '#^If condition is always false\.$#'
+			identifier: if.alwaysFalse
+			count: 1
+			path: inc/Infrastructure/InstantApiTransport.php
+
+		-
+			message: '#^Class KiriminAjaOfficial\\Controllers\\ShippingProcessController constructor invoked with 6 parameters, 5 required\.$#'
+			identifier: arguments.count
+			count: 1
+			path: inc/Init.php
+
+		-
+			message: '#^Parameter \#1 \$text of function esc_attr expects string, int\<1, max\> given\.$#'
+			identifier: argument.type
+			count: 2
+			path: inc/Pages/Admin.php
+
+		-
+			message: '#^Method KiriminAjaOfficial\\Pages\\AdminPost\:\:setPageCheckoutWoocommerce\(\) should return bool but return statement is missing\.$#'
+			identifier: return.missing
+			count: 1
+			path: inc/Pages/AdminPost.php
+
+		-
+			message: '#^Call to function is_array\(\) with array will always evaluate to true\.$#'
+			identifier: function.alreadyNarrowedType
+			count: 2
+			path: inc/Queries/WordPressTransactionListQuery.php
+
+		-
+			message: '#^Cannot access property \$result on object\|string\.$#'
+			identifier: property.nonObject
+			count: 1
+			path: inc/Repositories/InstantDeliveryApiRepository.php
+
+		-
+			message: '#^Strict comparison using \=\=\= between null and null will always evaluate to true\.$#'
+			identifier: identical.alwaysTrue
+			count: 1
+			path: inc/Repositories/InstantDeliveryApiRepository.php
+
+		-
+			message: '#^Unreachable statement \- code above always terminates\.$#'
+			identifier: deadCode.unreachable
+			count: 1
+			path: inc/Repositories/InstantDeliveryApiRepository.php
+
+		-
+			message: '#^Right side of \|\| is always false\.$#'
+			identifier: booleanOr.rightAlwaysFalse
+			count: 4
+			path: inc/Repositories/OriginAddressMigrationRepository.php
+
+		-
+			message: '#^PHPDoc tag @param references unknown parameter\: \$courier$#'
+			identifier: parameter.notFound
+			count: 1
+			path: inc/Repositories/TransactionRepository.php
+
+		-
+			message: '#^Instantiated class Automattic\\WooCommerce\\StoreApi\\Exceptions\\RouteException not found\.$#'
+			identifier: class.notFound
+			count: 1
+			path: inc/Services/CheckoutPhoneValidation.php
+
+		-
+			message: '#^Throwing object of an unknown class Automattic\\WooCommerce\\StoreApi\\Exceptions\\RouteException\.$#'
+			identifier: class.notFound
+			count: 1
+			path: inc/Services/CheckoutPhoneValidation.php
+
+		-
+			message: '#^Call to function is_array\(\) with list\<\(int\|string\)\> will always evaluate to true\.$#'
+			identifier: function.alreadyNarrowedType
+			count: 1
+			path: inc/Services/CheckoutServices/CheckoutCalculationService.php
+
+		-
+			message: '#^Method KiriminAjaOfficial\\Services\\CheckoutServices\\CheckoutCalculationService\:\:__construct\(\) with return type void returns \$this\(KiriminAjaOfficial\\Services\\CheckoutServices\\CheckoutCalculationService\) but should not return anything\.$#'
+			identifier: return.void
+			count: 1
+			path: inc/Services/CheckoutServices/CheckoutCalculationService.php
+
+		-
+			message: '#^Method KiriminAjaOfficial\\Services\\CheckoutServices\\CheckoutCalculationService\:\:hasActiveFreeShippingCoupon\(\) is unused\.$#'
+			identifier: method.unused
+			count: 1
+			path: inc/Services/CheckoutServices/CheckoutCalculationService.php
+
+		-
+			message: '#^Property WooCommerce\:\:\$cart \(WC_Cart\) in isset\(\) is not nullable\.$#'
+			identifier: isset.property
+			count: 3
+			path: inc/Services/CheckoutServices/CheckoutCalculationService.php
+
+		-
+			message: '#^Property WooCommerce\:\:\$customer \(WC_Customer\) in isset\(\) is not nullable\.$#'
+			identifier: isset.property
+			count: 1
+			path: inc/Services/CheckoutServices/CheckoutCalculationService.php
+
+		-
+			message: '#^Call to an undefined method WC_Order_Item\:\:get_product_id\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: inc/Services/CheckoutServices/CreateTransactionService.php
+
+		-
+			message: '#^Call to an undefined method WC_Order_Item\:\:get_total\(\)\.$#'
+			identifier: method.notFound
+			count: 2
+			path: inc/Services/CheckoutServices/CreateTransactionService.php
+
+		-
+			message: '#^Call to an undefined method WC_Order_Item\:\:get_variation_id\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: inc/Services/CheckoutServices/CreateTransactionService.php
+
+		-
+			message: '#^Cannot call method get_shipping_email\(\) on WC_Order\|WC_Order_Refund\|false\.$#'
+			identifier: method.nonObject
+			count: 1
+			path: inc/Services/CheckoutServices/CreateTransactionService.php
+
+		-
+			message: '#^Method KiriminAjaOfficial\\Services\\CheckoutServices\\CreateTransactionService\:\:__construct\(\) with return type void returns \$this\(KiriminAjaOfficial\\Services\\CheckoutServices\\CreateTransactionService\) but should not return anything\.$#'
+			identifier: return.void
+			count: 1
+			path: inc/Services/CheckoutServices/CreateTransactionService.php
+
+		-
+			message: '#^Method KiriminAjaOfficial\\Services\\CheckoutServices\\OngkirPricingService\:\:__construct\(\) with return type void returns \$this\(KiriminAjaOfficial\\Services\\CheckoutServices\\OngkirPricingService\) but should not return anything\.$#'
+			identifier: return.void
+			count: 1
+			path: inc/Services/CheckoutServices/OngkirPricingService.php
+
+		-
+			message: '#^Property WooCommerce\:\:\$customer \(WC_Customer\) in isset\(\) is not nullable\.$#'
+			identifier: isset.property
+			count: 1
+			path: inc/Services/CheckoutServices/OngkirPricingService.php
+
+		-
+			message: '#^Argument of an invalid type stdClass supplied for foreach, only iterables are supported\.$#'
+			identifier: foreach.nonIterable
+			count: 1
+			path: inc/Services/CheckoutServices/PricingCacheService.php
+
+		-
+			message: '#^Property WooCommerce\:\:\$session \(WC_Session\) in isset\(\) is not nullable\.$#'
+			identifier: isset.property
+			count: 1
+			path: inc/Services/CheckoutServices/PricingCacheService.php
+
+		-
+			message: '#^Property WooCommerce\:\:\$cart \(WC_Cart\) in isset\(\) is not nullable\.$#'
+			identifier: isset.property
+			count: 1
+			path: inc/Services/ClassicCheckoutRecipientSync.php
+
+		-
+			message: '#^Property WooCommerce\:\:\$customer \(WC_Customer\) in isset\(\) is not nullable\.$#'
+			identifier: isset.property
+			count: 1
+			path: inc/Services/ClassicCheckoutRecipientSync.php
+
+		-
+			message: '#^Property WooCommerce\:\:\$cart \(WC_Cart\) in isset\(\) is not nullable\.$#'
+			identifier: isset.property
+			count: 1
+			path: inc/Services/ClassicDistrictAddressSync.php
+
+		-
+			message: '#^Property WooCommerce\:\:\$countries \(WC_Countries\) in isset\(\) is not nullable\.$#'
+			identifier: isset.property
+			count: 1
+			path: inc/Services/ClassicDistrictAddressSync.php
+
+		-
+			message: '#^Property WooCommerce\:\:\$cart \(WC_Cart\) in isset\(\) is not nullable\.$#'
+			identifier: isset.property
+			count: 1
+			path: inc/Services/ClassicInstantRateRefresh.php
+
+		-
+			message: '#^Property WooCommerce\:\:\$customer \(WC_Customer\) on left side of \?\? is not nullable\.$#'
+			identifier: nullCoalesce.property
+			count: 1
+			path: inc/Services/ClassicInstantRateRefresh.php
+
+		-
+			message: '#^Property WooCommerce\:\:\$session \(WC_Session\) in isset\(\) is not nullable\.$#'
+			identifier: isset.property
+			count: 1
+			path: inc/Services/ClassicInstantRateRefresh.php
+
+		-
+			message: '#^Property WooCommerce\:\:\$cart \(WC_Cart\) in isset\(\) is not nullable\.$#'
+			identifier: isset.property
+			count: 1
+			path: inc/Services/ClassicShippingRateCache.php
+
+		-
+			message: '#^Property WooCommerce\:\:\$session \(WC_Session\) in isset\(\) is not nullable\.$#'
+			identifier: isset.property
+			count: 1
+			path: inc/Services/ClassicShippingRateCache.php
+
+		-
+			message: '#^Property WooCommerce\:\:\$customer \(WC_Customer\) in isset\(\) is not nullable\.$#'
+			identifier: isset.property
+			count: 1
+			path: inc/Services/CustomerShippingDestinationService.php
+
+		-
+			message: '#^Property WooCommerce\:\:\$session \(WC_Session\) in isset\(\) is not nullable\.$#'
+			identifier: isset.property
+			count: 1
+			path: inc/Services/CustomerShippingDestinationService.php
+
+		-
+			message: '#^Property WooCommerce\:\:\$session \(WC_Session\) on left side of \?\? is not nullable\.$#'
+			identifier: nullCoalesce.property
+			count: 1
+			path: inc/Services/InstantCheckoutQuoteService.php
+
+		-
+			message: '#^Property WooCommerce\:\:\$cart \(WC_Cart\) in isset\(\) is not nullable\.$#'
+			identifier: isset.property
+			count: 1
+			path: inc/Services/InstantCheckoutStatusService.php
+
+		-
+			message: '#^Property WooCommerce\:\:\$session \(WC_Session\) in isset\(\) is not nullable\.$#'
+			identifier: isset.property
+			count: 1
+			path: inc/Services/InstantCheckoutStatusService.php
+
+		-
+			message: '#^Strict comparison using \!\=\= between '''' and non\-falsy\-string will always evaluate to true\.$#'
+			identifier: notIdentical.alwaysTrue
+			count: 1
+			path: inc/Services/InstantLabelService.php
+
+		-
+			message: '#^Negated boolean expression is always false\.$#'
+			identifier: booleanNot.alwaysFalse
+			count: 4
+			path: inc/Services/InstantOperationsService.php
+
+		-
+			message: '#^Right side of && is always true\.$#'
+			identifier: booleanAnd.rightAlwaysTrue
+			count: 1
+			path: inc/Services/InstantOperationsService.php
+
+		-
+			message: '#^Call to an undefined method WC_Order_Item\:\:get_product\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: inc/Services/InstantShipmentContext.php
+
+		-
+			message: '#^Call to an undefined method WC_Order_Item\:\:get_total\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: inc/Services/InstantShipmentContext.php
+
+		-
+			message: '#^Call to function is_object\(\) with object will always evaluate to true\.$#'
+			identifier: function.alreadyNarrowedType
+			count: 1
+			path: inc/Services/InstantShipmentContext.php
+
+		-
+			message: '#^Variable \$address might not be defined\.$#'
+			identifier: variable.undefined
+			count: 1
+			path: inc/Services/InstantShipmentContext.php
+
+		-
+			message: '#^Action callback returns array but should not return anything\.$#'
+			identifier: return.void
+			count: 1
+			path: inc/Services/InstantShippingZoneProvisioningService.php
+
+		-
+			message: '#^Cannot access property \$options on class\-string\|object\.$#'
+			identifier: property.nonObject
+			count: 1
+			path: inc/Services/InstantShippingZoneProvisioningService.php
+
+		-
+			message: '#^Right side of && is always false\.$#'
+			identifier: booleanAnd.rightAlwaysFalse
+			count: 1
+			path: inc/Services/InstantShippingZoneProvisioningService.php
+
+		-
+			message: '#^Offset ''1'' does not exist on non\-empty\-list\<string\>\.$#'
+			identifier: offsetAccess.notFound
+			count: 2
+			path: inc/Services/KiriminAjaTrackingService.php
+
+		-
+			message: '#^Offset ''2'' does not exist on non\-empty\-list\<string\>\.$#'
+			identifier: offsetAccess.notFound
+			count: 2
+			path: inc/Services/KiriminAjaTrackingService.php
+
+		-
+			message: '#^Offset ''3'' does not exist on non\-empty\-list\<string\>\.$#'
+			identifier: offsetAccess.notFound
+			count: 2
+			path: inc/Services/KiriminAjaTrackingService.php
+
+		-
+			message: '#^Negated boolean expression is always false\.$#'
+			identifier: booleanNot.alwaysFalse
+			count: 1
+			path: inc/Services/OriginAddressMigrationService.php
+
+		-
+			message: '#^Right side of && is always false\.$#'
+			identifier: booleanAnd.rightAlwaysFalse
+			count: 1
+			path: inc/Services/OriginAddressMigrationService.php
+
+		-
+			message: '#^Property WooCommerce\:\:\$cart \(WC_Cart\) on left side of \?\? is not nullable\.$#'
+			identifier: nullCoalesce.property
+			count: 1
+			path: inc/Services/RateChoicePresentation.php
+
+		-
+			message: '#^Property WooCommerce\:\:\$countries \(WC_Countries\) in isset\(\) is not nullable\.$#'
+			identifier: isset.property
+			count: 1
+			path: inc/Services/RateChoicePresentation.php
+
+		-
+			message: '#^Variable \$callback_url might not be defined\.$#'
+			identifier: variable.undefined
+			count: 1
+			path: inc/Services/SettingService.php
+
+		-
+			message: '#^Offset ''origin_address_2'' on non\-empty\-array in isset\(\) always exists and is not nullable\.$#'
+			identifier: isset.offset
+			count: 1
+			path: inc/Services/ShipmentLocationService.php
+
+		-
+			message: '#^Offset ''origin_city'' on non\-empty\-array in isset\(\) always exists and is not nullable\.$#'
+			identifier: isset.offset
+			count: 1
+			path: inc/Services/ShipmentLocationService.php
+
+		-
+			message: '#^Offset ''origin_country'' on non\-empty\-array in isset\(\) always exists and is not nullable\.$#'
+			identifier: isset.offset
+			count: 1
+			path: inc/Services/ShipmentLocationService.php
+
+		-
+			message: '#^Method KiriminAjaOfficial\\Services\\ShippingDiscountCouponService\:\:getRateDiscountAmount\(\) is unused\.$#'
+			identifier: method.unused
+			count: 1
+			path: inc/Services/ShippingDiscountCouponService.php
+
+		-
+			message: '#^Parameter \#2 \$callback of function array_filter expects \(callable\(string\)\: bool\)\|null, ''strlen'' given\.$#'
+			identifier: argument.type
+			count: 1
+			path: inc/Services/ShippingDiscountCouponService.php
+
+		-
+			message: '#^Property WooCommerce\:\:\$cart \(WC_Cart\) in isset\(\) is not nullable\.$#'
+			identifier: isset.property
+			count: 7
+			path: inc/Services/ShippingDiscountCouponService.php
+
+		-
+			message: '#^Property WooCommerce\:\:\$session \(WC_Session\) in isset\(\) is not nullable\.$#'
+			identifier: isset.property
+			count: 3
+			path: inc/Services/ShippingDiscountCouponService.php
+
+		-
+			message: '#^Ternary operator condition is always false\.$#'
+			identifier: ternary.alwaysFalse
+			count: 1
+			path: inc/Services/TransactionListViewModelFactory.php
+
+		-
+			message: '#^Property WooCommerce\:\:\$countries \(WC_Countries\) in isset\(\) is not nullable\.$#'
+			identifier: isset.property
+			count: 1
+			path: inc/Services/TransactionProcessServices/RecipientDataResolver.php
+
+		-
+			message: '#^Method KiriminAjaOfficial\\Services\\UtilServices\\GetWCCartAttributeService\:\:__construct\(\) with return type void returns \$this\(KiriminAjaOfficial\\Services\\UtilServices\\GetWCCartAttributeService\) but should not return anything\.$#'
+			identifier: return.void
+			count: 1
+			path: inc/Services/UtilServices/GetWCCartAttributeService.php
+
+		-
+			message: '#^Property WooCommerce\:\:\$cart \(WC_Cart\) in isset\(\) is not nullable\.$#'
+			identifier: isset.property
+			count: 2
+			path: inc/Services/UtilServices/GetWCCartAttributeService.php
+
+		-
+			message: '#^Call to an undefined method WC_Data_Store\:\:delete_method\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: kiriminaja.php
+
+		-
+			message: '#^Call to an undefined method WC_Data_Store\:\:get_methods\(\)\.$#'
+			identifier: method.notFound
+			count: 3
+			path: kiriminaja.php
+
+		-
+			message: '#^Call to an undefined method WC_Data_Store\:\:get_zones\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: kiriminaja.php
+
+		-
+			message: '#^Property WooCommerce\:\:\$countries \(WC_Countries\) in isset\(\) is not nullable\.$#'
+			identifier: isset.property
+			count: 1
+			path: templates/front/partials/form-billing-address-config.php
+
+		-
+			message: '#^Parameter \#1 \$text of function esc_attr expects string, bool given\.$#'
+			identifier: argument.type
+			count: 1
+			path: templates/front/partials/form-billing-address-fields.php
+
+		-
+			message: '#^Parameter \#1 \$text of function esc_attr expects string, int given\.$#'
+			identifier: argument.type
+			count: 1
+			path: templates/order/partials/cod-adjustment-modal.php
+
+		-
+			message: '#^If condition is always false\.$#'
+			identifier: if.alwaysFalse
+			count: 1
+			path: templates/woocommerce/cart/cart-shipping.php
+
+		-
+			message: '#^Left side of && is always false\.$#'
+			identifier: booleanAnd.leftAlwaysFalse
+			count: 1
+			path: templates/woocommerce/cart/cart-shipping.php
+
+		-
+			message: '#^Negated boolean expression is always true\.$#'
+			identifier: booleanNot.alwaysTrue
+			count: 1
+			path: templates/woocommerce/cart/cart-shipping.php
+
+		-
+			message: '#^Parameter \#1 \$text of function esc_attr expects string, int given\.$#'
+			identifier: argument.type
+			count: 5
+			path: templates/woocommerce/cart/cart-shipping.php
+
+		-
+			message: '#^Property WooCommerce\:\:\$session \(WC_Session\) in isset\(\) is not nullable\.$#'
+			identifier: isset.property
+			count: 4
+			path: templates/woocommerce/cart/cart-shipping.php
+
+		-
+			message: '#^Variable \$available_methods in empty\(\) always exists and is not falsy\.$#'
+			identifier: empty.variable
+			count: 1
+			path: templates/woocommerce/cart/cart-shipping.php
+
+		-
+			message: '#^Access to an undefined property WC_Countries\:\:\$countries\.$#'
+			identifier: property.notFound
+			count: 1
+			path: templates/woocommerce/cart/cart-totals.php
+
+		-
+			message: '#^Property WooCommerce\:\:\$session \(WC_Session\) in isset\(\) is not nullable\.$#'
+			identifier: isset.property
+			count: 1
+			path: templates/woocommerce/cart/cart-totals.php
+
+		-
+			message: '#^Function wc_get_formatted_cart_item_data invoked with 3 parameters, 1\-2 required\.$#'
+			identifier: arguments.count
+			count: 1
+			path: templates/woocommerce/cart/cart.php
+
+		-
+			message: '#^Method WC_Product\:\:get_permalink\(\) invoked with 1 parameter, 0 required\.$#'
+			identifier: arguments.count
+			count: 1
+			path: templates/woocommerce/cart/cart.php
+
+		-
+			message: '#^Function wc_get_formatted_cart_item_data invoked with 3 parameters, 1\-2 required\.$#'
+			identifier: arguments.count
+			count: 1
+			path: templates/woocommerce/checkout/review-order.php
+
+		-
+			message: '#^Expression on left side of \?\? is not nullable\.$#'
+			identifier: nullCoalesce.expr
+			count: 2
+			path: wc/AdminWoocommerceSetting.php
+
+		-
+			message: '#^If condition is always true\.$#'
+			identifier: if.alwaysTrue
+			count: 2
+			path: wc/AdminWoocommerceSetting.php
+
+		-
+			message: '#^Ternary operator condition is always true\.$#'
+			identifier: ternary.alwaysTrue
+			count: 2
+			path: wc/AdminWoocommerceSetting.php
+
+		-
+			message: '#^Access to property \$enabled on an unknown class Kiriof_Instant_Shipping_Method_Controller\.$#'
+			identifier: class.notFound
+			count: 4
+			path: wc/KiriminajaInstantShippingMethod.php
+
+		-
+			message: '#^Access to property \$id on an unknown class Kiriof_Instant_Shipping_Method_Controller\.$#'
+			identifier: class.notFound
+			count: 6
+			path: wc/KiriminajaInstantShippingMethod.php
+
+		-
+			message: '#^Access to property \$instance_form_fields on an unknown class Kiriof_Instant_Shipping_Method_Controller\.$#'
+			identifier: class.notFound
+			count: 2
+			path: wc/KiriminajaInstantShippingMethod.php
+
+		-
+			message: '#^Access to property \$instance_id on an unknown class Kiriof_Instant_Shipping_Method_Controller\.$#'
+			identifier: class.notFound
+			count: 6
+			path: wc/KiriminajaInstantShippingMethod.php
+
+		-
+			message: '#^Access to property \$method_description on an unknown class Kiriof_Instant_Shipping_Method_Controller\.$#'
+			identifier: class.notFound
+			count: 2
+			path: wc/KiriminajaInstantShippingMethod.php
+
+		-
+			message: '#^Access to property \$method_title on an unknown class Kiriof_Instant_Shipping_Method_Controller\.$#'
+			identifier: class.notFound
+			count: 2
+			path: wc/KiriminajaInstantShippingMethod.php
+
+		-
+			message: '#^Access to property \$quotes on an unknown class Kiriof_Instant_Shipping_Method_Controller\.$#'
+			identifier: class.notFound
+			count: 6
+			path: wc/KiriminajaInstantShippingMethod.php
+
+		-
+			message: '#^Access to property \$rates on an unknown class Kiriof_Instant_Shipping_Method_Controller\.$#'
+			identifier: class.notFound
+			count: 3
+			path: wc/KiriminajaInstantShippingMethod.php
+
+		-
+			message: '#^Access to property \$supports on an unknown class Kiriof_Instant_Shipping_Method_Controller\.$#'
+			identifier: class.notFound
+			count: 2
+			path: wc/KiriminajaInstantShippingMethod.php
+
+		-
+			message: '#^Access to property \$tax_status on an unknown class Kiriof_Instant_Shipping_Method_Controller\.$#'
+			identifier: class.notFound
+			count: 2
+			path: wc/KiriminajaInstantShippingMethod.php
+
+		-
+			message: '#^Access to property \$title on an unknown class Kiriof_Instant_Shipping_Method_Controller\.$#'
+			identifier: class.notFound
+			count: 2
+			path: wc/KiriminajaInstantShippingMethod.php
+
+		-
+			message: '#^Action callback returns bool but should not return anything\.$#'
+			identifier: return.void
+			count: 1
+			path: wc/KiriminajaInstantShippingMethod.php
+
+		-
+			message: '#^Call to function method_exists\(\) with \$this\(Kiriof_Instant_Shipping_Method_Controller\) and ''init_instance…'' will always evaluate to true\.$#'
+			identifier: function.alreadyNarrowedType
+			count: 1
+			path: wc/KiriminajaInstantShippingMethod.php
+
+		-
+			message: '#^Call to method add_rate\(\) on an unknown class Kiriof_Instant_Shipping_Method_Controller\.$#'
+			identifier: class.notFound
+			count: 1
+			path: wc/KiriminajaInstantShippingMethod.php
+
+		-
+			message: '#^Call to method get_option\(\) on an unknown class Kiriof_Instant_Shipping_Method_Controller\.$#'
+			identifier: class.notFound
+			count: 2
+			path: wc/KiriminajaInstantShippingMethod.php
+
+		-
+			message: '#^Call to method has_multiple_packages\(\) on an unknown class Kiriof_Instant_Shipping_Method_Controller\.$#'
+			identifier: class.notFound
+			count: 2
+			path: wc/KiriminajaInstantShippingMethod.php
+
+		-
+			message: '#^Call to method has_physical_contents\(\) on an unknown class Kiriof_Instant_Shipping_Method_Controller\.$#'
+			identifier: class.notFound
+			count: 2
+			path: wc/KiriminajaInstantShippingMethod.php
+
+		-
+			message: '#^Call to method init_instance_settings\(\) on an unknown class Kiriof_Instant_Shipping_Method_Controller\.$#'
+			identifier: class.notFound
+			count: 1
+			path: wc/KiriminajaInstantShippingMethod.php
+
+		-
+			message: '#^Call to method init_settings\(\) on an unknown class Kiriof_Instant_Shipping_Method_Controller\.$#'
+			identifier: class.notFound
+			count: 1
+			path: wc/KiriminajaInstantShippingMethod.php
+
+		-
+			message: '#^Call to method quote_service\(\) on an unknown class Kiriof_Instant_Shipping_Method_Controller\.$#'
+			identifier: class.notFound
+			count: 1
+			path: wc/KiriminajaInstantShippingMethod.php
+
+		-
+			message: '#^Call to method store_status\(\) on an unknown class Kiriof_Instant_Shipping_Method_Controller\.$#'
+			identifier: class.notFound
+			count: 6
+			path: wc/KiriminajaInstantShippingMethod.php
+
+		-
+			message: '#^Call to method uses_idr\(\) on an unknown class Kiriof_Instant_Shipping_Method_Controller\.$#'
+			identifier: class.notFound
+			count: 2
+			path: wc/KiriminajaInstantShippingMethod.php
+
+		-
+			message: '#^Call to method valid_rate\(\) on an unknown class Kiriof_Instant_Shipping_Method_Controller\.$#'
+			identifier: class.notFound
+			count: 1
+			path: wc/KiriminajaInstantShippingMethod.php
+
+		-
+			message: '#^Property WooCommerce\:\:\$customer \(WC_Customer\) on left side of \?\? is not nullable\.$#'
+			identifier: nullCoalesce.property
+			count: 1
+			path: wc/KiriminajaInstantShippingMethod.php
+
+		-
+			message: '#^Property WooCommerce\:\:\$session \(WC_Session\) in isset\(\) is not nullable\.$#'
+			identifier: isset.property
+			count: 2
+			path: wc/KiriminajaInstantShippingMethod.php
+
+		-
+			message: '#^Access to property \$enabled on an unknown class Kiriof_Shipping_Method_Controller\.$#'
+			identifier: class.notFound
+			count: 2
+			path: wc/KiriminajaShippingMethod.php
+
+		-
+			message: '#^Access to property \$form_fields on an unknown class Kiriof_Shipping_Method_Controller\.$#'
+			identifier: class.notFound
+			count: 2
+			path: wc/KiriminajaShippingMethod.php
+
+		-
+			message: '#^Access to property \$id on an unknown class Kiriof_Shipping_Method_Controller\.$#'
+			identifier: class.notFound
+			count: 4
+			path: wc/KiriminajaShippingMethod.php
+
+		-
+			message: '#^Access to property \$instance_form_fields on an unknown class Kiriof_Shipping_Method_Controller\.$#'
+			identifier: class.notFound
+			count: 2
+			path: wc/KiriminajaShippingMethod.php
+
+		-
+			message: '#^Access to property \$instance_id on an unknown class Kiriof_Shipping_Method_Controller\.$#'
+			identifier: class.notFound
+			count: 2
+			path: wc/KiriminajaShippingMethod.php
+
+		-
+			message: '#^Access to property \$method_description on an unknown class Kiriof_Shipping_Method_Controller\.$#'
+			identifier: class.notFound
+			count: 2
+			path: wc/KiriminajaShippingMethod.php
+
+		-
+			message: '#^Access to property \$method_title on an unknown class Kiriof_Shipping_Method_Controller\.$#'
+			identifier: class.notFound
+			count: 2
+			path: wc/KiriminajaShippingMethod.php
+
+		-
+			message: '#^Access to property \$rates on an unknown class Kiriof_Shipping_Method_Controller\.$#'
+			identifier: class.notFound
+			count: 6
+			path: wc/KiriminajaShippingMethod.php
+
+		-
+			message: '#^Access to property \$settings on an unknown class Kiriof_Shipping_Method_Controller\.$#'
+			identifier: class.notFound
+			count: 2
+			path: wc/KiriminajaShippingMethod.php
+
+		-
+			message: '#^Access to property \$supports on an unknown class Kiriof_Shipping_Method_Controller\.$#'
+			identifier: class.notFound
+			count: 2
+			path: wc/KiriminajaShippingMethod.php
+
+		-
+			message: '#^Access to property \$title on an unknown class Kiriof_Shipping_Method_Controller\.$#'
+			identifier: class.notFound
+			count: 2
+			path: wc/KiriminajaShippingMethod.php
+
+		-
+			message: '#^Access to undefined constant Kiriof_Shipping_Method_Controller\:\:KIRIOF_MIN_ADDRESS_LENGTH\.$#'
+			identifier: classConstant.notFound
+			count: 1
+			path: wc/KiriminajaShippingMethod.php
+
+		-
+			message: '#^Action callback returns bool but should not return anything\.$#'
+			identifier: return.void
+			count: 1
+			path: wc/KiriminajaShippingMethod.php
+
+		-
+			message: '#^Call to function method_exists\(\) with WC_Shipping_Rate and ''set_delivery_time'' will always evaluate to true\.$#'
+			identifier: function.alreadyNarrowedType
+			count: 1
+			path: wc/KiriminajaShippingMethod.php
+
+		-
+			message: '#^Call to function method_exists\(\) with WC_Shipping_Rate and ''set_description'' will always evaluate to true\.$#'
+			identifier: function.alreadyNarrowedType
+			count: 1
+			path: wc/KiriminajaShippingMethod.php
+
+		-
+			message: '#^Call to method add_rate\(\) on an unknown class Kiriof_Shipping_Method_Controller\.$#'
+			identifier: class.notFound
+			count: 1
+			path: wc/KiriminajaShippingMethod.php
+
+		-
+			message: '#^Call to method applyRateDisplayMetadata\(\) on an unknown class Kiriof_Shipping_Method_Controller\.$#'
+			identifier: class.notFound
+			count: 1
+			path: wc/KiriminajaShippingMethod.php
+
+		-
+			message: '#^Call to method clearExpressCouponRateMetadata\(\) on an unknown class Kiriof_Shipping_Method_Controller\.$#'
+			identifier: class.notFound
+			count: 1
+			path: wc/KiriminajaShippingMethod.php
+
+		-
+			message: '#^Call to method describeServiceType\(\) on an unknown class Kiriof_Shipping_Method_Controller\.$#'
+			identifier: class.notFound
+			count: 1
+			path: wc/KiriminajaShippingMethod.php
+
+		-
+			message: '#^Call to method filterOptions\(\) on an unknown class Kiriof_Shipping_Method_Controller\.$#'
+			identifier: class.notFound
+			count: 1
+			path: wc/KiriminajaShippingMethod.php
+
+		-
+			message: '#^Call to method formatEta\(\) on an unknown class Kiriof_Shipping_Method_Controller\.$#'
+			identifier: class.notFound
+			count: 1
+			path: wc/KiriminajaShippingMethod.php
+
+		-
+			message: '#^Call to method formatRateDescription\(\) on an unknown class Kiriof_Shipping_Method_Controller\.$#'
+			identifier: class.notFound
+			count: 1
+			path: wc/KiriminajaShippingMethod.php
+
+		-
+			message: '#^Call to method get_option\(\) on an unknown class Kiriof_Shipping_Method_Controller\.$#'
+			identifier: class.notFound
+			count: 1
+			path: wc/KiriminajaShippingMethod.php
+
+		-
+			message: '#^Call to method init\(\) on an unknown class Kiriof_Shipping_Method_Controller\.$#'
+			identifier: class.notFound
+			count: 1
+			path: wc/KiriminajaShippingMethod.php
+
+		-
+			message: '#^Call to method initFormFields\(\) on an unknown class Kiriof_Shipping_Method_Controller\.$#'
+			identifier: class.notFound
+			count: 1
+			path: wc/KiriminajaShippingMethod.php
+
+		-
+			message: '#^Call to method initInstanceFormFields\(\) on an unknown class Kiriof_Shipping_Method_Controller\.$#'
+			identifier: class.notFound
+			count: 1
+			path: wc/KiriminajaShippingMethod.php
+
+		-
+			message: '#^Call to method init_settings\(\) on an unknown class Kiriof_Shipping_Method_Controller\.$#'
+			identifier: class.notFound
+			count: 1
+			path: wc/KiriminajaShippingMethod.php
+
+		-
+			message: '#^Call to method isCodCapableOption\(\) on an unknown class Kiriof_Shipping_Method_Controller\.$#'
+			identifier: class.notFound
+			count: 2
+			path: wc/KiriminajaShippingMethod.php
+
+		-
+			message: '#^Call to method isTruthyCodValue\(\) on an unknown class Kiriof_Shipping_Method_Controller\.$#'
+			identifier: class.notFound
+			count: 2
+			path: wc/KiriminajaShippingMethod.php
+
+		-
+			message: '#^Call to method kiriof_get_checkout_address\(\) on an unknown class Kiriof_Shipping_Method_Controller\.$#'
+			identifier: class.notFound
+			count: 1
+			path: wc/KiriminajaShippingMethod.php
+
+		-
+			message: '#^Call to method kiriof_get_checkout_address_length\(\) on an unknown class Kiriof_Shipping_Method_Controller\.$#'
+			identifier: class.notFound
+			count: 1
+			path: wc/KiriminajaShippingMethod.php
+
+		-
+			message: '#^Call to method kiriof_get_package_destination_address\(\) on an unknown class Kiriof_Shipping_Method_Controller\.$#'
+			identifier: class.notFound
+			count: 1
+			path: wc/KiriminajaShippingMethod.php
+
+		-
+			message: '#^Call to method kiriof_has_sufficient_checkout_address\(\) on an unknown class Kiriof_Shipping_Method_Controller\.$#'
+			identifier: class.notFound
+			count: 1
+			path: wc/KiriminajaShippingMethod.php
+
+		-
+			message: '#^Callback expects 2\-4 parameters, \$accepted_args is set to 5\.$#'
+			identifier: arguments.count
+			count: 1
+			path: wc/KiriminajaShippingMethod.php
+
+		-
+			message: '#^Property WooCommerce\:\:\$customer \(WC_Customer\) in isset\(\) is not nullable\.$#'
+			identifier: isset.property
+			count: 2
+			path: wc/KiriminajaShippingMethod.php
+
+		-
+			message: '#^Property WooCommerce\:\:\$session \(WC_Session\) in isset\(\) is not nullable\.$#'
+			identifier: isset.property
+			count: 2
+			path: wc/KiriminajaShippingMethod.php

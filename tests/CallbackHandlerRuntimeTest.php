@@ -366,7 +366,7 @@ final class CallbackHandlerRuntimeTest extends TestCase {
         array $packageData,
         array $expectedChanges,
         ?string $expectedOrderStatus,
-        bool $expectsCancelHooks
+        bool $expectsCancelGuard
     ): void {
         $transactionRepository = new CallbackTransactionRepositoryFake(
             array( $this->transaction( 'ORDER-1', 'PICKUP-1' ) )
@@ -396,10 +396,14 @@ final class CallbackHandlerRuntimeTest extends TestCase {
         $this->assertSame( $expectedChanges, $changes );
         $this->assertSame( array(
             'updatedStatus' => $expectedOrderStatus,
-            'kiriof_callback_test_hooks count' => $expectsCancelHooks ? 2 : 0,
+            'guardActive' => null === $expectedOrderStatus ? array() : array( $expectsCancelGuard ),
+            'guardReleased' => true,
+            'kiriof_callback_test_hooks' => array(),
         ), array(
             'updatedStatus' => $order->updatedStatus,
-            'kiriof_callback_test_hooks count' => count( $GLOBALS['kiriof_callback_test_hooks'] ),
+            'guardActive' => $order->guardActive,
+            'guardReleased' => ! \KiriminAjaOfficial\Services\OrderCancellationGuard::isActive( 1 ),
+            'kiriof_callback_test_hooks' => $GLOBALS['kiriof_callback_test_hooks'],
         ) );
         $replay = $this->eventService( $transactionRepository, $paymentRepository, $method, array( (object) array_merge( array( 'order_id' => 'ORDER-1' ), $packageData ) ) )->call();
         $this->assertSame( array(
@@ -409,6 +413,27 @@ final class CallbackHandlerRuntimeTest extends TestCase {
             'status' => $replay->status,
             'kiriof_callback_test_logs' => $GLOBALS['kiriof_callback_test_logs'],
         ) );
+    }
+
+    #[Test]
+    public function batch_cancellation_guards_every_order_and_never_rewires_the_listener(): void {
+        $transactions = new CallbackTransactionRepositoryFake( array( $this->transaction( 'ORDER-1', '' ), $this->transaction( 'ORDER-2', '' ) ) );
+        $transactions->transactions['ORDER-2']->wp_wc_order_stat_order_id = 2;
+        $orders = array( 1 => new CallbackOrderFake( 'processing' ), 2 => new CallbackOrderFake( 'processing' ) );
+        $GLOBALS['kiriof_callback_test_orders'] = $orders;
+
+        $response = $this->eventService(
+            $transactions,
+            new CallbackPaymentRepositoryFake( array() ),
+            'canceled_packages',
+            array( (object) array( 'order_id' => 'ORDER-1' ), (object) array( 'order_id' => 'ORDER-2' ) )
+        )->call();
+
+        $this->assertSame( 200, $response->status );
+        $this->assertSame( array( 'cancelled', 'cancelled' ), array( $orders[1]->updatedStatus, $orders[2]->updatedStatus ) );
+        $this->assertSame( array( true ), $orders[1]->guardActive );
+        $this->assertSame( array( true ), $orders[2]->guardActive );
+        $this->assertSame( array(), $GLOBALS['kiriof_callback_test_hooks'] );
     }
 
     public static function packageEventProvider(): array {
@@ -752,6 +777,7 @@ final class CallbackHelperFake {
 
 final class CallbackOrderFake {
     public ?string $updatedStatus = null;
+    public array $guardActive = array();
     private string $status;
 
     public function __construct( $status ) {
@@ -763,6 +789,8 @@ final class CallbackOrderFake {
     }
 
     public function update_status( $status ) {
+        $order_id = array_search( $this, $GLOBALS['kiriof_callback_test_orders'], true );
+        $this->guardActive[] = \KiriminAjaOfficial\Services\OrderCancellationGuard::isActive( $order_id );
         $this->status        = $status;
         $this->updatedStatus = $status;
     }

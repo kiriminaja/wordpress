@@ -9,9 +9,32 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 class SetupMigration {
+    /** Autoloaded plugin version whose schema was fully verified on this site. */
+    public const SCHEMA_VERSION_OPTION = 'kiriof_schema_version';
     
     public $suffix = '';
     
+    /**
+     * Run the migrations once per plugin version instead of on every request.
+     *
+     * The version is recorded only after the schema is verified, so a failed
+     * change is retried on the next request.
+     *
+     * @return bool Whether the migrations ran.
+     */
+    public function maybeRun(): bool {
+        if ( KIRIOF_VERSION === get_option( self::SCHEMA_VERSION_OPTION, '' ) ) {
+            return false;
+        }
+
+        $this->register();
+        if ( $this->isSchemaCurrent() ) {
+            update_option( self::SCHEMA_VERSION_OPTION, KIRIOF_VERSION, true );
+        }
+
+        return true;
+    }
+
     public function register(){
         self::settingsTable();
         self::transactionsTable();
@@ -21,6 +44,46 @@ class SetupMigration {
         self::shipmentLocationTable();
     }
     
+    /** Verify the result of every migration step. */
+    private function isSchemaCurrent(): bool {
+        global $wpdb;
+
+        // These steps verify their own columns before recording completion.
+        foreach ( array( 'kiriof_transaction_partition_v1', 'kiriof_instant_metadata_v1' ) as $step ) {
+            if ( '1' !== get_option( $step, '' ) ) {
+                return false;
+            }
+        }
+
+        $required_columns = array(
+            'kiriminaja_settings'          => array( 'id', 'key', 'value' ),
+            'kiriminaja_payments'          => array( 'id', 'pickup_number', 'status', 'method', 'order_amt', 'pickup_schedule', 'created_at' ),
+            'kiriminaja_provinces'         => array( 'id', 'name', 'updated_at' ),
+            'kiriminaja_cities'            => array( 'id', 'province_id', 'name', 'updated_at' ),
+            'kiriminaja_shipment_location' => array( 'id', 'name', 'phone', 'address', 'sub_district_id', 'sub_district_name', 'address_2', 'city', 'state', 'country', 'zip_code', 'latitude', 'longitude', 'is_default', 'is_active', 'created_at', 'updated_at' ),
+        );
+        foreach ( $required_columns as $table => $columns ) {
+            // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Schema verification runs once per plugin version.
+            $actual = $wpdb->get_col( $wpdb->prepare( 'DESCRIBE %i', $wpdb->prefix . $table ), 0 );
+            if ( ! is_array( $actual ) || array_diff( $columns, $actual ) ) {
+                return false;
+            }
+        }
+
+        // phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Schema verification runs once per plugin version.
+        $value  = $wpdb->get_row( $wpdb->prepare( 'SHOW COLUMNS FROM %i LIKE %s', $wpdb->prefix . 'kiriminaja_settings', 'value' ) );
+        $engine = $wpdb->get_row( $wpdb->prepare( 'SHOW TABLE STATUS WHERE Name = %s', $wpdb->prefix . 'kiriminaja_settings' ) );
+        $status = $wpdb->get_row( $wpdb->prepare( 'SHOW COLUMNS FROM %i LIKE %s', $wpdb->prefix . 'kiriminaja_payments', 'status' ) );
+        // Reconnecting only updates this row, so a failed insert must be retried here.
+        $is_top = $wpdb->get_var( $wpdb->prepare( 'SELECT COUNT(*) FROM %i WHERE `key` = %s', $wpdb->prefix . 'kiriminaja_settings', 'is_top' ) );
+        // phpcs:enable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
+
+        return (int) $is_top > 0
+            && is_object( $value ) && 'longtext' === strtolower( (string) $value->Type )
+            && is_object( $engine ) && 'innodb' === strtolower( (string) $engine->Engine )
+            && is_object( $status ) && str_contains( (string) $status->Type, "'cancelled'" );
+    }
+
     private function settingsTable(){
         global $wpdb;
         /** Settings Table*/

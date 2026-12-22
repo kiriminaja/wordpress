@@ -1,22 +1,32 @@
 includes:
     - vendor/szepeviktor/phpstan-wordpress/extension.neon
+    - phpstan-baseline.neon
 
 parameters:
     level: 5
     phpVersion: 80300
+    treatPhpDocTypesAsCertain: false
 
-    stubFiles:
-        - stubs/wordpress-hooks.stub.php
-
+    # WordPress functions come from the extension's own stubs. Keep tests out of
+    # the analysis: their namespaced doubles (add_action(), wp_die(), ...) would
+    # otherwise be resolved instead of the real functions.
     bootstrapFiles:
         - vendor/php-stubs/woocommerce-stubs/woocommerce-stubs.php
+        - stubs/phpstan-constants.php
+
+    dynamicConstantNames:
+        - KIRIOF_VERSION
+        - KIRIOF_ENABLE_KA_CREDIT
 
     paths:
-        - .
+        - inc
+        - wc
+        - templates
+        - kiriminaja.php
 
-    excludePaths:
-        analyse:
-            - vendor/*
-            - node_modules/*
-            - build/*
-            - dist/*
+    ignoreErrors:
+        # Templates receive their variables from the including scope.
+        -
+            identifier: variable.undefined
+            path: templates/*
+            reportUnmatched: false

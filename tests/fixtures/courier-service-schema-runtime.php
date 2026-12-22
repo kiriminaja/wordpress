@@ -171,6 +171,15 @@ $GLOBALS['courier_cache'] = array_values( $catalog );
 $json = wp_json_encode( (object) $selection );
 $names = implode( ',', array_column( $catalog, 'name' ) );
 $result = array( 'policy_length' => strlen( $json ), 'names_length' => strlen( $names ) );
+if ( 'restored' === $scenario ) {
+	// The schema version is current, so only the policy writer can notice this engine.
+	$wpdb->column_type = 'longtext';
+	$wpdb->engine = 'MyISAM';
+	$response = save_all( $json );
+	$conversion = array_search( "ALTER TABLE %i ENGINE=InnoDB", $wpdb->queries, true );
+	echo json_encode( array( 'success' => $response[0], 'engine' => $wpdb->engine, 'converted_first' => false !== $conversion && $conversion < array_search( 'START TRANSACTION', $wpdb->queries, true ) ), JSON_THROW_ON_ERROR );
+	exit;
+}
 if ( 'existing' === $scenario ) {
 	$before = $wpdb->rows;
 	$response = save_all( $json );

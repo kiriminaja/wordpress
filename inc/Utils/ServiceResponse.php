@@ -30,7 +30,7 @@ class ServiceResponse{
     public function data() {
         return $this->data;
     }
-    public function customCode(): string
+    public function customCode(): ?string
     {
         return $this->customCode;
     }

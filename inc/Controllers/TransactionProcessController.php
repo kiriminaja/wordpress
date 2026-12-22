@@ -14,6 +14,7 @@ use KiriminAjaOfficial\Services\TransactionProcessServices\ValidatePinService;
 use KiriminAjaOfficial\Contracts\DatabaseTransactionManagerInterface;
 use KiriminAjaOfficial\Repositories\TransactionRepository;
 use KiriminAjaOfficial\Services\CheckoutServiceFactory;
+use KiriminAjaOfficial\Services\OrderCancellationGuard;
 use KiriminAjaOfficial\Services\TransactionDeliveryType;
 
 class TransactionProcessController
@@ -231,6 +232,11 @@ class TransactionProcessController
 
     public function handleWcOrderCancelled($order_id)
     {
+        // KiriminAja already cancelled this shipment and is only syncing the order.
+        if ( OrderCancellationGuard::isActive( (int) $order_id ) ) {
+            return;
+        }
+
         try {
             $transactionRepo = $this->transactionRepository;
             $transaction     = $transactionRepo->getTransactionByWCOrderId($order_id);

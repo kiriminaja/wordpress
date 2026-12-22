@@ -484,8 +484,8 @@ class SettingRepository{
             $selection = \KiriminAjaOfficial\Services\CourierServiceCatalog::parseSelection( $payload['service_selection'] );
             $values['origin_whitelist_expedition_services'] = json_encode( (object) $selection );
         }
-        // The settings table uses the server's default engine (InnoDB on supported
-        // installations). Keep the legacy mirrors and authoritative policy together.
+        // Keep the legacy mirrors and authoritative policy together.
+        $this->ensureTransactionalTable();
         // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
         if ( false === $wpdb->query( 'START TRANSACTION' ) ) {
             throw new \RuntimeException( 'Unable to start courier settings transaction.' );
@@ -515,6 +515,21 @@ class SettingRepository{
             ++self::$courier_policy_generation;
         }
         return true;
+    }
+
+    /**
+     * Convert a restored nontransactional settings table before relying on rollback.
+     *
+     * Migrations run once per plugin version, so they cannot notice a later restore.
+     */
+    private function ensureTransactionalTable(): void {
+        global $wpdb;
+        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Engine metadata must be current.
+        $status = $wpdb->get_row( $wpdb->prepare( 'SHOW TABLE STATUS WHERE Name = %s', $this->table ) );
+        if ( isset( $status->Engine ) && 'innodb' !== strtolower( (string) $status->Engine ) ) {
+            // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.DirectDatabaseQuery.SchemaChange -- Same conversion as the settings migration.
+            $wpdb->query( $wpdb->prepare( 'ALTER TABLE %i ENGINE=InnoDB', $this->table ) );
+        }
     }
 
     private function writeCourierSetting( string $key, string $value ): void {

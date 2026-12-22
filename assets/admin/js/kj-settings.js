@@ -91,7 +91,7 @@
 
   $("#kiriof-setup-key-connect").on("click", function () {
     var $button = $(this),
-      key = $.trim($("#kiriof-setup-key-input").val()),
+      key = String($("#kiriof-setup-key-input").val() ?? "").trim(),
       $message = $("#kiriof-connect-msg");
     if (!key) {
       $message.show().css("color", "#d63638").text(i18n.enterSetupKey);

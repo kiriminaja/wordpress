@@ -11,6 +11,7 @@ use KiriminAjaOfficial\Repositories\KiriminajaApiRepository;
 use KiriminAjaOfficial\Repositories\TransactionRepository;
 use KiriminAjaOfficial\Services\TransactionDeliveryType;
 use KiriminAjaOfficial\Services\ExpressCancellationEligibility;
+use KiriminAjaOfficial\Services\OrderCancellationGuard;
 
 require_once dirname( __DIR__ ) . '/ExpressCancellationEligibility.php';
 
@@ -99,10 +100,11 @@ class CancelTransactionService extends BaseService {
             if ( ! empty( $transaction->wp_wc_order_stat_order_id ) ) {
                 $order = wc_get_order( $transaction->wp_wc_order_stat_order_id );
                 if ( $order && $order->get_status() !== 'cancelled' ) {
-                    // Remove the hook temporarily to avoid infinite loop
-                    remove_action( 'woocommerce_order_status_cancelled', [ 'KiriminAjaOfficial\\Controllers\\TransactionProcessController', 'handleWcOrderCancelled' ] );
-                    $order->update_status( 'cancelled', __( 'Order cancelled via KiriminAja.', 'kiriminaja-official' ) );
-                    add_action( 'woocommerce_order_status_cancelled', [ 'KiriminAjaOfficial\\Controllers\\TransactionProcessController', 'handleWcOrderCancelled' ] );
+                    // The shipment is already cancelled; the WooCommerce listener must not cancel it again.
+                    OrderCancellationGuard::run(
+                        (int) $transaction->wp_wc_order_stat_order_id,
+                        static fn() => $order->update_status( 'cancelled', __( 'Order cancelled via KiriminAja.', 'kiriminaja-official' ) )
+                    );
                 }
             }
 

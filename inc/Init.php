@@ -60,11 +60,13 @@ final class Init {
      * @return void
      */
     public static function register_services(){
-        if ( class_exists( '\KiriminAjaOfficial\Migration\SetupMigration' ) ) {
-            ( new \KiriminAjaOfficial\Migration\SetupMigration() )->register();
-        }
+        $migrated = ( new Migration\SetupMigration() )->maybeRun();
 
-        (new Services\ShipmentLocationService())->seedDefaultFromGlobalOrigin();
+        // Checkout seeds and repairs a missing default when it reads one, so buyer
+        // requests skip this maintenance and its unconditional UPDATE.
+        if ( $migrated || self::should_seed_default_location() ) {
+            ( new Services\ShipmentLocationService() )->seedDefaultFromGlobalOrigin();
+        }
         foreach (self::get_services() as $class){
             $service = self::instantiate($class);
             if (method_exists($service,'register')){
@@ -73,6 +75,19 @@ final class Init {
             
         }
     }
+
+    /**
+     * Whether this request maintains the default location.
+     *
+     * Cron is included because the origin address worker records completion when
+     * it finds no location, so the default must be seeded before it runs.
+     */
+    private static function should_seed_default_location(): bool {
+        return wp_doing_cron()
+            || ( defined( 'WP_CLI' ) && WP_CLI )
+            || ( is_admin() && ! wp_doing_ajax() );
+    }
+
     /**
      * return new instance
      * @param $class
