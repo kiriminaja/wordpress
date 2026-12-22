@@ -46,6 +46,7 @@ final class ExpressCancellationEligibilityRuntimeTest extends TestCase {
         $this->assertSame('AWB-1', $result['calls'][0][0]);
         $this->assertSame('canceled', $result['writes'][0]['changes']['status']);
         $this->assertSame('cancelled', $result['woo_writes'][0][0]);
+        $this->assertSame([true], $result['guarded']);
     }
 
     public function test_terminal_shipments_and_missing_awb_stay_blocked(): void {

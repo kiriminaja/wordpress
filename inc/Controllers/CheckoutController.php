@@ -76,7 +76,7 @@ class CheckoutController
         ) );
     }
 
-    private function kiriof_express_transaction_error(): void {
+    private function kiriof_express_transaction_error(): never {
         $message = __( 'Express shipment could not be saved. Please retry checkout or contact the store.', 'kiriminaja-official' );
         $exception = '\Automattic\WooCommerce\StoreApi\Exceptions\RouteException';
         if ( class_exists( $exception ) ) {
@@ -2647,7 +2647,7 @@ class CheckoutController
         ) );
     }
 
-    private function kiriof_destination_error(): void {
+    private function kiriof_destination_error(): never {
         $message = __( 'Please select a valid shipping subdistrict matching your shipping address.', 'kiriminaja-official' );
         $exception = '\Automattic\WooCommerce\StoreApi\Exceptions\RouteException';
         if ( class_exists( $exception ) ) {
@@ -2693,7 +2693,7 @@ class CheckoutController
         return $errors[$reason] ?? $errors[7];
     }
 
-    private function kiriof_classic_pin_error( int $reason ): void {
+    private function kiriof_classic_pin_error( int $reason ): never {
         $details = $this->kiriof_classic_pin_error_details( $reason );
         // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- $reason is an integer machine code, not output; only the localized message is displayed.
         throw new \InvalidArgumentException( esc_html( $details[1] ), $reason );

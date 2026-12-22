@@ -22,20 +22,21 @@ final class PhpBaselineTest extends TestCase {
 		$this->assertStringContainsString( 'phpVersion: 80300', file_get_contents( PLUGIN_DIR . '/phpstan.neon' ) );
 	}
 
-	public function test_all_ci_php_runtimes_use_only_php_83(): void {
+	public function test_ci_covers_the_minimum_and_a_current_php_runtime(): void {
 		$setups = 0;
 		foreach ( glob( PLUGIN_DIR . '/.github/workflows/*.yml' ) as $path ) {
 			$workflow = file_get_contents( $path );
-			$count = preg_match_all( '/php-version:\s*["\x27]?([^"\x27\s]+)["\x27]?/', $workflow, $versions );
+			$count = preg_match_all( '/php-version:\s*["\x27]?(\$\{\{ matrix\.php \}\}|[^"\x27\s]+)["\x27]?/', $workflow, $versions );
 			$this->assertSame( substr_count( $workflow, 'shivammathur/setup-php@' ), $count, basename( $path ) );
 			foreach ( $versions[1] as $version ) {
 				++$setups;
-				$this->assertSame( '8.3.0', $version, basename( $path ) );
+				$this->assertContains( $version, array( '8.3.0', '${{ matrix.php }}' ), basename( $path ) );
 			}
 		}
 		$this->assertGreaterThan( 0, $setups, 'Discover and check every PHP setup in the remaining workflows.' );
 		$tests = file_get_contents( PLUGIN_DIR . '/.github/workflows/test.yml' );
-		$this->assertStringNotContainsString( 'matrix.php', $tests );
-		$this->assertStringContainsString( 'name: "PHP tests (8.3.0)"', $tests );
+		$this->assertStringContainsString( 'php: ["8.3.0", "8.5"]', $tests );
+		$this->assertMatchesRegularExpression( '/wp: "7\.0"\s+wc: "11\.0\.x"\s+php: "8\.3\.0"/', $tests, 'Declared minimum versions must be exercised together.' );
+		$this->assertStringContainsString( 'run: composer run phpstan', $tests );
 	}
 }

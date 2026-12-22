@@ -37,7 +37,7 @@ namespace KiriminAjaOfficial\Repositories {
 namespace KiriminAjaOfficial\Base { class BaseInit { function logThis( ...$args ) {} } }
 namespace {
     $root = dirname( __DIR__, 2 );
-    foreach ( array( 'Utils/ServiceResponse', 'Base/BaseService', 'Services/TransactionDeliveryType', 'Services/KiriminAjaTrackingService', 'Contracts/TransactionPrintRepositoryInterface', 'Services/TransactionProcessServices/SendRequestPickupTransactionService', 'Services/TransactionProcessServices/CancelTransactionService', 'Controllers/TransactionProcessController', 'Controllers/CodAdjustmentController', 'Controllers/ShippingProcessController' ) as $file ) { require $root . '/inc/' . $file . '.php'; }
+    foreach ( array( 'Utils/ServiceResponse', 'Base/BaseService', 'Services/TransactionDeliveryType', 'Services/OrderCancellationGuard', 'Services/KiriminAjaTrackingService', 'Contracts/TransactionPrintRepositoryInterface', 'Services/TransactionProcessServices/SendRequestPickupTransactionService', 'Services/TransactionProcessServices/CancelTransactionService', 'Controllers/TransactionProcessController', 'Controllers/CodAdjustmentController', 'Controllers/ShippingProcessController' ) as $file ) { require $root . '/inc/' . $file . '.php'; }
     $input = json_decode( $argv[1], true );
     $repo = new \KiriminAjaOfficial\Repositories\TransactionRepository();
     $repo->rows = array_map( static fn( $row ) => (object) array_merge( array( 'order_id' => 'KA-1', 'status' => 'new', 'awb' => 'AWB', 'is_deficit' => 1 ), $row ), $input['rows'] );

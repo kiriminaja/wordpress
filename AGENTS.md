@@ -25,6 +25,7 @@ This repository is the KiriminAja Official WordPress plugin for WooCommerce. Kee
 - `make test` / `composer run test` and the named JS test scripts reuse content-matched successful runs. Use `make test-force`, `composer run test:force`, or `KIRIOF_TEST_FORCE=1` when fresh execution is required; report cache hits as reused results, not newly executed tests.
 - ParaTest is the only supported PHP test entry point (`make test` or `composer run test`). Do not invoke the underlying PHPUnit binary directly; PHPUnit remains an internal dependency of ParaTest.
 - For focused checks, run `vendor/bin/paratest --configuration paratest.xml --filter <Name>`.
+- `composer run phpstan` analyses production PHP and must stay clean in PR CI. Fix new errors instead of adding them to `phpstan-baseline.neon`.
 - Keep `tests/` string/structure assertions aligned with the current implementation when behavior is intentionally changed.
 
 ## Packaging
@@ -48,6 +49,7 @@ This repository is the KiriminAja Official WordPress plugin for WooCommerce. Kee
 - Preserve both legacy WooCommerce order storage and HPOS compatibility.
 - Keep the plugin header version and `KIRIOF_VERSION` in `kiriminaja.php` aligned when changing versions.
 - Add new protected admin template controllers to `AccessControlTest::ADMIN_TEMPLATES`.
+- `SetupMigration::maybeRun()` runs once per `KIRIOF_VERSION`. When adding a schema change, also verify it in `isSchemaCurrent()` so a failed change is retried.
 
 ## Security
 

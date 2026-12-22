@@ -21,8 +21,8 @@ namespace {
     function home_url() { return 'https://example.test/'; }
     function kiriof_helper() { return new class { public function dateConvertGMT($date) { return $date; } }; }
     function wc_get_order($id) { ++$GLOBALS['woo_reads']; return $GLOBALS['order']; }
-    function remove_action(...$args) {}
-    function add_action(...$args) {}
+    function remove_action(...$args) { throw new LogicException('The cancellation listener must stay attached.'); }
+    function add_action(...$args) { throw new LogicException('The cancellation listener must stay attached.'); }
     require ABSPATH . 'vendor/autoload.php';
     $input = json_decode($argv[1], true, 512, JSON_THROW_ON_ERROR);
     $repo = new \KiriminAjaOfficial\Repositories\TransactionRepository();
@@ -34,8 +34,12 @@ namespace {
     $GLOBALS['woo_reads'] = 0;
     $GLOBALS['order'] = new class {
         public array $writes = [];
+        public array $guarded = [];
         public function get_status() { return 'processing'; }
-        public function update_status($status, $note) { $this->writes[] = [$status, $note]; }
+        public function update_status($status, $note) {
+            $this->writes[] = [$status, $note];
+            $this->guarded[] = \KiriminAjaOfficial\Services\OrderCancellationGuard::isActive(10);
+        }
     };
     $result = (new \KiriminAjaOfficial\Services\TransactionProcessServices\CancelTransactionService($repo, $api))
         ->orderId('KA-1')->reason('Customer changed their mind')->call();
@@ -43,5 +47,6 @@ namespace {
         'status' => $result->status(), 'message' => $result->message(),
         'calls' => $api->calls, 'writes' => $repo->writes,
         'woo_reads' => $GLOBALS['woo_reads'], 'woo_writes' => $GLOBALS['order']->writes,
+        'guarded' => $GLOBALS['order']->guarded,
     ], JSON_THROW_ON_ERROR);
 }

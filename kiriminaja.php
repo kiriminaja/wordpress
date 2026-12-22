@@ -453,14 +453,3 @@ function kiriof_delete_shipping_zone() {
         }
     }
 }
-
-/**
- * Add filter to disable sslverify
- * set true to enable sslverify
- * set false to disable sslverify
- */
-add_filter( 'http_request_args', 'kiriof_set_ssl_verify', 10, 2 );
-function kiriof_set_ssl_verify( $args, $url ) {
-    $args['sslverify'] = true;
-    return $args;
-}

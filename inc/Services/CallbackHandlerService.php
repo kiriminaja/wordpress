@@ -414,14 +414,12 @@ class CallbackHandlerService extends BaseService {
                         : $order->get_status() !== $wcStatus;
                     if ( $needsStatusUpdate ) {
                         if ( $guardCancelHook ) {
-                            remove_action( 'woocommerce_order_status_cancelled', array( 'KiriminAjaOfficial\\Controllers\\TransactionProcessController', 'handleWcOrderCancelled' ) );
-                        }
-                        try {
+                            OrderCancellationGuard::run(
+                                (int) $transaction->wp_wc_order_stat_order_id,
+                                static fn() => $order->update_status( $wcStatus )
+                            );
+                        } else {
                             $order->update_status( $wcStatus );
-                        } finally {
-                            if ( $guardCancelHook ) {
-                                add_action( 'woocommerce_order_status_cancelled', array( 'KiriminAjaOfficial\\Controllers\\TransactionProcessController', 'handleWcOrderCancelled' ) );
-                            }
                         }
                     }
                 }

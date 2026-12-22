@@ -60,11 +60,13 @@ final class Init {
      * @return void
      */
     public static function register_services(){
-        if ( class_exists( '\KiriminAjaOfficial\Migration\SetupMigration' ) ) {
-            ( new \KiriminAjaOfficial\Migration\SetupMigration() )->register();
-        }
+        $migrated = ( new Migration\SetupMigration() )->maybeRun();
 
-        (new Services\ShipmentLocationService())->seedDefaultFromGlobalOrigin();
+        // Checkout seeds and repairs a missing default when it reads one, so buyer
+        // requests skip this maintenance and its unconditional UPDATE.
+        if ( $migrated || ( is_admin() && ! wp_doing_ajax() ) ) {
+            ( new Services\ShipmentLocationService() )->seedDefaultFromGlobalOrigin();
+        }
         foreach (self::get_services() as $class){
             $service = self::instantiate($class);
             if (method_exists($service,'register')){
