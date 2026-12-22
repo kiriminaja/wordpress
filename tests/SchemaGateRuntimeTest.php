@@ -38,6 +38,31 @@ final class SchemaGateRuntimeTest extends TestCase {
 		}
 	}
 
+	public function test_failed_merchant_type_row_is_retried(): void {
+		$result = $this->run_fixture( array( 'broken_insert' => true ) );
+		$this->assertSame( array( null, null, '9.9.9' ), array_column( $result['requests'], 'version' ) );
+	}
+
+	/** @param array<string, bool> $context */
+	#[\PHPUnit\Framework\Attributes\DataProvider( 'seeding_contexts' )]
+	public function test_default_location_seeding_context( array $context, bool $expected ): void {
+		$lines  = array();
+		$status = 1;
+		exec( kiriof_test_fixture_php_shell( array( __DIR__ . '/fixtures/default-location-seed-runtime.php', json_encode( $context, JSON_THROW_ON_ERROR | JSON_FORCE_OBJECT ) ) ) . ' 2>&1', $lines, $status );
+		$this->assertSame( 0, $status, implode( "\n", $lines ) );
+		$this->assertSame( $expected, json_decode( implode( "\n", $lines ), true, 512, JSON_THROW_ON_ERROR ) );
+	}
+
+	public static function seeding_contexts(): array {
+		return array(
+			'buyer page'  => array( array(), false ),
+			'buyer AJAX'  => array( array( 'admin' => true, 'ajax' => true ), false ),
+			'admin page'  => array( array( 'admin' => true ), true ),
+			'cron worker' => array( array( 'cron' => true ), true ),
+			'WP-CLI'      => array( array( 'cli' => true ), true ),
+		);
+	}
+
 	public function test_failed_engine_conversion_is_retried(): void {
 		$result = $this->run_fixture( array( 'engine' => 'MyISAM' ) );
 		$this->assertSame( array( null, null, '9.9.9' ), array_column( $result['requests'], 'version' ) );

@@ -74,9 +74,12 @@ class SetupMigration {
         $value  = $wpdb->get_row( $wpdb->prepare( 'SHOW COLUMNS FROM %i LIKE %s', $wpdb->prefix . 'kiriminaja_settings', 'value' ) );
         $engine = $wpdb->get_row( $wpdb->prepare( 'SHOW TABLE STATUS WHERE Name = %s', $wpdb->prefix . 'kiriminaja_settings' ) );
         $status = $wpdb->get_row( $wpdb->prepare( 'SHOW COLUMNS FROM %i LIKE %s', $wpdb->prefix . 'kiriminaja_payments', 'status' ) );
+        // Reconnecting only updates this row, so a failed insert must be retried here.
+        $is_top = $wpdb->get_var( $wpdb->prepare( 'SELECT COUNT(*) FROM %i WHERE `key` = %s', $wpdb->prefix . 'kiriminaja_settings', 'is_top' ) );
         // phpcs:enable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
 
-        return is_object( $value ) && 'longtext' === strtolower( (string) $value->Type )
+        return (int) $is_top > 0
+            && is_object( $value ) && 'longtext' === strtolower( (string) $value->Type )
             && is_object( $engine ) && 'innodb' === strtolower( (string) $engine->Engine )
             && is_object( $status ) && str_contains( (string) $status->Type, "'cancelled'" );
     }

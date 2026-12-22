@@ -31,6 +31,8 @@ final class SchemaGateDb {
 	public array $tables = array();
 	public ?string $broken_table = null;
 	public string $engine = 'InnoDB';
+	public bool $broken_insert = false;
+	public int $is_top_rows = 0;
 
 	public function get_charset_collate(): string { return ''; }
 	public function prepare( string $sql, ...$args ): string {
@@ -52,7 +54,7 @@ final class SchemaGateDb {
 	}
 	public function get_var( string $sql ) {
 		++$this->queries;
-		return preg_match( "/SHOW TABLES LIKE '([^']+)'/", $sql, $match ) ? ( isset( $this->tables[ $match[1] ] ) ? $match[1] : null ) : 1;
+		return preg_match( "/SHOW TABLES LIKE '([^']+)'/", $sql, $match ) ? ( isset( $this->tables[ $match[1] ] ) ? $match[1] : null ) : ( str_contains( $sql, "'is_top'" ) ? $this->is_top_rows : 1 );
 	}
 	public function get_col( string $sql, int $column = 0 ): array {
 		++$this->queries;
@@ -68,7 +70,12 @@ final class SchemaGateDb {
 		return null === $type ? null : (object) array( 'Type' => $type, 'Null' => 'NO', 'Default' => 'new' );
 	}
 	public function query( string $sql ): int { ++$this->queries; return 1; }
-	public function insert( ...$args ): int { ++$this->queries; return 1; }
+	public function insert( string $table, array $row ) {
+		++$this->queries;
+		if ( $this->broken_insert ) { return false; }
+		$this->is_top_rows += 'is_top' === ( $row['key'] ?? '' ) ? 1 : 0;
+		return 1;
+	}
 }
 
 require $root . '/inc/Services/TransactionDeliveryType.php';
@@ -76,9 +83,10 @@ require $root . '/inc/Migration/SetupMigration.php';
 $wpdb = new SchemaGateDb();
 $wpdb->broken_table = $input['broken_table'] ?? null;
 $wpdb->engine = $input['engine'] ?? 'InnoDB';
+$wpdb->broken_insert = $input['broken_insert'] ?? false;
 $requests = array();
 for ( $request = 0; $request < 3; ++$request ) {
-	if ( 2 === $request ) { $wpdb->broken_table = null; $wpdb->engine = 'InnoDB'; }
+	if ( 2 === $request ) { $wpdb->broken_table = null; $wpdb->engine = 'InnoDB'; $wpdb->broken_insert = false; }
 	$wpdb->queries = 0;
 	$ran = ( new \KiriminAjaOfficial\Migration\SetupMigration() )->maybeRun();
 	$requests[] = array( 'ran' => $ran, 'queries' => $wpdb->queries, 'version' => $GLOBALS['options']['kiriof_schema_version'] ?? null );
