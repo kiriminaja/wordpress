@@ -38,6 +38,22 @@ final class SchemaGateRuntimeTest extends TestCase {
 		}
 	}
 
+	public function test_reactivation_forgets_the_verified_version_before_repairing(): void {
+		$source     = file_get_contents( dirname( __DIR__ ) . '/kiriminaja.php' );
+		$activation = substr( $source, strpos( $source, 'function kiriof_activate_plugin' ), strpos( $source, 'function kiriof_deactivate_plugin' ) - strpos( $source, 'function kiriof_activate_plugin' ) );
+		$forget     = strpos( $activation, 'SetupMigration::SCHEMA_VERSION_OPTION' );
+		$this->assertNotFalse( $forget );
+		$this->assertLessThan( strpos( $activation, 'SetupMigration())->register()' ), $forget );
+	}
+
+	public function test_restored_settings_table_is_transactional_before_saving_the_courier_policy(): void {
+		$lines  = array();
+		$status = 1;
+		exec( kiriof_test_fixture_php_shell( array( __DIR__ . '/fixtures/courier-service-schema-runtime.php', 'restored' ) ) . ' 2>&1', $lines, $status );
+		$this->assertSame( 0, $status, implode( "\n", $lines ) );
+		$this->assertSame( array( 'success' => true, 'engine' => 'InnoDB', 'converted_first' => true ), json_decode( implode( "\n", $lines ), true, 512, JSON_THROW_ON_ERROR ) );
+	}
+
 	public function test_failed_merchant_type_row_is_retried(): void {
 		$result = $this->run_fixture( array( 'broken_insert' => true ) );
 		$this->assertSame( array( null, null, '9.9.9' ), array_column( $result['requests'], 'version' ) );

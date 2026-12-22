@@ -344,6 +344,9 @@ function kiriof_activate_plugin() {
 
     }
 
+    // Reactivation is the recovery path for missing tables. Forget the verified version so
+    // the next request checks this repair and keeps retrying it if the database refused it.
+    delete_option( \KiriminAjaOfficial\Migration\SetupMigration::SCHEMA_VERSION_OPTION );
     (new \KiriminAjaOfficial\Migration\SetupMigration())->register();
     if ( class_exists( '\\KiriminAjaOfficial\\Services\\ShipmentLocationService' ) ) {
         ( new \KiriminAjaOfficial\Services\ShipmentLocationService() )->seedDefaultFromGlobalOrigin();
