@@ -23,7 +23,6 @@ async function buildBundle(): Promise<Buffer> {
     target: 'browser', conditions: ['browser'],
     plugins: [{ name: 'courier-draft-production', setup(builder) {
       builder.onResolve({ filter: /^svelte$/ }, () => ({ path: join(root, 'node_modules/svelte/src/index-client.js') }));
-      builder.onResolve({ filter: /^@tabler\/icons-svelte$/ }, () => ({ path: join(root, 'node_modules/@tabler/icons-svelte/dist/tabler-icons-svelte.js') }));
       builder.onResolve({ filter: /^\$lib\// }, ({ path }) => {
         const base = join(root, 'src/lib', path.slice(5));
         const found = [base, base.replace(/\.js$/, '.ts'), `${base}.ts`, join(base, 'index.ts')]

@@ -184,8 +184,10 @@ function loadScript(script: HTMLScriptElement): Promise<void> {
 }
 
 async function ensureRouteAssets(source: Document): Promise<void> {
+  // The route import loads its own chunk styles and waits for them. Appending them here first
+  // would make it treat them as ready while they are still downloading.
   for (const style of source.querySelectorAll<HTMLLinkElement>(
-    'link[rel="stylesheet"][id^="kiriof-"], link[rel="stylesheet"][id^="woocommerce"]',
+    'link[rel="stylesheet"][id^="kiriof-"]:not([id^="kiriof-workspace-chunk-"]), link[rel="stylesheet"][id^="woocommerce"]',
   )) {
     if (document.getElementById(style.id)) continue;
     const nextStyle = document.createElement('link');

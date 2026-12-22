@@ -19,28 +19,6 @@ async function buildBundle(): Promise<Buffer> {
   ));
   const put = (name: string, source: string) => writeFileSync(join(directory, name), source);
   put(
-    'Icon.svelte',
-    '<script>let props = $props();</script><svg aria-hidden="true" {...props}></svg>',
-  );
-  const icons = [
-    'IconBuildingBank',
-    'IconCalendarClock',
-    'IconCircleCheck',
-    'IconClock',
-    'IconCreditCardPay',
-    'IconEye',
-    'IconQrcode',
-    'IconSearch',
-    'IconChevronDown',
-    'IconRefresh',
-    'IconLoader2',
-    'IconX',
-  ];
-  put(
-    'icons.ts',
-    `export { ${icons.map((name) => `default as ${name}`).join(', ')} } from './Icon.svelte';`,
-  );
-  put(
     'Child.svelte',
     `<script>
     let { open = $bindable(false), pickupNumber, paymentId, orderIds } = $props();
@@ -63,9 +41,6 @@ async function buildBundle(): Promise<Buffer> {
       {
         name: 'payments-deferred-refresh-production',
         setup(builder) {
-          builder.onResolve({ filter: /^@tabler\/icons-svelte$/ }, () => ({
-            path: join(directory, 'icons.ts'),
-          }));
           builder.onResolve({ filter: /^\$lib\// }, ({ path }) => {
             const base = join(root, 'src/lib', path.slice(5));
             const found = [

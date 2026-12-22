@@ -2,7 +2,7 @@
   import { kiriof_money_format } from '$lib/wordpress/money';
   import { untrack } from 'svelte';
   import { qr } from '@svelte-put/qr/svg';
-  import { IconLoader2 } from '@tabler/icons-svelte';
+  import { LoaderCircle } from '@lucide/svelte';
   import { Banner, Modal, Button } from '@yan-ad/woopify';
   import { CircleAlert } from '@lucide/svelte';
   import { CancelledPaymentError, requestPayment } from './payment-request';
@@ -71,7 +71,7 @@
     <p class="m-0 text-sm text-muted-foreground">{i18n.scanDescription ?? 'Scan this QR with your banking or e-wallet app. Payment status is checked automatically.'}</p>
     {#if state.phase === 'loading'}
       <div class="!grid min-h-40 place-items-center gap-3 text-sm text-muted-foreground" role="status">
-        <IconLoader2 class="size-6 animate-spin" aria-hidden="true" />
+        <LoaderCircle class="size-6 animate-spin" aria-hidden="true" />
         <span>{i18n.processing ?? 'Processing…'}</span>
       </div>
     {:else if state.phase === 'ready' && state.payment}

@@ -101,17 +101,15 @@ async function buildBundle(): Promise<Buffer> {
   const put = (name: string, source: string) => writeFileSync(join(directory, name), source);
   // Compile direct real pinned Woopify controls . Only
   // decorative icons and canvas spinner are replaced; no Button, Tooltip or Popover is mocked.
-  put('Icon.svelte', '<svg aria-hidden="true"></svg>');
-  put('icons.ts', "export {default as IconDotsVertical, default as IconExternalLink} from './Icon.svelte';");
   put('Host.svelte', `<script>
     import { Button, Tooltip, Popover } from '@yan-ad/woopify';
-    import { IconDotsVertical } from '@tabler/icons-svelte';
+    import { EllipsisVertical } from '@lucide/svelte';
     let {onAction} = $props();
     let loading = $state(false);
     export function setLoading(value) { loading = value; }
   </script>
   <Tooltip content="Print shipment">
-    {#snippet trigger()}<Button accessibilityLabel="Print shipment" icon={IconDotsVertical} {loading} onclick={onAction}>Print</Button>{/snippet}
+    {#snippet trigger()}<Button accessibilityLabel="Print shipment" icon={EllipsisVertical} {loading} onclick={onAction}>Print</Button>{/snippet}
   </Tooltip>
   <Tooltip content="Shipment help">
     {#snippet trigger()}<Button accessibilityLabel="Shipment help">Help</Button>{/snippet}
@@ -125,7 +123,6 @@ async function buildBundle(): Promise<Buffer> {
     target: 'browser', conditions: ['browser'],
     plugins: [{ name: 'woopify-admin-runtime', setup(builder) {
       builder.onResolve({ filter: /^svelte$/ }, () => ({ path: join(root, 'node_modules/svelte/src/index-client.js') }));
-      builder.onResolve({ filter: /^@tabler\/icons-svelte$/ }, () => ({ path: join(directory, 'icons.ts') }));
       builder.onLoad({ filter: /\.svelte\.[jt]s$/ }, ({ path }) => ({
         contents: compileModule(path.endsWith('.ts') ? new Bun.Transpiler({ loader: 'ts' }).transformSync(readFileSync(path, 'utf8')) : readFileSync(path, 'utf8'), { filename: path, generate: 'client' }).js.code,
         loader: 'js',

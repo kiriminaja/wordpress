@@ -4,7 +4,7 @@
   import { onMount } from 'svelte';
   import { resolveMapConfig, type MapProviderConfigInput } from '../../buyer/map/config';
   import type { MapSession } from '../../buyer/map/types';
-  import { preloadedLeaflet } from '../transaction-detail/instant-route-map';
+  import { loadLeaflet } from '../transaction-detail/instant-route-map';
 
   let { config, latitude, longitude, label, locateLabel, unavailableLabel, locationFailedLabel, onSelect }: {
     config: MapProviderConfigInput;
@@ -26,10 +26,13 @@
     void (async () => {
       try {
         const { createProviderMapSession } = await import('../../buyer/map/providers');
+        const provider = resolveMapConfig(config);
+        const leaflet = provider.provider === 'leaflet' ? await loadLeaflet() : undefined;
+        if (disposed) return;
         const created = await createProviderMapSession({
-          ...resolveMapConfig(config),
+          ...provider,
           node,
-          leaflet: preloadedLeaflet(),
+          leaflet,
           initial: latitude && longitude ? { latitude, longitude } : null,
           defaultCenter: [-6.2088, 106.8456],
           geolocation: navigator.geolocation,

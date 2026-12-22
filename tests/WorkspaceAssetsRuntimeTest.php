@@ -224,6 +224,65 @@ final class WorkspaceAssetsRuntimeTest extends TestCase {
 		);
 	}
 
+	public function test_styles_follow_static_imports_dependencies_first_without_entry_or_deferred_styles(): void {
+		$this->write_manifest(
+			array(
+				'src/entries/admin-workspace.ts' => array(
+					'file'           => 'kiriminaja-admin-workspace.js',
+					'imports'        => array( '_core.js' ),
+					'dynamicImports' => array( '_lazy.js' ),
+					'css'            => array( 'kiriminaja-admin-workspace.css' ),
+				),
+				'_core.js' => array( 'file' => 'assets/core.js', 'css' => array( 'assets/core-abc12345.css' ) ),
+				'_lazy.js' => array( 'file' => 'assets/lazy.js', 'css' => array( 'assets/lazy-abc12345.css' ) ),
+				'src/lib/transactions/TransactionsApp.svelte' => array(
+					'file'    => 'assets/transactions.js',
+					'imports' => array( '_table.js', '_core.js' ),
+					'css'     => array( 'assets/route-abc12345.css', '../evil.css', 'https://example.com/a.css', 'assets/x.css?y', 12 ),
+				),
+				'_table.js' => array( 'file' => 'assets/table.js', 'css' => array( 'assets/table-abc12345.css' ) ),
+			)
+		);
+
+		self::assertSame(
+			array( 'assets/core-abc12345.css', 'assets/table-abc12345.css', 'assets/route-abc12345.css' ),
+			( new WorkspaceAssets() )->styles( $this->manifest_path, 'kiriminaja-transaction' )
+		);
+		self::assertSame( array(), ( new WorkspaceAssets() )->styles( $this->manifest_path, 'unrelated' ) );
+	}
+
+	public function test_onboarding_page_uses_its_own_entry_instead_of_the_workspace(): void {
+		$this->write_manifest(
+			array(
+				'src/entries/admin-workspace.ts'     => array( 'file' => 'assets/workspace.js' ),
+				'src/entries/onboarding-progress.ts' => array( 'file' => 'assets/onboarding.js' ),
+			)
+		);
+		self::assertSame( array( 'assets/onboarding.js' ), $this->modules( 'kiriminaja-onboarding' ) );
+	}
+
+	public function test_enqueue_hook_adds_chunk_styles_with_the_exact_url_the_bundle_requests(): void {
+		$manifest_path = PLUGIN_DIR . '/assets/admin/dist/workspace-manifest.json';
+		if ( ! is_file( $manifest_path ) ) {
+			$this->markTestSkipped( 'Run make zip before package verification.' );
+		}
+		$styles  = ( new WorkspaceAssets() )->styles( $manifest_path, 'kiriminaja-request-pickup' );
+		$fixture = PLUGIN_DIR . '/tests/fixtures/workspace-preload-runtime.php';
+		$output  = shell_exec( escapeshellarg( PHP_BINARY ) . ' ' . escapeshellarg( $fixture ) . ' kiriminaja-request-pickup yes "" styles' );
+		self::assertNotEmpty( $styles );
+		self::assertSame(
+			array_map(
+				static fn( string $file ): array => array(
+					'handle'  => 'kiriof-workspace-chunk-' . basename( $file, '.css' ),
+					'src'     => 'https://fixture.test/shop/wp-content/plugins/kiriminaja-official/assets/admin/dist/' . $file,
+					'version' => null,
+				),
+				$styles
+			),
+			json_decode( (string) $output, true, 512, JSON_THROW_ON_ERROR )
+		);
+	}
+
 	private function write_manifest( array $manifest ): void {
 		self::assertNotFalse( file_put_contents( $this->manifest_path, json_encode( $manifest, JSON_THROW_ON_ERROR ) ) );
 	}

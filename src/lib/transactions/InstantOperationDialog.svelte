@@ -5,7 +5,7 @@
   import { Modal, Banner, ButtonGroup, Button, EmptyState } from '@yan-ad/woopify';
   import { CircleAlert, Info } from '@lucide/svelte';
   import { onMount, onDestroy } from 'svelte';
-  import { IconMapPinOff } from '@tabler/icons-svelte';
+  import { MapPinOff } from '@lucide/svelte';
   import { postWordPressAction } from '$lib/wordpress/ajax';
   import {
     safeInstantTrackingUrl,
@@ -168,7 +168,7 @@
           graphicType="icon"
         >
           {#snippet graphic()}
-            <IconMapPinOff aria-hidden="true" />
+            <MapPinOff aria-hidden="true" />
           {/snippet}
           {#snippet subheading()}
             <p>{i18n.instantTrackingDescription}</p>

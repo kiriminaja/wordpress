@@ -1,7 +1,7 @@
 <script lang="ts">
   import { MapPin, CircleAlert, CircleCheck, Trash2, RefreshCw as WoopifyRefresh } from '@lucide/svelte';
   import { onMount } from 'svelte';
-  import { IconCheck } from '@tabler/icons-svelte';
+  import { Check } from '@lucide/svelte';
   import { Section, Icon, Badge, Button, TextField, PasswordField, Spinner, Stack, Grid, Text } from '@yan-ad/woopify';
   import { Banner } from '@yan-ad/woopify';
   import { postWordPressAction } from '../wordpress/ajax';
@@ -204,7 +204,7 @@
             <Stack direction="inline" alignItems="center" gap="small">
               {#if checkState === 'checking'}<Spinner
                   accessibilityLabel={bootstrap.i18n.checking}
-                />{:else if checkState === 'ready'}<IconCheck
+                />{:else if checkState === 'ready'}<Check
                   class="size-4 shrink-0"
                   aria-hidden="true"
                 />{/if}

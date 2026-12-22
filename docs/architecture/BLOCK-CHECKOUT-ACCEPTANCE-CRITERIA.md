@@ -200,7 +200,7 @@ This is the single follow-up checklist for **WooCommerce Checkout Blocks**. Clas
 **Implemented / local verification · Browser E2E is not implemented**
 
 - [x] Required React/DOM runtimes use repository dependencies: exact **React/React DOM 19.2.4 and Happy DOM 20.8.4**, locked by `bun.lock`; external-home runtime discovery and optional silent skips are removed.
-- [x] Pre-commit/frontend gates include Blocks assets/editor scripts/tests; CI installs the frozen Bun lock with Bun 1.4.2 and Node 22.
+- [x] Pre-commit/frontend gates include Blocks assets/editor scripts/tests; CI installs the frozen Bun lock with Bun 1.5.0 and Node 22.
 - [x] Release workflow builds the ZIP and runs `make test` against the exact tag source/artifact before publication; parity/exclusion tests remain required. Build runs frontend checks.
 - [ ] Implement and run browser E2E covering guest/authenticated checkout, permission denial, lookup failure, expiry, native selection retention, order creation, and payment retry.
 - [ ] Record final clean-install, PHP/frontend, build/parity, and release gate results for the commit to be released.

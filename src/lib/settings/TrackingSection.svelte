@@ -5,7 +5,6 @@
         FileText,
         ExternalLink as WoopifyExternalLink,
     } from "@lucide/svelte";
-    import { IconFileDescription } from "@tabler/icons-svelte";
     import { Button, ButtonGroup } from "@yan-ad/woopify";
     import type { TrackingBootstrap } from "./types";
 
@@ -28,9 +27,9 @@
             {#snippet graphic()}<Icon type={FileText} />{/snippet}
             {#if bootstrap.pages.length === 0}
                 <div class="kiriof-empty-state">
-                    <IconFileDescription
+                    <FileText
                         size={34}
-                        stroke={1.5}
+                        strokeWidth={1.5}
                         aria-hidden="true"
                     />
                     <strong>{bootstrap.i18n.emptyTitle}</strong>

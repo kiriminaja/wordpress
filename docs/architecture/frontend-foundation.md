@@ -2,7 +2,7 @@
 
 ## Recommendation
 
-Use **Svelte 5 + Vite + TypeScript**, with **shadcn-svelte** source components backed by **Bits UI**, and **Tabler Icons Svelte** for icons, for new interactive admin surfaces.
+Use **Svelte 5 + Vite + TypeScript**, with **shadcn-svelte** source components backed by **Bits UI**, and **Lucide Svelte** for icons, for new interactive admin surfaces.
 
 The plugin is a PHP-rendered WordPress application with existing jQuery, WooCommerce scripts, and server-side authorization. A full SPA would discard useful server rendering and increase migration risk. Svelte lets us compile a small island to browser JavaScript, while the current PHP markup remains the fallback when JavaScript is unavailable.
 
@@ -33,7 +33,7 @@ React's Virtual DOM is not a blocker for every product, but it is unnecessary he
 
 Use shadcn-svelte as the component foundation. Components are committed source code built on Bits UI, so KiriminAja owns the markup, variants, tokens, and accessibility surface instead of depending on a black-box visual runtime. Keep components under `src/lib/components/ui/`; feature components should prefer those wrappers instead of importing Bits UI directly.
 
-Use `@tabler/icons-svelte` as the icon set. Import icons individually so Vite can tree-shake unused icons. Icons are supportive graphics: interactive controls still need an accessible label, and decorative icons must be hidden from assistive technology.
+Use `@lucide/svelte` as the only icon set. Import icons individually so Vite can tree-shake unused icons. Icons are supportive graphics: interactive controls still need an accessible label, and decorative icons must be hidden from assistive technology.
 
 Do not add shadcn, Chakra, or Flowbite on top of this foundation.
 

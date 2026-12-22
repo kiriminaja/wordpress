@@ -45,24 +45,34 @@ export function createRouteMarker(
   svg.setAttribute('stroke-linejoin', 'round');
   svg.setAttribute('aria-hidden', 'true');
   svg.setAttribute('focusable', 'false');
-  svg.setAttribute('data-icon', kind === 'origin' ? 'building-warehouse' : 'map-pin');
-  // Tabler outline paths from the installed @tabler/icons-svelte icons:
-  // building-warehouse.svelte and map-pin.svelte (MIT licensed).
-  const paths =
+  svg.setAttribute('data-icon', kind === 'origin' ? 'warehouse' : 'map-pin');
+  // Lucide warehouse and map-pin (ISC licensed), drawn by hand because Leaflet needs a DOM node.
+  const shapes: Array<[string, Record<string, string>]> =
     kind === 'origin'
       ? [
-          'M3 21v-13l9 -4l9 4v13',
-          'M13 13h4v8h-10v-6h6',
-          'M13 21v-9a1 1 0 0 0 -1 -1h-2a1 1 0 0 0 -1 1v3',
+          ['path', { d: 'M18 21V10a1 1 0 0 0-1-1H7a1 1 0 0 0-1 1v11' }],
+          [
+            'path',
+            {
+              d: 'M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V8a2 2 0 0 1 1.132-1.803l7.95-3.974a2 2 0 0 1 1.837 0l7.948 3.974A2 2 0 0 1 22 8z',
+            },
+          ],
+          ['path', { d: 'M6 13h12' }],
+          ['path', { d: 'M6 17h12' }],
         ]
       : [
-          'M9 11a3 3 0 1 0 6 0a3 3 0 0 0 -6 0',
-          'M17.657 16.657l-4.243 4.243a2 2 0 0 1 -2.827 0l-4.244 -4.243a8 8 0 1 1 11.314 0',
+          [
+            'path',
+            {
+              d: 'M20 10c0 4.993-5.539 10.193-7.399 11.799a1 1 0 0 1-1.202 0C9.539 20.193 4 14.993 4 10a8 8 0 0 1 16 0',
+            },
+          ],
+          ['circle', { cx: '12', cy: '10', r: '3' }],
         ];
-  for (const d of paths) {
-    const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
-    path.setAttribute('d', d);
-    svg.appendChild(path);
+  for (const [tag, attributes] of shapes) {
+    const shape = document.createElementNS('http://www.w3.org/2000/svg', tag);
+    for (const [name, value] of Object.entries(attributes)) shape.setAttribute(name, value);
+    svg.appendChild(shape);
   }
   node.appendChild(svg);
   return node;
@@ -116,6 +126,32 @@ export function normalizeInstantRoute(
 
 export function preloadedLeaflet(): typeof Leaflet | undefined {
   return typeof window === 'undefined' ? undefined : (window as Window & { L?: typeof Leaflet }).L;
+}
+
+let pendingLeaflet: Promise<typeof Leaflet | undefined> | undefined;
+
+function leafletUrl(): string | undefined {
+  return (window as Window & { kiriofLeafletUrl?: string }).kiriofLeafletUrl;
+}
+
+/** Load the packaged Leaflet once, on the first map. A failed download can be retried. */
+export function loadLeaflet(): Promise<typeof Leaflet | undefined> {
+  const ready = preloadedLeaflet();
+  const src = leafletUrl();
+  if (ready || !src) return Promise.resolve(ready);
+  pendingLeaflet ??= new Promise<typeof Leaflet | undefined>((resolve) => {
+    const script = document.createElement('script');
+    script.src = src;
+    script.onload = () => resolve(preloadedLeaflet());
+    script.onerror = () => {
+      script.remove();
+      resolve(undefined);
+    };
+    document.head.append(script);
+  }).finally(() => {
+    pendingLeaflet = undefined;
+  });
+  return pendingLeaflet;
 }
 
 /** A static, read-only session. Its only network activity is the configured tile layer. */
@@ -423,8 +459,19 @@ export function mountInstantRouteMap(
         .catch(report);
     } else {
       const leaflet = preloadedLeaflet();
-      if (!leaflet || !config.tiles) throw new Error('Map unavailable');
-      session = createInstantRouteMapSession(container, route, config, leaflet, report, labels);
+      if ((!leaflet && !leafletUrl()) || !config.tiles) throw new Error('Map unavailable');
+      const start = (api: typeof Leaflet) => {
+        session = createInstantRouteMapSession(container, route, config, api, report, labels);
+      };
+      if (leaflet) start(leaflet);
+      else
+        void loadLeaflet()
+          .then((api) => {
+            if (disposed) return;
+            if (api) start(api);
+            else report();
+          })
+          .catch(report);
     }
   } catch {
     report();

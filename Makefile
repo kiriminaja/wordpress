@@ -9,14 +9,10 @@ VERSION := $(shell grep "KIRIOF_VERSION" kiriminaja.php | sed "s/.*'\([0-9][0-9A
 BUILD_DIR := build
 STAGE_DIR := $(BUILD_DIR)/$(PLUGIN_SLUG)
 
+# No hidden file or directory belongs in the package: they hold
+# secrets, tool settings and whole checkouts (such as agent worktrees).
 RSYNC_EXCLUDES := \
-	--exclude=.git \
-	--exclude=.git/ \
-	--exclude=.github/ \
-	--exclude=.idea/ \
-	--exclude=.phpactor.json \
-	--exclude=.php-version \
-	--exclude=.vscode/ \
+	--exclude=.?* \
 	--exclude=node_modules/ \
 	--exclude=/vendor/ \
 	--exclude=src/ \
@@ -25,27 +21,16 @@ RSYNC_EXCLUDES := \
 	--exclude=README.md \
 	--exclude=components.json \
 	--exclude=bun.lockb \
-	--exclude=.oxfmtrc.json \
-	--exclude=.oxlintignore \
-	--exclude=.oxlintrc.json \
 	--exclude=tsconfig.json \
 	--exclude=svelte.config.js \
 	--exclude=vite.config.ts \
 	--exclude=vite.buyer.config.ts \
+	--exclude=vite.leaflet.config.ts \
 	--exclude=assets/wp/ \
 	--exclude=$(BUILD_DIR)/ \
 	--exclude=docs/ \
 	--exclude=scripts/ \
 	--exclude=stubs/ \
-	--exclude=.DS_Store \
-	--exclude=.distignore \
-	--exclude=.editorconfig \
-	--exclude=.gitattributes \
-	--exclude=.gitignore \
-	--exclude=.env \
-	--exclude=.env.example \
-	--exclude=.phpactor.json \
-	--exclude=.php-version \
 	--exclude=AGENTS.md \
 	--exclude=CLAUDE.md \
 	--exclude=Makefile \
@@ -62,9 +47,7 @@ RSYNC_EXCLUDES := \
 	--exclude=phpstan-baseline.neon.dist \
 	--exclude=release-notes.md \
 	--exclude=tests/ \
-	--exclude=build/ \
-	--exclude=.paratest.cache/ \
-	--exclude=.wordpress-org/
+	--exclude=build/
 
 .PHONY: check-dependencies frontend zip clean changelog release test test-force tag publish dev stg plain
 

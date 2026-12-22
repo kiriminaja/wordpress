@@ -1,11 +1,4 @@
-import {
-  IconAlertTriangle,
-  IconClock,
-  IconCircleCheck,
-  IconPackage,
-  IconTruck,
-  IconXboxX,
-} from '@tabler/icons-svelte';
+import { TriangleAlert, Clock, CircleCheck, Package, Truck, CircleX } from '@lucide/svelte';
 
 export type InstantStatusPresentation = {
   label: string;
@@ -27,24 +20,23 @@ export type InstantStatusPresentation = {
 
 /** Identical informational Instant status icons in list and detail. */
 export function instantStatusIcon(status: InstantStatusPresentation) {
-  if (status.key === 'waiting_for_shipment') return IconPackage;
-  if (status.key === 'on_delivery') return IconTruck;
-  if (status.key === 'shipment_problem' || status.key === 'need_confirmation')
-    return IconAlertTriangle;
+  if (status.key === 'waiting_for_shipment') return Package;
+  if (status.key === 'on_delivery') return Truck;
+  if (status.key === 'shipment_problem' || status.key === 'need_confirmation') return TriangleAlert;
   switch (status.tone) {
     case 'success':
-      return IconCircleCheck;
+      return CircleCheck;
     case 'danger':
     case 'critical':
-      return IconXboxX;
+      return CircleX;
     case 'warning':
-      return IconAlertTriangle;
+      return TriangleAlert;
     case 'teal':
-      return IconTruck;
+      return Truck;
     case 'primary':
-      return IconPackage;
+      return Package;
     default:
-      return IconClock;
+      return Clock;
   }
 }
 

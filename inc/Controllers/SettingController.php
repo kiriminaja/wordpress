@@ -191,7 +191,7 @@ class SettingController{
             return;
         }
 
-		if ( $is_plugin_settings && in_array( $section, array( '', 'account', 'couriers', 'tracking', 'technical', 'warehouse' ), true ) ) {
+		if ( $is_plugin_settings && in_array( $section, \KiriminAjaOfficial\Services\WorkspaceAssets::SETTINGS_SECTIONS, true ) ) {
 			$workspace_script = KIRIOF_DIR . 'assets/admin/dist/kiriminaja-admin-workspace.js';
 			$workspace_style  = KIRIOF_DIR . 'assets/admin/dist/kiriminaja-admin-workspace.css';
 			$admin_list_style = KIRIOF_DIR . 'assets/admin/dist/kiriminaja-admin-list.css';

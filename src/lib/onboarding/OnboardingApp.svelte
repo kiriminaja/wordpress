@@ -18,7 +18,7 @@
   } from '@yan-ad/woopify';
   import { onDestroy, onMount, untrack, type Snippet } from 'svelte';
   import type * as L from '../../leaflet';
-  import { preloadedLeaflet } from '../transaction-detail/instant-route-map';
+  import { loadLeaflet, preloadedLeaflet } from '../transaction-detail/instant-route-map';
   import { resolveMapConfig } from '../../buyer/map/config';
   import type { MapSession } from '../../buyer/map/types';
   import { Banner } from '@yan-ad/woopify';
@@ -36,7 +36,7 @@
   import DeferredStep from './DeferredStep.svelte';
   import CompletionCelebration from './CompletionCelebration.svelte';
 
-  import { IconExternalLink } from '@tabler/icons-svelte';
+  import { ExternalLink } from '@lucide/svelte';
   import type { OnboardingBootstrap, OnboardingCourier, OnboardingStep } from './types';
 
   type Step = OnboardingStep;
@@ -611,7 +611,8 @@
         mapReady = session.isAvailable();
         return;
       }
-      const L = preloadedLeaflet();
+      const L = preloadedLeaflet() ?? (await loadLeaflet());
+      if (generation !== mapGeneration || element !== mapElement || current !== 'address') return;
       if (!L) throw new Error('Map unavailable');
       map = L.map(element).setView([lat, lng], 15);
       L.tileLayer(config.tiles, {
@@ -753,7 +754,7 @@
                     class="inline-flex items-center gap-0.5 text-primary hover:underline"
                   >
                     {account.i18n.learnHow}
-                    <IconExternalLink class="inline h-3 w-3" />
+                    <ExternalLink class="inline h-3 w-3" />
                   </a>
                 {/snippet}
               </PasswordField>

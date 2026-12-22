@@ -18,7 +18,7 @@
         Info,
         TriangleAlert,
     } from "@lucide/svelte";
-    import { IconExternalLink } from "@tabler/icons-svelte";
+    import { ExternalLink } from "@lucide/svelte";
     import ShipmentLocationCombobox from "./ShipmentLocationCombobox.svelte";
     import CourierOptionCombobox from "./CourierOptionCombobox.svelte";
     export type ShipmentLocation = {
@@ -423,7 +423,7 @@
                         class="!inline-flex !items-center gap-1 text-xs font-semibold text-primary no-underline"
                         href={locationsUrl}
                     >
-                        <IconExternalLink />{i18n.manageShipmentLocations ??
+                        <ExternalLink />{i18n.manageShipmentLocations ??
                             "Manage shipment locations"}
                     </a>
                 </div>
