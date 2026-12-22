@@ -12,8 +12,7 @@ final class InstantPaymentListRuntimeTest extends TestCase {
             'payments' => array( array( 'pickup_number' => 'date-test', 'created_at' => '2026-03-08 07:30:00', 'pickup_schedule' => '2026-03-08 14:30:00', 'order_amt' => 1, 'method' => 'qris', 'status' => 'unpaid' ) ),
             'transactions' => array( array( 'order_id' => 'date-order', 'pickup_number' => 'date-test', 'delivery_type' => 'express', 'shipping_cost' => 10000, 'discount_amount' => 0, 'insurance_cost' => 0, 'cod_fee' => 0 ) ),
         );
-        $output = shell_exec( kiriof_test_fixture_php_shell( array( PLUGIN_DIR . '/tests/fixtures/payment-list-database-runtime.php', json_encode( $payload, JSON_THROW_ON_ERROR ) ) ) );
-        $result = json_decode( $output, true, 512, JSON_THROW_ON_ERROR );
+        $result = $this->runDatabase( $payload );
         $row = $result['bootstrap']['rows'][0];
         $this->assertSame( '08/03/2026 03:30 EDT', $row['requestedAt'] );
         $this->assertSame( '08/03/2026 03:30 EDT', $row['schedule'] );
