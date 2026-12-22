@@ -8,9 +8,9 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 /** Short-lived, site-local classification cache, without retaining recipient data. */
 final class TransactionPhoneIssueCache {
-	private const REVISION_KEY = 'kiriof_phone_issue_revision';
-	private const IDS_KEY      = 'kiriof_phone_issue_ids_v1';
-	private const TTL          = 60;
+	private const string REVISION_KEY = 'kiriof_phone_issue_revision';
+	private const string IDS_KEY      = 'kiriof_phone_issue_ids_v1';
+	private const int TTL          = 60;
 
 	public function register(): void {
 		foreach ( array(

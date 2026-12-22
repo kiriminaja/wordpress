@@ -11,8 +11,8 @@ use KiriminAjaOfficial\Base\BaseService;
 
 /** Announcement content; visibility is a browser-local UI preference. */
 final class RevampAnnouncementService extends BaseService {
-	public const ANNOUNCEMENT_VERSION = '2.4.0';
-	private const REVIEW_URL = 'https://wordpress.org/plugins/kiriminaja-official/#reviews';
+	public const string ANNOUNCEMENT_VERSION = '2.4.0';
+	private const string REVIEW_URL = 'https://wordpress.org/plugins/kiriminaja-official/#reviews';
 
 	public function register() {
 		// No server-side dismissal hooks: the browser owns this UI preference.

@@ -13,6 +13,7 @@ namespace {
 	define( 'ABSPATH', dirname( __DIR__, 2 ) . '/' );
 	$scenario = $argv[2] ?? '';
 	$GLOBALS['scenario'] = $scenario;
+	require_once __DIR__ . '/enum-autoload.php';
 	foreach ( array( 'Contracts/TransactionListQueryInterface', 'Services/TransactionDeliveryType', 'Services/TransactionPhoneIssue', 'Services/ListDateRangeFilter', 'Services/CheckoutPhoneValidation', 'Services/TransactionProcessServices/RecipientDataResolver', 'Queries/WordPressTransactionListQuery', 'Queries/WordPressTransactionBadgeQuery' ) as $file ) {
 		require_once ABSPATH . 'inc/' . $file . '.php';
 	}

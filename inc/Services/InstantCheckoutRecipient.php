@@ -7,7 +7,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 /** Shared recipient context for quotes, native rate caching and final checkout. */
 final class InstantCheckoutRecipient {
-	public const FIELDS = array( 'first_name', 'last_name', 'phone' );
+	public const array FIELDS = array( 'first_name', 'last_name', 'phone' );
 	private static $classic_customer = null;
 	private static ?string $classic_phone = null;
 	private static ?array $classic_contact = null;

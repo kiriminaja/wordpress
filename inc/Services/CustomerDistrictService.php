@@ -7,8 +7,8 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 class CustomerDistrictService {
-    private const FIELD_ID = 'kiriof_destination_area';
-    private const FIELD_NAME = 'kiriof_destination_area_name';
+    private const string FIELD_ID = 'kiriof_destination_area';
+    private const string FIELD_NAME = 'kiriof_destination_area_name';
 
     /**
      * Read a customer's saved District, including legacy Blocks metadata.

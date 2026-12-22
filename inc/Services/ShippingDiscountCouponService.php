@@ -7,11 +7,11 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 class ShippingDiscountCouponService {
-    public const FIXED_COUPON_TYPE = 'kiriof_fixed_shipping_discount';
-    public const PERCENTAGE_COUPON_TYPE = 'kiriof_percent_shipping_discount';
-    public const META_REGIONS = '_kiriof_coupon_regions';
-    public const META_COURIERS = '_kiriof_coupon_couriers';
-    public const META_COMBINATIONS = '_kiriof_coupon_combinations';
+    public const string FIXED_COUPON_TYPE = 'kiriof_fixed_shipping_discount';
+    public const string PERCENTAGE_COUPON_TYPE = 'kiriof_percent_shipping_discount';
+    public const string META_REGIONS = '_kiriof_coupon_regions';
+    public const string META_COURIERS = '_kiriof_coupon_couriers';
+    public const string META_COMBINATIONS = '_kiriof_coupon_combinations';
 
     public function getShippingCouponTypes(): array {
         return array(

@@ -5,13 +5,15 @@ namespace KiriminAjaOfficial\Services;
 use InvalidArgumentException;
 use RuntimeException;
 use KiriminAjaOfficial\Repositories\TransactionRepository;
+use KiriminAjaOfficial\Enums\DeliveryType;
+use KiriminAjaOfficial\Enums\ShipmentStatus;
 
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
 final class InstantShipmentState {
-	private TransactionRepository $repo;
+	private readonly TransactionRepository $repo;
 
 	public function __construct( TransactionRepository $repo ) {
 		$this->repo = $repo;
@@ -28,7 +30,7 @@ final class InstantShipmentState {
 	/** Query uncertain bookings without interpreting the claim as remote acceptance. */
 	public static function canRecheck( $row ): bool {
 		$row = is_object( $row ) ? get_object_vars( $row ) : $row;
-		return is_array( $row ) && 'instant' === TransactionDeliveryType::resolve( $row )
+		return is_array( $row ) && DeliveryType::Instant === TransactionDeliveryType::of( $row )
 			&& in_array( $row['service'] ?? null, array( 'gosend', 'grab_express' ), true )
 			&& 'pending' === ( $row['status'] ?? null ) && null === ( $row['instant_status_code'] ?? null )
 			&& in_array( $row['awb'] ?? null, array( null, '' ), true )
@@ -92,12 +94,13 @@ final class InstantShipmentState {
 			}
 			$order = 'payment' === $mode || ( 'metadata' === $mode && 'finished' !== $row->status ) ? null : $this->wooOrder( $row );
 			$old = (string) $row->status;
+			$old_status = ShipmentStatus::tryFrom( $old );
 			$target = null === $code ? $old : $this->localStatus( $code, $old );
-			$stale = ( in_array( $old, array( 'finished', 'canceled', 'returned' ), true ) && $target !== $old )
+			$stale = ( $old_status?->isInstantFinal() && $target !== $old )
 				|| ( 'shipped' === $old && 'request_pickup' === $target )
 				|| ( 'return' === $old && in_array( $target, array( 'request_pickup', 'shipped' ), true ) );
 			// Issues and cancellation-in-progress must not erase a delivered/terminal code.
-			if ( in_array( $old, array( 'finished', 'canceled', 'returned' ), true ) && (int) ( $row->instant_status_code ?? -1 ) !== $code ) {
+			if ( $old_status?->isInstantFinal() && (int) ( $row->instant_status_code ?? -1 ) !== $code ) {
 				$stale = true;
 			}
 			$stale = $stale || null === $code || ( 350 === (int) ( $row->instant_status_code ?? -1 ) && in_array( $code, array( 100, 101, 105, 110 ), true ) );
@@ -138,8 +141,7 @@ final class InstantShipmentState {
 					$changes['rejected_reason'] = $issue ? 'There is a problem with this Instant shipment.' : null;
 				}
 				if ( $target !== $old || null !== $event ) {
-					$fields = array( 'request_pickup' => 'request_pickup_at', 'shipped' => 'shipped_at', 'finished' => 'finished_at', 'canceled' => 'canceled_at', 'returned' => 'return_finished_at', 'return' => 'returned_at' );
-					$field = $fields[ $target ] ?? null;
+					$field = ShipmentStatus::tryFrom( $target )?->instantTimestampColumn();
 					if ( null !== $field && empty( $row->{$field} ) && ! isset( $changes[ $field ] ) ) {
 						$changes[ $field ] = $this->timestamp( $package[ $field ] ?? $package['date'] ?? null ) ?? $now;
 					}
@@ -233,7 +235,7 @@ final class InstantShipmentState {
 	/** No network requests; unknown/unconfirmed bookings are never cancelable. */
 	public static function canCancel( $row ): bool {
 		$row = is_object( $row ) ? get_object_vars( $row ) : $row;
-		return is_array( $row ) && 'instant' === TransactionDeliveryType::resolve( $row )
+		return is_array( $row ) && DeliveryType::Instant === TransactionDeliveryType::of( $row )
 			&& in_array( strtolower( trim( (string) ( $row['service'] ?? '' ) ) ), array( 'gosend', 'grab_express' ), true )
 			&& in_array( $row['status'] ?? null, array( 'pending', 'request_pickup' ), true )
 			&& 'paid' === ( $row['instant_payment_status'] ?? null )
@@ -248,9 +250,9 @@ final class InstantShipmentState {
 	}
 
 	private function validate( $row, string $id, array $package, array $payment, bool $trusted_booking = false ): void {
-		if ( ! is_object( $row ) || ( $row->order_id ?? null ) !== $id || 'instant' !== TransactionDeliveryType::resolve( $row )
+		if ( ! is_object( $row ) || ( $row->order_id ?? null ) !== $id || DeliveryType::Instant !== TransactionDeliveryType::of( $row )
 			|| ! in_array( strtolower( trim( (string) ( $row->service ?? '' ) ) ), array( 'gosend', 'grab_express' ), true )
-			|| ! in_array( $row->status ?? null, array( 'pending', 'request_pickup', 'shipped', 'finished', 'canceled', 'return', 'returned', 'rejected' ), true ) ) {
+			|| ! ShipmentStatus::isInstantLifecycle( $row->status ?? null ) ) {
 			$this->invalid( 4 );
 		}
 		foreach ( array( 'service', 'service_type', 'service_name' ) as $field ) {
@@ -379,12 +381,17 @@ final class InstantShipmentState {
 	}
 
 	private function localStatus( int $code, string $old ): string {
-		if ( in_array( $code, array( 100, 101, 105, 110 ), true ) ) {
-			return 'request_pickup';
-		}
-		$map = array( 106 => 'shipped', 200 => 'finished', 300 => 'canceled', 302 => 'canceled', 400 => 'returned', 401 => 'return', 402 => 'return', 403 => 'return', 404 => 'return', 405 => 'return' );
-		// 350 (cancel requested) and issue codes retain the claimed local lifecycle.
-		return $map[ $code ] ?? $old;
+		$status = match ( $code ) {
+			100, 101, 105, 110      => ShipmentStatus::RequestPickup,
+			106                     => ShipmentStatus::Shipped,
+			200                     => ShipmentStatus::Finished,
+			300, 302                => ShipmentStatus::Canceled,
+			400                     => ShipmentStatus::Returned,
+			401, 402, 403, 404, 405 => ShipmentStatus::Return,
+			// 350 (cancel requested) and issue codes retain the claimed local lifecycle.
+			default                 => null,
+		};
+		return $status->value ?? $old;
 	}
 
 	/** Settlement evidence belongs to the matched payment, never QR creation time. */

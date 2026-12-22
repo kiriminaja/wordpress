@@ -37,6 +37,7 @@ namespace KiriminAjaOfficial\Repositories {
 namespace KiriminAjaOfficial\Base { class BaseInit { function logThis( ...$args ) {} } }
 namespace {
     $root = dirname( __DIR__, 2 );
+    require_once __DIR__ . '/enum-autoload.php';
     foreach ( array( 'Utils/ServiceResponse', 'Base/BaseService', 'Services/TransactionDeliveryType', 'Services/OrderCancellationGuard', 'Services/KiriminAjaTrackingService', 'Contracts/TransactionPrintRepositoryInterface', 'Services/TransactionProcessServices/SendRequestPickupTransactionService', 'Services/TransactionProcessServices/CancelTransactionService', 'Controllers/TransactionProcessController', 'Controllers/CodAdjustmentController', 'Controllers/ShippingProcessController' ) as $file ) { require $root . '/inc/' . $file . '.php'; }
     $input = json_decode( $argv[1], true );
     $repo = new \KiriminAjaOfficial\Repositories\TransactionRepository();

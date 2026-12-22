@@ -12,9 +12,9 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 class EditOrderController{
     private $nonce = KIRIOF_NONCE ;
-    private TransactionRepository $transactionRepository;
-    private SettingRepository $settingRepository;
-    private KiriminajaApiRepository $kiriminajaApiRepository;
+    private readonly TransactionRepository $transactionRepository;
+    private readonly SettingRepository $settingRepository;
+    private readonly KiriminajaApiRepository $kiriminajaApiRepository;
 
     public function __construct(
         TransactionRepository $transactionRepository,

@@ -13,12 +13,12 @@ require_once __DIR__ . '/InstantPhoneNumber.php';
 
 /** Live buyer quotes only. Never books, writes transactions or shares Express caches. */
 class InstantCheckoutQuoteService {
-	public const SESSION_KEY = 'kiriof_instant_checkout_quotes';
-	private const TTL = 120;
-	private const AMOUNT_VERSION = 3;
-	private const MAX_QUOTES = 8;
+	public const string SESSION_KEY = 'kiriof_instant_checkout_quotes';
+	private const int TTL = 120;
+	private const int AMOUNT_VERSION = 3;
+	private const int MAX_QUOTES = 8;
 	private SettingRepository $settings;
-	private ShipmentLocationService $locations;
+	private readonly ShipmentLocationService $locations;
 	private ?InstantDeliveryApiRepository $api;
 
 	public function __construct( SettingRepository $settings, ShipmentLocationService $locations, ?InstantDeliveryApiRepository $api = null ) {

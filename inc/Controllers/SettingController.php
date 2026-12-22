@@ -12,8 +12,8 @@ use Throwable;
 use KiriminAjaOfficial\Services\OnboardingSetupStateService;
 use KiriminAjaOfficial\Services\OnboardingProductEditorService;
 class SettingController{
-    private TrackingPageRepositoryInterface $tracking_page_repository;
-    private SettingRepository $setting_repository;
+    private readonly TrackingPageRepositoryInterface $tracking_page_repository;
+    private readonly SettingRepository $setting_repository;
 
     public function __construct( TrackingPageRepositoryInterface $tracking_page_repository, SettingRepository $setting_repository ) {
         $this->tracking_page_repository = $tracking_page_repository;

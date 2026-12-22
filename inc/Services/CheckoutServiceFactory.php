@@ -23,14 +23,14 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 class CheckoutServiceFactory
 {
-    private const DISTRICT_FAILURE_TTL = 30;
+    private const int DISTRICT_FAILURE_TTL = 30;
 
-    private SettingRepository $setting_repository;
-    private TransactionRepository $transaction_repository;
-    private WpPostMetaRepository $post_meta_repository;
-    private KiriminajaApiRepository $api_repository;
-    private CodFeeApiRepository $cod_fee_repository;
-    private ShipmentLocationService $shipment_location_service;
+    private readonly SettingRepository $setting_repository;
+    private readonly TransactionRepository $transaction_repository;
+    private readonly WpPostMetaRepository $post_meta_repository;
+    private readonly KiriminajaApiRepository $api_repository;
+    private readonly CodFeeApiRepository $cod_fee_repository;
+    private readonly ShipmentLocationService $shipment_location_service;
 
     public function __construct(
         SettingRepository $setting_repository,

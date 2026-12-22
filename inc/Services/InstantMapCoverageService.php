@@ -7,7 +7,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 /** Public advisory coverage, without quoting or exposing pickup address details. */
 class InstantMapCoverageService {
-	private ShipmentLocationService $locations;
+	private readonly ShipmentLocationService $locations;
 
 	public function __construct( ?ShipmentLocationService $locations = null ) {
 		$this->locations = $locations ?? new ShipmentLocationService();

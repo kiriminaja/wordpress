@@ -49,6 +49,8 @@ This repository is the KiriminAja Official WordPress plugin for WooCommerce. Kee
 - Preserve both legacy WooCommerce order storage and HPOS compatibility.
 - Keep the plugin header version and `KIRIOF_VERSION` in `kiriminaja.php` aligned when changing versions.
 - Add new protected admin template controllers to `AccessControlTest::ADMIN_TEMPLATES`.
+- Compare shipment, payment, and delivery states through `inc/Enums/`; keep plain strings in SQL, JSON, and public return values. Read untrusted values with `fromValue()` / `tryFrom()`, never `from()`.
+- Use `#[\Override]` only when the parent is defined in this repository. A method removed from a WooCommerce or SDK parent would otherwise become a fatal error on live stores.
 - `SetupMigration::maybeRun()` runs once per `KIRIOF_VERSION`. When adding a schema change, also verify it in `isSchemaCurrent()` so a failed change is retried.
 
 ## Security

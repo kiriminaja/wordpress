@@ -917,6 +917,7 @@ class TransactionRepository implements TransactionPrintRepositoryInterface {
      * @param string[] $order_ids KiriminAja order IDs.
      * @return bool
      */
+    #[\Override]
     public function markPrintedByOrderIds( array $order_ids ): bool {
         $order_ids = array_values(
             array_filter(

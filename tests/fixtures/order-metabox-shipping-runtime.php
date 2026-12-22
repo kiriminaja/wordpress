@@ -73,6 +73,7 @@ namespace {
     require ABSPATH . 'inc/Utils/ServiceResponse.php';
     require ABSPATH . 'inc/Base/BaseService.php';
     require ABSPATH . 'inc/Services/ShipmentDetailAmounts.php';
+    require_once __DIR__ . '/enum-autoload.php';
     require ABSPATH . 'inc/Services/TransactionDeliveryType.php';
     require ABSPATH . 'inc/Services/ShipmentDetailPayment.php';
     if (($payload['mode'] ?? '') === 'fallback') {

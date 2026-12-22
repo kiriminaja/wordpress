@@ -5,6 +5,7 @@ namespace KiriminAjaOfficial\Services;
 use DateTime;
 use KiriminAjaOfficial\Contracts\PaymentListQueryInterface;
 use KiriminAjaOfficial\Queries\WordPressPaymentListQuery;
+use KiriminAjaOfficial\Enums\PaymentStatus;
 
 // Exit if accessed directly.
 if ( ! defined( 'ABSPATH' ) ) {
@@ -15,7 +16,7 @@ if ( ! defined( 'ABSPATH' ) ) {
  * Prepares and renders the Payments admin page.
  */
 class PaymentListRenderService {
-    private PaymentListQueryInterface $query;
+    private readonly PaymentListQueryInterface $query;
 
     public function __construct( PaymentListQueryInterface $query ) {
         $this->query = $query;
@@ -68,7 +69,7 @@ class PaymentListRenderService {
 				'fees'         => kiriof_money_format( $row->cost ?? 0 ),
 				'orders'       => (int) ( $row->order_amt ?? 0 ),
 				'method'       => '' !== $method ? strtoupper( $method ) : ( $is_instant ? '—' : 'QRIS' ),
-				'status'       => $is_instant ? ( in_array( $status, array( 'paid', 'unpaid', 'pending', 'refunded' ), true ) ? $status : 'pending' ) : ( 'cancelled' === $status ? 'cancelled' : ( 'paid' === $status || 'top' === $method ? 'paid' : 'unpaid' ) ),
+				'status'       => $is_instant ? ( PaymentStatus::isInstant( $status ) ? $status : PaymentStatus::Pending->value ) : ( 'cancelled' === $status ? 'cancelled' : ( 'paid' === $status || 'top' === $method ? 'paid' : 'unpaid' ) ),
 				'actions'      => $actions,
 			);
 		}

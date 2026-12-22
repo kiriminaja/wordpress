@@ -12,7 +12,7 @@ if ( ! defined( 'ABSPATH' ) ) {
  * the workspace always has a name, full address, and current location ID.
  */
 class TransactionOriginResolver {
-	private ShipmentLocationService $location_service;
+	private readonly ShipmentLocationService $location_service;
 
 	public function __construct( ?ShipmentLocationService $location_service = null ) {
 		$this->location_service = $location_service ?? new ShipmentLocationService();

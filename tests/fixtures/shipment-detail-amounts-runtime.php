@@ -41,6 +41,7 @@ namespace {
     }
     require ABSPATH . 'inc/Base/BaseInit.php';
     require ABSPATH . 'inc/Base/Helper.php';
+    require_once __DIR__ . '/enum-autoload.php';
     require ABSPATH . 'inc/Services/TransactionDeliveryType.php';
     require ABSPATH . 'inc/Services/CheckoutPhoneValidation.php';
     require ABSPATH . 'inc/Services/TransactionPhoneIssue.php';

@@ -12,9 +12,9 @@ if ( ! defined( 'ABSPATH' ) ) {
  */
 class PackageTypeService {
 
-	public const DEFAULT_PACKAGE_TYPE_ID   = 7;
-	public const DEFAULT_PACKAGE_TYPE_NAME = 'Others';
-	public const META_KEY                  = '_kiriof_package_type_id';
+	public const int DEFAULT_PACKAGE_TYPE_ID   = 7;
+	public const string DEFAULT_PACKAGE_TYPE_NAME = 'Others';
+	public const string META_KEY                  = '_kiriof_package_type_id';
 
 	/**
 	 * Available package types (KiriminAja commodities).

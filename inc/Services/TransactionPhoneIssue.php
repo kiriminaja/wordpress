@@ -1,13 +1,15 @@
 <?php
 namespace KiriminAjaOfficial\Services;
 
+use KiriminAjaOfficial\Enums\DeliveryType;
+
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
 final class TransactionPhoneIssue {
 	public static function unbookedExpress( object $transaction ): bool {
-		return 'express' === TransactionDeliveryType::resolve( $transaction )
+		return DeliveryType::Express === TransactionDeliveryType::of( $transaction )
 			&& 'new' === (string) ( $transaction->status ?? '' )
 			&& '' === trim( (string) ( $transaction->awb ?? '' ) )
 			&& '' === trim( (string) ( $transaction->pickup_number ?? '' ) );

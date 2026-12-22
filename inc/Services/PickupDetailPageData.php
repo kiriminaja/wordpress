@@ -3,6 +3,7 @@
 namespace KiriminAjaOfficial\Services;
 
 use KiriminAjaOfficial\Services\TransactionProcessServices\RecipientDataResolver;
+use KiriminAjaOfficial\Enums\ShipmentStatus;
 
 // Exit if accessed directly.
 if ( ! defined( 'ABSPATH' ) ) {
@@ -13,8 +14,8 @@ if ( ! defined( 'ABSPATH' ) ) {
  * Converts pickup-detail query results into the Svelte workspace contract.
  */
 class PickupDetailPageData {
-	private RecipientDataResolver $recipient_resolver;
-	private ShipmentLocationService $location_service;
+	private readonly RecipientDataResolver $recipient_resolver;
+	private readonly ShipmentLocationService $location_service;
 
 	public function __construct(
 		?RecipientDataResolver $recipient_resolver = null,
@@ -189,21 +190,13 @@ class PickupDetailPageData {
 	}
 
 	private function statusTone( string $status ): string {
-		if ( 'finished' === $status ) {
-			return 'success';
-		}
-		if ( 'shipped' === $status ) {
-			return 'teal';
-		}
-		if ( 'new' === $status ) {
-			return 'primary';
-		}
-		if ( in_array( $status, array( 'rejected', 'canceled', 'return', 'returned' ), true ) ) {
-			return 'warning';
-		}
-		if ( in_array( $status, array( 'request_pickup', 'pending', 'new' ), true ) ) {
-			return 'info';
-		}
-		return 'neutral';
+		return match ( ShipmentStatus::tryFrom( $status ) ) {
+			ShipmentStatus::Finished => 'success',
+			ShipmentStatus::Shipped  => 'teal',
+			ShipmentStatus::New      => 'primary',
+			ShipmentStatus::Rejected, ShipmentStatus::Canceled, ShipmentStatus::Return, ShipmentStatus::Returned => 'warning',
+			ShipmentStatus::RequestPickup, ShipmentStatus::Pending => 'info',
+			null => 'neutral',
+		};
 	}
 }

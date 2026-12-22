@@ -16,8 +16,8 @@ if ( ! defined( 'ABSPATH' ) ) {
  */
 class TransactionListRenderService
 {
-    private TransactionListQueryInterface $query;
-    private TransactionListViewModelFactory $view_model_factory;
+    private readonly TransactionListQueryInterface $query;
+    private readonly TransactionListViewModelFactory $view_model_factory;
 
     public function __construct(
         TransactionListQueryInterface $query,

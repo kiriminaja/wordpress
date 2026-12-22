@@ -13,8 +13,8 @@ if ( ! defined( 'ABSPATH' ) ) {
  * matching, abbreviations, external lookup, persistence or object coercion.
  */
 final class OriginAddressMatcher {
-    private const MAX_TEXT = 1000;
-    private const MAX_ROWS = 500;
+    private const int MAX_TEXT = 1000;
+    private const int MAX_ROWS = 500;
 
     /**
      * Resolve a verified ID, or repair a stale ID using the complete hierarchy.

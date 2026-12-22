@@ -12,8 +12,8 @@ use KiriminAjaOfficial\Repositories\SettingRepository;
 
 class SettingService extends BaseService
 {
-    private SettingRepository $setting_repository;
-    private KiriminajaApiRepository $api_repository;
+    private readonly SettingRepository $setting_repository;
+    private readonly KiriminajaApiRepository $api_repository;
 
     public function __construct(
         ?SettingRepository $setting_repository = null,

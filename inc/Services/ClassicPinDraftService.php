@@ -7,9 +7,9 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 /** Coordinates stay session-only until a verified Classic request supplies their address. */
 final class ClassicPinDraftService {
-	public const SESSION_KEY = 'kiriof_classic_pin_drafts';
-	private const SCOPE_KEY = 'kiriof_classic_pin_scope';
-	private ClassicDistrictAddressSync $address_sync;
+	public const string SESSION_KEY = 'kiriof_classic_pin_drafts';
+	private const string SCOPE_KEY = 'kiriof_classic_pin_scope';
+	private readonly ClassicDistrictAddressSync $address_sync;
 	private $lookup;
 	private bool $checkout_verified = false;
 	private array $checkout_input = array();

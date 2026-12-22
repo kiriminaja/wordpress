@@ -5,6 +5,7 @@ use InvalidArgumentException;
 use RuntimeException;
 use KiriminAjaOfficial\Repositories\TransactionRepository;
 use KiriminAjaOfficial\Repositories\InstantDeliveryApiRepository;
+use KiriminAjaOfficial\Enums\DeliveryType;
 
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
@@ -12,10 +13,10 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 /** One-shot, user-bound Instant quotes and conservative remote booking reconciliation. */
 class InstantDispatchService {
-	private TransactionRepository $repo;
-	private InstantDeliveryApiRepository $api;
-	private InstantShipmentContext $context;
-	private InstantShipmentState $state;
+	private readonly TransactionRepository $repo;
+	private readonly InstantDeliveryApiRepository $api;
+	private readonly InstantShipmentContext $context;
+	private readonly InstantShipmentState $state;
 
 	public function __construct( TransactionRepository $repo, InstantDeliveryApiRepository $api, InstantShipmentContext $context, ?InstantShipmentState $state = null ) {
 		$this->repo = $repo;
@@ -609,7 +610,7 @@ class InstantDispatchService {
 		$rows = array();
 		foreach ( $found as $row ) {
 			$id = is_object( $row ) ? (string) ( $row->order_id ?? '' ) : '';
-			if ( ! isset( $normalized[ $id ] ) || isset( $rows[ $id ] ) || 'instant' !== TransactionDeliveryType::resolve( $row ) || ! in_array( strtolower( (string) $row->service ), array( 'gosend', 'grab_express' ), true ) ) {
+			if ( ! isset( $normalized[ $id ] ) || isset( $rows[ $id ] ) || DeliveryType::Instant !== TransactionDeliveryType::of( $row ) || ! in_array( strtolower( (string) $row->service ), array( 'gosend', 'grab_express' ), true ) ) {
 				throw new InvalidArgumentException( esc_html__( 'Select only supported Instant shipments.', 'kiriminaja-official' ) );
 			}
 			$rows[ $id ] = $row;

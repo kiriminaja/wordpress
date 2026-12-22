@@ -33,9 +33,9 @@ class CheckoutCalculationService extends BaseService{
     private $selectedExpedition;
     private $pricingData;
     private $expeditionParts;
-    private SettingRepository $setting_repository;
-    private KiriminajaApiRepository $api_repository;
-    private WpPostMetaRepository $post_meta_repository;
+    private readonly SettingRepository $setting_repository;
+    private readonly KiriminajaApiRepository $api_repository;
+    private readonly WpPostMetaRepository $post_meta_repository;
     
     public function __construct(
         $payload,

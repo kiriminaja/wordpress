@@ -7,6 +7,7 @@ $temp = sys_get_temp_dir() . '/kiriof-metadata-' . getmypid();
 mkdir($temp . '/wp-admin/includes', 0777, true);
 file_put_contents($temp . '/wp-admin/includes/upgrade.php', '<?php');
 define('ABSPATH', $temp . '/');
+require_once __DIR__ . '/enum-autoload.php';
 foreach (['Contracts/TransactionPrintRepositoryInterface', 'Services/TransactionDeliveryType', 'Repositories/TransactionRepository', 'Migration/SetupMigration'] as $file) {
     require_once $root . '/inc/' . $file . '.php';
 }

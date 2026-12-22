@@ -27,7 +27,7 @@ class ShipmentLocationService
      * @var ShipmentLocationRepository
      */
     private $repository;
-    private SettingRepository $setting_repository;
+    private readonly SettingRepository $setting_repository;
 
     /**
      * In-request cache of resolved default location.

@@ -1,6 +1,8 @@
 <?php
 namespace KiriminAjaOfficial\Services;
 
+use KiriminAjaOfficial\Enums\ShipmentStatus;
+
 if ( ! defined( 'ABSPATH' ) ) {
     exit;
 }
@@ -66,7 +68,7 @@ final class InstantWebhookService {
         foreach ( $events as $id => $event ) {
             $package = $packages[ $id ] ?? array();
             $row = $rows[ $id ];
-            if ( ! in_array( $row['status'] ?? null, array( 'pending', 'request_pickup', 'shipped', 'finished', 'canceled', 'return', 'returned', 'rejected' ), true ) ) {
+            if ( ! ShipmentStatus::isInstantLifecycle( $row['status'] ?? null ) ) {
                 return $this->invalid( 'Invalid local Instant lifecycle' );
             }
             $foundCode = null;

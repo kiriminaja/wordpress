@@ -22,18 +22,21 @@ final class WordPressDatabaseTransactionManager implements DatabaseTransactionMa
         $this->wpdb = $wpdb;
     }
 
+    #[\Override]
     public function begin(): void
     {
         // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
         $this->wpdb->query( 'START TRANSACTION' );
     }
 
+    #[\Override]
     public function commit(): void
     {
         // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
         $this->wpdb->query( 'COMMIT' );
     }
 
+    #[\Override]
     public function rollback(): void
     {
         // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching

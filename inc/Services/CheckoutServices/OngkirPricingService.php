@@ -19,9 +19,9 @@ class OngkirPricingService extends BaseService{
     private int $origin_sub_district_id = 0;
     private array $package_overrides = [];
     private array $address_postcodes = [];
-    private SettingRepository $setting_repository;
-    private KiriminajaApiRepository $api_repository;
-    private WpPostMetaRepository $post_meta_repository;
+    private readonly SettingRepository $setting_repository;
+    private readonly KiriminajaApiRepository $api_repository;
+    private readonly WpPostMetaRepository $post_meta_repository;
     public function __construct(
         $payload,
         SettingRepository $setting_repository,

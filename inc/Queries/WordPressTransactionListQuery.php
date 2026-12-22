@@ -35,6 +35,7 @@ class WordPressTransactionListQuery implements TransactionListQueryInterface {
         $this->wpdb = $wpdb;
     }
 
+    #[\Override]
     public function getPage( array $filters, int $page, int $items_per_page ): array {
         $this->delivery_type = TransactionDeliveryType::normalize( $filters['delivery_type'] ?? 'express' );
         if ( 'order-issue' === self::normalizeStatusFilter( $filters['status'] ?? '' ) ) {
@@ -636,6 +637,7 @@ class WordPressTransactionListQuery implements TransactionListQueryInterface {
         return array( 'regular' => $counts['regular'], 'instant' => $counts['instant'], 'issue' => $counts['issue'] );
     }
 
+    #[\Override]
     public function getStatusCounts(): array {
         $wpdb = $this->wpdb;
         $o = $this->getOrdersTable();
@@ -691,6 +693,7 @@ class WordPressTransactionListQuery implements TransactionListQueryInterface {
         );
     }
 
+    #[\Override]
     public function getCouriers(): array {
         $cache_key = 'kiriof_distinct_couriers_visible_v2_' . $this->delivery_type;
         if ( function_exists( 'get_transient' ) ) {
@@ -711,6 +714,7 @@ class WordPressTransactionListQuery implements TransactionListQueryInterface {
         return (array) $results;
     }
 
+    #[\Override]
     public function getOldestCreatedAt(): ?string {
         $table = $this->wpdb->prefix . 'kiriminaja_transactions';
         $orders = $this->getOrdersTable();

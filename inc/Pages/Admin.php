@@ -13,9 +13,9 @@ use KiriminAjaOfficial\Contracts\TrackingPageRepositoryInterface;
 use KiriminAjaOfficial\Repositories\SettingRepository;
 use KiriminAjaOfficial\Services\WooCommerceShippingMethodRegistrationService;
 class Admin extends BaseInit{
-    private ProductVolumetricReadinessRepositoryInterface $product_readiness_repository;
-    private TrackingPageRepositoryInterface $tracking_page_repository;
-    private SettingRepository $setting_repository;
+    private readonly ProductVolumetricReadinessRepositoryInterface $product_readiness_repository;
+    private readonly TrackingPageRepositoryInterface $tracking_page_repository;
+    private readonly SettingRepository $setting_repository;
     private WooCommerceShippingMethodRegistrationService $shipping_method_registration_service;
 
     public function __construct(

@@ -10,10 +10,10 @@ use KiriminAjaOfficial\Base\BaseService;
 use KiriminAjaOfficial\Repositories\ShippingDiscountRegionRepository;
 
 class ShippingDiscountRegionCacheService extends BaseService {
-    public const CRON_HOOK = 'kiriof_refresh_coupon_regions_cache';
-    private const STATUS_OPTION = 'kiriof_region_cache_status';
-    private ShippingDiscountRegionRepository $region_repository;
-    private KiriminajaApiService $api_service;
+    public const string CRON_HOOK = 'kiriof_refresh_coupon_regions_cache';
+    private const string STATUS_OPTION = 'kiriof_region_cache_status';
+    private readonly ShippingDiscountRegionRepository $region_repository;
+    private readonly KiriminajaApiService $api_service;
 
     public function __construct(
         ?ShippingDiscountRegionRepository $region_repository = null,

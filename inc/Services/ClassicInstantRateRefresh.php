@@ -7,8 +7,8 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 /** Refresh Classic's cached quotes without changing a reviewed destination or courier. */
 final class ClassicInstantRateRefresh {
-	private const RECOVERY_KEY = 'kiriof_classic_instant_rate_recovery';
-	private ClassicDistrictAddressSync $address_sync;
+	private const string RECOVERY_KEY = 'kiriof_classic_instant_rate_recovery';
+	private readonly ClassicDistrictAddressSync $address_sync;
 
 	public function __construct( ?ClassicDistrictAddressSync $address_sync = null ) {
 		$this->address_sync = $address_sync ?? new ClassicDistrictAddressSync();

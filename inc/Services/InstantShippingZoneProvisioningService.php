@@ -9,9 +9,9 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 /** Adds Instant companions without changing a merchant's existing zone methods. */
 class InstantShippingZoneProvisioningService {
-	private const EXPRESS_ID = 'kiriminaja-official';
-	private const INSTANT_ID = 'kiriminaja-instant';
-	private const LOCK_TTL = 120;
+	private const string EXPRESS_ID = 'kiriminaja-official';
+	private const string INSTANT_ID = 'kiriminaja-instant';
+	private const int LOCK_TTL = 120;
 
 	private ?SettingRepository $settings;
 	private bool $running = false;

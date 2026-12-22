@@ -25,6 +25,7 @@ class ProductVolumetricReadinessRepository implements ProductVolumetricReadiness
 	 *
 	 * @return array{total: int, configured: int, ready: bool}
 	 */
+	#[\Override]
 	public function getReadiness(): array {
 		$from = "FROM {$this->wpdb->posts} p
 			LEFT JOIN {$this->wpdb->posts} child_variation ON child_variation.post_parent = p.ID

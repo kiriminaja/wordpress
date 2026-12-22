@@ -7,9 +7,9 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 class Logger {
-    public const SOURCE = 'kiriminaja';
+    public const string SOURCE = 'kiriminaja';
 
-    private const LEVEL_SEVERITY = array(
+    private const array LEVEL_SEVERITY = array(
         'emergency' => 0,
         'alert'     => 1,
         'critical'  => 2,

@@ -101,6 +101,7 @@ if (in_array('--fixture', $argv ?? [], true)) {
             public function cancellationDiagnostics(): array { return $this->diagnostics; }
             public function book($payload) { throw new \\LogicException("Booking forbidden"); }
         }');
+    require_once __DIR__ . '/fixtures/enum-autoload.php';
     require __DIR__ . '/../inc/Services/TransactionDeliveryType.php';
     require __DIR__ . '/../inc/Services/InstantDeliveryStatus.php';
     require __DIR__ . '/../inc/Services/InstantShipmentState.php';

@@ -10,7 +10,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 /** Protected settings-only endpoint. No public or credential-read AJAX action. */
 class GoogleMapsSettingsController {
-	private GoogleMapsSettings $settings;
+	private readonly GoogleMapsSettings $settings;
 
 	public function __construct( ?GoogleMapsSettings $settings = null ) {
 		$this->settings = $settings ?? new GoogleMapsSettings();

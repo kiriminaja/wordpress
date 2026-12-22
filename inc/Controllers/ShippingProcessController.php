@@ -14,13 +14,14 @@ use KiriminAjaOfficial\Services\ShippingProcessServices\GetShippingProcessPaymen
 use KiriminAjaOfficial\Services\TransactionProcessServices\GetRequestPickupScheduleService;
 use Throwable;
 use KiriminAjaOfficial\Services\TransactionDeliveryType;
+use KiriminAjaOfficial\Enums\DeliveryType;
 class ShippingProcessController
 {
-    private TransactionPrintRepositoryInterface $transaction_print_repository;
-    private GetShippingProcessPayment $shipping_process_payment;
-    private TransactionRepository $transaction_repository;
-    private KiriminajaApiRepository $api_repository;
-    private GetRequestPickupScheduleService $pickup_schedule_service;
+    private readonly TransactionPrintRepositoryInterface $transaction_print_repository;
+    private readonly GetShippingProcessPayment $shipping_process_payment;
+    private readonly TransactionRepository $transaction_repository;
+    private readonly KiriminajaApiRepository $api_repository;
+    private readonly GetRequestPickupScheduleService $pickup_schedule_service;
 
     public function __construct(
         TransactionPrintRepositoryInterface $transaction_print_repository,
@@ -199,7 +200,7 @@ class ShippingProcessController
         }
 
         foreach ( $transactions as $transaction ) {
-            if ( 'instant' === TransactionDeliveryType::resolve( $transaction ) ) {
+            if ( DeliveryType::Instant === TransactionDeliveryType::of( $transaction ) ) {
                 wp_send_json_error( array( 'message' => __( 'Instant label printing is not available yet.', 'kiriminaja-official' ) ), 422 );
                 return;
             }
@@ -256,7 +257,7 @@ class ShippingProcessController
         }
 
         foreach ( $transactions as $transaction ) {
-            if ( 'instant' === TransactionDeliveryType::resolve( $transaction ) ) {
+            if ( DeliveryType::Instant === TransactionDeliveryType::of( $transaction ) ) {
                 $this->redirectResiPrintFailure( __( 'Instant label printing is not available yet.', 'kiriminaja-official' ) );
                 return;
             }

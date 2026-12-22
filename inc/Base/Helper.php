@@ -1,6 +1,8 @@
 <?php
 namespace KiriminAjaOfficial\Base;
 
+use KiriminAjaOfficial\Enums\ShipmentStatus;
+
 // Exit if accessed directly
 if ( ! defined( 'ABSPATH' ) ) {
     exit;
@@ -93,17 +95,11 @@ class Helper extends  BaseInit {
      * @return array<string,string>
      */
     public function packageStatusToneMap() {
-        return array(
-             'new'            => 'info',
-            'request_pickup' => 'info',
-            'pending'        => 'caution',
-            'finished'       => 'success',
-            'shipped'        => 'teal',
-            'return'         => 'warning',
-            'returned'       => 'warning',
-            'rejected'       => 'critical',
-            'canceled'       => 'critical',
-        );
+        $map = array();
+        foreach ( ShipmentStatus::cases() as $status ) {
+            $map[ $status->value ] = $status->badgeTone();
+        }
+        return $map;
     }
 
     /**
@@ -112,17 +108,11 @@ class Helper extends  BaseInit {
      * @return array<string,string>
      */
     public function packageStatusIconMap() {
-        return array(
-            'new'            => 'dashicons-plus',
-            'request_pickup' => 'dashicons-car',
-            'pending'        => 'dashicons-clock',
-            'finished'       => 'dashicons-yes-alt',
-            'shipped'        => 'dashicons-airplane',
-            'return'         => 'dashicons-undo',
-            'returned'       => 'dashicons-undo',
-            'rejected'       => 'dashicons-dismiss',
-            'canceled'       => 'dashicons-no',
-        );
+        $map = array();
+        foreach ( ShipmentStatus::cases() as $status ) {
+            $map[ $status->value ] = $status->badgeIcon();
+        }
+        return $map;
     }
 
     /**

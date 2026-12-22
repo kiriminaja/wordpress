@@ -16,15 +16,17 @@ use KiriminAjaOfficial\Repositories\TransactionRepository;
 use KiriminAjaOfficial\Services\CheckoutServiceFactory;
 use KiriminAjaOfficial\Services\OrderCancellationGuard;
 use KiriminAjaOfficial\Services\TransactionDeliveryType;
+use KiriminAjaOfficial\Enums\DeliveryType;
+use KiriminAjaOfficial\Enums\ShipmentStatus;
 
 class TransactionProcessController
 {
-    private TransactionRepository $transactionRepository;
-    private DatabaseTransactionManagerInterface $transactionManager;
-    private SendRequestPickupTransactionService $requestPickupService;
-    private CancelTransactionService $cancelTransactionService;
-    private \KiriminAjaOfficial\Services\TransactionProcessServices\GetRequestPickupScheduleService $pickupScheduleService;
-    private CheckoutServiceFactory $checkoutServiceFactory;
+    private readonly TransactionRepository $transactionRepository;
+    private readonly DatabaseTransactionManagerInterface $transactionManager;
+    private readonly SendRequestPickupTransactionService $requestPickupService;
+    private readonly CancelTransactionService $cancelTransactionService;
+    private readonly \KiriminAjaOfficial\Services\TransactionProcessServices\GetRequestPickupScheduleService $pickupScheduleService;
+    private readonly CheckoutServiceFactory $checkoutServiceFactory;
 
     public function __construct(
         TransactionRepository $transactionRepository,
@@ -245,13 +247,12 @@ class TransactionProcessController
                 return;
             }
 
-            if ( 'instant' === TransactionDeliveryType::resolve( $transaction ) ) {
+            if ( DeliveryType::Instant === TransactionDeliveryType::of( $transaction ) ) {
                 return;
             }
 
             // Skip if already canceled or in a terminal status (e.g. webhook already handled it)
-            $terminalStatuses = ['shipped', 'finished', 'returned', 'return', 'canceled'];
-            if (in_array($transaction->status, $terminalStatuses, true)) {
+            if (ShipmentStatus::fromValue($transaction->status)?->isPastCancellation()) {
                 return;
             }
 
@@ -403,7 +404,7 @@ class TransactionProcessController
             $order_details['kiriof_status_tone']    = kiriof_helper()->packageStatusTone((string) (@$transaction->status ?? ''));
         }
 
-        if ( 'express' === TransactionDeliveryType::resolve( $transaction ) && ! empty($transaction->awb) && ! empty($transaction->order_id)) {
+        if ( DeliveryType::Express === TransactionDeliveryType::of( $transaction ) && ! empty($transaction->awb) && ! empty($transaction->order_id)) {
             $print_url = admin_url('admin-post.php?action=kiriof_resi_print&oids=' . urlencode($transaction->order_id) . '&_wpnonce=' . wp_create_nonce('kiriof_resi_print'));
 
             $order_details['actions_html'] .= ' <a class="button button-large" href="' . esc_url($print_url) . '" target="_blank">' . esc_html__('Print', 'kiriminaja-official') . '</a>';
@@ -508,7 +509,7 @@ class TransactionProcessController
                 wp_send_json_error( array( 'status' => 404, 'message' => __( 'Transaction not found.', 'kiriminaja-official' ) ) );
                 wp_die();
             }
-            if ( 'instant' === TransactionDeliveryType::resolve( $kiriof_transaction ) ) {
+            if ( DeliveryType::Instant === TransactionDeliveryType::of( $kiriof_transaction ) ) {
                 wp_send_json_error( array( 'status' => 422, 'message' => __( 'Instant origin changes are not available yet.', 'kiriminaja-official' ) ) );
                 wp_die();
             }
@@ -721,7 +722,7 @@ class TransactionProcessController
                 wp_send_json_error( array( 'status' => 404, 'message' => __( 'Transaction not found.', 'kiriminaja-official' ) ) );
                 wp_die();
             }
-            if ( 'instant' === TransactionDeliveryType::resolve( $kiriof_transaction ) ) {
+            if ( DeliveryType::Instant === TransactionDeliveryType::of( $kiriof_transaction ) ) {
                 wp_send_json_error( array( 'status' => 422, 'message' => __( 'Instant origin changes are not available yet.', 'kiriminaja-official' ) ) );
                 wp_die();
             }

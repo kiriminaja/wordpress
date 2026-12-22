@@ -14,7 +14,7 @@ use Psr\Http\Message\StreamInterface;
 
 /** Bounded transport for direct Instant operations, without upstream error disclosure. */
 class InstantApiTransport extends WordPressApiClient {
-	private const MAX_BODY_BYTES = 2097152;
+	private const int MAX_BODY_BYTES = 2097152;
 	private array $diagnostics = array();
 	private ?array $error_response = null;
 

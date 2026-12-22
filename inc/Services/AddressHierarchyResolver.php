@@ -7,14 +7,14 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 /** Only validated unified-address rows may establish village/parent identities. */
 final class AddressHierarchyResolver {
-    private const CACHE_KEY = 'kiriof_address_identity_v1';
-    private const TTL = 86400;
-    private const MAX_ENTRIES = 500;
-    public const REFRESH_HOOK = 'kiriof_address_hierarchy_refresh';
-    private const REFRESH_QUEUE = 'kiriof_address_hierarchy_refresh_queue_v1';
-    private const REFRESH_INTERVAL = 300;
-    private const MAX_REFRESHES = 20;
-    private const FAILURE_COOLDOWN = 60;
+    private const string CACHE_KEY = 'kiriof_address_identity_v1';
+    private const int TTL = 86400;
+    private const int MAX_ENTRIES = 500;
+    public const string REFRESH_HOOK = 'kiriof_address_hierarchy_refresh';
+    private const string REFRESH_QUEUE = 'kiriof_address_hierarchy_refresh_queue_v1';
+    private const int REFRESH_INTERVAL = 300;
+    private const int MAX_REFRESHES = 20;
+    private const int FAILURE_COOLDOWN = 60;
     private static array $identities = array();
     private static bool $failure_suppressed = false;
 

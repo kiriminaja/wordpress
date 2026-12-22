@@ -1,6 +1,8 @@
 <?php
 namespace KiriminAjaOfficial\Services;
 
+use KiriminAjaOfficial\Enums\DeliveryType;
+
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
@@ -9,7 +11,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 class ShipmentDetailAmounts {
 	/** Display the same Express COD amount assembled by the pickup payload. */
 	public static function expressCod( object $transaction, string $payment_method = '' ): float {
-		if ( 'instant' === TransactionDeliveryType::resolve( $transaction ) || ( 'cod' !== strtolower( trim( $payment_method ) ) && (float) ( $transaction->cod_fee ?? 0 ) <= 0 ) ) {
+		if ( DeliveryType::Instant === TransactionDeliveryType::of( $transaction ) || ( 'cod' !== strtolower( trim( $payment_method ) ) && (float) ( $transaction->cod_fee ?? 0 ) <= 0 ) ) {
 			return 0.0;
 		}
 		return (float) max( 1, (int) round(
@@ -22,9 +24,9 @@ class ShipmentDetailAmounts {
 	}
 
 	/** Matches InstantCheckoutController::ADMIN_FEE_META_KEY and the durable shipping_info key. */
-	private const ADMIN_FEE_META_KEY = '_kiriof_instant_admin_fee';
+	private const string ADMIN_FEE_META_KEY = '_kiriof_instant_admin_fee';
 	/** Matches InstantCheckoutController::FEE_TYPE. */
-	private const ADMIN_FEE_TYPE = 'instant_admin_fee';
+	private const string ADMIN_FEE_TYPE = 'instant_admin_fee';
 
 	/**
 	 * Native fee totals are authoritative, including zero or a removed fee.

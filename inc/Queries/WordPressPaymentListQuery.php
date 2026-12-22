@@ -4,6 +4,7 @@ namespace KiriminAjaOfficial\Queries;
 
 use KiriminAjaOfficial\Contracts\PaymentListQueryInterface;
 use KiriminAjaOfficial\Services\ListDateRangeFilter;
+use KiriminAjaOfficial\Enums\PaymentStatus;
 
 // Exit if accessed directly.
 if ( ! defined( 'ABSPATH' ) ) {
@@ -31,13 +32,14 @@ class WordPressPaymentListQuery implements PaymentListQueryInterface {
     }
 
     /** {@inheritDoc} */
+    #[\Override]
     public function getPage( array $filters, int $page, int $items_per_page ): array {
         $wpdb = $this->wpdb;
         $page = max( 1, $page );
         $items_per_page = max( 1, $items_per_page );
         $filters = array_merge( $filters, ListDateRangeFilter::normalize( $filters ) );
         $groups = $this->getPaymentGroupsSql();
-        $status = in_array( $filters['status'], array( 'unpaid', 'paid', 'pending', 'refunded', 'cancelled' ), true ) ? $filters['status'] : '';
+        $status = PaymentStatus::fromValue( $filters['status'] )->value ?? '';
         // Filter after aggregation so payment group membership and totals stay intact.
         $date_sql = ListDateRangeFilter::sql( $wpdb, 'created_at', $filters );
         // phpcs:ignore PluginCheck.Security.DirectDB.UnescapedDBParameter -- Groups are fixed SQL with %i-prepared identifiers; date bounds are separately prepared and filter values are prepared below.
@@ -108,15 +110,16 @@ class WordPressPaymentListQuery implements PaymentListQueryInterface {
     }
 
     /** {@inheritDoc} */
+    #[\Override]
     public function getStatusCounts(): array {
         $wpdb = $this->wpdb;
-        $counts = array( 'all' => 0, 'unpaid' => 0, 'paid' => 0, 'pending' => 0, 'refunded' => 0, 'cancelled' => 0 );
+        $counts = array( 'all' => 0 ) + array_fill_keys( array_column( PaymentStatus::cases(), 'value' ), 0 );
         $groups = $this->getPaymentGroupsSql();
         // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared, WordPress.DB.PreparedSQL.InterpolatedNotPrepared, PluginCheck.Security.DirectDB.UnescapedDBParameter -- Groups are fixed SQL with %i-prepared table identifiers; status literals are fixed and there are no request values.
         $rows = $wpdb->get_results( "SELECT COUNT(*) AS total, SUM(CASE WHEN status = 'unpaid' THEN 1 ELSE 0 END) AS unpaid, SUM(CASE WHEN status = 'paid' THEN 1 ELSE 0 END) AS paid, SUM(CASE WHEN status = 'pending' THEN 1 ELSE 0 END) AS pending, SUM(CASE WHEN status = 'refunded' THEN 1 ELSE 0 END) AS refunded, SUM(CASE WHEN status = 'cancelled' THEN 1 ELSE 0 END) AS cancelled FROM ({$groups}) payment_groups" );
         if ( ! empty( $rows ) ) {
             $counts['all'] = (int) $rows[0]->total;
-            foreach ( array( 'unpaid', 'paid', 'pending', 'refunded', 'cancelled' ) as $status ) {
+            foreach ( array_column( PaymentStatus::cases(), 'value' ) as $status ) {
                 $counts[ $status ] = (int) $rows[0]->{$status};
             }
         }
@@ -125,6 +128,7 @@ class WordPressPaymentListQuery implements PaymentListQueryInterface {
     }
 
     /** {@inheritDoc} */
+    #[\Override]
     public function getOldestCreatedAt(): ?string {
         $groups = $this->getPaymentGroupsSql();
         // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared, WordPress.DB.PreparedSQL.InterpolatedNotPrepared, PluginCheck.Security.DirectDB.UnescapedDBParameter -- Groups are fixed SQL with %i-prepared plugin table names; this query has no request values.
