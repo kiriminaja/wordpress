@@ -3,6 +3,7 @@ import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'no
 import { join, resolve } from 'node:path';
 import { compile } from 'svelte/compiler';
 import { happy } from './helpers/ui-runtime';
+import { installNativeDialog, escapeNativeDialog } from './helpers/native-dialog';
 
 const root = resolve(import.meta.dir, '..');
 let buildDirectory: string | undefined;
@@ -18,19 +19,11 @@ async function buildBundle(): Promise<Buffer> {
   const directory = buildDirectory = mkdtempSync(join(root, 'node_modules', '.instant-operation-build-'));
   bundleBuildCount++;
   const put = (name: string, source: string) => writeFileSync(join(directory, name), source);
-  // Only the dialog, button and HTTP boundaries are doubled. Production script,
+  // Only the HTTP boundary is doubled. The real Woopify Modal and button,
   // markup, lifecycle and safeInstantTrackingUrl from types.ts remain unchanged.
-  put('Container.svelte', `<script>let {children, ...rest} = $props();</script><div {...rest}>{@render children?.()}</div>`);
-  put('Root.svelte', `<script>let {children, open, onOpenChange} = $props();</script>{#if open}<button data-dialog-dismiss onclick={() => onOpenChange(false)}>Dialog dismissal</button>{@render children?.()}{/if}`);
-  put('Content.svelte', `<script>let {children, showCloseButton, escapeKeydownBehavior, interactOutsideBehavior, ...rest} = $props();</script><section data-dialog-content data-show-close={String(showCloseButton)} data-escape={escapeKeydownBehavior} data-outside={interactOutsideBehavior} {...rest}>{@render children?.()}</section>`);
-  put('Button.svelte', `<script>let {children, variant, href, ...rest} = $props();</script>{#if href}<a {href} {...rest}>{@render children?.()}</a>{:else}<button {...rest}>{@render children?.()}</button>{/if}`);
-  put('dialog.ts', `export {default as Root} from './Root.svelte'; export {default as Content} from './Content.svelte'; export {default as Header, default as Title, default as Description, default as Footer} from './Container.svelte';`);
-  put('button.ts', `export {default as Button} from './Button.svelte';`);
   put('ajax.ts', `export function postWordPressAction(...args) {return globalThis.__instantOperationAjax(...args);}`);
   let source = readFileSync(join(root, 'src/lib/transactions/InstantOperationDialog.svelte'), 'utf8');
   for (const [from, to] of Object.entries({
-    '$lib/components/ui/dialog': './dialog.ts',
-    '$lib/components/ui/button': './button.ts',
     '$lib/wordpress/ajax': './ajax.ts',
     './types': join(root, 'src/lib/transactions/types.ts'),
   })) source = source.replace(`'${from}'`, `'${to}'`);
@@ -62,13 +55,18 @@ async function fixture(orderIds = ['42'], mode = 'reconcile', failSetup?: (stage
   const bundle = await compiledBundle();
   const directory = mkdtempSync(join(root, 'node_modules', '.instant-operation-runtime-'));
   const window = new happy.Window({ url: 'https://fixture.test' });
+  // Happy DOM does not render canvas; compile the native Spinner unchanged.
+  window.HTMLCanvasElement.prototype.getContext = (() => Object.fromEntries(
+    ['scale', 'clearRect', 'save', 'restore', 'beginPath', 'arc', 'fill', 'translate', 'rotate', 'moveTo', 'lineTo', 'closePath'].map(name => [name, () => {}]),
+  )) as any;
+  installNativeDialog(window);
   const saved = new Map<string, PropertyDescriptor | undefined>();
   const requests: any[] = [];
   const closes: boolean[] = [];
   const globals = {
     window, document: window.document, navigator: window.navigator,
     Node: window.Node, Element: window.Element, HTMLElement: window.HTMLElement,
-    HTMLButtonElement: window.HTMLButtonElement, SVGElement: window.SVGElement,
+    HTMLButtonElement: window.HTMLButtonElement, HTMLMediaElement: window.HTMLMediaElement, SVGElement: window.SVGElement,
     DocumentFragment: window.DocumentFragment, Text: window.Text, Comment: window.Comment,
     Event: window.Event, CustomEvent: window.CustomEvent, MutationObserver: window.MutationObserver,
     getComputedStyle: window.getComputedStyle.bind(window),
@@ -124,7 +122,7 @@ async function fixture(orderIds = ['42'], mode = 'reconcile', failSetup?: (stage
     await settle();
     failSetup?.('settled', directory);
     const query = (selector: string): any => target.querySelector(selector);
-    const button = (label: string): any => [...target.querySelectorAll('button')].find(node => node.textContent === label);
+    const button = (label: string): any => [...target.querySelectorAll('button')].find(node => node.textContent?.trim() === label);
     async function click(node: any) { expect(node).toBeTruthy(); node.click(); await settle(); }
     async function reply(rows: any[]) { requests[requests.length - 1].resolve({ data: { rows } }); await settle(); }
     return { target, query, button, click, reply, requests, closes, settle, cleanup, runtime, window };
@@ -152,7 +150,7 @@ test('fixture setup failures restore globals and remove temporary runtime paths'
     expect(existsSync(directory)).toBe(false);
     expect(Date.now).toBe(oldNow);
     const after = Object.getOwnPropertyDescriptors(globalThis);
-    for (const key of ['window', 'document', 'navigator', 'Node', 'Element', 'HTMLElement', 'HTMLButtonElement', 'SVGElement', 'DocumentFragment', 'HTMLInputElement', 'HTMLSelectElement', 'Text', 'Comment', 'Event', 'CustomEvent', 'MutationObserver', 'ResizeObserver', 'getComputedStyle', 'requestAnimationFrame', 'cancelAnimationFrame', 'setTimeout', 'clearTimeout', 'fetch', '__instantDialogAjax', '__instantOperationAjax']) {
+    for (const key of ['window', 'document', 'navigator', 'Node', 'Element', 'HTMLElement', 'HTMLButtonElement', 'HTMLMediaElement', 'SVGElement', 'DocumentFragment', 'HTMLInputElement', 'HTMLSelectElement', 'Text', 'Comment', 'Event', 'CustomEvent', 'MutationObserver', 'ResizeObserver', 'getComputedStyle', 'requestAnimationFrame', 'cancelAnimationFrame', 'setTimeout', 'clearTimeout', 'fetch', '__instantDialogAjax', '__instantOperationAjax']) {
       expect(after[key]).toEqual(before[key]);
     }
   }
@@ -174,11 +172,11 @@ describe('InstantOperationDialog recheck compiled production Svelte (real DOM)',
       } else {
         await h.reply([{ id: '42', status: outcome, tracking_url: '', message: privateMessage }]);
       }
-      const alert = h.query('[data-slot="alert"][role="alert"]');
+      const alert = h.query('.banner[role="alert"]');
       expect(alert).not.toBeNull();
-      expect(alert.classList.contains('text-destructive')).toBe(true);
-      expect(alert.querySelector('[data-slot="alert-title"]')).not.toBeNull();
-      expect(alert.querySelector('[data-slot="alert-description"]')).not.toBeNull();
+      expect(alert.getAttribute('data-tone') === 'critical').toBe(true);
+      expect(alert.querySelector('h2')).not.toBeNull();
+      expect(alert.querySelector('.message')).not.toBeNull();
       const result = alert.textContent;
       if (outcome === 'cancel_rejected') {
         expect(result).toContain('Cancellation rejected');
@@ -202,14 +200,14 @@ describe('InstantOperationDialog recheck compiled production Svelte (real DOM)',
     } finally { await h.cleanup(); }
   });
 
-  test('rejection Alert shows the sanitized provider reason as escaped text', async () => {
+  test('rejection Banner shows the sanitized provider reason as escaped text', async () => {
     const h = await fixture(['42'], 'cancel');
     try {
       await h.click(h.button('Cancel'));
       await h.reply([{ id: '42', status: 'cancel_rejected', tracking_url: '', message: 'DO-NOT-RENDER-RAW', rejection_reason: 'cannot cancel gosend order <img src=x onerror=alert(1)>' }]);
-      const alert = h.query('[data-slot="alert"][role="alert"]');
-      expect(alert.querySelector('[data-slot="alert-title"]').textContent).toBe('Cancellation rejected');
-      expect(alert.querySelector('[data-slot="alert-description"]').textContent).toContain('cannot cancel gosend order <img src=x onerror=alert(1)>');
+      const alert = h.query('.banner[role="alert"]');
+      expect(alert.querySelector('h2').textContent).toBe('Cancellation rejected');
+      expect(alert.querySelector('.message').textContent).toContain('cannot cancel gosend order <img src=x onerror=alert(1)>');
       expect(alert.querySelector('img')).toBeNull();
       expect(alert.querySelector('svg')?.getAttribute('aria-hidden')).toBe('true');
       expect(h.target.textContent).not.toContain('DO-NOT-RENDER-RAW');
@@ -234,7 +232,7 @@ describe('InstantOperationDialog recheck compiled production Svelte (real DOM)',
       expect(frame.getAttribute('sandbox')).toBe('allow-scripts');
       const link = h.query('a');
       expect([link.getAttribute('href'), link.getAttribute('target'), link.getAttribute('rel')]).toEqual([url, '_blank', 'noopener noreferrer']);
-      expect(link.textContent).toBe('Open in new tab');
+      expect(link.textContent?.trim()).toBe('Open in new tab');
       expect(h.target.textContent).toContain('If the courier page does not display here');
       await h.click(h.button('Close')); expect(h.closes).toEqual([true]);
       expect(h.requests).toHaveLength(1);
@@ -266,8 +264,8 @@ describe('InstantOperationDialog recheck compiled production Svelte (real DOM)',
     const h = await fixture(['42'], 'tracking'); try {
       await h.reply([{ id: '42', status: 'tracking_unavailable', tracking_url: '', message: '' }]);
       expect(h.target.textContent).toContain('The courier has not provided a live tracking link');
-      expect(h.query('[data-slot=empty]')).not.toBeNull();
-      expect(h.query('[data-slot=alert]').getAttribute('role')).toBe('status');
+      expect(h.query('.empty-state')).not.toBeNull();
+      expect(h.query('.banner').getAttribute('role')).toBe('status');
       expect(h.query('iframe')).toBeNull(); await h.settle(); expect(h.requests).toHaveLength(1);
       await h.click(h.button('Refresh tracking')); expect(h.requests).toHaveLength(2);
       await h.reply([{ id: '42', status: 'tracked', tracking_url: 'https://courier.test/map', message: '' }]);
@@ -278,7 +276,7 @@ describe('InstantOperationDialog recheck compiled production Svelte (real DOM)',
   test('tracking cooldown stays informational and never renders an iframe or error title', async () => {
     const h = await fixture(['42'], 'tracking'); try {
       await h.reply([{ id: '42', status: 'tracking_pending', tracking_url: '', message: '' }]);
-      expect(h.query('[data-slot=alert]').getAttribute('role')).toBe('status');
+      expect(h.query('.banner').getAttribute('role')).toBe('status');
       expect(h.target.textContent).toContain('Please wait a moment before refreshing');
       expect(h.target.textContent).not.toContain('Live tracking could not be loaded');
       expect(h.query('iframe')).toBeNull(); expect(h.requests).toHaveLength(1);
@@ -313,13 +311,24 @@ describe('InstantOperationDialog recheck compiled production Svelte (real DOM)',
         await h.reply([{ id: '42', status: mode === 'cancel' ? 'cancel_requested' : 'unknown', tracking_url: 'https://courier.test/map', message: '' }]);
         expect(h.query('iframe')).toBeNull(); expect(h.query('a')).toBeNull();
         if (mode === 'tracking') {
-          expect(h.query('[data-slot=empty]')).not.toBeNull();
-          expect(h.query('[data-slot=alert]').getAttribute('role')).toBe('alert');
+          expect(h.query('.empty-state')).not.toBeNull();
+          expect(h.query('.banner').getAttribute('role')).toBe('alert');
           expect(h.target.textContent).toContain('Live tracking could not be loaded');
           expect(h.target.textContent).not.toContain('Unknown result');
         }
       } finally { await h.cleanup(); }
     }
+  });
+  test('busy reconcile keeps the native modal open after Escape', async () => {
+    const h = await fixture(); try {
+      await h.click(h.button('Recheck'));
+      const dialog = h.query('dialog[open]');
+      escapeNativeDialog(dialog);
+      await h.settle();
+      expect(h.query('dialog[open]') === dialog).toBe(true);
+      expect(h.closes).toEqual([]);
+      expect(h.requests[0].options.signal.aborted).toBe(false);
+    } finally { await h.cleanup(); }
   });
   test('requires explicit intent, posts only the order ID and nonce, blocks busy dismissal, and refreshes once', async () => {
     const h = await fixture();
@@ -337,15 +346,13 @@ describe('InstantOperationDialog recheck compiled production Svelte (real DOM)',
       expect(h.requests[0].options.nonce).toBe('recheck-nonce');
       expect(h.requests[0].options.signal.aborted).toBe(false);
       for (const key of ['pin', 'token', 'confirmed', 'method']) expect(h.requests[0].values).not.toHaveProperty(key);
-      const content = h.query('[data-dialog-content]');
-      expect(content.getAttribute('aria-busy')).toBe('true');
-      expect(content.dataset.showClose).toBe('false');
-      expect(content.dataset.escape).toBe('ignore');
-      expect(content.dataset.outside).toBe('ignore');
+      const content = h.query('dialog[open]');
+      expect(content.querySelector('h1').textContent).toBe('Recheck');
       expect(h.button('Close').disabled).toBe(true);
       expect(h.button('Recheck').disabled).toBe(true);
       await h.click(h.button('Close'));
-      await h.click(h.query('[data-dialog-dismiss]'));
+      await h.click(content.querySelector('header button'));
+      expect(h.query('dialog[open]') === content).toBe(true);
       await h.click(h.button('Recheck'));
       expect(h.closes).toEqual([]);
       expect(h.requests).toHaveLength(1);
@@ -360,10 +367,7 @@ describe('InstantOperationDialog recheck compiled production Svelte (real DOM)',
       expect(h.target.textContent).toContain('Existing booking recovered: AWB-42');
       expect(h.target.querySelectorAll('a')).toHaveLength(0);
       expect(h.target.textContent).not.toContain('Live Tracking');
-      expect(content.getAttribute('aria-busy')).toBe('false');
-      expect(content.dataset.showClose).toBe('true');
-      expect(content.dataset.escape).toBe('close');
-      expect(content.dataset.outside).toBe('close');
+      expect(h.query('dialog[open]') === content).toBe(true);
       expect(h.closes).toEqual([]);
       await h.settle();
       expectNoRetryOrDispatch(h);
@@ -387,7 +391,7 @@ describe('InstantOperationDialog recheck compiled production Svelte (real DOM)',
     try {
       await h.click(h.button('Recheck'));
       await h.reply([{ id: '42', status, tracking_url: 'https://courier.test/track/42', message: 'No existing booking matched.' }]);
-      const result = h.query('[data-slot="alert"]').textContent;
+      const result = h.query('.banner').textContent;
       expect(result).toContain(status === 'not_found' ? 'Booking not found' : 'Unknown result');
       expect(result).toContain(status === 'not_found' ? 'No existing booking matched.' : 'Check again later; do not dispatch again.');
       expect(h.target.querySelectorAll('a')).toHaveLength(0);
@@ -406,7 +410,7 @@ describe('InstantOperationDialog recheck compiled production Svelte (real DOM)',
       await h.click(h.button('Recheck'));
       h.requests[0].reject(new Error('Connection lost'));
       await h.settle();
-      expect(h.query('[data-slot="alert"][role="alert"]').textContent).toContain('Unknown result');
+      expect(h.query('.banner[role="alert"]').textContent).toContain('Unknown result');
       expect(h.target.textContent).toContain('Check again later; do not dispatch again.');
       expect(h.button('Close').disabled).toBe(false);
       expectNoRetryOrDispatch(h);
@@ -431,7 +435,7 @@ describe('InstantOperationDialog recheck compiled production Svelte (real DOM)',
         expect([...h.target.querySelectorAll('*')].every(node => node.ownerDocument === h.window.document)).toBe(true);
         if (previous) {
           expect(h.window.document).not.toBe(previous.window.document);
-          expect(previous.target.textContent).toBe('');
+          expect(previous.target.querySelector('dialog[open]')).toBeNull();
           expect(previous.requests).toHaveLength(1);
         }
         expect(h.requests).toHaveLength(1);

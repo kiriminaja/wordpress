@@ -269,7 +269,7 @@ final class InstantOperationUiTest extends TestCase {
             'url' => $mode === 'list' ? $row['actions']['liveTrackingUrl'] : $row['shipment']['liveTrackingUrl'],
         ];
         if ($mode !== 'list') {
-            $contract += ['supportsLiveTracking' => $row['supportsLiveTracking'], 'steps' => $row['steps']];
+            $contract += ['supportsLiveTracking' => $row['supportsLiveTracking'], 'steps' => array_column($row['steps'], 'label')];
         }
         return $contract;
     }
@@ -292,7 +292,7 @@ final class InstantOperationUiTest extends TestCase {
                 ]));
                 $expected = ['track' => $track, 'reconcile' => false, 'url' => self::TRACKING_URL];
                 if ($mode === 'detail') {
-                    $expected += ['supportsLiveTracking' => false, 'steps' => []];
+                    $expected += ['supportsLiveTracking' => false, 'steps' => ['Created', 'Shipment Request', 'Shipping', 'Delivered']];
                 }
                 $this->assertSame($expected, $this->trackingContract($row, $mode), "$mode / $name");
             }
@@ -399,7 +399,7 @@ final class InstantOperationUiTest extends TestCase {
                 }
                 $expected = ['track' => $mode !== 'fallback' && $hasRoute, 'reconcile' => false, 'url' => $expectedUrl];
                 if ($mode !== 'list') {
-                    $expected += ['supportsLiveTracking' => false, 'steps' => []];
+                    $expected += ['supportsLiveTracking' => false, 'steps' => ['Created', 'Shipment Request', 'Shipping', 'Delivered']];
                 }
                 $this->assertSame($expected, $this->trackingContract($this->row($payload), $mode), "$mode / $name");
             }

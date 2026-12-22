@@ -31,6 +31,24 @@ namespace {
 	function wp_localize_script( ...$args ) {}
 	function wp_set_script_translations( ...$args ) {}
 	function wp_add_inline_style( ...$args ) {}
+	function wp_scripts() {
+		static $scripts;
+		if ( null === $scripts ) {
+			$scripts = new class() {
+				public $inline = array();
+				public function get_data( $handle, $key ) {
+					return $this->inline[ $handle ][ $key ] ?? false;
+				}
+			};
+		}
+		return $scripts;
+	}
+	function wp_add_inline_script( $handle, $script, $position = 'after' ) {
+		wp_scripts()->inline[ $handle ][ $position ][] = $script;
+		return true;
+	}
+	function wp_json_encode( $value, $flags = 0, $depth = 512 ) { return json_encode( $value, $flags, $depth ); }
+	function wp_strip_all_tags( $value ) { return strip_tags( $value ); }
 	function add_filter( ...$args ) {}
 	function apply_filters( $name, $value ) { return $value; }
 	function wp_kses_post( $value ) { return $value; }

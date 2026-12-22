@@ -100,7 +100,7 @@ class InstantShipmentContext {
 		}
 		$origin = array(
 			'name'      => $this->value( $source, array( 'origin_name', 'location_name', 'name' ) ),
-			'phone'     => InstantPhoneNumber::normalize( array_key_exists( 'origin_phone', $source ) ? $source['origin_phone'] : ( $source['phone'] ?? null ) ),
+			'phone'     => InstantPhoneNumber::normalize( PhoneNumberNormalizer::to_local( array_key_exists( 'origin_phone', $source ) ? $source['origin_phone'] : ( $source['phone'] ?? null ) ) ),
 			'address'   => $this->value( $source, array( 'origin_address', 'address', 'address_1' ) ),
 			'zipcode'   => $this->value( $source, array( 'origin_zip_code', 'zip_code', 'postcode', 'zipcode' ) ),
 			'latitude'  => $this->coordinate( $this->value( $source, array( 'origin_latitude', 'latitude', 'lat' ) ), 90 ),

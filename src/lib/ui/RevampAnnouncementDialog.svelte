@@ -1,84 +1,65 @@
 <script lang="ts">
-  import { Button } from '$lib/components/ui/button';
-  import * as Dialog from '$lib/components/ui/dialog';
-  import { postWordPressRawAction } from '$lib/wordpress/ajax';
-  import type { ToolbarAnnouncement } from './toolbar';
+    import { Button, Modal } from "@yan-ad/woopify";
+    import { onMount } from 'svelte';
+    import { hasSeenAnnouncement, markAnnouncementSeen } from './announcement-preference';
+    import type { ToolbarAnnouncement } from "./toolbar";
 
-  let {
-    announcement,
-  }: {
-    announcement: ToolbarAnnouncement;
-  } = $props();
+    let {
+        announcement,
+    }: {
+        announcement: ToolbarAnnouncement;
+    } = $props();
 
-  let open = $state(true);
-  let dismissing = $state(false);
+    let open = $state(false);
+    let imageFailed = $state(false);
 
-  async function persistDismissal(): Promise<void> {
-    try {
-      await postWordPressRawAction('kiriof_dismiss_revamp_announcement', {});
-    } catch {
-      // The dialog can still close if WordPress cannot save the preference.
+    onMount(() => {
+        open = !hasSeenAnnouncement(announcement.version);
+    });
+
+    function dismiss(): void {
+        open = false;
+        markAnnouncementSeen(announcement.version);
     }
-  }
-
-  async function dismiss(): Promise<void> {
-    if (dismissing) return;
-    dismissing = true;
-    open = false;
-    await persistDismissal();
-  }
-
 </script>
 
-<Dialog.Root
-  bind:open
-  onOpenChange={(next: boolean) => {
-    if (!next) void dismiss();
-  }}
+<Modal
+    bind:open
+    heading={announcement.title}
+    size="small"
+    onclose={dismiss}
 >
-  <Dialog.Content
-    showCloseButton={false}
-    class="kiriof-shadcn max-h-[calc(100dvh-2rem)] overflow-y-auto p-0 sm:max-w-md"
-  >
-    <div class="aspect-[16/8] overflow-hidden bg-muted">
-      <img
-        class="h-full w-full object-cover"
-        src={announcement.imageUrl}
-        alt=""
-        aria-hidden="true"
-        onerror={(event) => {
-          (event.currentTarget as HTMLImageElement).style.display = 'none';
-        }}
-      />
+    <div class="flex min-w-0 flex-col gap-4 pb-2">
+        {#if !imageFailed}
+            <img
+                class="block aspect-[40/21] h-auto w-full max-w-full shrink-0 rounded-2xl object-contain"
+                width="800"
+                height="420"
+                src={announcement.imageUrl}
+                alt=""
+                aria-hidden="true"
+                onerror={() => { imageFailed = true; }}
+            />
+        {/if}
+
+        <p class="m-0 text-center text-sm leading-relaxed text-pretty">
+            {announcement.description}
+        </p>
     </div>
 
-    <Dialog.Header class="px-6 pt-2 text-center sm:text-center">
-      <Dialog.Title>{announcement.title}</Dialog.Title>
-      <Dialog.Description class="mx-auto max-w-sm">
-        {announcement.description}
-      </Dialog.Description>
-    </Dialog.Header>
-
-    <Dialog.Footer class="flex flex-col gap-2 px-6 pb-6 sm:flex-col">
-      <Button
-        href={announcement.feedbackUrl}
-        target="_blank"
-        rel="noopener noreferrer"
-        size="lg"
-        class="min-h-11 w-full"
-        onclick={() => void dismiss()}
-      >
-        {announcement.feedbackLabel}
-      </Button>
-      <Button
-        type="button"
-        variant="ghost"
-        size="lg"
-        class="min-h-11 w-full"
-        onclick={() => void dismiss()}
-      >
-        {announcement.continueLabel}
-      </Button>
-    </Dialog.Footer>
-  </Dialog.Content>
-</Dialog.Root>
+    {#snippet primaryAction()}
+        <Button
+            href={announcement.feedbackUrl}
+            target="_blank"
+            onclick={dismiss}
+            variant="primary"
+        >
+            {announcement.feedbackLabel}
+        </Button>
+    {/snippet}
+    {#snippet secondaryActions()}
+        <Button type="button" variant="tertiary" onclick={dismiss}>
+            {announcement.continueLabel}
+        </Button>
+    {/snippet}
+</Modal>

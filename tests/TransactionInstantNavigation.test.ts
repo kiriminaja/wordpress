@@ -15,15 +15,24 @@ const base = 'https://example.test/wp-admin/admin.php?page=kiriminaja-setting&de
 const scopeMatch = source.match(/function changeScope\(value: string\): void \{([\s\S]*?)\n  \}/);
 if (!scopeMatch) throw new Error('changeScope implementation not found');
 const switchScope = new Function('window', 'navigate', 'value', `
-  let searchTimer = 42;
+  const refreshing = false;
+  const scopeValue = 'previous';
   let selected = { 'KA-1': true };
   let pickupDialogOpen = true;
   let actionDialog = { type: 'cancel' };
   let printPreviewOpen = true;
   let printPreviewOrderIds = ['KA-1'];
   ${scopeMatch[1]}
-  return { searchTimer, selected, pickupDialogOpen, actionDialog, printPreviewOpen, printPreviewOrderIds };
+  return { selected, pickupDialogOpen, actionDialog, printPreviewOpen, printPreviewOrderIds };
 `);
+
+const clearedFilters = {
+  key: '', month: '', date_from: '', date_to: '', date_range_invalid: '',
+  pickup_from: '', pickup_to: '', shipped_from: '', shipped_to: '', finished_from: '', finished_to: '',
+  pickup_range_invalid: '', shipped_range_invalid: '', finished_range_invalid: '',
+  awb: '', ka_order_id: '', order_number: '', customer: '', product: '',
+  cod: '', courier: '', print_status: '',
+};
 
 describe('Instant transaction workspace URLs', () => {
   test('enabled Instant tab invokes the actual scope handler and clears stale actions', () => {
@@ -35,7 +44,10 @@ describe('Instant transaction workspace URLs', () => {
     ) as { value: string; label: string; disabled?: boolean }[];
     expect(tabs.map((tab) => tab.value)).toEqual(['regular', 'instant', 'order-issue']);
     for (const tab of tabs) expect(Boolean(tab.disabled)).toBe(false);
-    expect(source).toContain('<WorkspaceTabs value={scopeValue} tabs={scopeTabs} onChange={changeScope} />');
+    const filterBar = source.match(/<FilterBar\b[^>]*>/)?.[0];
+    expect(filterBar).toContain('scopeOptions={scopeTabs}');
+    expect(filterBar).toContain('scope={scopeValue}');
+    expect(filterBar).toContain('onscopechange={changeScope}');
 
     const instantTab = tabs.find((tab) => tab.value === 'instant')!;
     const cleared: number[] = [];
@@ -45,9 +57,9 @@ describe('Instant transaction workspace URLs', () => {
       (values: Record<string, string>) => navigations.push(values),
       instantTab.value,
     );
-    expect(cleared).toEqual([42]);
-    expect(state).toEqual({ searchTimer: null, selected: {}, pickupDialogOpen: false, actionDialog: null, printPreviewOpen: false, printPreviewOrderIds: [] });
-    expect(navigations).toEqual([{ delivery_type: 'instant', key: '', month: '', status: 'all', cod: '', courier: '', print_status: '' }]);
+    expect(cleared).toEqual([]);
+    expect(state).toEqual({ selected: {}, pickupDialogOpen: false, actionDialog: null, printPreviewOpen: false, printPreviewOrderIds: [] });
+    expect(navigations).toEqual([{ ...clearedFilters, delivery_type: 'instant', status: 'all' }]);
     const url = build(`${base}&key=stale&month=2025-01&cod=1&courier=jne&print_status=1&per_page=50`, false, navigations[0]);
     expect(url.searchParams.get('delivery_type')).toBe('instant');
     expect(url.searchParams.get('status')).toBe('all');
@@ -60,7 +72,7 @@ describe('Instant transaction workspace URLs', () => {
     for (const [value, status] of [['regular', 'all'], ['order-issue', 'order-issue']]) {
       const navigations: Record<string, string>[] = [];
       switchScope({ clearTimeout: () => {} }, (values: Record<string, string>) => navigations.push(values), value);
-      expect(navigations).toEqual([{ delivery_type: 'express', key: '', month: '', status, cod: '', courier: '', print_status: '' }]);
+      expect(navigations).toEqual([{ ...clearedFilters, delivery_type: 'express', status }]);
     }
     const events: string[] = [];
     switchScope({ clearTimeout: () => events.push('clear') }, () => events.push('navigate'), 'international');

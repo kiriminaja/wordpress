@@ -26,8 +26,10 @@ function html() {
 }
 for (const width of [1200, 768, 390]) {
   test(`Classic cart shows read-only shipping within totals at ${width}px`, async ({ app, browser }) => {
+    // Keep PHP rendering failures outside the navigation interception boundary.
+    const documentHtml = html();
     await browser.route('**/*', (route: any) => new URL(route.request.url).pathname === '/classic-cart-layout'
-      ? route.fulfill({ contentType: 'text/html; charset=utf-8', body: html() })
+      ? route.fulfill({ contentType: 'text/html; charset=utf-8', body: documentHtml })
       : route.fulfill({ status: 404, body: '' }));
     await browser.setViewport({ width, height: 1000 });
     await app.open('/classic-cart-layout');

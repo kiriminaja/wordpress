@@ -27,6 +27,7 @@ export type TransactionDetailBootstrap = {
     orderNumber: string;
     orderUrl: string;
     createdAt: string;
+    printed?: boolean;
     paymentLabel: string;
     isCod: boolean;
     supportsLiveTracking: boolean;
@@ -34,7 +35,7 @@ export type TransactionDetailBootstrap = {
     status: InstantStatusPresentation;
     steps: Array<{ label: string; date: string; completed: boolean }>;
     sender: { name: string; phone: string; address: string[] };
-    recipient: { name: string; phone: string; address: string[] };
+    recipient: { name: string; phone: string; email?: string; address: string[] };
     package: { weight: number; length: number; width: number; height: number };
     items: Array<{ name: string; quantity: number; total: number; sku: string }>;
     notes: Array<{ label: string; content: string }>;
@@ -65,6 +66,7 @@ export type TransactionDetailBootstrap = {
       liveTrackingUrl: string;
     };
     actions: {
+      print?: boolean;
       track: boolean;
       reconcile?: boolean;
       changeOrigin: boolean;

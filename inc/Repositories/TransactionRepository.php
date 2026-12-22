@@ -901,6 +901,8 @@ class TransactionRepository implements TransactionPrintRepositoryInterface {
         delete_transient('kiriof_distinct_couriers');
         delete_transient('kiriof_distinct_couriers_express');
         delete_transient('kiriof_distinct_couriers_instant');
+        delete_transient('kiriof_distinct_couriers_visible_v2_express');
+        delete_transient('kiriof_distinct_couriers_visible_v2_instant');
     }
 
     private function invalidatePhoneIssueCache(): void {

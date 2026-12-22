@@ -212,7 +212,7 @@ function reactSource() {
   if (reactBundle) return reactBundle;
   const dir = mkdtempSync(tmpdir() + '/kiriof-selection-react-');
   try {
-    writeFileSync(dir + '/entry.js', `import * as React from ${JSON.stringify(root + 'node_modules/react/index.js')};import {createRoot} from ${JSON.stringify(root + 'node_modules/react-dom/client.js')};window.__React=React;window.__createRoot=createRoot;`);
+    writeFileSync(dir + '/entry.js', `import * as React from ${JSON.stringify(root + 'node_modules/react/index.js')};import {createRoot} from ${JSON.stringify(root + 'node_modules/react-dom/client.js')};import {flushSync} from ${JSON.stringify(root + 'node_modules/react-dom/index.js')};window.__React=React;window.__createRoot=createRoot;window.__flushSync=flushSync;`);
     execFileSync('bun', ['build', dir + '/entry.js', '--target=browser', '--outfile=' + dir + '/bundle.js']);
     reactBundle = readFileSync(dir + '/bundle.js', 'utf8');
     return reactBundle;
@@ -246,9 +246,11 @@ function blocksHTML(initialBootstrap = false) {
     // Observe only: Woo's React root onChange owns busy state and the request.
     // Document capture (including the plugin listener registered below) runs first.
     document.addEventListener('click',event=>{if(event.target.name==='shipping')window.__selectionSequence.push(['document capture',event.target.value,window.__rateBusy]);},true);
-    window.__createRoot(document.querySelector('#native')).render(R.createElement(NativeRates));`,
+    // Commit Woo's native rates before registering the production adapter.
+    window.__flushSync(()=>window.__createRoot(document.querySelector('#native')).render(R.createElement(NativeRates)));`,
     script('assets/buyer/js/kiriof-checkout-session.js'),  script('assets/buyer/js/kiriof-buyer-checkout.js'),
-    `window.__createRoot(document.querySelector('#district')).render(R.createElement(window.__District));
+    // Commit the registered control before its production registration deadline.
+    `window.__flushSync(()=>window.__createRoot(document.querySelector('#district')).render(R.createElement(window.__District)));
     document.querySelector('#place').onclick=async function(){window.__attempts++;
       if(!document.querySelector('#terms').checked){const p=document.querySelector('#terms-error');p.hidden=false;p.textContent='Please accept terms';return;}
       if(window.__errors['kiriof-shipping-selection'] || window.__errors['kiriof-shipping-selection-pending'])return;

@@ -1,12 +1,9 @@
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 
 const utilityOnlyFiles = [
   'src/lib/transaction-detail/TransactionDetail.svelte',
-  'src/lib/ui/KiriofCard.svelte',
   'src/lib/ui/CopyableValue.svelte',
-  'src/lib/components/ui/button/button.svelte',
-  'src/lib/components/ui/card/card-action.svelte',
-  'src/lib/components/ui/card/card-title.svelte',
+  'src/lib/workspace/AdminLayout.svelte',
 ];
 
 for (const file of utilityOnlyFiles) {
@@ -18,8 +15,13 @@ for (const file of utilityOnlyFiles) {
 
 const workspaceStyles = readFileSync('src/styles/admin-list.css', 'utf8');
 const sharedStyles = readFileSync('src/styles/kiriof-component.css', 'utf8');
-if (!/kiriof-detail-step-progress/.test(sharedStyles)) {
-  throw new Error('Shared component keyframes must live in kiriof-component.css.');
+for (const component of ['button', 'card']) {
+  if (existsSync(`src/lib/components/ui/${component}`)) {
+    throw new Error(`Use native Woopify ${component} components instead of local adapters.`);
+  }
+}
+if (/kiriof-detail-step-progress/.test(sharedStyles)) {
+  throw new Error('Shipment progress must use the native Woopify Stepper animation.');
 }
 
 if (/\.kiriof-transaction-detail/.test(workspaceStyles)) {

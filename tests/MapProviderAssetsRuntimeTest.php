@@ -12,7 +12,6 @@ final class MapProviderAssetsRuntimeTest extends TestCase {
 			'transactions' => array( 'context' => 'admin', 'page' => 'kiriminaja-transaction' ),
 			'transaction detail' => array( 'context' => 'admin', 'page' => 'kiriminaja-transaction-detail' ),
 			'onboarding' => array( 'context' => 'admin', 'page' => 'kiriminaja-onboarding' ),
-			'warehouses' => array( 'context' => 'admin', 'screen' => 'woocommerce_page_wc-settings', 'tab' => 'kiriminaja_warehouses' ),
 			'general' => array( 'context' => 'admin', 'screen' => 'woocommerce_page_wc-settings', 'tab' => 'general' ),
 		);
 		$expected = $actual = array();

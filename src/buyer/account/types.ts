@@ -1,4 +1,4 @@
-import type * as Leaflet from 'leaflet';
+import type * as Leaflet from '../../leaflet';
 import type { Point } from '../map/types';
 import type { MapProviderInput } from '../types/pin';
 export const addressFields = [

@@ -1,3 +1,4 @@
+import type { MapProviderConfigInput } from '../../buyer/map/config';
 export type SettingsIconName =
   | 'account'
   | 'tracking'
@@ -78,6 +79,10 @@ export type TechnicalBootstrap = {
     validUntil: string;
   };
   i18n: {
+    cacheTitle?: string;
+    cacheName?: string;
+    cacheEntries?: string;
+    cacheAction?: string;
     regionTitle: string;
     regionDescription: string;
     courierTitle: string;
@@ -140,6 +145,9 @@ export type AccountBootstrap = {
   privacyUrl: string;
   dashboardUrl: string;
   i18n: {
+    refresh?: string;
+    credentialsHelp?: string;
+    couriersEnabled?: string;
     enabledCouriers: string;
     connection: string;
     setupKey: string;
@@ -186,7 +194,36 @@ export type CouriersBootstrap = {
   };
 };
 
+export type Warehouse = {
+  id: number;
+  name: string;
+  phone: string;
+  address: string;
+  address_2: string;
+  city: string;
+  country: string;
+  state: string;
+  sub_district_id: number;
+  sub_district_name: string;
+  zip_code: string;
+  latitude: string;
+  longitude: string;
+  is_default: boolean;
+  is_active: boolean;
+};
+
+export type WarehouseData = { locations: Warehouse[]; customCount: number; customLimit: number };
+
+export type WarehouseBootstrap = {
+  view: 'warehouse';
+  toolbar: ToolbarConfig;
+  data: WarehouseData;
+  map: MapProviderConfigInput;
+  i18n: Record<string, string>;
+};
+
 export type SettingsAppBootstrap =
+  | WarehouseBootstrap
   | SettingsBootstrap
   | TechnicalBootstrap
   | TrackingBootstrap
@@ -224,6 +261,11 @@ export type SettingsBootstrap = {
     enterSetupKey: string;
     connectionFailed: string;
     saveFailed: string;
+    internationalInsurance?: string;
+    domesticInsurance?: string;
+    comingSoon?: string;
+    clearDataOnUninstall?: string;
+    clearDataUnavailable?: string;
   };
 };
 import type { ToolbarConfig } from '$lib/ui/toolbar';

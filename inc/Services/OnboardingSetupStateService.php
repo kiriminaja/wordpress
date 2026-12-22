@@ -16,6 +16,7 @@ use KiriminAjaOfficial\Repositories\SettingRepository;
 class OnboardingSetupStateService {
 	private ?array $steps = null;
 	private ?array $required_steps = null;
+	private ?array $product_readiness = null;
 	private ProductVolumetricReadinessRepositoryInterface $product_readiness_repository;
 	private SettingRepository $setting_repository;
 	private ?WooCommerceShippingMethodRegistrationService $shipping_method_service;
@@ -59,6 +60,28 @@ class OnboardingSetupStateService {
 		);
 
 		return $this->steps;
+	}
+
+	/** The modal includes product readiness, but never the optional tracking page. */
+	public function get_onboarding_steps(): array {
+		$steps = $this->get_required_steps();
+		$steps['products'] = array(
+			'key'         => 'products',
+			'required'    => false,
+			'done'        => $this->are_products_ready(),
+			'nav_title'   => __( 'Products', 'kiriminaja-official' ),
+			'title'       => __( 'Complete product details', 'kiriminaja-official' ),
+			'description' => __( 'Add weight and dimensions for accurate shipping rates.', 'kiriminaja-official' ),
+		);
+		return $steps;
+	}
+
+	/** @return array{total: int, configured: int, ready: bool} Request-cached repository state. */
+	public function get_product_readiness(): array {
+		if ( null === $this->product_readiness ) {
+			$this->product_readiness = $this->product_readiness_repository->getReadiness();
+		}
+		return $this->product_readiness;
 	}
 
 	/** Required setup state without the optional product and tracking checks. */
@@ -220,7 +243,7 @@ class OnboardingSetupStateService {
 	}
 
 	private function are_products_ready(): bool {
-		$readiness = $this->product_readiness_repository->getReadiness();
+		$readiness = $this->get_product_readiness();
 
 		return $readiness['ready'];
 	}

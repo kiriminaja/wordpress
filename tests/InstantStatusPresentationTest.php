@@ -269,14 +269,14 @@ final class InstantStatusPresentationTest extends TestCase {
                 $expectedCases[$contractCase . " / " . count( $expectedCases )] = [
                     '1: detail[deliveryType]' => 'instant',
                     '2: detail[vehicle]' => 'mobil',
-                    '3: detail[steps]' => [],
+                    '3: detail[steps]' => ['Created', 'Shipment Request', 'Shipping', 'Delivered'],
                     '4: detail[supportsLiveTracking]' => false,
                     '5: detail[shipment][printUrl]' => '',
                     ];
                 $actualCases[$contractCase . " / " . (count( $expectedCases ) - 1)] = [
                     '1: detail[deliveryType]' => $detail['deliveryType'],
                     '2: detail[vehicle]' => $detail['vehicle'],
-                    '3: detail[steps]' => $detail['steps'],
+                    '3: detail[steps]' => array_column($detail['steps'], 'label'),
                     '4: detail[supportsLiveTracking]' => $detail['supportsLiveTracking'],
                     '5: detail[shipment][printUrl]' => $detail['shipment']['printUrl'],
                     ];

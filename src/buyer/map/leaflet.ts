@@ -1,4 +1,4 @@
-import type * as Leaflet from 'leaflet';
+import type * as Leaflet from '../../leaflet';
 import { resolveMapConfig } from './config';
 import { fallbackMapCenter, suggestGrantedDeviceCenter } from './viewport';
 export { BUYER_MAP_CENTER } from './viewport';
@@ -241,7 +241,7 @@ export function createMapSession(options: MapSessionOptions): MapSession {
     tiles.on('tileerror', function () {
       report('unavailable');
     });
-    map.on('click', function (event: Leaflet.LeafletMouseEvent) {
+    map.on('click', function (event: Leaflet.LeafletPointerEvent) {
       pick(event.latlng.lat, event.latlng.lng, true);
     });
     map.on('movestart', function () {

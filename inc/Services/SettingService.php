@@ -201,6 +201,12 @@ class SettingService extends BaseService
                 }
             }
 
+            // Store readable numbers as E.164; leave anything else for the merchant to correct.
+            $e164 = PhoneNumberNormalizer::to_e164( (string) $payloads['origin_phone'] );
+            if ( '' !== $e164 ) {
+                $payloads['origin_phone'] = $e164;
+            }
+
             $this->setting_repository->storeOriginData([
                 'origin_name'                       => sanitize_text_field( (string) $payloads['origin_name'] ),
                 'origin_phone'                      => sanitize_text_field( (string) $payloads['origin_phone'] ),

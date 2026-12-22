@@ -125,7 +125,7 @@ class OngkirPricingService extends BaseService{
             $kiriof_display_name = kiriof_helper()->formatServiceName( $kiriof_courier_code, $kiriof_service_type );
             $rateOption = [
                 'key'=>$kiriof_courier_code.'_'.$kiriof_service_type,
-                'value'=>$kiriof_display_name.' (Rp'.(kiriof_money_format($kiriof_price)).')',
+                'value'=>$kiriof_display_name.' (Rp'.(kiriof_money_format($kiriof_price, false)).')',
                 'courier' => $kiriof_display_name,
                 'service' => $kiriof_service_type,
                 'service_code' => $kiriof_courier_code,
