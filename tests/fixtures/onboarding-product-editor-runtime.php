@@ -11,6 +11,7 @@ namespace {
 	$queries = array();
 	$reply = null;
 	function __( $text, $domain = '' ) { return $text; }
+	function esc_html__( $text, $domain = '' ) { return htmlspecialchars( $text, ENT_QUOTES ); }
 	function sanitize_text_field( $text ) { return strip_tags( $text ); }
 	function wp_unslash( $value ) { return is_array( $value ) ? array_map( 'wp_unslash', $value ) : ( is_string( $value ) ? stripslashes( $value ) : $value ); }
 	function wp_verify_nonce( $nonce, $action ) { return 'valid' === $nonce && 'editor' === $action; }

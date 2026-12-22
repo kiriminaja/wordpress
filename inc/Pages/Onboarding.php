@@ -143,7 +143,8 @@ class Onboarding extends BaseInit {
 			'dashboardUrl' => admin_url( 'admin.php?page=kiriminaja-transaction' ),
 			'helpUrl'      => 'https://kiriminaja.com/solusi/plugin-woocommerce',
 			'i18n'         => array(
-				'stepProgress' => __( '%1$d of %2$d', 'kiriminaja-official' ),
+				/* translators: %1$d: current step number, %2$d: total number of steps. */
+				'stepProgress'              => __( '%1$d of %2$d', 'kiriminaja-official' ),
 				'welcomeTitle'              => __( 'Welcome to KiriminAja', 'kiriminaja-official' ),
 				'welcomeDescription'        => __( 'Complete your setup to start shipping with KiriminAja.', 'kiriminaja-official' ),
 				/* translators: %1$d: completed required steps, %2$d: total required steps. */
