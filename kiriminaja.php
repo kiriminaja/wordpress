@@ -3,7 +3,7 @@
  * Plugin Name:     KiriminAja Official
  * Plugin URI:      https://wordpress.org/plugins/kiriminaja-official/
  * Description:     Ship smarter with KiriminAja — real-time rates from multiple couriers, COD support, one-click pickup scheduling, label printing, and package tracking, all from your WooCommerce dashboard. Built for online sellers across Indonesia.
- * Version:         3.0.22
+ * Version:         3.0.24
  * Author:          KiriminAja
  * Author URI:      https://kiriminaja.com
  * License:         GPL-2.0-or-later
@@ -11,10 +11,10 @@
  * Text Domain:     kiriminaja-official
  * Domain Path:     /lang
  * Requires Plugins: woocommerce
- * Requires at least: 6.8
- * Requires PHP: 8.2.35
- * WC requires at least: 8.5
- * WC tested up to: 11.2
+ * Requires at least: 7.0
+ * Requires PHP: 8.3.0
+ * WC requires at least: 11.0.0
+ * WC tested up to: 11.4.1
  */
 
 /** prevent unauthorized access other than wordpress */
@@ -92,7 +92,7 @@ define( 'KIRIOF_SLUG_FILE', plugin_basename( __FILE__ ) );
 
 // Enable KA Credit and PIN for the SDK-backed pickup flow.
 define( 'KIRIOF_ENABLE_KA_CREDIT', true );
-define( 'KIRIOF_VERSION', '3.0.22' );
+define( 'KIRIOF_VERSION', '3.0.24' );
 define( 'KIRIOF_PLUGIN_BASENAME', plugin_basename( __FILE__ ) );
 define( 'KIRIOF_MAX_COD_AMOUNT', 3000000 );
 define( 'KIRIOF_MAX_CUSTOM_SHIPMENT_LOCATIONS', 5 );

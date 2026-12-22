@@ -15,6 +15,7 @@ if ( $temp ) {
 }
 define( 'ABSPATH', $temp ? $temp . '/' : $root );
 function add_action( $hook, $callback, $priority = 10, $accepted_args = 1 ) {}
+function did_action( $hook ) { return 0; }
 function add_filter( $hook, $callback, $priority = 10, $accepted_args = 1 ) {
     $GLOBALS['filters'][] = array( 'hook' => $hook, 'callback' => is_array( $callback ) ? $callback[1] : $callback, 'priority' => $priority, 'acceptedArgs' => $accepted_args );
 }

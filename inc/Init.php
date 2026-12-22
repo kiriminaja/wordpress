@@ -24,6 +24,7 @@ final class Init {
             Services\OriginAddressMigrationService::class,
             Controllers\ProductController::class,
             Controllers\SettingController::class,
+            Controllers\ProfileGuardController::class,
             Controllers\GoogleMapsSettingsController::class,
             Controllers\CallbackController::class,
             Controllers\GeneralAjaxController::class,

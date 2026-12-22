@@ -20,6 +20,30 @@ if ( ! function_exists( 'wp_json_encode' ) ) {
 }
 
 final class UtilityApiRuntimeTest extends TestCase {
+	public function test_instant_payment_normalizes_current_data_envelope_without_rebooking(): void {
+		$requests = array();
+		$payment = array(
+			'payment_id' => 'EPR-7000848808',
+			'qr_content' => 'fixture-qr',
+			'method' => 'qris',
+			'pay_time' => '2026-12-18 13:03:03',
+			'status' => 'Billing berhasil dibuat',
+			'status_code' => '9',
+			'amount' => 17000,
+			'paid_at' => null,
+		);
+		$body = array( 'status' => true, 'text' => 'Success', 'method' => 'payment', 'data' => $payment );
+		$result = $this->repository( true, $body, $requests )->payment( 'EPR-7000848808' );
+		$this->assertTrue( $result['status'] );
+		$this->assertEquals( (object) $payment, $result['data']->result );
+		$this->assertEquals( (object) $payment, $result['data']->data );
+		$this->assertCount( 1, $requests );
+		$this->assertSame( 'POST', $requests[0]->getMethod() );
+		$this->assertSame( '/api/mitra/v2/get_payment', $requests[0]->getUri()->getPath() );
+		$this->assertSame( array( 'payment_id' => 'EPR-7000848808' ), json_decode( (string) $requests[0]->getBody(), true ) );
+	}
+
+
 	protected function setUp(): void {
 		Cache::setStore( new class() implements CacheStoreContract {
 			private array $values = array();

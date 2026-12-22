@@ -1871,6 +1871,7 @@ class SettingController{
             'kiriminaja_print',
             'kiriminaja_request_pickup',
             'kiriminaja_settings',
+            'kiriminaja_sdk',
             'kiriminaja_shipping',
             'kiriminaja_webhook',
             'shipping_discount_coupon',

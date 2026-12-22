@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "f1d0bd5f3a75315a0f73a4c78c07c216",
+    "content-hash": "414f93cacf89ac9523c3f4c8f8f94030",
     "packages": [
         {
             "name": "clue/stream-filter",
@@ -3814,11 +3814,11 @@
     "prefer-stable": false,
     "prefer-lowest": false,
     "platform": {
-        "php": ">=8.2.35"
+        "php": ">=8.3.0"
     },
     "platform-dev": {},
     "platform-overrides": {
-        "php": "8.2.35"
+        "php": "8.3.0"
     },
     "plugin-api-version": "2.9.0"
 }

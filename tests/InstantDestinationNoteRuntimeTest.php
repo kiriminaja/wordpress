@@ -2,6 +2,8 @@
 
 use PHPUnit\Framework\TestCase;
 
+require_once __DIR__ . '/helpers/sdk-diagnostic-logs.php';
+
 /** Assert the actual SDK JSON boundary, never source text or live HTTP. */
 final class InstantDestinationNoteRuntimeTest extends TestCase {
 	private function payload(): array {
@@ -19,7 +21,7 @@ final class InstantDestinationNoteRuntimeTest extends TestCase {
 		$this->assertSame( 0, $status, implode( "\n", $output ) );
 		$result = json_decode( implode( "\n", $output ), true, 512, JSON_THROW_ON_ERROR );
 		$this->assertTrue( $result['input_unchanged'] );
-		$this->assertSame( array(), $result['logs'] );
+		$this->assertSame( array(), kiriof_test_domain_logs( $this, $result['logs'], array( 'private-token', '123456', 'Private recipient', '081234567890', 'Full private address', 'offline-booking' ) ) );
 		$this->assertSame( '', $result['output'] );
 		return $result;
 	}

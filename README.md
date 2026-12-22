@@ -33,9 +33,9 @@ This resets only the welcome announcement, not onboarding completion or plugin u
 
 ## Requirements
 
-- WordPress 6.8+
+- WordPress 7.0+
 - WooCommerce 8.5+ (checkout fixtures cover 11.2)
-- PHP 8.2.35+ (PHP 8.1 is no longer supported; CI runs on PHP 8.2.35)
+- PHP 8.3.0+ (PHP 8.2 and earlier are no longer supported; CI runs on PHP 8.3.0)
 
 ## Installation
 
@@ -50,6 +50,44 @@ Get your setup key from the [KiriminAja Dashboard](https://app.kiriminaja.com) u
 ## API Reference
 
 https://developer.kiriminaja.com/docs
+
+## SDK response diagnostics
+
+SDK response diagnostics are **always enabled** for infrastructure testing, regardless
+of `KIRIOF_SDK_DEBUG`. Reproduce the operation, then inspect the plugin logs
+(source `kiriminaja_sdk`, including WooCommerce → Status → Logs when available).
+Captures run before response validation/formatting for utility envelopes, generic
+GET/POST SDK requests, typed repository SDK calls, direct COD fee calculation,
+and the bounded Instant transport. Typed calls identify the repository adapter
+class and `call_sdk` boundary (or a fixed SDK-layer label), without inspecting the
+call stack; known static endpoint labels are retained,
+while dynamic path identifiers, queries, request bodies, headers,
+caller arguments, and caller-provided log context are not recorded.
+
+Response objects are recursively reduced to public properties without invoking
+serializers or getters, then privacy-redacted. Personal/contact/address fields,
+credentials, PINs, payment identifiers, QR values, and financial amounts are
+removed. Unknown field names are replaced by numbered placeholders. Arbitrary
+text is omitted rather than assumed safe; JSON-encoded object/array text is
+recursively redacted. Only narrowly recognized status strings and status/code
+numbers are retained. This is a redacted schema/status diagnostic, not a complete
+wire dump. Traversal has depth/item limits shared across decoded text during
+redaction; depth-truncated nodes still consume the normalization budget. Numeric
+map/object keys are anonymized, while list indices are retained. Encoded text parsing is limited
+to 2048 bytes. Private object properties and unsupported values are not captured.
+
+HTTP status and recognized transport error codes are recorded when available.
+Transport failures use the error level; successful transport captures use info.
+The Technical Log download includes the `kiriminaja_sdk` source and its rotated files.
+Typed SDK service envelopes do not expose the underlying HTTP metadata, and
+HTTP-error bodies discarded by the upstream SDK cannot be recovered here.
+Bounded Instant transport captures only already-decoded responses within its
+existing 2 MiB body limit, including decoded HTTP failures; invalid/oversized or
+unreadable bodies are not captured. No extra reads, requests, or retries are
+introduced. Exceptions record origin and a redacted-message marker, not remote
+exception text. Logging failures are isolated from operation results. Remove
+infrastructure-testing logs when no longer needed and share them cautiously;
+older logs and other diagnostic sources may have different privacy guarantees.
 
 ## Contributing
 

@@ -383,9 +383,9 @@ function kiriofBlockExtensionCartUpdate(data) {
 
     try {
         var cartDispatch = wp.data.dispatch('wc/store/cart');
-        if (cartDispatch && typeof cartDispatch.extensionCartUpdate === 'function') {
+        if (cartDispatch && typeof cartDispatch.applyExtensionCartUpdate === 'function') {
             if (window.console) console.log('[KiriminAja] Calling extensionCartUpdate', data);
-            var result = cartDispatch.extensionCartUpdate({
+            var result = cartDispatch.applyExtensionCartUpdate({
                 namespace: 'kiriminaja-official',
                 data: {
                     shipping_metode_id: data.shipping_metode_id,

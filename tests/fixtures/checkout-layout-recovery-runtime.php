@@ -21,6 +21,9 @@ if ( $actual ) {
     // WP 6.8+ decoder depends on wp-includes/class-wp-token-map.php.
     $tokenMap = is_file( $directory . '/class-wp-token-map.php' ) ? $directory . '/class-wp-token-map.php' : dirname( $directory ) . '/class-wp-token-map.php';
     if ( is_file( $tokenMap ) ) { require_once $tokenMap; }
+    // WordPress 6.9+ validates attribute names using the core UTF-8 helpers.
+    $utf8 = dirname( $directory ) . '/utf8.php';
+    if ( is_file( $utf8 ) ) { require_once $utf8; }
     foreach ( array( 'html5-named-character-references.php', 'class-wp-html-attribute-token.php', 'class-wp-html-span.php', 'class-wp-html-text-replacement.php', 'class-wp-html-decoder.php', 'class-wp-html-tag-processor.php' ) as $file ) {
         require_once $directory . '/' . $file;
     }

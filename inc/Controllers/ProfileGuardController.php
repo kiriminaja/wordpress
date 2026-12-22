@@ -1,0 +1,71 @@
+<?php
+/** Account revalidation for administrative navigation. */
+namespace KiriminAjaOfficial\Controllers;
+
+if ( ! defined( 'ABSPATH' ) ) {
+	exit;
+}
+
+use KiriminAjaOfficial\Repositories\SettingRepository;
+use KiriminAjaOfficial\Services\KiriminajaApiService;
+use KiriminAjaOfficial\Services\SettingService;
+
+class ProfileGuardController {
+	private SettingRepository $settings;
+	private KiriminajaApiService $profiles;
+
+	public function __construct( ?SettingRepository $settings = null, ?KiriminajaApiService $profiles = null ) {
+		$this->settings = $settings ?? new SettingRepository();
+		$this->profiles = $profiles ?? new KiriminajaApiService();
+	}
+
+	public function register(): void {
+		add_action( 'admin_init', array( $this, 'validate_account' ), 10 );
+	}
+
+	/** Revalidate on every eligible page load, sharing the five-minute profile cache. */
+	public function validate_account(): void {
+		if ( ! is_admin() || is_network_admin() || ! current_user_can( 'manage_woocommerce' ) || wp_doing_ajax() || wp_doing_cron()
+			|| ( defined( 'REST_REQUEST' ) && REST_REQUEST ) || ( defined( 'WP_CLI' ) && WP_CLI ) ) {
+			return;
+		}
+
+		global $pagenow;
+		if ( in_array( $pagenow, array( 'admin-post.php', 'admin-ajax.php', 'async-upload.php' ), true ) ) {
+			return;
+		}
+
+		$setup_key = $this->settings->getSettingByKey( 'setup_key' );
+		$api_key   = $this->settings->getSettingByKey( 'api_key' );
+		if ( empty( $setup_key->value ) || empty( $api_key->value ) ) {
+			return;
+		}
+
+		try {
+			$profile = $this->profiles->getProfile();
+			if ( 200 === $profile->status && ! empty( $profile->data ) ) {
+				return;
+			}
+		} catch ( \Throwable $throwable ) {
+			// Unavailable profiles cannot establish a valid account connection.
+		}
+
+		( new SettingService( $this->settings ) )->disconnectIntegration();
+		if ( ! self::is_account_configuration() ) {
+			$this->redirect_to_account();
+		}
+	}
+
+	/** Keep the reconnect destination accessible without an onboarding redirect loop. */
+	public static function is_account_configuration(): bool {
+		// Read-only routing: no action is processed from these query parameters.
+		$page    = isset( $_GET['page'] ) ? sanitize_key( wp_unslash( $_GET['page'] ) ) : '';
+		$section = isset( $_GET['section'] ) ? sanitize_key( wp_unslash( $_GET['section'] ) ) : '';
+		return 'kiriminaja-setting' === $page && 'account' === $section;
+	}
+
+	protected function redirect_to_account(): void {
+		wp_safe_redirect( admin_url( 'admin.php?page=kiriminaja-setting&section=account' ) );
+		exit;
+	}
+}

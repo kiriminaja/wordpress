@@ -46,6 +46,20 @@ function load(h: ReturnType<typeof harness>) {
 }
 
 describe('separate legacy checkout browser modules', () => {
+	test('WooCommerce cart extension fallback uses the exported cart-store action', async () => {
+		const h = harness();
+		load(h);
+		const calls: any[] = [];
+		const result = Promise.resolve({ totals: {} });
+		h.context.wp = { data: { dispatch(store: string) {
+			expect(store).toBe('wc/store/cart');
+			return { applyExtensionCartUpdate(payload: any) { calls.push(payload); return result; } };
+		} } };
+		const data = { shipping_metode_id: 'jne', destination_id: '42', destination_name: 'Gambir', postcode: '10110', payment_method: 'bacs', insurance: true, force_insurance: false };
+		expect(h.context.kiriofBlockExtensionCartUpdate(data)).toBe(result);
+		expect(calls).toEqual([{ namespace: 'kiriminaja-official', data }]);
+		await result;
+	});
 	for (const root of ['.wp-block-woocommerce-checkout', '.wc-block-checkout', null]) {
 		test(`Blocks compatibility requires a Blocks checkout root (${root})`, () => {
 			const h = harness();

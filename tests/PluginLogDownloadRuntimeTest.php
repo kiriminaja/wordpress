@@ -167,6 +167,17 @@ final class PluginLogDownloadRuntimeTest extends TestCase {
 		$this->assertContains( 'Content-Length: ' . strlen( $result['body'] ), $result['meta']['headers'] );
 	}
 
+	public function test_sdk_source_and_rotated_logs_are_exported_without_prefix_collisions(): void {
+		file_put_contents( $this->directory . '/logs/kiriminaja_sdk-2026-10-28-hash.log', "SDK_RESPONSE_MARKER\n" );
+		file_put_contents( $this->directory . '/logs/kiriminaja_sdk.0-2026-10-28-hash.log', "SDK_ROTATED_MARKER\n" );
+		file_put_contents( $this->directory . '/logs/kiriminaja_sdk_other-2026-10-28-hash.log', "SDK_COLLISION_PRIVATE_DATA\n" );
+		$result = $this->download();
+		$this->assertStringContainsString( 'SDK_RESPONSE_MARKER', $result['body'] );
+		$this->assertStringContainsString( 'SDK_ROTATED_MARKER', $result['body'] );
+		$this->assertStringNotContainsString( 'SDK_COLLISION_PRIVATE_DATA', $result['body'] );
+		$this->assertStringNotContainsString( 'No KiriminAja plugin logs found.', $result['body'] );
+	}
+
 	public function test_permission_and_nonce_failure_never_export_logs(): void {
 		file_put_contents( $this->directory . '/logs/kiriminaja-2026-10-28-hash.log', 'PRIVATE_LOG_DATA' );
 		foreach ( array( array( 'permission' => false ), array( 'nonce' => false ) ) as $scenario ) {

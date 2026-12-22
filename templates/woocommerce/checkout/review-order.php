@@ -35,13 +35,25 @@ $kiriof_current_shipping_discount = $kiriof_shipping_discount_service->getCurren
 		foreach ( WC()->cart->get_cart() as $cart_item_key => $cart_item ) {
 		// phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedVariableFound -- WooCommerce template variable
 			$_product = apply_filters( 'woocommerce_cart_item_product', $cart_item['data'], $cart_item, $cart_item_key );
-			if ( $_product && $_product->exists() && $cart_item['quantity'] > 0 && apply_filters( 'woocommerce_checkout_cart_item_visible', true, $cart_item, $cart_item_key ) ) {
+			if ( $_product instanceof WC_Product && $_product->exists() && $cart_item['quantity'] > 0 && apply_filters( 'woocommerce_checkout_cart_item_visible', true, $cart_item, $cart_item_key ) ) {
+				// WC 11.2 adds selected variation attributes to the display name.
+				$kiriof_cart_item_name = method_exists( WC()->cart, 'get_item_product_name' ) ? WC()->cart->get_item_product_name( $cart_item, $_product ) : $_product->get_name();
 				?>
 				<tr class="<?php echo esc_attr( apply_filters( 'woocommerce_cart_item_class', 'cart_item', $cart_item, $cart_item_key ) ); ?>">
 					<td class="product-name">
-						<?php echo wp_kses_post( apply_filters( 'woocommerce_cart_item_name', $_product->get_name(), $cart_item, $cart_item_key ) ) . '&nbsp;'; ?>
+						<?php echo wp_kses_post( apply_filters( 'woocommerce_cart_item_name', $kiriof_cart_item_name, $cart_item, $cart_item_key ) ) . '&nbsp;'; ?>
 												<?php echo wp_kses_post( apply_filters( 'woocommerce_checkout_cart_item_quantity', ' <strong class="product-quantity">' . sprintf( '&times;&nbsp;%s', $cart_item['quantity'] ) . '</strong>', $cart_item, $cart_item_key ) ); ?>
-												<?php echo wp_kses_post( wc_get_formatted_cart_item_data( $cart_item ) ); ?>
+												<?php echo wp_kses_post( wc_get_formatted_cart_item_data( $cart_item, false, $kiriof_cart_item_name ) ); ?>
+						<?php
+						/**
+						 * Fires after checkout cart item metadata.
+						 *
+						 * @since 11.4.0
+						 * @param array  $cart_item     Cart item data.
+						 * @param string $cart_item_key Cart item key.
+						 */
+						do_action( 'woocommerce_checkout_after_cart_item_meta', $cart_item, $cart_item_key );
+						?>
 					</td>
 					<td class="product-total">
 						<?php echo wp_kses_post( apply_filters( 'woocommerce_cart_item_subtotal', WC()->cart->get_product_subtotal( $_product, $cart_item['quantity'] ), $cart_item, $cart_item_key ) ); ?>
