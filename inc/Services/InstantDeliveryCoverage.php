@@ -9,8 +9,8 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 /** Fixed straight-line Instant coverage, independent of courier routing or settings. */
 final class InstantDeliveryCoverage {
-	public const MAX_METERS = 40000;
-	private const EARTH_RADIUS_METERS = 6371000;
+	public const int MAX_METERS = 40000;
+	private const int EARTH_RADIUS_METERS = 6371000;
 
 	/** Validates both pins using the shared destination coordinate contract. */
 	public static function distanceMeters( $origin_latitude, $origin_longitude, $destination_latitude, $destination_longitude ): float {

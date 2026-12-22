@@ -11,8 +11,8 @@ use KiriminAjaOfficial\Repositories\SettingRepository;
 use KiriminAjaOfficial\Repositories\TransactionRepository;
 class GenerateOrderId extends BaseService{
     private $prefix = '';
-    private SettingRepository $setting_repository;
-    private TransactionRepository $transaction_repository;
+    private readonly SettingRepository $setting_repository;
+    private readonly TransactionRepository $transaction_repository;
 
     public function __construct(
         SettingRepository $setting_repository,

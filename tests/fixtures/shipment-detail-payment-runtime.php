@@ -22,6 +22,7 @@ namespace {
     $payment_lookups = [];
     if ( 'helper' === ( $payment_payload['mode'] ?? '' ) ) {
         define( 'ABSPATH', dirname( __DIR__, 2 ) . '/' );
+        require_once __DIR__ . '/enum-autoload.php';
         require ABSPATH . 'inc/Services/TransactionDeliveryType.php';
         require ABSPATH . 'inc/Services/ShipmentDetailPayment.php';
         $repository = ! empty( $payment_payload['inject_repository'] ) ? new \KiriminAjaOfficial\Repositories\PaymentRepository() : null;

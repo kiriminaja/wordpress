@@ -18,13 +18,13 @@ class CreateTransactionService extends BaseService{
     
     private $payload;
     private $checkoutCalcCache;
-    private TransactionRepository $transaction_repository;
-    private SettingRepository $setting_repository;
-    private WpPostMetaRepository $post_meta_repository;
-    private CodDeficitService $cod_deficit_service;
-    private ShipmentLocationService $shipment_location_service;
-    private GenerateOrderId $order_id_generator;
-    private CheckoutServiceFactory $checkout_service_factory;
+    private readonly TransactionRepository $transaction_repository;
+    private readonly SettingRepository $setting_repository;
+    private readonly WpPostMetaRepository $post_meta_repository;
+    private readonly CodDeficitService $cod_deficit_service;
+    private readonly ShipmentLocationService $shipment_location_service;
+    private readonly GenerateOrderId $order_id_generator;
+    private readonly CheckoutServiceFactory $checkout_service_factory;
     private $expressLease;
     private $expressLock;
     private string $expressFailureStage = 'lock_unavailable';

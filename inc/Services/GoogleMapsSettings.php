@@ -8,8 +8,8 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 /** Stores the restricted public browser credential separately from integration secrets. */
 class GoogleMapsSettings {
-	public const OPTION = 'kiriof_google_maps_browser_key';
-	public const NONCE_ACTION = 'kiriof_google_maps_settings';
+	public const string OPTION = 'kiriof_google_maps_browser_key';
+	public const string NONCE_ACTION = 'kiriof_google_maps_settings';
 
 	/** @return array{provider: string, apiKey: string} Public map-loader configuration, not settings UI data. */
 	public function config(): array {

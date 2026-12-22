@@ -2,6 +2,7 @@
 namespace KiriminAjaOfficial\Services;
 
 use KiriminAjaOfficial\Services\TransactionProcessServices\RecipientDataResolver;
+use KiriminAjaOfficial\Enums\DeliveryType;
 
 // Exit if accessed directly.
 if ( ! defined( 'ABSPATH' ) ) {
@@ -17,10 +18,10 @@ require_once __DIR__ . '/ExpressCancellationEligibility.php';
  */
 class TransactionDetailPageData
 {
-    private RecipientDataResolver $recipient_resolver;
-    private ShipmentLocationService $location_service;
-    private ShippingDiscountCouponService $coupon_service;
-    private TransactionOriginResolver $origin_resolver;
+    private readonly RecipientDataResolver $recipient_resolver;
+    private readonly ShipmentLocationService $location_service;
+    private readonly ShippingDiscountCouponService $coupon_service;
+    private readonly TransactionOriginResolver $origin_resolver;
 
     public function __construct(
         ?RecipientDataResolver $recipient_resolver = null,
@@ -557,7 +558,7 @@ class TransactionDetailPageData
             "shipping" => in_array($status, ["shipped", "finished"], true),
             "delivered" => "finished" === $status,
         ];
-        $instant = 'instant' === TransactionDeliveryType::resolve( $transaction );
+        $instant = DeliveryType::Instant === TransactionDeliveryType::of( $transaction );
         if ( $instant ) {
             $key = InstantDeliveryStatus::describe( $transaction )['key'];
             $completed = array(
@@ -581,7 +582,7 @@ class TransactionDetailPageData
     }
     private function status_presentation(object $transaction): array
     {
-        if ('instant' === TransactionDeliveryType::resolve($transaction)) {
+        if (DeliveryType::Instant === TransactionDeliveryType::of($transaction)) {
             $presentation = InstantDeliveryStatus::describe($transaction);
             if (!empty($transaction->is_deficit)) {
                 $presentation['issue'] = $presentation['issue'] ?: __('Instant order issue', 'kiriminaja-official');

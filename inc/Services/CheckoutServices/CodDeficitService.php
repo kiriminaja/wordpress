@@ -22,8 +22,8 @@ use KiriminAjaOfficial\Repositories\SettingRepository;
  *  3. Fall back to local calculation when API is unavailable.
  */
 class CodDeficitService extends BaseService {
-    private CodFeeApiRepository $cod_fee_repository;
-    private SettingRepository $setting_repository;
+    private readonly CodFeeApiRepository $cod_fee_repository;
+    private readonly SettingRepository $setting_repository;
 
     public function __construct(
         CodFeeApiRepository $cod_fee_repository,

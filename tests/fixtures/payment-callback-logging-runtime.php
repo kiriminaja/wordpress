@@ -43,6 +43,7 @@ namespace {
     function wc_get_order($id) { return new class { public function get_items() { return []; } public function get_payment_method() { return 'bacs'; } }; }
     require ABSPATH . 'inc/Utils/ServiceResponse.php';
     require ABSPATH . 'inc/Base/BaseService.php';
+    require_once __DIR__ . '/enum-autoload.php';
     require ABSPATH . 'inc/Services/TransactionDeliveryType.php';
     require ABSPATH . 'inc/Services/CheckoutPhoneValidation.php';
     require ABSPATH . 'inc/Services/TransactionPhoneIssue.php';

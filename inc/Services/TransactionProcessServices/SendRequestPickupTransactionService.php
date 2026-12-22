@@ -18,6 +18,8 @@ use KiriminAjaOfficial\Services\ShipmentLocationService;
 use KiriminAjaOfficial\Services\TransactionDeliveryType;
 use KiriminAjaOfficial\Services\CheckoutPhoneValidation;
 use KiriminAjaOfficial\Services\TransactionPhoneIssue;
+use KiriminAjaOfficial\Enums\DeliveryType;
+use KiriminAjaOfficial\Enums\ShipmentStatus;
 require_once dirname( __DIR__ ) . '/PhoneNumberNormalizer.php';
 
 class SendRequestPickupTransactionService extends BaseService
@@ -28,14 +30,14 @@ class SendRequestPickupTransactionService extends BaseService
     public string $pin = '';
     private $originDataCache = null;
     private $helperCache = null;
-    private TransactionRepository $transactionRepository;
-    private PaymentRepository $paymentRepository;
-    private SettingRepository $settingRepository;
-    private KiriminajaApiRepository $apiRepository;
-    private ShipmentLocationService $shipmentLocationService;
-    private SettingService $settingService;
-    private KiriminajaApiService $apiService;
-    private RecipientDataResolver $recipientDataResolver;
+    private readonly TransactionRepository $transactionRepository;
+    private readonly PaymentRepository $paymentRepository;
+    private readonly SettingRepository $settingRepository;
+    private readonly KiriminajaApiRepository $apiRepository;
+    private readonly ShipmentLocationService $shipmentLocationService;
+    private readonly SettingService $settingService;
+    private readonly KiriminajaApiService $apiService;
+    private readonly RecipientDataResolver $recipientDataResolver;
 
     public function __construct(
         TransactionRepository $transactionRepository,
@@ -352,7 +354,7 @@ class SendRequestPickupTransactionService extends BaseService
         foreach ($this->orderIds as $orderId) {
             $payload = [
                 'changes' => [
-                    'status' => 'request_pickup',
+                    'status' => ShipmentStatus::RequestPickup->value,
                     'pickup_number' => $pickupNumber,
                     'request_pickup_at' => $currentTime,
                 ],
@@ -413,7 +415,7 @@ class SendRequestPickupTransactionService extends BaseService
     {
         $transactions = $this->transactionRepository->getTransactionByOrderIds( $this->orderIds );
         foreach ( (array) $transactions as $transaction ) {
-            if ( 'instant' === TransactionDeliveryType::resolve( $transaction ) ) {
+            if ( DeliveryType::Instant === TransactionDeliveryType::of( $transaction ) ) {
                 return self::error( array(), __( 'Instant shipment processing is not available yet.', 'kiriminaja-official' ) );
             }
             if ( in_array( strtolower( (string) ( $transaction->status ?? '' ) ), array( 'canceled', 'cancelled' ), true ) ) {

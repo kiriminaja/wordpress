@@ -5,6 +5,7 @@ use KiriminAjaOfficial\Repositories\CodFeeApiRepository;
 use KiriminAjaOfficial\Repositories\KiriminajaApiRepository;
 use KiriminAjaOfficial\Repositories\TransactionRepository;
 use KiriminAjaOfficial\Services\TransactionDeliveryType;
+use KiriminAjaOfficial\Enums\DeliveryType;
 
 // Exit if accessed directly
 if ( ! defined( 'ABSPATH' ) ) {
@@ -19,9 +20,9 @@ if ( ! defined( 'ABSPATH' ) ) {
  *   kiriof_cancel_deficit    — Cancel a deficit order.
  */
 class CodAdjustmentController {
-    private TransactionRepository $transaction_repository;
-    private CodFeeApiRepository $cod_fee_repository;
-    private KiriminajaApiRepository $api_repository;
+    private readonly TransactionRepository $transaction_repository;
+    private readonly CodFeeApiRepository $cod_fee_repository;
+    private readonly KiriminajaApiRepository $api_repository;
 
     public function __construct(
         TransactionRepository $transaction_repository,
@@ -69,7 +70,7 @@ class CodAdjustmentController {
             wp_die();
         }
 
-        if ( 'instant' === TransactionDeliveryType::resolve( $transaction ) ) {
+        if ( DeliveryType::Instant === TransactionDeliveryType::of( $transaction ) ) {
             wp_send_json_error( [ 'status' => 422, 'message' => __( 'Instant COD adjustment is not available yet.', 'kiriminaja-official' ) ] );
             wp_die();
         }
@@ -264,7 +265,7 @@ class CodAdjustmentController {
             wp_die();
         }
 
-        if ( 'instant' === TransactionDeliveryType::resolve( $transaction ) ) {
+        if ( DeliveryType::Instant === TransactionDeliveryType::of( $transaction ) ) {
             wp_send_json_error( [ 'status' => 422, 'message' => __( 'Instant deficit cancellation is not available yet.', 'kiriminaja-official' ) ] );
             wp_die();
         }

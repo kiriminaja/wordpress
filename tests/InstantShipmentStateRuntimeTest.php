@@ -26,6 +26,7 @@ if (in_array('--fixture', $argv ?? [], true)) {
                 return true;
             }
         }');
+    require_once __DIR__ . '/fixtures/enum-autoload.php';
     require __DIR__ . '/../inc/Services/TransactionDeliveryType.php';
     require __DIR__ . '/../inc/Services/InstantDeliveryStatus.php';
     require __DIR__ . '/../inc/Services/InstantShipmentState.php';

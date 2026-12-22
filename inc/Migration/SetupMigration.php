@@ -10,7 +10,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 class SetupMigration {
     /** Autoloaded plugin version whose schema was fully verified on this site. */
-    public const SCHEMA_VERSION_OPTION = 'kiriof_schema_version';
+    public const string SCHEMA_VERSION_OPTION = 'kiriof_schema_version';
     
     public $suffix = '';
     

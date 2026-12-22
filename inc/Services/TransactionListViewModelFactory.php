@@ -15,10 +15,10 @@ require_once __DIR__ . '/ExpressCancellationEligibility.php';
  * Converts transaction query rows into a serializable UI contract.
  */
 class TransactionListViewModelFactory {
-	private RecipientDataResolver $recipient_resolver;
-	private ShipmentLocationService $location_service;
-	private ShippingDiscountCouponService $coupon_service;
-	private TransactionOriginResolver $origin_resolver;
+	private readonly RecipientDataResolver $recipient_resolver;
+	private readonly ShipmentLocationService $location_service;
+	private readonly ShippingDiscountCouponService $coupon_service;
+	private readonly TransactionOriginResolver $origin_resolver;
 
 	public function __construct(
 		?RecipientDataResolver $recipient_resolver = null,

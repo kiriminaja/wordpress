@@ -7,6 +7,8 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 use KiriminAjaOfficial\Base\BaseService;
+use KiriminAjaOfficial\Enums\PaymentStatus;
+use KiriminAjaOfficial\Enums\ShipmentStatus;
 
 class CallbackHandlerService extends BaseService {
     public $header;
@@ -19,7 +21,7 @@ class CallbackHandlerService extends BaseService {
     private $transactionRepository;
     private $paymentRepository;
     private $apiToken;
-    private $instantWebhookService;
+    private readonly ?InstantWebhookService $instantWebhookService;
 
     public function __construct( $transactionRepository, $paymentRepository, $apiToken, ?InstantWebhookService $instantWebhookService = null ) {
         $this->transactionRepository = $transactionRepository;
@@ -215,7 +217,7 @@ class CallbackHandlerService extends BaseService {
             function ( $package ) {
                 return array(
                     'return_finished_at' => kiriof_helper()->dateConvertGMT( $this->packageValue( $package, 'date' ) ),
-                    'status'             => 'returned',
+                    'status'             => ShipmentStatus::Returned->value,
                 );
             },
             'KiriminAja webhook marked packages as return finished.',
@@ -263,20 +265,20 @@ class CallbackHandlerService extends BaseService {
 
             $paymentMethod = strtolower( (string) ( $paymentRecord->method ?? '' ) );
             $paymentStatus = strtolower( (string) ( $paymentRecord->status ?? '' ) );
-            if ( 'cancelled' === $paymentStatus ) {
+            if ( PaymentStatus::Cancelled->value === $paymentStatus ) {
                 continue;
             }
-            if ( $paymentMethod !== 'qris' || $paymentStatus === 'paid' || $this->callbackPaymentIsPaid( $pickupNumber ) ) {
+            if ( $paymentMethod !== 'qris' || PaymentStatus::Paid->value === $paymentStatus || $this->callbackPaymentIsPaid( $pickupNumber ) ) {
                 $paymentUpdated = $this->paymentRepository->updatePaymentByCallbackVerified(
                     array(
-                        'changes'   => array( 'status' => 'paid' ),
+                        'changes'   => array( 'status' => PaymentStatus::Paid->value ),
                         'condition' => array( 'pickup_number' => $pickupNumber, 'status' => $paymentStatus ),
                     )
                 );
                 if ( ! $paymentUpdated ) {
                     return $this->processingError( 'A payment update could not be verified', array(), array( $pickupNumber ) );
                 }
-                $paymentStatus = 'paid';
+                $paymentStatus = PaymentStatus::Paid->value;
             }
             $paymentStatuses[ $pickupNumber ] = array( 'method' => $paymentMethod, 'status' => $paymentStatus );
         }
@@ -304,7 +306,7 @@ class CallbackHandlerService extends BaseService {
             function ( $package ) {
                 return array(
                     'shipped_at' => kiriof_helper()->dateConvertGMT( $this->packageValue( $package, 'shipped_at' ) ),
-                    'status'     => 'shipped',
+                    'status'     => ShipmentStatus::Shipped->value,
                 );
             },
             'KiriminAja webhook marked packages as shipped.'
@@ -316,7 +318,7 @@ class CallbackHandlerService extends BaseService {
             function ( $package ) {
                 return array(
                     'finished_at' => kiriof_helper()->dateConvertGMT( $this->packageValue( $package, 'finished_at' ) ),
-                    'status'      => 'finished',
+                    'status'      => ShipmentStatus::Finished->value,
                 );
             },
             'KiriminAja webhook marked packages as finished and completed matching WooCommerce orders.',
@@ -329,7 +331,7 @@ class CallbackHandlerService extends BaseService {
             function ( $package ) {
                 return array(
                     'returned_at' => kiriof_helper()->dateConvertGMT( $this->packageValue( $package, 'returned_at' ) ),
-                    'status'      => 'return',
+                    'status'      => ShipmentStatus::Return->value,
                 );
             },
             'KiriminAja webhook marked packages as returned.'
@@ -351,7 +353,7 @@ class CallbackHandlerService extends BaseService {
                 return array(
                     'rejected_at'     => kiriof_helper()->dateConvertGMT( $this->packageValue( $package, 'rejected_at' ) ),
                     'rejected_reason' => $this->packageValue( $package, 'reason' ),
-                    'status'          => 'rejected',
+                    'status'          => ShipmentStatus::Rejected->value,
                 );
             },
             'KiriminAja webhook marked packages as rejected.'
@@ -364,7 +366,7 @@ class CallbackHandlerService extends BaseService {
                 $canceledAt = $this->packageValue( $package, 'canceled_at' ) ?: gmdate( 'Y-m-d H:i:s' );
                 return array(
                     'canceled_at' => kiriof_helper()->dateConvertGMT( $canceledAt ),
-                    'status'      => 'canceled',
+                    'status'      => ShipmentStatus::Canceled->value,
                 );
             },
             'KiriminAja webhook marked packages as canceled and synced matching WooCommerce orders.',

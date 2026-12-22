@@ -7,6 +7,7 @@ $temp = sys_get_temp_dir() . '/kiriof-migration-retry-' . getmypid();
 mkdir($temp . '/wp-admin/includes', 0777, true);
 file_put_contents($temp . '/wp-admin/includes/upgrade.php', '<?php');
 define('ABSPATH', $temp . '/');
+require_once __DIR__ . '/enum-autoload.php';
 require_once $root . '/inc/Services/TransactionDeliveryType.php';
 require_once $root . '/inc/Migration/SetupMigration.php';
 function get_option($key, $default = '') { return $GLOBALS['options'][$key] ?? $default; }

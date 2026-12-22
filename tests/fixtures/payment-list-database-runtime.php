@@ -14,6 +14,7 @@ namespace {
     function __($text, $domain = '') { return $text; }
     require __DIR__ . '/admin-date-stubs.php';
     $GLOBALS['admin_date_options'] = array_merge($input['date_options'] ?? [], $input['money_options'] ?? []);
+    require_once __DIR__ . '/enum-autoload.php';
     require_once ABSPATH . 'inc/Services/MoneyFormatter.php';
     function wp_strip_all_tags($text) { return strip_tags($text); }
     function kiriof_money_format($value) { return \KiriminAjaOfficial\Services\MoneyFormatter::format($value); }

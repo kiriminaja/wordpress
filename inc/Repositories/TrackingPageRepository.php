@@ -22,6 +22,7 @@ class TrackingPageRepository implements TrackingPageRepositoryInterface
     /**
      * Determine whether a published page contains the current tracking shortcode.
      */
+    #[\Override]
     public function hasPublishedTrackingPage(): bool
     {
         $wpdb = $this->wpdb;
@@ -47,6 +48,7 @@ class TrackingPageRepository implements TrackingPageRepositoryInterface
      *
      * @return object[]
      */
+    #[\Override]
     public function findPublishedTrackingContent(): array
     {
         $pages = $this->findPublishedTrackingContentByType( 'page' );
@@ -60,6 +62,7 @@ class TrackingPageRepository implements TrackingPageRepositoryInterface
      *
      * @return object[]
      */
+    #[\Override]
     public function findTrackingShortcodePages(): array
     {
         $wpdb = $this->wpdb;
@@ -89,6 +92,7 @@ class TrackingPageRepository implements TrackingPageRepositoryInterface
      *
      * @return object|null
      */
+    #[\Override]
     public function findPreferredTrackingShortcodePage()
     {
         $wpdb = $this->wpdb;

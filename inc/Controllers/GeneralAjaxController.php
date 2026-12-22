@@ -11,7 +11,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 class GeneralAjaxController
 {
-    private CheckoutServiceFactory $checkout_service_factory;
+    private readonly CheckoutServiceFactory $checkout_service_factory;
 
     public function __construct( CheckoutServiceFactory $checkout_service_factory )
     {

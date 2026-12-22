@@ -17,6 +17,7 @@ namespace {
         define( 'ABSPATH', dirname( __DIR__, 2 ) . '/' );
     }
     require_once ABSPATH . 'inc/Contracts/TransactionListQueryInterface.php';
+    require_once __DIR__ . '/enum-autoload.php';
     require_once ABSPATH . 'inc/Services/TransactionDeliveryType.php';
 
     final class TransactionStatusCountsDatabase {

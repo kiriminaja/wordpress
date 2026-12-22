@@ -21,7 +21,7 @@ if ( ! defined( 'ABSPATH' ) ) {
  */
 class ShipmentLocationRepository
 {
-    const TABLE_NAME = 'kiriminaja_shipment_location';
+    const string TABLE_NAME = 'kiriminaja_shipment_location';
 
     /**
      * Fully-qualified table name.

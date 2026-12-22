@@ -9,10 +9,10 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 final class PluginUpdateNoticeService extends BaseService {
-    private const CACHE_KEY = 'kiriof_wordpress_org_plugin_info_v2';
-    private const CACHE_TTL = 2 * HOUR_IN_SECONDS;
-    private const DISMISSED_META_KEY = 'kiriof_plugin_update_notice_dismissed_version';
-    private const PLUGIN_SLUG = 'kiriminaja-official';
+    private const string CACHE_KEY = 'kiriof_wordpress_org_plugin_info_v2';
+    private const int CACHE_TTL = 2 * HOUR_IN_SECONDS;
+    private const string DISMISSED_META_KEY = 'kiriof_plugin_update_notice_dismissed_version';
+    private const string PLUGIN_SLUG = 'kiriminaja-official';
 
     public function register() {
         add_action( 'admin_init', array( $this, 'kiriof_handle_dismiss_request' ) );

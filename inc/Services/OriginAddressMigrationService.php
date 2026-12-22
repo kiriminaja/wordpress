@@ -10,13 +10,13 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 /** Background, versioned repair of saved warehouse identities; never runs lookup during checkout. */
 final class OriginAddressMigrationService {
-	public const HOOK = 'kiriof_resolve_saved_origin_addresses';
-	public const STATUS_OPTION = 'kiriof_origin_address_migration';
-	private const VERSION = 1;
-	private const LOCK_OPTION = 'kiriof_origin_address_migration_lock';
-	private const LEASE = 120;
-	private const RETRY_DELAY = 300;
-	private const MAX_ATTEMPTS = 3;
+	public const string HOOK = 'kiriof_resolve_saved_origin_addresses';
+	public const string STATUS_OPTION = 'kiriof_origin_address_migration';
+	private const int VERSION = 1;
+	private const string LOCK_OPTION = 'kiriof_origin_address_migration_lock';
+	private const int LEASE = 120;
+	private const int RETRY_DELAY = 300;
+	private const int MAX_ATTEMPTS = 3;
 
 	private ?OriginAddressMigrationRepository $repository;
 	private ?SettingRepository $settings;

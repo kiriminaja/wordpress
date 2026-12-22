@@ -17,8 +17,8 @@ class OnboardingSetupStateService {
 	private ?array $steps = null;
 	private ?array $required_steps = null;
 	private ?array $product_readiness = null;
-	private ProductVolumetricReadinessRepositoryInterface $product_readiness_repository;
-	private SettingRepository $setting_repository;
+	private readonly ProductVolumetricReadinessRepositoryInterface $product_readiness_repository;
+	private readonly SettingRepository $setting_repository;
 	private ?WooCommerceShippingMethodRegistrationService $shipping_method_service;
 	private ?KiriminajaApiService $api_service;
 

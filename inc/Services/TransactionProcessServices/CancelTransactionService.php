@@ -12,6 +12,8 @@ use KiriminAjaOfficial\Repositories\TransactionRepository;
 use KiriminAjaOfficial\Services\TransactionDeliveryType;
 use KiriminAjaOfficial\Services\ExpressCancellationEligibility;
 use KiriminAjaOfficial\Services\OrderCancellationGuard;
+use KiriminAjaOfficial\Enums\DeliveryType;
+use KiriminAjaOfficial\Enums\ShipmentStatus;
 
 require_once dirname( __DIR__ ) . '/ExpressCancellationEligibility.php';
 
@@ -19,8 +21,8 @@ class CancelTransactionService extends BaseService {
 
     private string $orderId = '';
     private string $reason  = '';
-    private TransactionRepository $transaction_repository;
-    private KiriminajaApiRepository $api_repository;
+    private readonly TransactionRepository $transaction_repository;
+    private readonly KiriminajaApiRepository $api_repository;
 
     public function __construct(
         TransactionRepository $transaction_repository,
@@ -61,7 +63,7 @@ class CancelTransactionService extends BaseService {
                 return self::error( [], 'Transaction not found' );
             }
 
-            if ( 'instant' === TransactionDeliveryType::resolve( $transaction ) ) {
+            if ( DeliveryType::Instant === TransactionDeliveryType::of( $transaction ) ) {
                 return self::error( [], __( 'Instant shipment cancellation is not available yet.', 'kiriminaja-official' ) );
             }
 
@@ -89,7 +91,7 @@ class CancelTransactionService extends BaseService {
             $transactionRepo->updateTransactionByCallback( [
                 'changes'   => [
                     'canceled_at' => kiriof_helper()->dateConvertGMT( $canceledAt ),
-                    'status'      => 'canceled',
+                    'status'      => ShipmentStatus::Canceled->value,
                 ],
                 'condition' => [
                     'order_id' => $this->orderId,

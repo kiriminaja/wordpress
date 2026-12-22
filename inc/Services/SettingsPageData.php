@@ -14,11 +14,11 @@ if ( ! defined( 'ABSPATH' ) ) {
  * Prepares settings page view data outside the template layer.
  */
 class SettingsPageData {
-	private SettingRepository $setting_repository;
-	private ProductVolumetricReadinessService $product_readiness_service;
-	private KiriminajaApiService $api_service;
-	private ShippingDiscountRegionRepository $region_repository;
-	private ShippingDiscountRegionCacheService $region_cache_service;
+	private readonly SettingRepository $setting_repository;
+	private readonly ProductVolumetricReadinessService $product_readiness_service;
+	private readonly KiriminajaApiService $api_service;
+	private readonly ShippingDiscountRegionRepository $region_repository;
+	private readonly ShippingDiscountRegionCacheService $region_cache_service;
 
 	public function __construct(
 		?SettingRepository $setting_repository = null,

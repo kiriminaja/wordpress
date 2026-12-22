@@ -9,11 +9,11 @@ if ( ! defined( 'ABSPATH' ) ) {
 use \KiriminAjaOfficial\Base\BaseService;
 use KiriminAjaOfficial\Repositories\KiriminajaApiRepository;
 class KiriminajaApiService extends BaseService{
-    private const KIRIOF_PROFILE_CACHE_KEY = 'kiriof_profile_cache';
-    private const KIRIOF_PROFILE_LAST_SUCCESS_CACHE_KEY = 'kiriof_profile_last_success_cache';
-    private const KIRIOF_PROFILE_CACHE_TTL = 300; // Five minutes, shared by every profile consumer.
+    private const string KIRIOF_PROFILE_CACHE_KEY = 'kiriof_profile_cache';
+    private const string KIRIOF_PROFILE_LAST_SUCCESS_CACHE_KEY = 'kiriof_profile_last_success_cache';
+    private const int KIRIOF_PROFILE_CACHE_TTL = 300; // Five minutes, shared by every profile consumer.
 
-    private KiriminajaApiRepository $repository;
+    private readonly KiriminajaApiRepository $repository;
 
     public function __construct( ?KiriminajaApiRepository $repository = null ) {
         $this->repository = $repository ?? new KiriminajaApiRepository();
@@ -49,11 +49,11 @@ class KiriminajaApiService extends BaseService{
         }
         return self::success($repo['data']);
     }
-    private const KIRIOF_COURIERS_CACHE_KEY = 'kiriof_couriers_list_v2';
-    private const KIRIOF_COURIERS_LAST_SUCCESS_CACHE_KEY = 'kiriof_couriers_last_success_cache';
-    private const KIRIOF_COURIERS_CACHE_TTL = DAY_IN_SECONDS;
-	private const KIRIOF_ALL_COURIERS_CACHE_KEY = 'kiriof_couriers_all_v1';
-	private const KIRIOF_ALL_COURIERS_LAST_SUCCESS_CACHE_KEY = 'kiriof_couriers_all_last_success_v1';
+    private const string KIRIOF_COURIERS_CACHE_KEY = 'kiriof_couriers_list_v2';
+    private const string KIRIOF_COURIERS_LAST_SUCCESS_CACHE_KEY = 'kiriof_couriers_last_success_cache';
+    private const int KIRIOF_COURIERS_CACHE_TTL = DAY_IN_SECONDS;
+	private const string KIRIOF_ALL_COURIERS_CACHE_KEY = 'kiriof_couriers_all_v1';
+	private const string KIRIOF_ALL_COURIERS_LAST_SUCCESS_CACHE_KEY = 'kiriof_couriers_all_last_success_v1';
 
     public function get_couriers( bool $include_instant = false ){
 		$cache_key = $include_instant ? self::KIRIOF_ALL_COURIERS_CACHE_KEY : self::KIRIOF_COURIERS_CACHE_KEY;

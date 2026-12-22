@@ -7,6 +7,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 use \KiriminAjaOfficial\Base\BaseService;
+use KiriminAjaOfficial\Enums\DeliveryType;
 class KiriminAjaTrackingService extends BaseService{
     
     public $order_number = '';
@@ -22,7 +23,7 @@ class KiriminAjaTrackingService extends BaseService{
         if (!$transactionRepo){
             return self::error([],'Transaksi tidak ditemukan');
         }
-        if ( 'instant' === TransactionDeliveryType::resolve( $transactionRepo ) ) {
+        if ( DeliveryType::Instant === TransactionDeliveryType::of( $transactionRepo ) ) {
             return self::error( [], 'Instant tracking is not available in the Express tracking flow.' );
         }
         $repo = (new \KiriminAjaOfficial\Repositories\KiriminajaApiRepository())->getTracking([

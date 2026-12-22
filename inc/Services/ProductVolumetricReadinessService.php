@@ -14,7 +14,7 @@ if ( ! defined( 'ABSPATH' ) ) {
  * Supplies product volumetric readiness to renderers without exposing persistence.
  */
 class ProductVolumetricReadinessService {
-	private ProductVolumetricReadinessRepositoryInterface $repository;
+	private readonly ProductVolumetricReadinessRepositoryInterface $repository;
 
 	public function __construct( ?ProductVolumetricReadinessRepositoryInterface $repository = null ) {
 		$this->repository = $repository ?? new ProductVolumetricReadinessRepository();

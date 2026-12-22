@@ -8,7 +8,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 /** Plain-text diagnostic messages only; never a request/response serialization. */
 final class InstantDiagnosticRedactor {
-	private const MAX_MESSAGE_BYTES = 2048;
+	private const int MAX_MESSAGE_BYTES = 2048;
 
 	/** Redact the entire decoded message before applying the diagnostic byte limit. */
 	public static function redact( string $text, array $request, string $token ): string {

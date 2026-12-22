@@ -12,8 +12,8 @@ use KiriminAjaOfficial\Repositories\TransactionRepository;
 class GetRequestPickupScheduleService extends BaseService {
     
     public array $orderIds = [];
-    private KiriminajaApiRepository $api_repository;
-    private TransactionRepository $transaction_repository;
+    private readonly KiriminajaApiRepository $api_repository;
+    private readonly TransactionRepository $transaction_repository;
 
     public function __construct(
         KiriminajaApiRepository $api_repository,

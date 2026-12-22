@@ -12,9 +12,9 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 /** Authenticated admin endpoints for Instant shipments and carrier/local label previews. */
 class InstantDeliveryController {
-	private InstantDispatchService $dispatch_service;
-	private InstantLabelService $label_service;
-	private InstantOperationsService $operations_service;
+	private readonly InstantDispatchService $dispatch_service;
+	private readonly InstantLabelService $label_service;
+	private readonly InstantOperationsService $operations_service;
 
 	public function __construct( InstantDispatchService $dispatch_service, InstantLabelService $label_service, InstantOperationsService $operations_service ) {
 		$this->dispatch_service   = $dispatch_service;

@@ -25,6 +25,7 @@ class ShippingZoneMethodRepository implements ShippingZoneMethodRepositoryInterf
      * @param int $instance_id Shipping method instance ID.
      * @return bool
      */
+    #[\Override]
     public function enable( int $instance_id ): bool
     {
         // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- WooCommerce has no public API for updating an existing zone method status without also firing side effects.

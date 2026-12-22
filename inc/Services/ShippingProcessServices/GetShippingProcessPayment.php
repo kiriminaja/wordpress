@@ -17,9 +17,9 @@ class GetShippingProcessPayment extends BaseService{
     public $payment_id = 0;
     private $transactionsSummary;
     private $timeZone = '';
-    private KiriminajaApiRepository $apiRepository;
-    private PaymentRepository $paymentRepository;
-    private TransactionRepository $transactionRepository;
+    private readonly KiriminajaApiRepository $apiRepository;
+    private readonly PaymentRepository $paymentRepository;
+    private readonly TransactionRepository $transactionRepository;
     
     public function __construct(
         KiriminajaApiRepository $apiRepository,

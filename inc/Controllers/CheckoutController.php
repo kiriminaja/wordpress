@@ -15,7 +15,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 class CheckoutController
 {
-    private const KIRIOF_MIN_ADDRESS_LENGTH = 10;
+    private const int KIRIOF_MIN_ADDRESS_LENGTH = 10;
 
     /** Postcode lookup results, including failures, for this request only. */
     private array $kiriof_district_lookup_cache = array();
@@ -25,10 +25,10 @@ class CheckoutController
     private bool $kiriof_blocks_initialized = false;
     private bool $kiriof_block_checkout_fields_registered = false;
 
-    private SettingRepository $setting_repository;
-    private TransactionRepository $transaction_repository;
-    private WpPostMetaRepository $wp_post_meta_repository;
-    private ?CheckoutServiceFactory $checkout_service_factory;
+    private readonly SettingRepository $setting_repository;
+    private readonly TransactionRepository $transaction_repository;
+    private readonly WpPostMetaRepository $wp_post_meta_repository;
+    private readonly ?CheckoutServiceFactory $checkout_service_factory;
 
     private $key_destination_id     = 'destination_id';
     private $key_destination_name   = 'destination_name';

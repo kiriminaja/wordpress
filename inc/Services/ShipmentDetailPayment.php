@@ -3,6 +3,7 @@
 namespace KiriminAjaOfficial\Services;
 
 use KiriminAjaOfficial\Repositories\PaymentRepository;
+use KiriminAjaOfficial\Enums\DeliveryType;
 
 if ( ! defined( 'ABSPATH' ) ) {
     exit;
@@ -22,7 +23,7 @@ final class ShipmentDetailPayment {
     public static function forTransaction( object $transaction, ?PaymentRepository $payment_repository = null ): array {
         $empty = array( 'id' => '', 'status' => '', 'method' => '' );
 
-        if ( 'instant' === TransactionDeliveryType::resolve( $transaction ) ) {
+        if ( DeliveryType::Instant === TransactionDeliveryType::of( $transaction ) ) {
             return array(
                 'id' => (string) ( $transaction->instant_payment_id ?? '' ),
                 'status' => (string) ( $transaction->instant_payment_status ?? '' ),

@@ -91,6 +91,7 @@ namespace {
         'paymentWrites' => array(),
     );
 
+    require_once __DIR__ . '/enum-autoload.php';
     require ABSPATH . 'inc/Utils/ServiceResponse.php';
     require ABSPATH . 'inc/Base/BaseService.php';
     require ABSPATH . 'inc/Services/PaymentCancellationService.php';

@@ -2,6 +2,8 @@
 /** Historical, read-only coordinates for the Instant transaction detail map. */
 namespace KiriminAjaOfficial\Services;
 
+use KiriminAjaOfficial\Enums\DeliveryType;
+
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
@@ -17,7 +19,7 @@ final class InstantDetailMapData {
 
 	/** No live location, WooCommerce geolocation, or remote routing is consulted. */
 	public static function prepare( object $row ): ?array {
-		if ( 'instant' !== TransactionDeliveryType::resolve( $row ) ) {
+		if ( DeliveryType::Instant !== TransactionDeliveryType::of( $row ) ) {
 			return null;
 		}
 		$shipping = self::snapshot( $row->shipping_info ?? null );

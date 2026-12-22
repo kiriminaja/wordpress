@@ -8,6 +8,7 @@
 namespace KiriminAjaOfficial\Services;
 
 use KiriminAjaOfficial\Repositories\PaymentRepository;
+use KiriminAjaOfficial\Enums\PaymentStatus;
 
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
@@ -31,6 +32,6 @@ class PaymentCancellationService {
 		if ( false === $payment ) {
 			throw new \RuntimeException( 'Unable to verify payment cancellation status.' );
 		}
-		return $payment && 'cancelled' === ( $payment->status ?? '' );
+		return $payment && PaymentStatus::Cancelled->value === ( $payment->status ?? '' );
 	}
 }

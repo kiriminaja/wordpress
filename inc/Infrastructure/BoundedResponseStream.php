@@ -10,7 +10,7 @@ use Psr\Http\Message\StreamInterface;
 
 /** PSR-7 response sink that rejects oversized writes before storing any bytes. */
 final class BoundedResponseStream implements StreamInterface {
-	public const MAX_BODY_BYTES = 2097152;
+	public const int MAX_BODY_BYTES = 2097152;
 
 	private StreamInterface $stream;
 	private int $max_bytes;

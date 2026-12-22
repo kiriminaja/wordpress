@@ -11,8 +11,8 @@ use KiriminAjaOfficial\Services\KiriminajaApiService;
 use KiriminAjaOfficial\Services\SettingService;
 
 class ProfileGuardController {
-	private SettingRepository $settings;
-	private KiriminajaApiService $profiles;
+	private readonly SettingRepository $settings;
+	private readonly KiriminajaApiService $profiles;
 
 	public function __construct( ?SettingRepository $settings = null, ?KiriminajaApiService $profiles = null ) {
 		$this->settings = $settings ?? new SettingRepository();

@@ -5,6 +5,7 @@ use InvalidArgumentException;
 use KiriminAjaOfficial\Repositories\TransactionRepository;
 use KiriminAjaOfficial\Repositories\KiriminajaApiRepository;
 use KiriminAjaOfficial\Services\TransactionProcessServices\RecipientDataResolver;
+use KiriminAjaOfficial\Enums\DeliveryType;
 
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
@@ -54,7 +55,7 @@ class InstantLabelService {
 		return $order && in_array( $order->get_status(), array( 'processing', 'completed' ), true )
 			&& '' !== trim( $recipient['first_name'] . ' ' . $recipient['last_name'] ) && '' !== $recipient['address_1']
 			&& preg_match( '/^[A-Za-z0-9][A-Za-z0-9_-]{0,99}$/D', (string) ( $row->order_id ?? '' ) )
-			&& 'instant' === TransactionDeliveryType::resolve( $row )
+			&& DeliveryType::Instant === TransactionDeliveryType::of( $row )
 			&& in_array( strtolower( trim( (string) ( $row->service ?? '' ) ) ), array( 'gosend', 'grab_express' ), true )
 			&& in_array( $row->status ?? '', array( 'request_pickup', 'shipped', 'finished' ), true )
 			&& ! in_array( (int) ( $row->instant_status_code ?? 0 ), array( 300, 302, 350 ), true )

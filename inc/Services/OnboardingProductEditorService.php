@@ -11,8 +11,8 @@ use WC_Product;
 
 /** Bounded, CRUD-only access to the optional onboarding product measurements. */
 class OnboardingProductEditorService {
-	private const FIELDS = array( 'weight', 'length', 'width', 'height' );
-	private const PAGE_SIZE = 10;
+	private const array FIELDS = array( 'weight', 'length', 'width', 'height' );
+	private const int PAGE_SIZE = 10;
 
 	/** List parents by default, or one variable parent's separately paginated variations. */
 	public function get_products( array $data ): ServiceResponse {

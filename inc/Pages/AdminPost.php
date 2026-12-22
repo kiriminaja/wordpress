@@ -13,7 +13,7 @@ if ( ! defined( 'ABSPATH' ) ) {
  */
 class AdminPost
 {
-    private TrackingPageRepositoryInterface $tracking_page_repository;
+    private readonly TrackingPageRepositoryInterface $tracking_page_repository;
 
     public function __construct( TrackingPageRepositoryInterface $tracking_page_repository )
     {

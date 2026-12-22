@@ -9,9 +9,9 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 /** Final Store API validation. Never changes the amount presented to the buyer. */
 final class ExpressCheckoutValidationService {
-    public const META_KEY = '_kiriof_express_validated';
-    private SettingRepository $settings;
-    private CheckoutServiceFactory $factory;
+    public const string META_KEY = '_kiriof_express_validated';
+    private readonly SettingRepository $settings;
+    private readonly CheckoutServiceFactory $factory;
     private string $validation_stage = 'selection_invalid';
 
     public function __construct( SettingRepository $settings, CheckoutServiceFactory $factory ) {

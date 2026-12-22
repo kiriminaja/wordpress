@@ -7,9 +7,9 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 /** Durable account destinations; never reads addresses from the mutable checkout customer. */
 final class CustomerShippingDestinationService {
-    public const ADDRESS_META_KEY = '_kiriof_buyer_destination_address';
-    private const SESSION_KEY = 'kiriof_buyer_destination';
-    private const MISSING = '__kiriof_destination_missing__';
+    public const string ADDRESS_META_KEY = '_kiriof_buyer_destination_address';
+    private const string SESSION_KEY = 'kiriof_buyer_destination';
+    private const string MISSING = '__kiriof_destination_missing__';
 
     public function register(): void {
         add_action( 'kiriof_buyer_destination_synced', array( $this, 'syncCheckout' ), 20, 2 );

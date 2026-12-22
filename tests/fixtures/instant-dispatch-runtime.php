@@ -43,6 +43,7 @@ class DispatchLockDb {
 }
 $GLOBALS['wpdb'] = new DispatchLockDb();
 $root = dirname(__DIR__, 2);
+require_once __DIR__ . '/enum-autoload.php';
 foreach (['Contracts/TransactionPrintRepositoryInterface','Utils/CreditBalance','Services/TransactionDeliveryType','Repositories/TransactionRepository','Base/KiriminAjaApi','Repositories/InstantDeliveryApiRepository','Services/InstantShipmentContext','Services/InstantShipmentState','Services/InstantTrackingPresentation','Services/InstantDispatchService','Services/TransactionProcessServices/RecipientDataResolver','Services/InstantLabelService'] as $file) { require $root . '/inc/' . $file . '.php'; }
 class DispatchRepo extends \KiriminAjaOfficial\Repositories\TransactionRepository {
     public array $rows = [];

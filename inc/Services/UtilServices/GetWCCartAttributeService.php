@@ -15,7 +15,7 @@ class GetWCCartAttributeService extends BaseService{
     private array $cartsProductAttributeCollection  = [];
     private array $cartsProcessedAttribute          = [];
     private array $cartsConvertedAttribute          = [];
-    private WpPostMetaRepository $post_meta_repository;
+    private readonly WpPostMetaRepository $post_meta_repository;
     
     public function __construct($payload, WpPostMetaRepository $post_meta_repository){
         $this->wc_cart_contents = $payload['wc_cart_contents'];

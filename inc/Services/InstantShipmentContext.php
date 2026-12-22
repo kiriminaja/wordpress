@@ -4,6 +4,7 @@ namespace KiriminAjaOfficial\Services;
 use InvalidArgumentException;
 use KiriminAjaOfficial\Repositories\SettingRepository;
 use KiriminAjaOfficial\Services\TransactionProcessServices\RecipientDataResolver;
+use KiriminAjaOfficial\Enums\DeliveryType;
 
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
@@ -11,9 +12,9 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 /** Validates a persisted Instant order without geocoding or booking a shipment. */
 class InstantShipmentContext {
-	private ShipmentLocationService $locations;
-	private RecipientDataResolver $recipients;
-	private SettingRepository $settings;
+	private readonly ShipmentLocationService $locations;
+	private readonly RecipientDataResolver $recipients;
+	private readonly SettingRepository $settings;
 
 	public function __construct( ?ShipmentLocationService $locations = null, ?RecipientDataResolver $recipients = null, ?SettingRepository $settings = null ) {
 		$this->locations  = $locations ?? new ShipmentLocationService();
@@ -26,7 +27,7 @@ class InstantShipmentContext {
 		if ( is_array( $row ) ) {
 			$row = (object) $row;
 		}
-		if ( ! is_object( $row ) || 'instant' !== TransactionDeliveryType::resolve( $row )
+		if ( ! is_object( $row ) || DeliveryType::Instant !== TransactionDeliveryType::of( $row )
 			|| ! in_array( strtolower( trim( (string) ( $row->service ?? '' ) ) ), array( 'gosend', 'grab_express' ), true )
 			|| 'new' !== ( $row->status ?? null ) ) {
 			return false;

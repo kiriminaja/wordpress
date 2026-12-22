@@ -6,15 +6,17 @@ use InvalidArgumentException;
 use KiriminAjaOfficial\Infrastructure\InstantDiagnosticRedactor;
 use KiriminAjaOfficial\Repositories\TransactionRepository;
 use KiriminAjaOfficial\Repositories\InstantDeliveryApiRepository;
+use KiriminAjaOfficial\Enums\DeliveryType;
+use KiriminAjaOfficial\Enums\ShipmentStatus;
 
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
 final class InstantOperationsService {
-	private TransactionRepository $repo;
-	private InstantDeliveryApiRepository $api;
-	private InstantShipmentState $state;
+	private readonly TransactionRepository $repo;
+	private readonly InstantDeliveryApiRepository $api;
+	private readonly InstantShipmentState $state;
 	private bool $tracking_confirms_cancel = false;
 
 	/** Diagnostics never affect the operation or disclose provider/customer payloads. */
@@ -116,9 +118,9 @@ final class InstantOperationsService {
 				$this->invalid();
 			}
 			$row = $this->repo->getTransactionByOrderId( $id );
-			if ( ! is_object( $row ) || ( $row->order_id ?? null ) !== $id || 'instant' !== TransactionDeliveryType::resolve( $row )
+			if ( ! is_object( $row ) || ( $row->order_id ?? null ) !== $id || DeliveryType::Instant !== TransactionDeliveryType::of( $row )
 				|| ! in_array( $row->service ?? null, array( 'gosend', 'grab_express' ), true )
-				|| ! in_array( $row->status ?? null, array( 'pending', 'request_pickup', 'shipped', 'finished', 'canceled', 'return', 'returned', 'rejected' ), true ) ) {
+				|| ! ShipmentStatus::isInstantLifecycle( $row->status ?? null ) ) {
 				$this->invalid();
 			}
 			$rows[ $id ] = $row;
@@ -163,7 +165,7 @@ final class InstantOperationsService {
 			if ( ! $reconcile && in_array( $report['status'], array( 'tracked', 'tracking_unavailable' ), true ) ) {
 				$latest = $this->repo->getTransactionByOrderId( $id );
 				$latest_url = is_object( $latest ) && ( $latest->order_id ?? null ) === $id
-					&& 'instant' === TransactionDeliveryType::resolve( $latest ) && 'pending' !== ( $latest->status ?? null ) && null !== ( $latest->instant_status_code ?? null )
+					&& DeliveryType::Instant === TransactionDeliveryType::of( $latest ) && 'pending' !== ( $latest->status ?? null ) && null !== ( $latest->instant_status_code ?? null )
 					? InstantShipmentState::trackingUrl( $latest->live_tracking_url ?? null ) : '';
 				if ( '' !== $latest_url ) {
 					$report = $this->report( $id, 'tracked', $latest_url );
@@ -416,7 +418,7 @@ final class InstantOperationsService {
 					$this->logCancellation( $id, 'response_superseded', $submitted, $facts );
 					return array( 'rows' => array( $report ) );
 				}
-				$confirmed = 'canceled' === $merged['status'];
+				$confirmed = ShipmentStatus::Canceled->value === $merged['status'];
 				$report = $this->report( $id, $confirmed ? 'canceled' : 'cancel_requested', $merged['tracking_url'], $confirmed ? '' : __( 'Instant cancellation was requested. Reconcile to confirm the shipment state.', 'kiriminaja-official' ) );
 			}
 		} catch ( \Throwable $error ) {

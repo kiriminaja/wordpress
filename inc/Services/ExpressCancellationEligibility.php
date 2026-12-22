@@ -2,6 +2,9 @@
 
 namespace KiriminAjaOfficial\Services;
 
+use KiriminAjaOfficial\Enums\DeliveryType;
+use KiriminAjaOfficial\Enums\ShipmentStatus;
+
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
@@ -15,10 +18,15 @@ final class ExpressCancellationEligibility {
 	 * @return bool
 	 */
 	public static function canCancel( object $transaction ): bool {
-		$blocked_statuses = array( 'new', 'pending', 'unconfirmed', 'shipped', 'finished', 'returned', 'return', 'canceled' );
+		$value  = (string) ( $transaction->status ?? 'new' );
+		$status = ShipmentStatus::tryFrom( $value );
+		// "unconfirmed" is a legacy value outside the column definition.
+		$blocked = 'unconfirmed' === $value
+			|| in_array( $status, array( ShipmentStatus::New, ShipmentStatus::Pending ), true )
+			|| true === $status?->isPastCancellation();
 
-		return 'express' === TransactionDeliveryType::resolve( $transaction )
+		return DeliveryType::Express === TransactionDeliveryType::of( $transaction )
 			&& '' !== (string) ( $transaction->awb ?? '' )
-			&& ! in_array( (string) ( $transaction->status ?? 'new' ), $blocked_statuses, true );
+			&& ! $blocked;
 	}
 }

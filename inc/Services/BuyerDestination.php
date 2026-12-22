@@ -7,10 +7,10 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 /** Shipping district snapshot with optional version 2 destination coordinates. */
 final class BuyerDestination {
-    public const META_KEY = '_kiriof_buyer_destination';
-    public const COORDINATE_META_KEY = '_kiriof_buyer_destination_coordinates';
+    public const string META_KEY = '_kiriof_buyer_destination';
+    public const string COORDINATE_META_KEY = '_kiriof_buyer_destination_coordinates';
 
-    public const ADDRESS_FIELDS = array( 'address_1', 'address_2', 'city', 'state', 'postcode', 'country' );
+    public const array ADDRESS_FIELDS = array( 'address_1', 'address_2', 'city', 'state', 'postcode', 'country' );
 
     /** Version 1 deliberately retains its original six-field wire shape. */
     public static function normalize( $value ): array {

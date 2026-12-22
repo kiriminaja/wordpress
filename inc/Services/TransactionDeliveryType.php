@@ -2,6 +2,8 @@
 
 namespace KiriminAjaOfficial\Services;
 
+use KiriminAjaOfficial\Enums\DeliveryType;
+
 if ( ! defined( 'ABSPATH' ) ) {
     exit;
 }
@@ -10,7 +12,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 final class TransactionDeliveryType {
     /** Unknown or malformed request values belong to the Express partition. */
     public static function normalize( $value ): string {
-        return 'instant' === $value ? 'instant' : 'express';
+        return ( 'instant' === $value ? DeliveryType::Instant : DeliveryType::Express )->value;
     }
 
     /** Accept only the vehicle codes supported by the Instant API. */
@@ -25,16 +27,25 @@ final class TransactionDeliveryType {
      * @param array|object|null $row Transaction with delivery_type and service fields.
      */
     public static function resolve( $row ): string {
+        return self::of( $row )->value;
+    }
+
+    /**
+     * Typed form of resolve() for internal decisions.
+     *
+     * @param array|object|null $row Transaction with delivery_type and service fields.
+     */
+    public static function of( $row ): DeliveryType {
         if ( is_object( $row ) ) {
             $row = get_object_vars( $row );
         }
         if ( ! is_array( $row ) ) {
-            return 'express';
+            return DeliveryType::Express;
         }
         $service = $row['service'] ?? null;
         if ( is_string( $service ) && in_array( strtolower( trim( $service ) ), array( 'gosend', 'grab_express', 'borzo' ), true ) ) {
-            return 'instant';
+            return DeliveryType::Instant;
         }
-        return self::normalize( $row['delivery_type'] ?? null );
+        return DeliveryType::from( self::normalize( $row['delivery_type'] ?? null ) );
     }
 }

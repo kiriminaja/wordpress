@@ -7,10 +7,10 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 class PricingCacheService {
-    private const SESSION_KEY = 'kiriof_shipping_price_cache';
-    private const TRANSIENT_PREFIX = 'kiriof_ship_price_';
-    private const MAX_ENTRIES = 8;
-    private const TTL_SECONDS = 300;
+    private const string SESSION_KEY = 'kiriof_shipping_price_cache';
+    private const string TRANSIENT_PREFIX = 'kiriof_ship_price_';
+    private const int MAX_ENTRIES = 8;
+    private const int TTL_SECONDS = 300;
     private static array $runtime_cache = array();
 
     public static function get( array $payload ) {

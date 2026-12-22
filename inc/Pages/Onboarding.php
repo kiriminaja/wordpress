@@ -10,7 +10,7 @@ use KiriminAjaOfficial\Base\BaseInit;
 use KiriminAjaOfficial\Services\OnboardingSetupStateService;
 
 class Onboarding extends BaseInit {
-	private const PAGE_SLUG = 'kiriminaja-onboarding';
+	private const string PAGE_SLUG = 'kiriminaja-onboarding';
 
 	public function register(): void {
 		add_action( 'admin_menu', array( $this, 'register_page' ), 20 );

@@ -7,6 +7,9 @@
 
 namespace KiriminAjaOfficial\Services;
 
+use KiriminAjaOfficial\Enums\PaymentStatus;
+use KiriminAjaOfficial\Enums\ShipmentStatus;
+
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
@@ -39,7 +42,7 @@ final class InstantDeliveryStatus {
 		$raw_code  = $row['instant_status_code'] ?? null;
 		$code      = self::normalize_code( $raw_code );
 		$payment   = $row['instant_payment_status'] ?? null;
-		$payment   = is_string( $payment ) && in_array( $payment, array( 'pending', 'unpaid', 'paid', 'refunded' ), true ) ? $payment : '';
+		$payment   = PaymentStatus::isInstant( $payment ) ? $payment : '';
 		$awb       = $row['awb'] ?? null;
 		$has_awb   = is_string( $awb ) && '' !== trim( $awb );
 		$key       = null === $raw_code ? self::local_key( $row['status'] ?? null, $has_awb, $payment ) : self::remote_key( $code, $payment, $has_awb );
@@ -123,30 +126,28 @@ final class InstantDeliveryStatus {
 
 	/** Local status is a shipment enum, never a remote payment status. */
 	private static function local_key( $status, bool $has_awb, string $payment ): string {
-		if ( ! is_string( $status ) ) {
-			return 'unknown';
-		}
-		if ( 'pending' === $status ) {
-			if ( 'refunded' === $payment ) {
+		$status = ShipmentStatus::fromValue( $status );
+		if ( ShipmentStatus::Pending === $status ) {
+			if ( PaymentStatus::Refunded->value === $payment ) {
 				return 'cancel';
 			}
-			if ( 'paid' === $payment ) {
+			if ( PaymentStatus::Paid->value === $payment ) {
 				// Payment alone does not confirm pickup readiness or a shipment lifecycle code.
 				return $has_awb ? 'waiting_for_shipment' : 'waiting_for_awb_generation';
 			}
 		}
-		$map = array(
-			'new'            => 'waiting_for_shipment',
-			'request_pickup' => $has_awb ? 'ready_delivered' : 'waiting_for_awb_generation',
-			'pending'        => 'waiting_for_payment',
-			'shipped'        => 'on_delivery',
-			'finished'       => 'finish',
-			'return'         => 'retur',
-			'returned'       => 'finish_retur',
-			'rejected'       => 'shipment_problem',
-			'canceled'       => 'cancel',
-		);
-		return $map[ $status ] ?? 'unknown';
+		return match ( $status ) {
+			ShipmentStatus::New           => 'waiting_for_shipment',
+			ShipmentStatus::RequestPickup => $has_awb ? 'ready_delivered' : 'waiting_for_awb_generation',
+			ShipmentStatus::Pending       => 'waiting_for_payment',
+			ShipmentStatus::Shipped       => 'on_delivery',
+			ShipmentStatus::Finished      => 'finish',
+			ShipmentStatus::Return        => 'retur',
+			ShipmentStatus::Returned      => 'finish_retur',
+			ShipmentStatus::Rejected      => 'shipment_problem',
+			ShipmentStatus::Canceled      => 'cancel',
+			null                          => 'unknown',
+		};
 	}
 
 	/** Translate source tones to the shared UI's supported tone vocabulary. */

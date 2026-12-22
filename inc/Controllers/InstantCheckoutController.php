@@ -16,19 +16,19 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 /** Final checkout validation only: shipment booking remains an explicit admin action. */
 class InstantCheckoutController {
-	public const SNAPSHOT_META_KEY = '_kiriof_instant_checkout_snapshot';
-	public const SELECTION_META_KEY = '_kiriof_instant_checkout_selection';
-	public const CUSTOMER_TOTAL_META_KEY = '_kiriof_instant_customer_shipping_total';
-	public const CUSTOMER_DISCOUNT_META_KEY = '_kiriof_instant_customer_shipping_discount';
-	public const CUSTOMER_COST_META_KEY = '_kiriof_instant_customer_shipping_cost';
-	public const ADMIN_FEE_META_KEY = '_kiriof_instant_admin_fee';
-	public const INVOICE_META_KEY = '_kiriof_instant_checkout_invoice';
-	public const CART_FEE_ID = 'kiriof_instant_admin_fee';
-	public const FEE_TYPE = 'instant_admin_fee';
-	private SettingRepository $settings;
-	private TransactionRepository $transactions;
-	private InstantCheckoutQuoteService $quotes;
-	private GenerateOrderId $generator;
+	public const string SNAPSHOT_META_KEY = '_kiriof_instant_checkout_snapshot';
+	public const string SELECTION_META_KEY = '_kiriof_instant_checkout_selection';
+	public const string CUSTOMER_TOTAL_META_KEY = '_kiriof_instant_customer_shipping_total';
+	public const string CUSTOMER_DISCOUNT_META_KEY = '_kiriof_instant_customer_shipping_discount';
+	public const string CUSTOMER_COST_META_KEY = '_kiriof_instant_customer_shipping_cost';
+	public const string ADMIN_FEE_META_KEY = '_kiriof_instant_admin_fee';
+	public const string INVOICE_META_KEY = '_kiriof_instant_checkout_invoice';
+	public const string CART_FEE_ID = 'kiriof_instant_admin_fee';
+	public const string FEE_TYPE = 'instant_admin_fee';
+	private readonly SettingRepository $settings;
+	private readonly TransactionRepository $transactions;
+	private readonly InstantCheckoutQuoteService $quotes;
+	private readonly GenerateOrderId $generator;
 
 	public function __construct( SettingRepository $settings, TransactionRepository $transactions, ?InstantCheckoutQuoteService $quotes = null, ?GenerateOrderId $generator = null ) {
 		$this->settings = $settings;

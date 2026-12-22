@@ -9,8 +9,9 @@ use Psr\Http\Client\ClientInterface;
 
 /** Single-attempt SDK address transport; inherits TLS/body/redirect guards. */
 class AddressApiTransport extends InstantApiTransport {
-    public const REQUEST_TIMEOUT = 8;
+    public const int REQUEST_TIMEOUT = 8;
 
+    #[\Override]
     protected static function createClient( array $options ): ClientInterface {
         $options[ CURLOPT_TIMEOUT ] = self::REQUEST_TIMEOUT;
         $options[ CURLOPT_CONNECTTIMEOUT ] = 3;

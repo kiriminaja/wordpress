@@ -12,11 +12,11 @@ use KiriminAjaOfficial\Services\ShippingDiscountCouponService;
 use KiriminAjaOfficial\Services\ShippingDiscountRegionCacheService;
 
 class ShippingDiscountCouponController {
-    private const META_REGIONS = '_kiriof_coupon_regions';
-    private const META_COURIERS = '_kiriof_coupon_couriers';
-    private const META_COMBINATIONS = '_kiriof_coupon_combinations';
+    private const string META_REGIONS = '_kiriof_coupon_regions';
+    private const string META_COURIERS = '_kiriof_coupon_couriers';
+    private const string META_COMBINATIONS = '_kiriof_coupon_combinations';
 
-    private ShippingDiscountRegionRepository $region_repository;
+    private readonly ShippingDiscountRegionRepository $region_repository;
 
     public function __construct( ?ShippingDiscountRegionRepository $region_repository = null ) {
         $this->region_repository = $region_repository ?? new ShippingDiscountRegionRepository();

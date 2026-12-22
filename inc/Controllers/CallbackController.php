@@ -7,7 +7,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 class CallbackController{
-    private \KiriminAjaOfficial\Services\CallbackHandlerService $callback_handler;
+    private readonly \KiriminAjaOfficial\Services\CallbackHandlerService $callback_handler;
 
     public function __construct( \KiriminAjaOfficial\Services\CallbackHandlerService $callback_handler ) {
         $this->callback_handler = $callback_handler;

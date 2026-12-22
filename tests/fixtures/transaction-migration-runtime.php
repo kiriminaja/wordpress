@@ -157,6 +157,7 @@ final class TransactionMigrationDb {
 	}
 }
 
+require_once __DIR__ . '/enum-autoload.php';
 require $root . '/inc/Services/TransactionDeliveryType.php';
 require $root . '/inc/Migration/SetupMigration.php';
 

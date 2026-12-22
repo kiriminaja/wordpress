@@ -78,6 +78,7 @@ namespace {
 		// Deliberately return to also verify the controller's explicit early return.
 	}
 
+	require_once __DIR__ . '/enum-autoload.php';
 	require ABSPATH . 'inc/Utils/ServiceResponse.php';
 	require ABSPATH . 'inc/Base/BaseService.php';
 	require ABSPATH . 'inc/Contracts/TransactionPrintRepositoryInterface.php';

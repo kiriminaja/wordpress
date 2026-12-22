@@ -10,9 +10,9 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 class WooCommerceShippingMethodRegistrationService {
-    private const METHOD_ID = 'kiriminaja-official';
+    private const string METHOD_ID = 'kiriminaja-official';
 
-    private ShippingZoneMethodRepositoryInterface $shipping_zone_method_repository;
+    private readonly ShippingZoneMethodRepositoryInterface $shipping_zone_method_repository;
 
     public function __construct( ?ShippingZoneMethodRepositoryInterface $shipping_zone_method_repository = null ) {
         $this->shipping_zone_method_repository = $shipping_zone_method_repository ?? new ShippingZoneMethodRepository();
