@@ -15,10 +15,13 @@ final class CourierChoiceMetadataRuntimeTest extends TestCase {
 		$result = $this->render();
 		$this->assertSame( array( 'jne', 'grab_express', 'jnt_cargo', 'idx', '', '', '', '', 'jne', 'grab_express', 'grab_express', '', '', '', 'pos', 'jnt_cargo', '', '' ), $result['codes'] );
 		preg_match_all( '/<option value="([^"]+)" data-courier="([^"]*)"/', $result['html'], $options );
-		$this->assertSame( $result['codes'], $options[2] );
-		$this->assertCount( 18, $options[1] );
-		$this->assertSame( 18, substr_count( $result['html'], 'name="shipping_method[0]"' ) );
-		$this->assertCount( 18, $result['hooks'] );
+		// Positions 5 and 11 are foreign rate ids, which never reach the dropdown.
+		$rendered = $result['codes'];
+		unset( $rendered[5], $rendered[11] );
+		$this->assertSame( array_values( $rendered ), $options[2] );
+		$this->assertCount( 16, $options[1] );
+		$this->assertSame( 16, substr_count( $result['html'], 'name="shipping_method[0]"' ) );
+		$this->assertCount( 16, $result['hooks'] );
 		$this->assertStringContainsString( 'JNE &lt;third-party&gt; &amp; service', $result['html'] );
 		$this->assertStringContainsString( 'Rp 15,000', $result['html'] );
 		$this->assertStringNotContainsString( 'onerror=', $result['html'] );

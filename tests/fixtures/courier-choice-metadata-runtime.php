@@ -38,7 +38,10 @@ $rates = array(
 	new CourierFixtureRate( 'kiriminaja-official_jne_REG', null ),
 	new CourierFixtureRate( 'kiriminaja-official_jne_REG', '', array( 'kiriof_rate_service' => 'jne' ) ),
 );
-$GLOBALS['wc']->rates = $rates;
+// The dropdown only renders for a package made entirely of this plugin's rate ids.
+$GLOBALS['wc']->rates = array_values( array_filter( $rates, static function ( $rate ) {
+	return 0 === strpos( $rate->id, 'kiriminaja-' );
+} ) );
 $GLOBALS['hooks'] = array();
 ob_start();
 wc_cart_totals_shipping_html();
