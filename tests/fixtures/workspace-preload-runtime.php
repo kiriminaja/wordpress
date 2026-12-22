@@ -28,6 +28,12 @@ function wp_enqueue_style( $handle, $src, $deps, $version ) {
 $_GET = array( 'page' => $argv[1], 'section' => $argv[3] ?? '' );
 $enqueue = ( new ReflectionClass( \KiriminAjaOfficial\Base\Enqueue::class ) )->newInstanceWithoutConstructor();
 $enqueue->plugin_url = 'https://fixture.test/shop/wp-content/plugins/kiriminaja-official/';
+if ( 'tag' === ( $argv[4] ?? '' ) ) {
+	foreach ( array( 'kiriof-workspace-chunk-core-abc', 'other-style' ) as $handle ) {
+		echo $enqueue->filter_workspace_chunk_style_tag( "<link rel='stylesheet' id='{$handle}-css' href='x.css' media='all' />\n", $handle );
+	}
+	return;
+}
 if ( 'styles' === ( $argv[4] ?? '' ) ) {
 	$GLOBALS['styles'] = array();
 	$enqueue->enqueue_workspace_chunk_styles();

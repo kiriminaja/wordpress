@@ -290,4 +290,13 @@ final class WorkspaceAssetsRuntimeTest extends TestCase {
 	private function modules( string $page = 'kiriminaja-transaction', string $section = '' ): array {
 		return ( new WorkspaceAssets() )->modules( $this->manifest_path, $page, $section );
 	}
+
+	public function test_only_chunk_style_tags_use_cors(): void {
+		$output = shell_exec( escapeshellarg( PHP_BINARY ) . ' ' . escapeshellarg( PLUGIN_DIR . '/tests/fixtures/workspace-preload-runtime.php' ) . ' kiriminaja-setting yes "" tag' );
+		self::assertSame(
+			"<link crossorigin rel='stylesheet' id='kiriof-workspace-chunk-core-abc-css' href='x.css' media='all' />\n"
+			. "<link rel='stylesheet' id='other-style-css' href='x.css' media='all' />\n",
+			$output
+		);
+	}
 }

@@ -18,6 +18,7 @@ class Enqueue extends BaseInit{
         add_action( 'admin_head', array( $this, 'preload_workspace_modules' ) );
         add_action( 'admin_footer', array( $this, 'renderOrderPreviewTemplate' ) );
         add_filter( 'script_loader_tag', array( $this, 'filter_module_script_tag' ), 10, 3 );
+        add_filter( 'style_loader_tag', array( $this, 'filter_workspace_chunk_style_tag' ), 10, 2 );
         /* WP */
         add_action('wp_enqueue_scripts', array($this,'enqueueWp'));
     }
@@ -216,6 +217,18 @@ class Enqueue extends BaseInit{
         }
         return str_replace( '<script ', '<script type="module" ', $tag );
     }
+
+	/**
+	 * Request chunk styles the way the bundle does. Without CORS, the bundle cannot tell a style
+	 * served by a CDN from one that failed to load.
+	 *
+	 * @param string $tag    Link tag.
+	 * @param string $handle Style handle.
+	 * @return string
+	 */
+	public function filter_workspace_chunk_style_tag( $tag, $handle ) {
+		return str_starts_with( (string) $handle, 'kiriof-workspace-chunk-' ) ? str_replace( '<link ', '<link crossorigin ', $tag ) : $tag;
+	}
 
     /**
      * Render WooCommerce's order preview template on the custom transactions page.
@@ -778,7 +791,7 @@ class Enqueue extends BaseInit{
         wp_enqueue_script( 'kiriof-script', $this->plugin_url . 'assets/admin/js/kj-admin-script.js', $kiriof_script_dependencies, KIRIOF_VERSION, true );
 		$this->enqueue_money_format_config( 'kiriof-script' );
         if ( $needs_leaflet && $is_workspace ) {
-            wp_add_inline_script( 'kiriof-script', 'window.kiriofLeafletUrl = ' . wp_json_encode( $this->plugin_url . 'assets/lib/leaflet/leaflet.js?ver=2.0.0-beta.5', JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT ) . ';', 'before' );
+            $this->publish_leaflet_url( 'kiriof-script' );
         }
         
         // Localize script to pass ajax URL and nonce
@@ -873,7 +886,8 @@ class Enqueue extends BaseInit{
 
 	private function enqueueOnboarding(): void {
 		$this->register_map_provider_assets();
-		if ( 'leaflet' === ( new \KiriminAjaOfficial\Services\GoogleMapsSettings() )->config()['provider'] ) {
+		$needs_leaflet = 'leaflet' === ( new \KiriminAjaOfficial\Services\GoogleMapsSettings() )->config()['provider'];
+		if ( $needs_leaflet ) {
 			wp_enqueue_style( 'kiriof-leaflet' );
 		}
 		$progress_script = KIRIOF_DIR . 'assets/admin/dist/kiriminaja-onboarding-progress.js';
@@ -891,13 +905,26 @@ class Enqueue extends BaseInit{
 			wp_enqueue_script(
 				'kiriof-onboarding-progress',
 				$this->plugin_url . 'assets/admin/dist/kiriminaja-onboarding-progress.js',
-				array( 'kiriof-map-provider' ),
+				array(),
 				(string) filemtime( $progress_script ),
 				true
 			);
 			wp_script_add_data( 'kiriof-onboarding-progress', 'type', 'module' );
 			$this->enqueue_money_format_config( 'kiriof-onboarding-progress' );
+			if ( $needs_leaflet ) {
+				$this->publish_leaflet_url( 'kiriof-onboarding-progress' );
+			}
 		}
+	}
+
+	/**
+	 * Tell the bundle where Leaflet is, so it can load it when a map opens.
+	 *
+	 * @param string $handle Script that needs the URL.
+	 * @return void
+	 */
+	private function publish_leaflet_url( string $handle ): void {
+		wp_add_inline_script( $handle, 'window.kiriofLeafletUrl = ' . wp_json_encode( $this->plugin_url . 'assets/lib/leaflet/leaflet.js?ver=2.0.0-beta.5', JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT ) . ';', 'before' );
 	}
 
     /**

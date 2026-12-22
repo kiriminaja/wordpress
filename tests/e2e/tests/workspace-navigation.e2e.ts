@@ -110,3 +110,50 @@ for (const origin of ['transactions', 'transaction-detail']) for (const link of 
     expect(result.url).toBe('https://fixture.test' + settingsUrl);
   });
 }
+
+// Chunk styles as Enqueue::enqueue_workspace_chunk_styles() prints them for the settings page.
+function settingsChunkStyles(): string[] {
+  const manifest = JSON.parse(readFileSync(root + 'assets/admin/dist/workspace-manifest.json', 'utf8'));
+  const styles = new Set<string>();
+  const seen = new Set<string>();
+  const visit = (key: string) => {
+    if (seen.has(key)) return;
+    seen.add(key);
+    for (const file of manifest[key].css ?? []) if (file.startsWith('assets/')) styles.add(file);
+    (manifest[key].imports ?? []).forEach(visit);
+  };
+  visit('src/entries/admin-workspace.ts');
+  visit('src/lib/SettingsRoot.svelte');
+  return [...styles];
+}
+
+for (const failure of ['never', 'once', 'always'] as const) for (const how of ['404', 'dropped'] as const) {
+  test(`a linked route style that fails ${failure} (${how}) ${{ never: 'is requested once', once: 'is requested again before mounting', always: 'shows Retry, not an unstyled page' }[failure]}`, async ({ app, browser }) => {
+    const styles = settingsChunkStyles();
+    expect(styles.length).toBeGreaterThan(0);
+    const attempts: Record<string, number> = {};
+    await browser.route('**/*', (route: any) => {
+      const url = new URL(route.request.url);
+      if (url.pathname === '/wp-admin/admin.php') {
+        const links = styles.map(file => `<link crossorigin rel="stylesheet" id="kiriof-workspace-chunk-${file.slice(7, -4)}-css" href="/assets/admin/dist/${file}">`).join('');
+        return route.fulfill({ contentType: 'text/html', body: html('kiriminaja-setting').replace('</head>', links + '</head>') });
+      }
+      const chunk = styles.find(file => url.pathname.endsWith(file));
+      if (chunk) {
+        attempts[chunk] = (attempts[chunk] ?? 0) + 1;
+        if (failure === 'always' || (failure === 'once' && attempts[chunk] === 1)) return how === '404' ? route.fulfill({ status: 404, contentType: 'text/html', body: 'Not found' }) : route.abort();
+      }
+      if (/^\/assets\/admin\/dist\/(?:assets\/)?[\w.-]+\.(?:js|css)$/.test(url.pathname)) return route.fulfill({ contentType: url.pathname.endsWith('.css') ? 'text/css' : 'text/javascript', body: readFileSync(root + url.pathname.slice(1), 'utf8') });
+      return route.fulfill({ status: 409, body: 'No live requests permitted' });
+    });
+    await app.open(settingsUrl);
+    if (failure !== 'always') {
+      await expect(browser.locator('[data-kiriof-settings-root].is-mounted')).toBeVisible();
+      expect(await browser.evaluate(() => Array.from(document.querySelectorAll<HTMLLinkElement>('link[id^="kiriof-workspace-chunk-"]')).every(link => link.sheet!.cssRules.length > 0))).toBe(true);
+    } else {
+      await expect(browser.locator('[data-kiriof-settings-page] button')).toHaveText('Retry');
+      expect(await browser.evaluate(() => document.querySelector('.is-mounted') === null)).toBe(true);
+    }
+    expect(attempts).toEqual(Object.fromEntries(styles.map(file => [file, failure === 'never' ? 1 : 2])));
+  });
+}
