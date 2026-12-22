@@ -32,3 +32,28 @@ describe('District sync next to external address dropdowns', () => {
 		expect(sync('<input name="billing_city" value="">')).toBe('Jakarta Pusat');
 	});
 });
+
+describe('District sync next to an external location picker', () => {
+	const composite = 'Depok, Depok, Pancoran Mas';
+
+	function syncLocation(cityClass = '') {
+		const window = new happy.Window();
+		const document = window.document;
+		document.body.innerHTML = `<form><input name="billing_country" value="ID"><p class="${cityClass}"><input name="billing_city" value="${composite}"></p><input name="billing_state" value="JB"><input name="billing_postcode" value="16431"><select name="kiriof_destination_area"><option value="7" selected>Gambir, Gambir, Jakarta Pusat, DKI Jakarta, 10110</option></select></form>`;
+		const form = document.querySelector('form') as unknown as HTMLFormElement;
+		syncDistrictAddress(form, { JK: 'DKI Jakarta' }, 'billing');
+		const value = (name: string) =>
+			(form.querySelector(`[name="billing_${name}"]`) as HTMLInputElement).value;
+		const result = { city: value('city'), state: value('state'), postcode: value('postcode') };
+		window.happyDOM.abort();
+		return result;
+	}
+
+	test('keeps a composite City and its State while Postcode follows District', () => {
+		expect(syncLocation()).toEqual({ city: composite, state: 'JB', postcode: '10110' });
+	});
+
+	test('still refreshes a City field hidden by the checkout layout', () => {
+		expect(syncLocation('fkcf-hidden').city).toBe('Jakarta Pusat');
+	});
+});

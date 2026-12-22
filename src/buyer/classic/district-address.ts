@@ -108,7 +108,14 @@ export function syncDistrictAddress(
       postcode: parts[4],
       state: matches.length === 1 ? matches[0][0] : '',
     };
+    // A visible "City, District, ..." text value belongs to another plugin's location
+    // picker, which also depends on the matching State. Postcode still follows District.
+    const cityField = form.querySelector<HTMLInputElement>(
+      `input[name="${scope}_city"], input#${scope}_city`,
+    );
+    const externalLocation = !hidden.includes('city') && Boolean(cityField?.value.includes(','));
     for (const key of targets) {
+      if (externalLocation && key !== 'postcode') continue;
       let field = form.querySelector<HTMLInputElement | HTMLSelectElement>(
         `[name="${scope}_${key}"], #${scope}_${key}`,
       );
