@@ -2957,6 +2957,10 @@ msgstr "Pesanan COD defisit dibatalkan oleh penjual melalui KiriminAja."
 msgid "Failed to update transaction"
 msgstr "Gagal memperbarui transaksi"
 
+#: inc/Controllers/CodAdjustmentController.php
+msgid "The shipment was cancelled, but the transaction could not be updated."
+msgstr "Pengiriman telah dibatalkan, tetapi transaksi gagal diperbarui."
+
 #: templates/transaction-process/view/index.php
 msgid "Ins"
 msgstr "Asuransi"
