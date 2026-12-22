@@ -330,16 +330,19 @@ class SettingService extends BaseService
                 $cod_settings = array();
             }
 
+            // An active gateway with no restriction already covers every method.
+            $covers_all_methods = 'yes' === ( $cod_settings['enabled'] ?? '' ) && empty( $cod_settings['enable_for_methods'] );
             $cod_settings['enabled'] = $enable_cod;
 
             // Auto-manage enable_for_methods: when COD is enabled, add
-            // kiriminaja-official wildcard so all KiriminAja rates are covered
+            // kiriminaja-official wildcard so all KiriminAja rates are covered,
+            // without narrowing COD that other couriers already have
             if ( ! isset( $cod_settings['enable_for_methods'] ) || ! is_array( $cod_settings['enable_for_methods'] ) ) {
                 $cod_settings['enable_for_methods'] = array();
             }
 
             if ( 'yes' === $enable_cod ) {
-                if ( ! in_array( 'kiriminaja-official', $cod_settings['enable_for_methods'], true ) ) {
+                if ( ! $covers_all_methods && ! in_array( 'kiriminaja-official', $cod_settings['enable_for_methods'], true ) ) {
                     $cod_settings['enable_for_methods'][] = 'kiriminaja-official';
                 }
             } else {

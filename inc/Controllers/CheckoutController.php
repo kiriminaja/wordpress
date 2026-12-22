@@ -132,6 +132,38 @@ class CheckoutController
         return true;
     }
 
+    /** True only when every selected rate belongs to another shipping plugin. */
+    private function kiriof_is_external_shipping_selected(): bool {
+        // phpcs:ignore WordPress.Security.NonceVerification.Missing -- Read-only rate ownership check; WooCommerce verifies checkout requests.
+        $methods = isset( $_POST['shipping_method'] ) ? array_map( 'sanitize_text_field', wp_unslash( is_array( $_POST['shipping_method'] ) ? $_POST['shipping_method'] : array() ) ) : ( WC()->session ? WC()->session->get( 'chosen_shipping_methods', array() ) : array() );
+        if ( ! is_array( $methods ) || empty( $methods ) ) {
+            return false;
+        }
+
+        foreach ( $methods as $method ) {
+            // No selection yet keeps the District requirement so our rates can load.
+            if ( ! is_string( $method ) || '' === $method || 0 === strpos( $method, 'kiriminaja-official' ) || 0 === strpos( $method, 'kiriminaja-instant' ) ) {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    /** True when the order has shipping lines and none of them is an Express line. */
+    private function kiriof_order_uses_external_shipping( $order ): bool {
+        if ( ! $order instanceof \WC_Order ) {
+            return false;
+        }
+        $lines = $order->get_items( 'shipping' );
+        foreach ( $lines as $line ) {
+            if ( ! method_exists( $line, 'get_method_id' ) || 0 === strpos( (string) $line->get_method_id(), 'kiriminaja-official' ) ) {
+                return false;
+            }
+        }
+        return ! empty( $lines );
+    }
+
     private function kiriof_order_needs_shipping( $order ): bool {
         if ( ! $order instanceof \WC_Order ) {
             return false;
@@ -746,7 +778,7 @@ class CheckoutController
                 return;
             }
 
-            if ( $this->kiriof_is_local_pickup_selected() ) {
+            if ( $this->kiriof_is_local_pickup_selected() || $this->kiriof_is_external_shipping_selected() ) {
                 return;
             }
 
@@ -1167,6 +1199,12 @@ class CheckoutController
         if ( $this->kiriof_order_uses_instant( $order ) ) { return; }
         if ( ! $this->kiriof_order_needs_shipping( $order ) ) {
             $this->kiriof_clear_logistics_session();
+            return;
+        }
+
+        if ( $this->kiriof_order_uses_external_shipping( $order ) ) {
+            // A District or courier left in session from an earlier choice must not book a shipment.
+            WC()->session->set( 'kiriof_expedition', null );
             return;
         }
 
@@ -1878,7 +1916,7 @@ class CheckoutController
             return;
         }
 
-        if ( $this->kiriof_is_local_pickup_selected() ) {
+        if ( $this->kiriof_is_local_pickup_selected() || $this->kiriof_is_external_shipping_selected() ) {
             return;
         }
 
@@ -1949,11 +1987,11 @@ class CheckoutController
         $fields = $this->kiriof_configure_classic_address_fields( $fields, $fields_selected );
         /** Add field Subdistrict */
         $fields = self::kiriof_add_field_subdistrict( $fields );
-        $is_local_pickup = $this->kiriof_is_local_pickup_selected();
+        $is_district_optional = $this->kiriof_is_local_pickup_selected() || $this->kiriof_is_external_shipping_selected();
         foreach ( array( 'billing', 'shipping' ) as $group ) {
             $key = 'shipping' === $group ? $this->field_shipping_destination_key : $this->field_destination_key;
             $is_indonesia = 'ID' === $this->kiriof_get_classic_address_country( $group );
-            $fields[ $group ][ $key ]['required'] = $is_indonesia && ! $is_local_pickup;
+            $fields[ $group ][ $key ]['required'] = $is_indonesia && ! $is_district_optional;
             if ( ! $is_indonesia ) {
                 $fields[ $group ][ $key ]['class'][] = 'kiriof-classic-address-hidden';
             }
@@ -2079,9 +2117,11 @@ class CheckoutController
             'phone'    => array( 'form-row-last', 91 ),
         );
         foreach ( array( 'billing', 'shipping' ) as $group ) {
+            // A non-text City comes from another plugin, which also owns the address order.
+            $external_city = 'text' !== ( $fields[ $group ][ $group . '_city' ]['type'] ?? 'text' );
             foreach ( $layout as $name => $placement ) {
                 $key = $group . '_' . $name;
-                if ( ! isset( $fields[ $group ][ $key ] ) ) {
+                if ( ! isset( $fields[ $group ][ $key ] ) || ( $external_city && 'phone' !== $name ) ) {
                     continue;
                 }
                 $classes = isset( $fields[ $group ][ $key ]['class'] ) ? (array) $fields[ $group ][ $key ]['class'] : array();

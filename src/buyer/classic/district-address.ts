@@ -121,8 +121,17 @@ export function syncDistrictAddress(
         form.append(input);
         field = input;
       }
+      let value = values[key];
+      // Another plugin's City or Postcode dropdown keeps its own values.
+      if (key !== 'state' && field?.tagName === 'SELECT') {
+        const option = Array.from((field as HTMLSelectElement).options).find((item) =>
+          [item.value, item.text].some((text) => text && decode(text) === decode(value)),
+        );
+        if (!option) continue;
+        value = option.value;
+      }
       // Unknown province mappings remain invalid; never invent a WooCommerce state code.
-      if (field && field.value !== values[key]) field.value = values[key];
+      if (field && field.value !== value) field.value = value;
     }
   }
 }

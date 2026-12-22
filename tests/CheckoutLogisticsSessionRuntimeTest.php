@@ -156,8 +156,18 @@ final class CheckoutLogisticsSessionRuntimeTest extends TestCase {
 			'non-string selection'  => array( array( false ) ),
 			'empty method'          => array( array( '' ) ),
 			'sanitized empty'       => array( array( '<b></b>' ) ),
-			'sanitized mixed rates' => array( array( ' <b>local_pickup</b>:7 ', ' <b>flat_rate</b>:2 ' ) ),
 		);
+	}
+
+	#[Test]
+	public function pickup_mixed_with_another_courier_does_not_require_district(): void {
+		$result = $this->runFixture( array(
+			'action'  => 'fields',
+			'post'    => array( 'billing_country' => 'ID', 'shipping_method' => array( ' <b>local_pickup</b>:7 ', ' <b>flat_rate</b>:2 ' ) ),
+			'session' => array( 'chosen_shipping_methods' => array( 'local_pickup:7' ) ),
+		) );
+		$this->assertFalse( $result['fields']['billing']['kiriof_destination_area']['required'] );
+		$this->assertFalse( $result['fields']['shipping']['kiriof_shipping_destination_area']['required'] );
 	}
 
 	#[Test]
