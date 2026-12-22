@@ -106,6 +106,15 @@ test('another integration can read and set the pin through body events', async (
   } finally { await h.cleanup(); }
 });
 
+test('a pin received while Google Maps loads is where the map opens', async () => {
+  const h = await fixture(undefined, false, 'google'); try {
+    h.window.document.body.dispatchEvent(new h.window.CustomEvent('kiriof:set-pin', { detail: { coordinates: { latitude: '-6.2500000', longitude: '106.8500000' } } }));
+    await h.settle();
+    h.loadGoogle(); await h.settle();
+    expect(h.maps[0].center).toEqual({ lat: -6.25, lng: 106.85 });
+  } finally { await h.cleanup(); }
+});
+
 test('country and pickup hide and dispose the map without mutating native controls', async()=> {
   const h=await fixture();try {
     const method=h.window.document.querySelector<HTMLInputElement>('.shipping_method')!;method.value='local_pickup:1';h.bridge.changed();await h.settle();

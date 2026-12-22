@@ -86,7 +86,14 @@ final class ClassicPinDraftService {
 			}
 		}
 		if ( function_exists( 'do_action' ) ) {
-			do_action( 'kiriof_checkout_pin_saved', $coordinates, $scope );
+			try {
+				do_action( 'kiriof_checkout_pin_saved', $coordinates, $scope );
+			} catch ( \Throwable $error ) {
+				// The pin is already stored; another integration must not turn that into a failed save.
+				if ( function_exists( 'kiriof_log' ) ) {
+					kiriof_log( 'error', 'A checkout pin listener failed.', array( 'code' => 'pin_listener_failed', 'backtrace' => false ) );
+				}
+			}
 		}
 	}
 

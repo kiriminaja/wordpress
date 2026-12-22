@@ -661,8 +661,10 @@ export function startClassicSelectors(
       document
         .querySelectorAll<HTMLFormElement>('form.checkout, form.woocommerce-checkout')
         .forEach((form) => syncDistrictAddress(form, config.indonesiaStates));
-    document.querySelectorAll<HTMLFormElement>('form.checkout').forEach((form) =>
-      syncDistrictRequirement(
+    document
+      .querySelectorAll<HTMLFormElement>('form.checkout, form.woocommerce-checkout')
+      .forEach((form) =>
+        syncDistrictRequirement(
         form,
         (root as { wc_address_i18n_params?: { i18n_optional_text?: string } })
           .wc_address_i18n_params?.i18n_optional_text,

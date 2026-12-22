@@ -53,7 +53,7 @@
           ...provider, google, document: root.document, window: root as GoogleMapsWindow,
           node: canvas, leaflet: root.L, coverage: config.map?.coverage,
           defaultCenter: config.map?.defaultCenter, permissions: root.navigator?.permissions,
-          initial: state.point, initialView, geolocation: root.navigator?.geolocation,
+          initial: controller.getState().point, initialView, geolocation: root.navigator?.geolocation,
           onMove: next => { if (current()) moving = next; },
           onSelect: next => current() && select(next, controller.getState().address),
           onError: code => { if (current()) mapError = (code === 'permission' ? strings.mapPermission : code === 'location' ? strings.mapLocationFailed : strings.mapUnavailable) || 'Map unavailable'; },

@@ -33,6 +33,12 @@ final class ClassicPinDraftServiceRuntimeTest extends TestCase {
 		$this->assertSame( array( array( 'kiriof_checkout_pin_saved', $save['coordinates'], 'billing' ) ), $result['actions'] );
 	}
 
+	public function test_a_failing_listener_does_not_fail_the_pin_save(): void {
+		$result = $this->runFixture( array( 'listener_throws' => true, 'saves' => array( $this->save() ) ) );
+		$this->assertSame( array(), $result['errors'] );
+		$this->assertSame( $this->save()['coordinates'], $result['session']['kiriof_classic_pin_drafts']['billing'] );
+	}
+
 	public function test_suggested_initial_pin_is_validated_and_never_replaces_a_buyer_choice(): void {
 		$point  = array( 'latitude' => '-7.7', 'longitude' => '110.4' );
 		$result = $this->runFixture( array( 'initial_pin' => array( 'billing' => $point, 'shipping' => array( 'latitude' => '91', 'longitude' => '0' ) ) ) );

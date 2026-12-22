@@ -10,7 +10,10 @@ $calls = array();
 function add_action( $name, $callback, $priority = 10, $args = 1 ) { $GLOBALS['hooks'][ $name ] = $priority; }
 function add_filter( $name, $callback, $priority = 10, $args = 1 ) { add_action( $name, $callback, $priority, $args ); }
 $actions = array();
-function do_action( $name, ...$args ) { $GLOBALS['actions'][] = array_merge( array( $name ), $args ); }
+function do_action( $name, ...$args ) {
+	$GLOBALS['actions'][] = array_merge( array( $name ), $args );
+	if ( ! empty( $GLOBALS['input']['listener_throws'] ) ) { throw new RuntimeException( 'listener failed' ); }
+}
 function apply_filters( $name, $value, ...$args ) {
 	return 'kiriof_checkout_initial_pin' === $name ? ( $GLOBALS['input']['initial_pin'][ $args[0] ] ?? $value ) : $value;
 }

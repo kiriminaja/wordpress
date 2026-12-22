@@ -16,6 +16,9 @@ themselves: the other integration has to listen, send, and hide its own picker.
 `{ latitude, longitude }` or `null` (no pin). Invalid coordinates, a
 non-Indonesian address, or a `scope` other than the active one are ignored.
 
+A received point is applied to the address showing when it arrives, so send only
+points chosen for that address and drop late results for an earlier one.
+
 Listen before the checkout scripts run, or wait for `kiriof:pin-ready`; a
 `kiriof:set-pin` sent earlier is lost.
 
