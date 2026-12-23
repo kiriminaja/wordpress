@@ -65,6 +65,13 @@ Restrict the key to the website's HTTP referrers and to Maps JavaScript API. The
 Google Maps terms: https://cloud.google.com/maps-platform/terms
 Google privacy policy: https://policies.google.com/privacy
 
+== About KiriminAja Announcements ==
+
+The KiriminAja Home page shows announcements from KiriminAja. When a store manager opens that page, your server requests them from https://kiriminaja.com/intl-api/about-ka and caches the response for one hour. The request sends only a page number and page size, plus the standard information of a WordPress HTTP request (such as the server IP address and the site URL in the user agent); no account, order or customer data is included. Announcement images are loaded by the manager's browser from the addresses in the feed (currently https://storage.googleapis.com).
+
+KiriminAja terms: https://kiriminaja.com/syarat-ketentuan
+KiriminAja privacy policy: https://kiriminaja.com/privacy-policy
+
 == Supported Couriers and Services ==
 
 Courier and service availability depends on the merchant account, origin address, destination address, package details, and active KiriminAja services. Commonly available couriers include:

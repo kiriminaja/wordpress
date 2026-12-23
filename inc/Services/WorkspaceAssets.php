@@ -55,6 +55,7 @@ final class WorkspaceAssets {
 			'styles'  => array(),
 		);
 		$routes = array(
+			'kiriminaja-home'                  => 'src/lib/home/HomeApp.svelte',
 			'kiriminaja-transaction'           => 'src/lib/transactions/TransactionsApp.svelte',
 			'kiriminaja-transaction-detail'    => 'src/lib/transaction-detail/TransactionDetail.svelte',
 			'kiriminaja-request-pickup'        => 'src/lib/payments/PaymentsList.svelte',

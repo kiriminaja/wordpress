@@ -68,7 +68,7 @@
     : []}
   moreActions={page.toolbar.menu?.items.length ? headerMenu : undefined}
   moreActionsLabel={page.toolbar.menu?.label}
-  navigationPages={['kiriminaja-transaction', 'kiriminaja-transaction-detail', 'kiriminaja-request-pickup', 'kiriminaja-request-pickup-detail', 'kiriminaja-setting']}
+  navigationPages={['kiriminaja-home', 'kiriminaja-transaction', 'kiriminaja-transaction-detail', 'kiriminaja-request-pickup', 'kiriminaja-request-pickup-detail', 'kiriminaja-setting']}
   onnavigate={onNavigate ? (_page, url) => onNavigate(url) : undefined}
 >
   {#snippet actions()}
