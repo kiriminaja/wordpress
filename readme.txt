@@ -5,7 +5,7 @@ Tags: shipping, woocommerce, kiriminaja, ecommerce, cod
 Requires at least: 7.0
 Tested up to: 7.2
 Requires PHP: 8.3.0
-Stable tag: 3.0.24
+Stable tag: 3.0.25
 License: GPL-2.0-or-later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 WC requires at least: 11.0.0
@@ -147,6 +147,19 @@ Create a WordPress page and add the KiriminAja tracking shortcode available from
 7. Technical page for cache and support tools.
 
 == Changelog ==
+= 3.0.25 =
+- feat(admin): redesign the plugin admin UI, onboarding and warehouses (#340)
+- fix(checkout): coexist with external shipping plugins and share the delivery pin (#342)
+- fix: harden cancellation sync, migrations and CI for PHP 8.3 and WP 7.0 (#344)
+- refactor: adopt PHP 8.3 enums, typed constants and readonly dependencies (#345)
+- fix: store the canceled status and call the carrier once for deficit COD orders (#346)
+- perf(admin): load the admin pages faster (#347)
+- fix(admin): recover from failed page styles and defer Leaflet in onboarding (#348)
+- feat(admin): add the Home page with statistics and KA Credit (#349)
+- fix(instant): show GrabExpress at checkout and default Transactions to Instant (#350)
+
+Full Changelog: https://github.com/kiriminaja/wordpress/compare/v3.0.24...v3.0.25
+
 = 3.0.24 =
 - chore: require WordPress 7.0 or newer (#336)
 - chore: require PHP 8.3 or newer (#337)
