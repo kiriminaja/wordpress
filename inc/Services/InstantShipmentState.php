@@ -12,6 +12,8 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
+require_once __DIR__ . '/InstantCourierCode.php';
+
 final class InstantShipmentState {
 	private readonly TransactionRepository $repo;
 
@@ -257,7 +259,7 @@ final class InstantShipmentState {
 		}
 		foreach ( array( 'service', 'service_type', 'service_name' ) as $field ) {
 			$expected = (string) ( 'service' !== $field ? ( $row->service_name ?? $row->service_type ?? '' ) : ( $row->service ?? '' ) );
-			if ( array_key_exists( $field, $package ) && ( 'service' === $field ? $package[ $field ] !== $expected : ! self::sameServiceType( $package[ $field ], $expected ) ) ) {
+			if ( array_key_exists( $field, $package ) && ( 'service' === $field ? ! InstantCourierCode::same( $package[ $field ], $expected ) : ! self::sameServiceType( $package[ $field ], $expected ) ) ) {
 				$this->invalid( 5 );
 			}
 		}

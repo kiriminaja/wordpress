@@ -89,7 +89,7 @@ PHP;
 	}
 
 	public function test_cancellation_verifies_one_package_without_rewriting_remote_105(): void {
-		foreach ( array( 'gosend', 'grab_express' ) as $service ) {
+		foreach ( array( 'gosend', 'grab_express', 'grab' ) as $service ) {
 			$fixture = $this->run_fixture( '$cancel["code"] = "0"; $cancel["result"]["packages"][0]["service"] = ' . var_export( $service, true ) . '; $GLOBALS["transport"] = array( true, json_decode( json_encode( $cancel ) ) ); $response = $repository->cancel( "order-1" ); $result = array( "object" => is_object( $response["data"] ), "response" => $response, "expected" => $cancel );' );
 			$this->assertSame(
 				array(

@@ -7,6 +7,8 @@ if ( ! defined( 'ABSPATH' ) ) {
     exit;
 }
 
+require_once __DIR__ . '/InstantCourierCode.php';
+
 /** Validates the whole Instant callback before handing any delivery to the state writer. */
 final class InstantWebhookService {
     private $state;
@@ -91,7 +93,7 @@ final class InstantWebhookService {
                 }
                 foreach ( array( 'service', 'service_type' ) as $field ) {
                     $expected = (string) ( 'service_type' === $field ? ( $row['service_name'] ?? $row['service_type'] ?? '' ) : ( $row['service'] ?? '' ) );
-                    if ( array_key_exists( $field, $source ) && ( 'service_type' === $field ? ! InstantShipmentState::sameServiceType( $source[ $field ], $expected ) : ! is_string( $source[ $field ] ) || trim( $source[ $field ] ) !== trim( $expected ) ) ) {
+                    if ( array_key_exists( $field, $source ) && ( 'service_type' === $field ? ! InstantShipmentState::sameServiceType( $source[ $field ], $expected ) : ! is_string( $source[ $field ] ) || ! InstantCourierCode::same( trim( $source[ $field ] ), trim( $expected ) ) ) ) {
                         return $this->invalid( 'Instant courier metadata does not match local order' );
                     }
                 }

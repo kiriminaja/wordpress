@@ -10,6 +10,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 require_once __DIR__ . '/InstantPhoneNumber.php';
+require_once __DIR__ . '/InstantCourierCode.php';
 
 /** Live buyer quotes only. Never books, writes transactions or shares Express caches. */
 class InstantCheckoutQuoteService {
@@ -322,32 +323,44 @@ class InstantCheckoutQuoteService {
 		$seen = array();
 		$duplicates = array();
 		$invalid = false;
+		$dropped = array();
+		$returned = array();
 		foreach ( $rows as $row ) {
 			$row = (array) $row;
-			$courier = $row['name'] ?? null;
-			if ( ! is_string( $courier ) || ! isset( $policy[ $courier ] ) || ( isset( $row['vehicle'] ) && 'motor' !== $row['vehicle'] ) || ( isset( $row['type'] ) && 'instant' !== $row['type'] ) ) {
+			$returned[] = $row['name'] ?? null;
+			$courier = InstantCourierCode::normalize( $row['name'] ?? null );
+			if ( ! is_string( $courier ) || ! isset( $policy[ $courier ] ) ) {
 				continue;
 			}
+			if ( ( isset( $row['vehicle'] ) && 'motor' !== $row['vehicle'] ) || ( isset( $row['type'] ) && 'instant' !== $row['type'] ) ) {
+				$dropped[ $courier ] = 'unsupported_vehicle_or_type';
+				continue;
+			}
+			$dropped[ $courier ] = 'no_costs';
 			$costs = $row['costs'] ?? null;
 			if ( ! is_array( $costs ) || ! array_is_list( $costs ) ) {
 				$invalid = true;
+				$dropped[ $courier ] = 'invalid_costs';
 				continue;
 			}
 			foreach ( $costs as $cost ) {
 				$cost = (array) $cost;
 				$service = $cost['service_type'] ?? null;
 				if ( ! is_string( $service ) || ! preg_match( '/\A[A-Za-z0-9][A-Za-z0-9_-]{0,79}\z/', $service ) || ! $this->settings->isCourierServiceEnabled( $courier, $service ) ) {
+					$dropped[ $courier ] = 'service_not_enabled';
 					continue;
 				}
 				$key = $courier . ':' . strtolower( $service );
 				if ( isset( $seen[ $key ] ) ) {
 					$invalid = true;
-				$duplicates[ $key ] = true;
+					$dropped[ $courier ] = 'duplicate_service';
+					$duplicates[ $key ] = true;
 					unset( $rates[ $key ] );
 					continue;
 				}
 				$seen[ $key ] = true;
 				if ( isset( $cost['vehicle'] ) && 'motor' !== $cost['vehicle'] ) {
+					$dropped[ $courier ] = 'unsupported_vehicle_or_type';
 					continue;
 				}
 				$price = (array) ( $cost['price'] ?? array() );
@@ -357,6 +370,7 @@ class InstantCheckoutQuoteService {
 					'estimation' => $cost['estimation'] ?? null, 'vehicle' => 'motor' );
 				if ( ! self::validRateAmounts( $rate ) ) {
 					$invalid = true;
+					$dropped[ $courier ] = 'invalid_amount_or_estimation';
 					continue;
 				}
 				// Preserve the upstream hour estimate; never reinterpret it as days.
@@ -367,6 +381,9 @@ class InstantCheckoutQuoteService {
 		$rates = array_values( array_diff_key( $rates, $duplicates ) );
 		if ( $invalid && empty( $rates ) ) {
 			$this->trace( 'pricing_unavailable' );
+		}
+		if ( ! empty( $rates ) ) {
+			$this->traceMissing( array_diff_key( $policy, array_flip( array_column( $rates, 'courier' ) ) ), $dropped, $returned );
 		}
 		return $rates;
 	}
@@ -502,6 +519,24 @@ class InstantCheckoutQuoteService {
 		}
 		try {
 			kiriof_log( 'warning', 'Instant checkout pricing failed.', array( 'code' => $code, 'backtrace' => false ), 'kiriminaja_instant' );
+		} catch ( \Throwable $error ) {
+			// Observability must not interrupt checkout.
+		}
+	}
+
+	/** Explain why an enabled courier is absent while another one is offered. */
+	private function traceMissing( array $missing, array $dropped, array $returned ): void {
+		if ( empty( $missing ) || ! function_exists( 'kiriof_log' ) ) {
+			return;
+		}
+		$reasons = array();
+		foreach ( array_keys( $missing ) as $courier ) {
+			$reasons[ $courier ] = $dropped[ $courier ] ?? 'not_returned';
+		}
+		// Upstream names are logged only when they look like bounded courier codes.
+		$names = array_filter( $returned, static fn( $name ) => is_string( $name ) && 1 === preg_match( '/\A[A-Za-z0-9_-]{1,40}\z/', $name ) );
+		try {
+			kiriof_log( 'info', 'Instant checkout courier not offered.', array( 'code' => 'pricing_courier_missing', 'couriers' => $reasons, 'returned' => array_slice( array_values( array_unique( $names ) ), 0, 10 ), 'backtrace' => false ), 'kiriminaja_instant' );
 		} catch ( \Throwable $error ) {
 			// Observability must not interrupt checkout.
 		}

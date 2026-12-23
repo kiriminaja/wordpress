@@ -38,6 +38,13 @@ namespace KiriminAjaOfficial\Repositories {
             if ('wrong_courier' === $this->scenario) { $row['name'] = 'borzo'; }
             if ('grab' === $this->scenario) { $row['name'] = 'grab_express'; $row['costs'][0]['service_type'] = 'GRAB-BIKE'; }
             $response = ['status' => true, 'data' => (object) ['result' => [(object) $row]]];
+            if (str_starts_with($this->scenario, 'partial_')) {
+                $grab = $cost; $grab['service_type'] = 'GRAB-BIKE'; $name = 'grab';
+                if ('partial_disabled' === $this->scenario) { $grab['service_type'] = 'OTHER'; }
+                if ('partial_estimation' === $this->scenario) { $grab['estimation'] = null; }
+                if ('partial_unknown' === $this->scenario) { $name = '<b>secret</b>'; }
+                $response['data'] = (object) ['result' => [$row, ['name' => $name, 'costs' => [$grab]]]];
+            }
             if ('results_envelope' === $this->scenario) { $response['data'] = (object) ['results' => (object) ['result' => [$row]]]; }
             if ('api_failure' === $this->scenario) { $response = ['status' => false, 'data' => 'secret']; }
             if ('status_string' === $this->scenario) { $response['status'] = 'true'; }

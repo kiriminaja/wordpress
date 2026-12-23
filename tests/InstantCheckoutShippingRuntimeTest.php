@@ -25,7 +25,8 @@ final class InstantCheckoutShippingRuntimeTest extends TestCase {
 			$this->assertSame( array( 'latitude' => '-6.3', 'longitude' => '106.9' ), $partial['drafts'][ $scope ] );
 			$this->assertSame( 1, $partial['calls'] );
 			$this->assertSame( 2, $result['rounds'][2]['calls'] );
-			$this->assertSame( array(), $result['logs'] );
+			// The fixture API quotes GoSend only, so the enabled GrabExpress is reported as missing.
+			$this->assertSame( array( 'pricing_courier_missing' ), array_values( array_unique( array_column( array_column( $result['logs'], 'context' ), 'code' ) ) ) );
 		}
 	}
 
@@ -56,7 +57,8 @@ final class InstantCheckoutShippingRuntimeTest extends TestCase {
 		}
 		$this->assertNotSame( $result['rounds'][0]['rates'][0]['meta_data']['kiriof_instant_quote_token'], $result['rounds'][1]['rates'][0]['meta_data']['kiriof_instant_quote_token'] );
 		$this->assertCount( 2, $result['payloads'] );
-		$this->assertSame( array(), $result['logs'] );
+		// The fixture API quotes GoSend only, so the enabled GrabExpress is reported as missing.
+		$this->assertSame( array( 'pricing_courier_missing' ), array_values( array_unique( array_column( array_column( $result['logs'], 'context' ), 'code' ) ) ) );
 	}
 
 	private function run_fixture(): array {

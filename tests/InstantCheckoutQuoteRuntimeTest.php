@@ -266,7 +266,7 @@ final class InstantCheckoutQuoteRuntimeTest extends TestCase {
 
     #[Test]
     public function only_genuine_pricing_failures_log_fixed_redacted_warnings(): void {
-        foreach (['', 'no_pin', 'cod', 'disabled', 'outside_radius', 'wrong_service', 'wrong_courier', 'car', 'logger_throw'] as $scenario) {
+        foreach (['no_pin', 'cod', 'disabled', 'outside_radius', 'wrong_service', 'wrong_courier', 'car', 'logger_throw'] as $scenario) {
             $r = $this->runFixture(['scenario' => $scenario]);
             $this->assertSame([], $r['logs'], $scenario);
         }
@@ -303,6 +303,27 @@ final class InstantCheckoutQuoteRuntimeTest extends TestCase {
             }
         }
         $this->assertTrue($this->runFixture(['scenario' => 'logger_throw'])['quote']['eligible']);
+    }
+
+    #[Test]
+    public function grab_response_alias_is_offered_under_the_canonical_courier(): void {
+        $r = $this->runFixture(['scenario' => 'partial_alias']);
+        $this->assertSame(['gosend', 'grab_express'], array_column($r['quote']['rates'], 'courier'));
+        $this->assertSame('GrabExpress Instant', $r['quote']['rates'][1]['label']);
+        $this->assertSame([], $r['logs']);
+    }
+
+    #[Test]
+    public function an_enabled_courier_missing_from_partial_rates_is_logged_with_a_fixed_reason(): void {
+        foreach (['' => ['not_returned', ['gosend']], 'partial_unknown' => ['not_returned', ['gosend']], 'partial_disabled' => ['service_not_enabled', ['gosend', 'grab']], 'partial_estimation' => ['invalid_amount_or_estimation', ['gosend', 'grab']]] as $scenario => [$reason, $returned]) {
+            $r = $this->runFixture(['scenario' => $scenario]);
+            $this->assertTrue($r['quote']['eligible'], $scenario);
+            $this->assertNotEmpty($r['logs'], $scenario);
+            foreach ($r['logs'] as $log) {
+                $this->assertSame('info', $log['level'], $scenario);
+                $this->assertSame(['code' => 'pricing_courier_missing', 'couriers' => ['grab_express' => $reason], 'returned' => $returned, 'backtrace' => false], $log['context'], $scenario);
+            }
+        }
     }
 
     #[Test]
