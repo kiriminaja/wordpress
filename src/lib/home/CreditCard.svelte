@@ -39,32 +39,32 @@
 
 {#if bootstrap.credit}
   <Section accessibilityLabel={bootstrap.i18n.credit} padding="none">
-    <div class="flex flex-1 flex-col justify-between gap-4 bg-linear-to-br from-card to-muted p-4">
-      <div class="flex items-center justify-between gap-2">
+    <div class="flex flex-wrap items-center justify-between gap-4 bg-linear-to-br from-card to-muted p-4">
+      <div class="flex flex-col gap-2">
         <div class="flex items-center gap-2">
           <Wallet class="size-4 shrink-0" aria-hidden="true" />
           <span>{bootstrap.i18n.credit}</span>
         </div>
-        <Button variant="tertiary" icon={History} href={bootstrap.credit.historyUrl} target="_blank">
-          {bootstrap.i18n.history}
-        </Button>
+        <div class="flex min-h-8 flex-wrap items-center gap-3">
+          <KACreditIcon />
+          {#if loading}
+            <Spinner accessibilityLabel={bootstrap.i18n.loading} />
+          {:else if balance === null}
+            <span class="text-muted-foreground">{bootstrap.i18n.creditUnavailable}</span>
+            <Button variant="tertiary" onclick={() => void load()}>{bootstrap.i18n.retry}</Button>
+          {:else}
+            <strong class="text-2xl leading-none">
+              {kiriof_money_format(balance, window.kiriofMoneyFormat, false)}
+            </strong>
+          {/if}
+        </div>
       </div>
-      <div class="flex min-h-10 flex-wrap items-center gap-3">
-        <KACreditIcon />
-        {#if loading}
-          <Spinner accessibilityLabel={bootstrap.i18n.loading} />
-        {:else if balance === null}
-          <span class="text-muted-foreground">{bootstrap.i18n.creditUnavailable}</span>
-          <Button variant="tertiary" onclick={() => void load()}>{bootstrap.i18n.retry}</Button>
-        {:else}
-          <strong class="text-3xl leading-none">
-            {kiriof_money_format(balance, window.kiriofMoneyFormat, false)}
-          </strong>
-        {/if}
-      </div>
-      <div>
+      <div class="flex gap-2">
         <Button variant="primary" icon={Plus} href={bootstrap.credit.topUpUrl} target="_blank">
           {bootstrap.i18n.topUp}
+        </Button>
+        <Button variant="secondary" icon={History} href={bootstrap.credit.historyUrl} target="_blank">
+          {bootstrap.i18n.history}
         </Button>
       </div>
     </div>

@@ -1,7 +1,6 @@
 <script lang="ts">
   import { onMount, untrack } from 'svelte';
   import { Badge, Page } from '@yan-ad/woopify';
-  import AboutCard from './AboutCard.svelte';
   import CourierLogo from '$lib/ui/CourierLogo.svelte';
   import CreditCard from './CreditCard.svelte';
   import LogisticOverview from './LogisticOverview.svelte';
@@ -63,12 +62,7 @@
 
 <Page heading={bootstrap.toolbar.title} inlineSize="large">
   <div class="flex flex-col gap-3">
-    <div class="grid grid-cols-1 items-stretch gap-3 {bootstrap.credit ? 'lg:grid-cols-2' : ''}">
-      {#if bootstrap.credit}
-        <div class="flex min-w-0 flex-col *:flex *:flex-col [&>section>div]:flex! [&>section>div]:flex-1 [&>section>div]:flex-col"><CreditCard {bootstrap} /></div>
-      {/if}
-      <div class="flex min-w-0 flex-col *:flex *:flex-col [&>section>div]:flex! [&>section>div]:flex-1 [&>section>div]:flex-col"><AboutCard {bootstrap} /></div>
-    </div>
+    <CreditCard {bootstrap} />
     <LogisticOverview {bootstrap} />
     <div class="grid grid-cols-1 items-start gap-3 lg:grid-cols-2">
       <RankTable

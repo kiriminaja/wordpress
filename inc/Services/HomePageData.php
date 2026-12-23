@@ -70,15 +70,6 @@ final class HomePageData {
 	/** @return array<string, string> */
 	private function translations(): array {
 		return array(
-			'about'              => __( 'About KiriminAja', 'kiriminaja-official' ),
-			'seeMore'            => __( 'See More', 'kiriminaja-official' ),
-			'seeReference'       => __( 'See Reference', 'kiriminaja-official' ),
-			'loadMore'           => __( 'Load more', 'kiriminaja-official' ),
-			'noContent'          => __( 'No content available', 'kiriminaja-official' ),
-			'contentError'       => __( 'Unable to load content.', 'kiriminaja-official' ),
-			'categoryInfo'       => __( 'Info', 'kiriminaja-official' ),
-			'categoryShipment'   => __( 'Shipment', 'kiriminaja-official' ),
-			'categoryFeature'    => __( 'New Feature', 'kiriminaja-official' ),
 			'credit'             => __( 'KA Credit', 'kiriminaja-official' ),
 			'topUp'              => __( 'Top Up Credit', 'kiriminaja-official' ),
 			'history'            => __( 'History', 'kiriminaja-official' ),

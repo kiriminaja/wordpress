@@ -48,14 +48,9 @@ async function serve(browser: any, ajax: (body: URLSearchParams) => unknown) {
 }
 
 const balance = { success: true, data: { status: 200, data: { balance: 2084429 } } };
-// As large as real feed artwork, which must not stretch the card row.
-const artwork = 'data:image/svg+xml,%3Csvg xmlns="http://www.w3.org/2000/svg" width="1440" height="810"/%3E';
-const announcement = (id: number, title: string) => ({ id, title, description: `<p>Body of ${title}</p>`, image: artwork, link: 'https://fixture.test/reference', category: '1', date: '15 Dec 2026, 23:47' });
-const about = (page = 1) => ({ success: true, data: { items: [announcement(page, page === 1 ? 'Latest announcement' : 'Older announcement')], page, totalPages: 2 } });
-const respond = (body: URLSearchParams) => body.get('action') === 'kiriof_home_about' ? about(Number(body.get('page'))) : balance;
 
 test('Home shows credit, logistics, sold items and courier pages', async ({ app, browser }) => {
-  const requests = await serve(browser, respond);
+  const requests = await serve(browser, () => balance);
   await app.open(homeUrl);
   const page = browser.locator('[data-kiriof-home-root].is-mounted');
   await expect(page).toBeVisible();
@@ -67,11 +62,8 @@ test('Home shows credit, logistics, sold items and courier pages', async ({ app,
   expect(await browser.evaluate(() => document.body.innerText.includes('Courier 7'))).toBe(false);
   await browser.locator('[data-kiriof-home-root] button:has-text("Next")').click();
   await expect(page).toContainText('Courier 7');
-  // Page statistics come with the document; only the remote balance and feed are requested.
-  expect([...requests].sort((a, b) => a.action.localeCompare(b.action))).toEqual([
-    { action: 'kiriof_get_credit_balance', nonce: 'fixture' },
-    { action: 'kiriof_home_about', nonce: 'fixture', page: '1' },
-  ]);
+  // Page statistics come with the document; only the remote balance is requested.
+  expect(requests).toEqual([{ action: 'kiriof_get_credit_balance', nonce: 'fixture' }]);
 });
 
 test('Home never shows an unverified balance as zero', async ({ app, browser }) => {
@@ -84,7 +76,7 @@ test('Home never shows an unverified balance as zero', async ({ app, browser }) 
 test('a period filter refetches only its widget and reports a failed refetch', async ({ app, browser }) => {
   let fail = false;
   const requests = await serve(browser, body => {
-    if (body.get('action') !== 'kiriof_home_stats') return respond(body);
+    if (body.get('action') !== 'kiriof_home_stats') return balance;
     return fail ? { success: false } : { success: true, data: [{ id: 2, name: 'Filtered product', sku: 'f-1', image: pixel, sold: 9 }] };
   });
   await app.open(homeUrl);
@@ -116,43 +108,10 @@ test('a period filter refetches only its widget and reports a failed refetch', a
   expect(await browser.evaluate(() => document.body.innerText.includes('Filtered product'))).toBe(false);
 });
 
-test('About sits beside KA Credit and opens the announcements', async ({ app, browser }) => {
-  await serve(browser, respond);
-  await app.open(homeUrl);
-  const page = browser.locator('[data-kiriof-home-root].is-mounted');
-  await expect(page).toContainText('Latest announcement');
-  expect(await browser.evaluate(() => {
-    const [credit, aboutCard] = ['KA Credit', 'About KiriminAja'].map(label => // The last child of a Section is the visible card.
-    document.querySelector(`[aria-label="${label}"]`)!.lastElementChild!.getBoundingClientRect());
-    // Neither card may clip its own actions.
-    const filled = ['KA Credit', 'About KiriminAja'].every(label => {
-      const body = document.querySelector(`[aria-label="${label}"]`)!.lastElementChild!;
-      return Math.abs(body.firstElementChild!.getBoundingClientRect().bottom - body.getBoundingClientRect().bottom) < 1;
-    });
-    const fits = filled && [...document.querySelectorAll('[aria-label="KA Credit"] a, [aria-label="KA Credit"] button')].every(action => action.getBoundingClientRect().bottom <= credit.bottom);
-    return fits && credit.top === aboutCard.top && credit.right < aboutCard.left && credit.height === aboutCard.height;
-  })).toBe(true);
-  await browser.locator('[data-kiriof-home-root] button:has-text("See More")').click();
-  const dialog = browser.locator('dialog[open]');
-  await expect(dialog).toContainText('Body of Latest announcement');
-  await browser.locator('dialog[open] button:has-text("Load more")').click();
-  await expect(dialog).toContainText('Body of Older announcement');
-  expect(await browser.evaluate(() => document.querySelector('dialog[open]')!.textContent!.includes('Load more'))).toBe(false);
-});
-
-test('a failed feed leaves the rest of Home usable', async ({ app, browser }) => {
-  await serve(browser, body => body.get('action') === 'kiriof_home_about' ? { success: false } : balance);
-  await app.open(homeUrl);
-  const page = browser.locator('[data-kiriof-home-root].is-mounted');
-  await expect(page).toContainText('Unable to load content.');
-  await expect(page).toContainText('2.084.429');
-  await expect(page).toContainText('204');
-});
-
 test('the overview filter applies its date type with the range', async ({ app, browser }) => {
   const requests = await serve(browser, body => body.get('action') === 'kiriof_home_stats'
     ? { success: true, data: { total: 3, onDelivery: 1, delivered: 1, returned: 0, problem: 0 } }
-    : respond(body));
+    : balance);
   await app.open(homeUrl);
   await expect(browser.locator('[data-kiriof-home-root].is-mounted')).toBeVisible();
   const trigger = 'button[aria-label="Logistic Overview: Filter by date"]';

@@ -34,23 +34,6 @@ export type HomeWidget = keyof HomeStats;
 
 export type HomePeriod = { date_from: string; date_to: string; date_type: string };
 
-export type HomeAnnouncement = {
-  id: number;
-  title: string;
-  /** Sanitized HTML. */
-  description: string;
-  image: string;
-  link: string;
-  category: string;
-  date: string;
-};
-
-export type HomeAnnouncementPage = {
-  items: HomeAnnouncement[];
-  page: number;
-  totalPages: number;
-};
-
 export type HomeBootstrap = {
   toolbar: ToolbarConfig;
   credit: { topUpUrl: string; historyUrl: string } | null;
