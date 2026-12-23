@@ -314,6 +314,15 @@ final class InstantCheckoutQuoteRuntimeTest extends TestCase {
     }
 
     #[Test]
+    public function canonical_grab_price_wins_when_both_names_are_returned(): void {
+        foreach (['partial_both_names' => 21000, 'partial_empty_canonical' => 19000] as $scenario => $cost) {
+            $r = $this->runFixture(['scenario' => $scenario]);
+            $this->assertSame(['gosend' => 19000, 'grab_express' => $cost], array_column($r['quote']['rates'], 'cost', 'courier'), $scenario);
+            $this->assertSame([], $r['logs'], $scenario);
+        }
+    }
+
+    #[Test]
     public function an_enabled_courier_missing_from_partial_rates_is_logged_with_a_fixed_reason(): void {
         foreach (['' => ['not_returned', ['gosend']], 'partial_unknown' => ['not_returned', ['gosend']], 'partial_disabled' => ['service_not_enabled', ['gosend', 'grab']], 'partial_estimation' => ['invalid_amount_or_estimation', ['gosend', 'grab']]] as $scenario => [$reason, $returned]) {
             $r = $this->runFixture(['scenario' => $scenario]);

@@ -681,7 +681,7 @@ class InstantDispatchService {
 			throw new RuntimeException();
 		}
 		$matches = array();
-		foreach ( $this->result( $response ) as $courier ) {
+		foreach ( InstantCourierCode::preferCanonical( $this->result( $response ) ) as $courier ) {
 			$courier = (array) $courier;
 			if ( ! InstantCourierCode::same( $courier['name'] ?? null, $package['service'] ) ) {
 				continue;

@@ -16,4 +16,15 @@ final class InstantCourierCode {
 	public static function same( $remote, $expected ): bool {
 		return is_string( $remote ) && self::normalize( $remote ) === $expected;
 	}
+
+	/** Drop alias price rows when the canonical courier is priced too, so they never count as duplicates. */
+	public static function preferCanonical( array $rows ): array {
+		foreach ( $rows as $row ) {
+			$row = (array) $row;
+			if ( 'grab_express' === ( $row['name'] ?? null ) && ! empty( $row['costs'] ) ) {
+				return array_values( array_filter( $rows, static fn( $other ) => 'grab' !== ( ( (array) $other )['name'] ?? null ) ) );
+			}
+		}
+		return $rows;
+	}
 }

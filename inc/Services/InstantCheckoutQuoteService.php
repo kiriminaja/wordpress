@@ -324,10 +324,9 @@ class InstantCheckoutQuoteService {
 		$duplicates = array();
 		$invalid = false;
 		$dropped = array();
-		$returned = array();
-		foreach ( $rows as $row ) {
+		$returned = array_map( static fn( $row ) => ( (array) $row )['name'] ?? null, $rows );
+		foreach ( InstantCourierCode::preferCanonical( $rows ) as $row ) {
 			$row = (array) $row;
-			$returned[] = $row['name'] ?? null;
 			$courier = InstantCourierCode::normalize( $row['name'] ?? null );
 			if ( ! is_string( $courier ) || ! isset( $policy[ $courier ] ) ) {
 				continue;
