@@ -20,6 +20,8 @@ const bootstrap: HomeBootstrap = {
       code: index ? `courier-${index}` : 'spx', name: index ? `Courier ${index}` : 'SPX', shipped: 5, delivered: 3, returned: index === 1 ? 1 : 0,
     })),
   },
+  // Far ahead of any test machine, so the browser day cannot pass for the store day.
+  timeZone: '+14:00',
   ajax: { url: '/wp-admin/admin-ajax.php', nonce: 'fixture' },
   // Production strings; no WordPress is started.
   i18n: JSON.parse(execFileSync('php', [root + 'tests/fixtures/home-bootstrap-runtime.php'], { encoding: 'utf8' })),
@@ -46,6 +48,9 @@ async function serve(browser: any, ajax: (body: URLSearchParams) => unknown) {
   });
   return requests;
 }
+
+/** Calendar day of the fixture store, `offset` days from now. */
+const storeDay = (offset: number) => new Date(Date.now() + 14 * 3_600_000 + offset * 86_400_000).toISOString().slice(0, 10);
 
 const balance = { success: true, data: { status: 200, data: { balance: 2084429 } } };
 
@@ -89,16 +94,28 @@ test('a period filter refetches only its widget and reports a failed refetch', a
   await browser.locator('button:visible:has-text("Yesterday")').click();
   expect(requests.filter(request => request.action === 'kiriof_home_stats')).toEqual([]);
   await browser.locator('button:visible:has-text("Apply")').click();
-  const yesterday = await browser.evaluate(() => {
-    const date = new Date(Date.now() - 86_400_000);
-    return [date.getFullYear(), date.getMonth() + 1, date.getDate()].map(part => String(part).padStart(2, '0')).join('-');
-  });
+  const yesterday = storeDay(-1);
   await expect(browser.locator(trigger)).toContainText('Yesterday');
   await expect(page).toContainText('Filtered product');
   await expect(page).toContainText('204');
   expect(requests.filter(request => request.action === 'kiriof_home_stats')).toEqual([
     { action: 'kiriof_home_stats', nonce: 'fixture', widget: 'products', date_from: yesterday, date_to: yesterday, date_type: 'created_at' },
   ]);
+
+  // The tab stays open past midnight: the next opening must offer the new day.
+  await browser.evaluate(() => {
+    const Real = Date;
+    window.Date = class extends Real {
+      constructor(...args: any[]) {
+        super(...((args.length ? args : [Real.now() + 86_400_000]) as [number]));
+      }
+    } as DateConstructor;
+  });
+  await browser.locator(trigger).click();
+  await browser.locator('button:visible:has-text("Today")').click();
+  await browser.locator('button:visible:has-text("Apply")').click();
+  await expect(browser.locator(trigger)).toContainText('Today');
+  expect(requests.filter(request => request.action === 'kiriof_home_stats').at(-1)).toMatchObject({ date_from: storeDay(1), date_to: storeDay(1) });
 
   fail = true;
   await browser.locator(trigger).click();

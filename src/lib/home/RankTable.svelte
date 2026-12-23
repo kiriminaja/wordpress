@@ -13,6 +13,7 @@
     loading,
     period,
     i18n,
+    timeZone,
     pageSize = 0,
     onChange,
     onRetry,
@@ -26,6 +27,7 @@
     loading: boolean;
     period: HomePeriod;
     i18n: Record<string, string>;
+    timeZone: string;
     pageSize?: number;
     onChange: (period: HomePeriod) => void;
     onRetry: () => void;
@@ -47,6 +49,7 @@
       {period}
       disabled={loading}
       {i18n}
+      {timeZone}
       onChange={(next) => {
         page = 1;
         onChange(next);

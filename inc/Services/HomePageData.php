@@ -31,6 +31,7 @@ final class HomePageData {
 				'products' => $this->stats->sold_items( null ),
 				'couriers' => $this->stats->couriers( null ),
 			),
+			'timeZone' => wp_timezone_string(),
 			'ajax'    => array(
 				'url'   => admin_url( 'admin-ajax.php' ),
 				'nonce' => wp_create_nonce( KIRIOF_NONCE ),
@@ -64,7 +65,7 @@ final class HomePageData {
 		if ( $update ) {
 			$toolbar['update'] = $update;
 		}
-		return WorkspaceToolbarService::attach_onboarding( RevampAnnouncementService::attach_announcement( $toolbar ) );
+		return RevampAnnouncementService::attach_announcement( $toolbar );
 	}
 
 	/** @return array<string, string> */

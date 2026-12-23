@@ -36,6 +36,7 @@
     disabled={widget.loading}
     types={dateTypes}
     {i18n}
+    timeZone={bootstrap.timeZone}
     onChange={(period) => void widget.load(period)}
   />
 </div>

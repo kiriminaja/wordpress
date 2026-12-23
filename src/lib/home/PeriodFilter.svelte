@@ -1,7 +1,8 @@
 <script lang="ts">
+  import { untrack } from 'svelte';
   import { Calendar } from '@lucide/svelte';
   import { Button, DatePicker, Popover, Select } from '@yan-ad/woopify';
-  import { isoDay, periodPresets, type PeriodPreset } from './period-presets';
+  import { periodPresets, storeToday, type PeriodPreset } from './period-presets';
   import type { HomePeriod } from './types';
 
   let {
@@ -9,6 +10,7 @@
     period,
     disabled,
     i18n,
+    timeZone,
     types = [],
     onChange,
   }: {
@@ -17,6 +19,7 @@
     period: HomePeriod;
     disabled: boolean;
     i18n: Record<string, string>;
+    timeZone: string;
     /** Date columns to choose from, when the widget offers more than one. */
     types?: { value: string; label: string }[];
     onChange: (period: HomePeriod) => void;
@@ -25,22 +28,24 @@
   const id = $props.id();
   const triggerId = `${id}-trigger`;
   const popoverId = `${id}-popover`;
-  const today = isoDay(new Date());
+  // Read again at each opening, so a tab left open past midnight moves on.
+  let today = $state(untrack(() => storeToday(timeZone)));
   let open = $state(false);
   /** Unapplied choice: one day, or `start--end`, as the picker reports it. */
   let value = $state('');
-  let view = $state(today.slice(0, 7));
+  let view = $state(untrack(() => today.slice(0, 7)));
   let dateType = $state('');
 
   // Every opening starts from the applied period, dropping an abandoned choice.
   $effect.pre(() => {
     if (!open) return;
+    today = storeToday(timeZone);
     value = period.date_from ? `${period.date_from}--${period.date_to}` : '';
-    view = (period.date_from || today).slice(0, 7);
+    view = (period.date_from || storeToday(timeZone)).slice(0, 7);
     dateType = period.date_type;
   });
 
-  const presets = $derived(periodPresets(i18n));
+  const presets = $derived(periodPresets(i18n, today));
   const shortDay = (day: string) =>
     new Date(`${day}T12:00:00`).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
   const triggerLabel = $derived.by(() => {

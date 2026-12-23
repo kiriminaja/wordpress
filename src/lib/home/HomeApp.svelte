@@ -74,6 +74,7 @@
         loading={products.loading}
         period={products.period}
         {i18n}
+        timeZone={bootstrap.timeZone}
         onChange={(period) => void products.load(period)}
         onRetry={() => void products.load()}
       />
@@ -87,6 +88,7 @@
         period={couriers.period}
         pageSize={7}
         {i18n}
+        timeZone={bootstrap.timeZone}
         onChange={(period) => void couriers.load(period)}
         onRetry={() => void couriers.load()}
       />

@@ -39,6 +39,8 @@ export type HomeBootstrap = {
   credit: { topUpUrl: string; historyUrl: string } | null;
   /** A null widget failed to load on the server. */
   stats: { [Widget in HomeWidget]: HomeStats[Widget] | null };
+  /** wp_timezone_string() of the store. */
+  timeZone: string;
   ajax: { url: string; nonce: string };
   i18n: Record<string, string>;
 };
