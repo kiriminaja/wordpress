@@ -75,7 +75,7 @@ namespace {
 		case 'account': ( new \KiriminAjaOfficial\Controllers\AccountShippingDestinationController() )->assets(); break;
 		default: $enqueue->enqueueAdmin();
 	}
-	$GLOBALS['assets']['inline'] = wp_scripts()->inline['kiriof-script']['before'] ?? array();
+	$GLOBALS['assets']['inline'] = array_merge( ...array_column( wp_scripts()->inline, 'before' ) );
 	$GLOBALS['assets']['map'] = $enqueue->map_checkout_config();
 	$GLOBALS['assets']['detailMap'] = \KiriminAjaOfficial\Services\InstantDetailMapData::mapConfig();
 	echo json_encode( $GLOBALS['assets'], JSON_THROW_ON_ERROR );

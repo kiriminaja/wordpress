@@ -63,4 +63,20 @@ final class MapProviderAssetsRuntimeTest extends TestCase {
 			self::assertSame( ! $eager, str_contains( implode( '', $result['inline'] ), 'window.kiriofLeafletUrl = "https:\/\/shop.example\/plugin\/assets\/lib\/leaflet\/leaflet.js' ), $name );
 		}
 	}
+
+	public function test_onboarding_loads_leaflet_only_when_its_map_opens(): void {
+		foreach ( array( '' => true, 'AIza-browser_public123' => false ) as $key => $leaflet ) {
+			$context = json_encode( array( 'context' => 'admin', 'page' => 'kiriminaja-onboarding', 'key' => $key ), JSON_THROW_ON_ERROR );
+			$output  = shell_exec( escapeshellarg( PHP_BINARY ) . ' ' . escapeshellarg( PLUGIN_DIR . '/tests/fixtures/map-provider-assets-runtime.php' ) . ' ' . escapeshellarg( $context ) );
+			$result  = json_decode( (string) $output, true, 512, JSON_THROW_ON_ERROR );
+			$loaded  = $result['enqueued_scripts'];
+			for ( $i = 0; $i < count( $loaded ); $i++ ) {
+				array_push( $loaded, ...array_diff( $result['scripts'][ $loaded[ $i ] ]['deps'] ?? array(), $loaded ) );
+			}
+			self::assertContains( 'kiriof-onboarding-progress', $loaded );
+			self::assertNotContains( 'kiriof-leaflet', $loaded );
+			self::assertSame( $leaflet, in_array( 'kiriof-leaflet', $result['enqueued_styles'], true ) );
+			self::assertSame( $leaflet, str_contains( implode( '', $result['inline'] ), 'window.kiriofLeafletUrl = "https:\/\/shop.example\/plugin\/assets\/lib\/leaflet\/leaflet.js' ) );
+		}
+	}
 }

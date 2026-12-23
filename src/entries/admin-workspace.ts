@@ -183,6 +183,40 @@ function loadScript(script: HTMLScriptElement): Promise<void> {
   });
 }
 
+/** Browsers keep an empty or unreadable sheet for a failed stylesheet; a chunk style always has rules. */
+function styleLoaded(link: HTMLLinkElement): boolean {
+  try {
+    return Boolean(link.sheet?.cssRules.length);
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * WordPress links the first route's chunk styles, and the route import takes a linked stylesheet as
+ * loaded. Request the ones that failed again, so a second failure reaches the Retry screen instead
+ * of mounting an unstyled page.
+ */
+function reloadFailedStyles(): Promise<unknown> | null {
+  const failed = [
+    ...document.querySelectorAll<HTMLLinkElement>(
+      'link[rel="stylesheet"][id^="kiriof-workspace-chunk-"]',
+    ),
+  ].filter((link) => !styleLoaded(link));
+  if (!failed.length) return null;
+  return Promise.all(
+    failed.map(
+      (link) =>
+        new Promise<void>((resolve, reject) => {
+          const retry = link.cloneNode() as HTMLLinkElement;
+          retry.onload = () => resolve();
+          retry.onerror = () => reject(new Error(`Unable to load ${link.href}.`));
+          link.replaceWith(retry);
+        }),
+    ),
+  );
+}
+
 async function ensureRouteAssets(source: Document): Promise<void> {
   // The route import loads its own chunk styles and waits for them. Appending them here first
   // would make it treat them as ready while they are still downloading.
@@ -510,6 +544,8 @@ async function start(): Promise<void> {
   });
 
   try {
+    const styles = reloadFailedStyles();
+    if (styles) await styles;
     if (!(await render(document, route, new URL(window.location.href), navigationId))) return;
     if (
       route.route === 'transaction-detail' &&
