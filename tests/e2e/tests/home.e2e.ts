@@ -27,16 +27,23 @@ const bootstrap: HomeBootstrap = {
   i18n: JSON.parse(execFileSync('php', [root + 'tests/fixtures/home-bootstrap-runtime.php'], { encoding: 'utf8' })),
 };
 
-const html = `<!doctype html><html><head><meta charset="utf-8"><title>Home</title>
+// 00:30 on the 24th in the fixture store (+14), still the 23rd for a browser west of it.
+const now = Date.parse('2026-12-23T10:30:00Z');
+// A movable clock; period timers run fast so a day change shows without waiting.
+const clock = `<script>(() => { const Real = Date; window.__now = ${now};
+window.Date = class extends Real { constructor(...args) { super(...(args.length ? args : [window.__now])); } };
+const every = window.setInterval; window.setInterval = (run, ms, ...rest) => every(run, ms === 60000 ? 50 : ms, ...rest); })()</script>`;
+
+const render = (data: HomeBootstrap) => `<!doctype html><html><head><meta charset="utf-8"><title>Home</title>${clock}
 ${['kiriminaja-kiriof-var.css', 'kiriminaja-kiriof-component.css', 'kiriminaja-admin-workspace.css'].map(name => `<link rel="stylesheet" href="/assets/admin/dist/${name}">`).join('')}
-</head><body class="wp-admin"><div class="wrap kj-wrap kiriof-workspace-shell" data-kiriof-home-page><div data-kiriof-home-root aria-busy="true"></div><script type="application/json" data-kiriof-home-payload>${json(bootstrap)}</script></div>
+</head><body class="wp-admin"><div class="wrap kj-wrap kiriof-workspace-shell" data-kiriof-home-page><div data-kiriof-home-root aria-busy="true"></div><script type="application/json" data-kiriof-home-payload>${json(data)}</script></div>
 <script type="module" src="/assets/admin/dist/kiriminaja-admin-workspace.js"></script></body></html>`;
 
-async function serve(browser: any, ajax: (body: URLSearchParams) => unknown) {
+async function serve(browser: any, ajax: (body: URLSearchParams) => unknown, data = bootstrap) {
   const requests: Record<string, string>[] = [];
   await browser.route('**/*', (route: any) => {
     const url = new URL(route.request.url);
-    if (url.pathname === '/wp-admin/admin.php') return route.fulfill({ contentType: 'text/html', body: html });
+    if (url.pathname === '/wp-admin/admin.php') return route.fulfill({ contentType: 'text/html', body: render(data) });
     if (url.pathname === '/wp-admin/admin-ajax.php') {
       const body = new URLSearchParams(route.request.postData ?? '');
       requests.push(Object.fromEntries(body));
@@ -48,9 +55,6 @@ async function serve(browser: any, ajax: (body: URLSearchParams) => unknown) {
   });
   return requests;
 }
-
-/** Calendar day of the fixture store, `offset` days from now. */
-const storeDay = (offset: number) => new Date(Date.now() + 14 * 3_600_000 + offset * 86_400_000).toISOString().slice(0, 10);
 
 const balance = { success: true, data: { status: 200, data: { balance: 2084429 } } };
 
@@ -69,6 +73,14 @@ test('Home shows credit, logistics, sold items and courier pages', async ({ app,
   await expect(page).toContainText('Courier 7');
   // Page statistics come with the document; only the remote balance is requested.
   expect(requests).toEqual([{ action: 'kiriof_get_credit_balance', nonce: 'fixture' }]);
+});
+
+test('Home without KA Credit requests no balance', async ({ app, browser }) => {
+  const requests = await serve(browser, () => balance, { ...bootstrap, credit: null });
+  await app.open(homeUrl);
+  await expect(browser.locator('[data-kiriof-home-root].is-mounted')).toContainText('Logistic Overview');
+  expect(await browser.evaluate(() => document.body.innerText.includes('KA Credit'))).toBe(false);
+  expect(requests).toEqual([]);
 });
 
 test('Home never shows an unverified balance as zero', async ({ app, browser }) => {
@@ -94,7 +106,7 @@ test('a period filter refetches only its widget and reports a failed refetch', a
   await browser.locator('button:visible:has-text("Yesterday")').click();
   expect(requests.filter(request => request.action === 'kiriof_home_stats')).toEqual([]);
   await browser.locator('button:visible:has-text("Apply")').click();
-  const yesterday = storeDay(-1);
+  const yesterday = '2026-12-23';
   await expect(browser.locator(trigger)).toContainText('Yesterday');
   await expect(page).toContainText('Filtered product');
   await expect(page).toContainText('204');
@@ -102,20 +114,14 @@ test('a period filter refetches only its widget and reports a failed refetch', a
     { action: 'kiriof_home_stats', nonce: 'fixture', widget: 'products', date_from: yesterday, date_to: yesterday, date_type: 'created_at' },
   ]);
 
-  // The tab stays open past midnight: the next opening must offer the new day.
-  await browser.evaluate(() => {
-    const Real = Date;
-    window.Date = class extends Real {
-      constructor(...args: any[]) {
-        super(...((args.length ? args : [Real.now() + 86_400_000]) as [number]));
-      }
-    } as DateConstructor;
-  });
+  // The tab stays open past midnight: the closed label stops calling that day Yesterday.
+  await browser.evaluate(() => { (window as any).__now += 86_400_000; });
+  await expect(browser.locator(trigger)).toContainText('23 Dec');
   await browser.locator(trigger).click();
   await browser.locator('button:visible:has-text("Today")').click();
   await browser.locator('button:visible:has-text("Apply")').click();
   await expect(browser.locator(trigger)).toContainText('Today');
-  expect(requests.filter(request => request.action === 'kiriof_home_stats').at(-1)).toMatchObject({ date_from: storeDay(1), date_to: storeDay(1) });
+  expect(requests.filter(request => request.action === 'kiriof_home_stats').at(-1)).toMatchObject({ date_from: '2026-12-25', date_to: '2026-12-25' });
 
   fail = true;
   await browser.locator(trigger).click();

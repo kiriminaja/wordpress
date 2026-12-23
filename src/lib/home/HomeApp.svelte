@@ -62,7 +62,10 @@
 
 <Page heading={bootstrap.toolbar.title} inlineSize="large">
   <div class="flex flex-col gap-3">
-    <CreditCard {bootstrap} />
+    <!-- Mounting requests the balance, which TOP accounts have no use for. -->
+    {#if bootstrap.credit}
+      <CreditCard {bootstrap} />
+    {/if}
     <LogisticOverview {bootstrap} />
     <div class="grid grid-cols-1 items-start gap-3 lg:grid-cols-2">
       <RankTable

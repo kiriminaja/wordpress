@@ -36,6 +36,12 @@
   let view = $state(untrack(() => today.slice(0, 7)));
   let dateType = $state('');
 
+  // The closed label and an open calendar also have to move past midnight.
+  $effect(() => {
+    const timer = setInterval(() => (today = storeToday(timeZone)), 60_000);
+    return () => clearInterval(timer);
+  });
+
   // Every opening starts from the applied period, dropping an abandoned choice.
   $effect.pre(() => {
     if (!open) return;
