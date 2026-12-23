@@ -49,7 +49,7 @@ export default defineConfig({
               test: /layout\/AppRoot\.svelte|overlays\/(?:Modal|Loading)\.svelte|feedback\/Banner\.svelte|preload-helper/,
             },
             // Primitives most routes need. A lower share count pulls the data table into Settings.
-            { name: 'ui', priority: 30, minShareCount: 5 },
+            { name: 'ui', priority: 30, minShareCount: 6 },
             { name: 'icons', priority: 20, test: /@lucide\/svelte/, minShareCount: 2 },
           ],
         },

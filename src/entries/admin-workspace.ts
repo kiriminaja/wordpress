@@ -3,6 +3,7 @@ import '../lib/woopify-icons';
 import type { Component } from 'svelte';
 import AdminLayout from '../lib/workspace/AdminLayout.svelte';
 import type { LayoutPage } from '../lib/workspace/types';
+import type { HomeBootstrap } from '../lib/home/types';
 import type { SettingsAppBootstrap } from '../lib/settings/types';
 import type { PaymentsBootstrap } from '../lib/payments/types';
 import type { PickupDetailBootstrap } from '../lib/pickup-detail/types';
@@ -14,6 +15,7 @@ import '../styles/payments-list.css';
 import '../styles/settings-root.css';
 
 const workspacePages = new Set([
+  'kiriminaja-home',
   'kiriminaja-transaction',
   'kiriminaja-transaction-detail',
   'kiriminaja-request-pickup',
@@ -22,6 +24,7 @@ const workspacePages = new Set([
 ]);
 
 type WorkspaceRoute =
+  | 'home'
   | 'transactions'
   | 'transaction-detail'
   | 'payments'
@@ -38,6 +41,13 @@ type RouteDefinition = {
 };
 
 const routes: RouteDefinition[] = [
+  {
+    page: 'kiriminaja-home',
+    shell: '[data-kiriof-home-page]',
+    root: '[data-kiriof-home-root]',
+    payload: '[data-kiriof-home-payload]',
+    route: 'home',
+  },
   {
     page: 'kiriminaja-transaction',
     shell: '[data-kiriof-transactions-page]',
@@ -76,6 +86,7 @@ const routes: RouteDefinition[] = [
 ];
 
 const loaders = {
+  home: () => import('../lib/home/HomeApp.svelte'),
   transactions: () => import('../lib/transactions/TransactionsApp.svelte'),
   payments: () => import('../lib/payments/PaymentsList.svelte'),
   'transaction-detail': () => import('../lib/transaction-detail/TransactionDetail.svelte'),
@@ -307,7 +318,11 @@ async function render(
     };
   } else {
     const bootstrap = parsePayload<
-      TransactionsBootstrap | PaymentsBootstrap | TransactionDetailBootstrap | PickupDetailBootstrap
+      | HomeBootstrap
+      | TransactionsBootstrap
+      | PaymentsBootstrap
+      | TransactionDetailBootstrap
+      | PickupDetailBootstrap
     >(source, route);
     const { default: component } = await loaders[route.route]();
     if (!isCurrent()) return false;

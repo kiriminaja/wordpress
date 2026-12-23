@@ -24,6 +24,7 @@ final class Init {
             Services\OriginAddressMigrationService::class,
             Controllers\ProductController::class,
             Controllers\SettingController::class,
+            Controllers\HomeController::class,
             Controllers\ProfileGuardController::class,
             Controllers\WarehouseController::class,
             Controllers\GoogleMapsSettingsController::class,

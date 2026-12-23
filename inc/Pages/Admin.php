@@ -101,6 +101,17 @@ class Admin extends BaseInit{
         $subPages = [];
         if( kiriof_check_woocommerce() ){
             $subPages = [
+                // First entry, so the top-level menu opens it.
+                [
+                    'parent_slug'=>'kiriminaja-setting',
+                    'page_title'=>__( 'KiriminAja Home', 'kiriminaja-official' ),
+                    'menu_title'=>__( 'Home', 'kiriminaja-official' ),
+                    'capability'=>'manage_woocommerce',
+                    'menu_slug'=>'kiriminaja-home',
+                    'callback'=> function() use ($plugin_path){
+                        require_once $plugin_path.'templates/home/index.php';
+                    }
+                ],
                 [
                     'parent_slug'=>'kiriminaja-setting',
                     'page_title'=>__( 'KiriminAja Transactions', 'kiriminaja-official' ),
