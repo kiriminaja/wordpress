@@ -1166,6 +1166,21 @@ final class InstantDispatchRuntimeTest extends TestCase {
     }
 
     #[Test]
+    public function grab_alias_is_quoted_and_booked_for_a_grab_express_order(): void {
+        $r = $this->runFixture(['row'=>['service'=>'grab_express'], 'price_courier'=>'grab', 'remote_service'=>'grab']);
+        $this->assertSame('', $r['error']);
+        $this->assertSame('booked', $r['dispatch']['rows'][0]['status']);
+    }
+
+    #[Test]
+    public function canonical_grab_price_is_booked_when_both_names_are_returned(): void {
+        $r = $this->runFixture(['row'=>['service'=>'grab_express'], 'price_courier'=>'grab_express', 'price_alias'=>25000]);
+        $this->assertSame('', $r['error']);
+        $this->assertSame('booked', $r['dispatch']['rows'][0]['status']);
+        $this->assertSame(18000, $r['books'][0]['packages'][0]['shipping_cost']);
+    }
+
+    #[Test]
     public function ambiguous_remote_results_and_write_failures_keep_claims_and_never_retry(): void {
         foreach ([['timeout'=>true], ['false'=>true], ['response_status'=>1], ['response_status'=>'true'], ['missing'=>true], ['duplicate'=>true], ['position_only'=>true], ['no_payment'=>true], ['remote_status'=>'invalid'], ['remote_status'=>0], ['remote_status'=>9], ['remote_service'=>'grab_express'], ['remote_service_type'=>'instant'], ['remote_missing_identity'=>true], ['write_fail'=>true]] as $input) {
             $r = $this->runFixture($input + ['retry'=>true,'can_select'=>true]);

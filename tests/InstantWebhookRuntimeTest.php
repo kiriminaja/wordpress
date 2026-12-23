@@ -44,6 +44,17 @@ final class InstantWebhookRuntimeTest extends TestCase {
     }
 
     #[Test]
+    public function grab_alias_matches_only_a_local_grab_express_order(): void {
+        $body = $this->processedBody();
+        $body['packages'][0]['service'] = 'grab';
+        foreach (array('grab_express' => 200, 'gosend' => 400) as $service => $status) {
+            $r = $this->runFixture(array('body'=>$body,'rows'=>array(array('order_id'=>'A','service'=>$service,'instant_payment_id'=>'PAY-1'))));
+            $this->assertSame($status, $r['status'], $service);
+            $this->assertCount(200 === $status ? 1 : 0, $r['calls'], $service);
+        }
+    }
+
+    #[Test]
     public function processed_rejects_contradictory_supplied_instant_evidence_before_any_write(): void {
         $body = $this->processedBody();
         $cases = array();

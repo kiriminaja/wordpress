@@ -150,7 +150,7 @@ class TransactionDetailPageData
 
         $toolbar = [
             "logoUrl" => KIRIOF_URL . "assets/admin/img/icon-128x128.png",
-            "rootUrl" => admin_url("admin.php?page=kiriminaja-transaction" . ( $is_express ? "" : "&delivery_type=instant" )),
+            "rootUrl" => admin_url("admin.php?page=kiriminaja-transaction&delivery_type=" . ( $is_express ? "express" : "instant" )),
             "rootLabel" => __("Transactions", "kiriminaja-official"),
             "title" =>
                 "#" .
@@ -369,7 +369,7 @@ class TransactionDetailPageData
         return [
             "toolbar" => [
                 "logoUrl" => KIRIOF_URL . "assets/admin/img/icon-128x128.png",
-                "rootUrl" => admin_url("admin.php?page=kiriminaja-transaction" . ($is_express ? "" : "&delivery_type=instant")),
+                "rootUrl" => admin_url("admin.php?page=kiriminaja-transaction&delivery_type=" . ( $is_express ? "express" : "instant" )),
                 "rootLabel" => __("Transactions", "kiriminaja-official"),
                 "title" => "#" . ($wc_order_id ?: (int) ($transaction->id ?? 0)),
                 "menu" => $this->toolbar_menu(),

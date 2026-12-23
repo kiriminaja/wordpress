@@ -363,6 +363,13 @@ final class InstantOperationsRuntimeTest extends TestCase {
         }
     }
 
+    public function test_grab_alias_matches_only_a_local_grab_express_order(): void {
+        foreach (array('grab_express'=>'tracked', 'gosend'=>'unknown') as $service => $status) {
+            $result = $this->fixture(array('row'=>array('service'=>$service), 'tracking'=>$this->tracking(array('service'=>'grab', 'live_tracking_url'=>'https://courier.test/map')), 'operations'=>array(array('method'=>'track'))));
+            $this->assertSame($status, $result['results'][0]['rows'][0]['status'], $service);
+        }
+    }
+
     public function test_valid_identity_without_tracking_link_or_awb_is_unavailable_not_unknown(): void {
         foreach (array(array(), array('live_tracking_url'=>null, 'tracking_code'=>null), array('live_tracking_url'=>'', 'tracking_code'=>''), array('live_tracking_url'=>null, 'awb'=>null), array('live_tracking_url'=>'', 'awb'=>'')) as $metadata) {
             $package = array_merge(array('order_id'=>'KA-1', 'service'=>'gosend', 'service_type'=>'instant'), $metadata);

@@ -13,6 +13,8 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
+require_once __DIR__ . '/InstantCourierCode.php';
+
 final class InstantOperationsService {
 	private readonly TransactionRepository $repo;
 	private readonly InstantDeliveryApiRepository $api;
@@ -443,7 +445,7 @@ final class InstantOperationsService {
 	}
 
 	private function identity( string $id, object $row, array $package, bool $require_type ): void {
-		if ( ( $package['order_id'] ?? null ) !== $id || ( $package['service'] ?? null ) !== $row->service
+		if ( ( $package['order_id'] ?? null ) !== $id || ! InstantCourierCode::same( $package['service'] ?? null, $row->service )
 			|| ( $require_type && ! array_key_exists( 'service_type', $package ) )
 			|| ( array_key_exists( 'service_type', $package ) && ! InstantShipmentState::sameServiceType( $package['service_type'], $row->service_name ?? $row->service_type ?? null ) ) ) {
 			$this->invalid();

@@ -118,6 +118,8 @@ The currently configured default origin may differ from a package-specific wareh
 
 Shipping-method calculations, when that method is enabled in the matching zone, log `Instant checkout rate calculation completed.` to the same source with a fixed code, availability boolean, rate count, and instance ID. They do not echo remote error messages.
 
+When one enabled courier is offered but another is not, a live quote also logs `Instant checkout courier not offered.` at info level. `couriers` maps each missing courier to a fixed reason (`not_returned`, `service_not_enabled`, `invalid_amount_or_estimation`, `invalid_costs`, `no_costs`, `duplicate_service`, `unsupported_vehicle_or_type`), and `returned` lists the courier codes in the API response. GrabExpress may be returned as `grab`; it is treated as `grab_express`.
+
 ## What to share for investigation
 
 Send the newest readiness entry's reason codes/boolean context, its timestamp, the installed plugin version, WooCommerce version, and whether COD/global insurance was selected. For the reported fatal, send the latest stack trace and whether it still occurs after a complete-package replacement. Do not send API keys, PINs, session cookies, customer addresses, or exact coordinates.

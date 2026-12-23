@@ -1,6 +1,7 @@
 <?php
 namespace KiriminAjaOfficial\Repositories;
 
+use KiriminAjaOfficial\Services\InstantCourierCode;
 use KiriminAjaOfficial\Services\PhoneNumberNormalizer;
 
 // Exit if accessed directly.
@@ -129,7 +130,7 @@ class InstantDeliveryApiRepository extends KiriminAjaApi {
 				return $failure;
 			}
 			$packages = $body->result->packages ?? null;
-			if ( ! is_array( $packages ) || ! array_is_list( $packages ) || 1 !== count( $packages ) || ! is_object( $packages[0] ) || $order_id !== ( $packages[0]->order_id ?? null ) || ! in_array( $packages[0]->service ?? null, array( 'gosend', 'grab_express' ), true ) ) {
+			if ( ! is_array( $packages ) || ! array_is_list( $packages ) || 1 !== count( $packages ) || ! is_object( $packages[0] ) || $order_id !== ( $packages[0]->order_id ?? null ) || ! in_array( InstantCourierCode::normalize( $packages[0]->service ?? null ), array( 'gosend', 'grab_express' ), true ) ) {
 				$this->cancellation_diagnostics['reason'] = 'invalid_identity';
 				return $failure;
 			}

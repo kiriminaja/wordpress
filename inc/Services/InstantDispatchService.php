@@ -11,6 +11,8 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
+require_once __DIR__ . '/InstantCourierCode.php';
+
 /** One-shot, user-bound Instant quotes and conservative remote booking reconciliation. */
 class InstantDispatchService {
 	private readonly TransactionRepository $repo;
@@ -679,9 +681,9 @@ class InstantDispatchService {
 			throw new RuntimeException();
 		}
 		$matches = array();
-		foreach ( $this->result( $response ) as $courier ) {
+		foreach ( InstantCourierCode::preferCanonical( $this->result( $response ) ) as $courier ) {
 			$courier = (array) $courier;
-			if ( ( $courier['name'] ?? null ) !== $package['service'] ) {
+			if ( ! InstantCourierCode::same( $courier['name'] ?? null, $package['service'] ) ) {
 				continue;
 			}
 			foreach ( (array) ( $courier['costs'] ?? array() ) as $cost ) {
@@ -731,7 +733,11 @@ class InstantDispatchService {
 	private function bookingChanges( array $ctx, array $remote, array $metadata ): array {
 		// Match the complete courier identity to the quoted request, not merely position/ID.
 		foreach ( array( 'order_id', 'service', 'service_type' ) as $field ) {
-			if ( ! isset( $remote[ $field ] ) || ( 'service_type' === $field ? ! InstantShipmentState::sameServiceType( $remote[ $field ], $ctx['package'][ $field ] ) : $remote[ $field ] !== $ctx['package'][ $field ] ) ) {
+			if ( ! isset( $remote[ $field ] ) || ! match ( $field ) {
+				'service' => InstantCourierCode::same( $remote[ $field ], $ctx['package'][ $field ] ),
+				'service_type' => InstantShipmentState::sameServiceType( $remote[ $field ], $ctx['package'][ $field ] ),
+				default => $remote[ $field ] === $ctx['package'][ $field ],
+			} ) {
 				throw new RuntimeException();
 			}
 		}
