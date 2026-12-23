@@ -54,6 +54,7 @@ final class CourierServicePolicyRuntimeTest extends TestCase {
  $wpdb = new PolicyDb();
  $repository = new Repository();
  check( $repository->getCourierServiceSelection(), null );
+ check( $repository->hasOnlyInstantCourierServices(), false );
  check( $repository->isCourierServiceEnabled( 'jne', 'REG23' ), true );
  $repository->storeCourierWhitelist( array( 'origin_whitelist_expedition_id' => 'JNE' ) );
  check( $repository->isCourierServiceEnabled( 'idx', '00' ), false );
@@ -83,6 +84,10 @@ final class CourierServicePolicyRuntimeTest extends TestCase {
  foreach ( array( '[]', 'null', '{', '{"jne":"REG"}', '{"jne":[0]}', '{"jne":{}}' ) as $bad ) {
      try { $repository->storeCourierWhitelist( array( 'service_selection' => $bad ) ); throw new RuntimeException( 'Malformed policy accepted' ); }
      catch ( InvalidArgumentException $e ) {}
+ }
+ foreach ( array( '{"gosend":["instant"]}' => true, '{"gosend":["instant"],"grab_express":["sameday"],"jne":[]}' => true, '{"gosend":["instant"],"jne":["REG"]}' => false, '{"jne":["REG"]}' => false, '{"gosend":[]}' => false, '{}' => false ) as $json => $only ) {
+     $repository->storeCourierWhitelist( array( 'service_selection' => $json ) );
+     check( $repository->hasOnlyInstantCourierServices(), $only );
  }
  $couriers = Catalog::enrich( array( (object) array( 'code' => 'jne', 'name' => 'JNE' ), array( 'code' => 'mystery', 'name' => 'Mystery' ), array( 'code' => 'instantx', 'type' => 'instant' ), array( 'code' => 'internationalx', 'region' => 'INTERNATIONAL' ) ) );
  check( count( $couriers ), 2 );

@@ -170,7 +170,7 @@ function expectedFilterUrl(initial: URL, printStatus: string, deliveryType = 'in
 }
 
 describe('TransactionsApp print filters (compiled production Svelte and native Woopify fields)', () => {
-  test('scope labels show inline global counts including zero, without badges', async () => {
+  test('scope labels show inline global counts and hide zero, without badges', async () => {
     const h = await fixture();
     try {
       const scope = [...h.target.querySelectorAll<HTMLButtonElement>('button')].find(button => button.textContent?.trim() === 'Regular (2)' || button.textContent?.trim() === 'Instant (3)')!;
@@ -180,7 +180,7 @@ describe('TransactionsApp print filters (compiled production Svelte and native W
       const labels = [...menu.querySelectorAll('button')].map(option => option.textContent?.trim());
       expect(labels).toContain('Regular (2)');
       expect(labels).toContain('Instant (3)');
-      expect(labels).toContain('Order issue (0)');
+      expect(labels).toContain('Order issue');
       expect(menu.querySelector('.badge')).toBeNull();
       expect(h.navigations).toEqual([]);
     } finally { await h.cleanup(); }

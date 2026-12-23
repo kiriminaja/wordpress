@@ -5,6 +5,7 @@ namespace KiriminAjaOfficial\Services;
 use DateTime;
 use KiriminAjaOfficial\Contracts\TransactionListQueryInterface;
 use KiriminAjaOfficial\Queries\WordPressTransactionListQuery;
+use KiriminAjaOfficial\Repositories\SettingRepository;
 
 // Exit if accessed directly.
 if ( ! defined( 'ABSPATH' ) ) {
@@ -16,13 +17,19 @@ if ( ! defined( 'ABSPATH' ) ) {
  */
 class TransactionListRenderService
 {
+    private const array FILTER_NAMES = array( 'key', 'month', 'status', 'cod', 'courier', 'print_status', 'delivery_type', 'awb', 'ka_order_id', 'order_number', 'customer', 'product' );
+    private const array DATE_FILTERS = array( 'date', 'pickup', 'shipped', 'finished' );
+
     private readonly TransactionListQueryInterface $query;
     private readonly TransactionListViewModelFactory $view_model_factory;
+    private readonly ?SettingRepository $settings;
 
     public function __construct(
         TransactionListQueryInterface $query,
         ?TransactionListViewModelFactory $view_model_factory = null,
+        ?SettingRepository $settings = null,
     ) {
+        $this->settings = $settings;
         $this->query = $query;
         $this->view_model_factory =
             $view_model_factory ?? new TransactionListViewModelFactory();
@@ -72,6 +79,10 @@ class TransactionListRenderService
         }
 
         $filters = $this->getFilters();
+        // Links that filter without a delivery type still mean Express.
+        if ( ! $this->hasRequestedFilters() && ( $this->settings ?? new SettingRepository() )->hasOnlyInstantCourierServices() ) {
+            $filters['delivery_type'] = 'instant';
+        }
         $page_data = $this->query->getPage(
             $filters,
             $this->getRequestedPage(),
@@ -540,7 +551,7 @@ class TransactionListRenderService
     {
         // phpcs:disable WordPress.Security.NonceVerification.Recommended -- Read-only admin list filters.
         $filters = [];
-        foreach ( array( 'key', 'month', 'status', 'cod', 'courier', 'print_status', 'delivery_type', 'awb', 'ka_order_id', 'order_number', 'customer', 'product' ) as $name ) {
+        foreach ( self::FILTER_NAMES as $name ) {
             $filters[$name] = isset( $_GET[ $name ] ) && is_string( $_GET[ $name ] )
                 ? sanitize_text_field( wp_unslash( $_GET[ $name ] ) )
                 : "";
@@ -560,7 +571,7 @@ class TransactionListRenderService
 
         // Sanitization must not turn malformed endpoints into valid dates.
         // phpcs:disable WordPress.Security.NonceVerification.Recommended -- Read-only list filters.
-        foreach ( array( 'date', 'pickup', 'shipped', 'finished' ) as $period ) {
+        foreach ( self::DATE_FILTERS as $period ) {
             $range = array(
                 'month' => 'date' === $period ? $filters['month'] : '',
                 'date_range_invalid' => false,
@@ -585,6 +596,17 @@ class TransactionListRenderService
         }
         // phpcs:enable WordPress.Security.NonceVerification.Recommended
         return $filters;
+    }
+
+    /** Whether the URL carries any list filter, as opposed to a plain page visit. */
+    private function hasRequestedFilters(): bool
+    {
+        $names = self::FILTER_NAMES;
+        foreach ( self::DATE_FILTERS as $period ) {
+            array_push( $names, $period . '_from', $period . '_to' );
+        }
+        // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Only the presence of read-only filters is checked.
+        return array() !== array_intersect_key( $_GET, array_flip( $names ) );
     }
 
     private function getRequestedPage(): int

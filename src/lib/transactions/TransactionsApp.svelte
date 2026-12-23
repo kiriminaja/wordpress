@@ -193,19 +193,20 @@
     const scopeValue = $derived(
         isOrderIssue ? "order-issue" : isInstant ? "instant" : "regular",
     );
+    // Only pending work earns a counter; a zero just takes up space.
     const scopeTabs = $derived([
         {
             value: "regular",
-            label: `${bootstrap.i18n.regularDelivery} (${bootstrap.deliveryCounts?.regular ?? 0})`,
+            label: `${bootstrap.i18n.regularDelivery}${bootstrap.deliveryCounts?.regular ? ` (${bootstrap.deliveryCounts.regular})` : ""}`,
         },
         {
             value: "instant",
-            label: `${bootstrap.i18n.instantDelivery} (${bootstrap.deliveryCounts?.instant ?? 0})`,
+            label: `${bootstrap.i18n.instantDelivery}${bootstrap.deliveryCounts?.instant ? ` (${bootstrap.deliveryCounts.instant})` : ""}`,
         },
         // Order Issue remains an Express-only local status workspace.
         {
             value: "order-issue",
-            label: `${bootstrap.i18n.orderIssue} (${bootstrap.deliveryCounts?.issue ?? 0})`,
+            label: `${bootstrap.i18n.orderIssue}${bootstrap.deliveryCounts?.issue ? ` (${bootstrap.deliveryCounts.issue})` : ""}`,
         },
     ]);
 

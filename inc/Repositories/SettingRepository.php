@@ -394,6 +394,12 @@ class SettingRepository{
         return $datas;
     }
 
+    /** True only for an explicit selection that enables Instant and no Express service. */
+    public function hasOnlyInstantCourierServices(): bool {
+        $enabled = array_keys( array_filter( $this->getCourierServiceSelection() ?? array() ) );
+        return ! empty( $enabled ) && array() === array_diff( $enabled, \KiriminAjaOfficial\Services\CourierServiceCatalog::instantCodes() );
+    }
+
     public function hasEnabledCourierServices(): bool {
         $selection = $this->getCourierServiceSelection();
         if ( null === $selection ) {

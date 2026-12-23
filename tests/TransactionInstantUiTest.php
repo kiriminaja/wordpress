@@ -5,10 +5,10 @@ declare(strict_types=1);
 use PHPUnit\Framework\TestCase;
 
 final class TransactionInstantUiTest extends TestCase {
-    public function test_bootstrap_pending_issue_count_is_independent_of_historical_list_totals_and_filters(): void {
-        $expectedCases = $actualCases = [];
-        // Run the real renderer and read its public JSON payload from the real template.
-        $runtime = <<<'PHP'
+    private const string RENDER_RUNTIME = <<<'PHP'
+namespace KiriminAjaOfficial\Repositories {
+    class SettingRepository { public function hasOnlyInstantCourierServices(): bool { return '1' === ($GLOBALS['argv'][4] ?? '0'); } }
+}
 namespace KiriminAjaOfficial\Services {
     class TransactionListViewModelFactory { public function createRows($rows, $status): array { return []; } }
     class KiriminajaApiService { public function getCourierNameMap(): array { return []; } }
@@ -38,6 +38,7 @@ namespace {
     function __($value, $domain) { return $value; }
     function wp_create_nonce($value) { return 'nonce'; }
     $root = $argv[1];
+    require $root . '/tests/fixtures/enum-autoload.php';
     require $root . '/inc/Contracts/TransactionListQueryInterface.php';
     require $root . '/inc/Services/TransactionDeliveryType.php';
     require $root . '/inc/Services/ListDateRangeFilter.php';
@@ -69,10 +70,14 @@ namespace {
     echo $match[1];
 }
 PHP;
+
+    public function test_bootstrap_pending_issue_count_is_independent_of_historical_list_totals_and_filters(): void {
+        $expectedCases = $actualCases = [];
+        // Run the real renderer and read its public JSON payload from the real template.
         foreach (['PendingQuery' => 4, 'LegacyDeliveryQuery' => 0, 'HistoricalQuery' => 0] as $query => $pending_issue) {
             foreach (['', 'filtered order'] as $key) {
                 $get = ['status' => 'order-issue', 'key' => $key, 'courier' => 'jne', 'cod' => '1', 'print_status' => '1', 'date_from' => '2026-01-01', 'date_to' => '2026-01-31'];
-                $command = kiriof_test_fixture_php_shell(['-r', $runtime, PLUGIN_DIR, $query, json_encode($get, JSON_THROW_ON_ERROR)]);
+                $command = kiriof_test_fixture_php_shell(['-r', self::RENDER_RUNTIME, PLUGIN_DIR, $query, json_encode($get, JSON_THROW_ON_ERROR)]);
                 $output = shell_exec($command);
 
                 $bootstrap = json_decode($output, true, 512, JSON_THROW_ON_ERROR);
@@ -109,6 +114,25 @@ PHP;
             }
         }
         $this->assertSame( $expectedCases, $actualCases );
+    }
+
+    public function test_plain_visit_opens_instant_only_when_no_express_courier_is_enabled(): void {
+        $cases = array(
+            array( true, array(), 'instant' ),
+            array( true, array( 'page' => 'kiriminaja-transaction', 'per_page' => '25' ), 'instant' ),
+            array( false, array(), 'express' ),
+            // Explicit tabs and existing Express links win over the default.
+            array( true, array( 'delivery_type' => 'express' ), 'express' ),
+            array( true, array( 'key' => 'pid:1' ), 'express' ),
+            array( true, array( 'status' => 'order-issue' ), 'express' ),
+            array( true, array( 'pickup_from' => '2026-01-01' ), 'express' ),
+            array( false, array( 'delivery_type' => 'instant' ), 'instant' ),
+        );
+        foreach ( $cases as [ $instant_only, $get, $expected ] ) {
+            $output = shell_exec( kiriof_test_fixture_php_shell( [ '-r', self::RENDER_RUNTIME, PLUGIN_DIR, 'PendingQuery', json_encode( (object) $get, JSON_THROW_ON_ERROR ), $instant_only ? '1' : '0' ] ) );
+            $bootstrap = json_decode( $output, true, 512, JSON_THROW_ON_ERROR );
+            $this->assertSame( $expected, $bootstrap['filters']['delivery_type'], json_encode( [ $instant_only, $get ] ) );
+        }
     }
 
     private function runFixture(string $fixture, array $payload): array {

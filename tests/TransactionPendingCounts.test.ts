@@ -33,10 +33,10 @@ describe('pending workspace tab counts', () => {
     }
   });
 
-  test('legacy bootstraps and explicit zero never fall back to historical issue totals', () => {
+  test('missing and zero counts hide the counter and never fall back to historical issue totals', () => {
     for (const deliveryCounts of [undefined, { regular: 3, instant: 2 }, { regular: 3, instant: 2, issue: 0 }]) {
       const tabs = scopeTabs({ ...bootstrap, deliveryCounts }, { status: 'order-issue' });
-      expect(tabs[2]).toEqual({ value: 'order-issue', label: 'Order Issue (0)' });
+      expect(tabs[2]).toEqual({ value: 'order-issue', label: 'Order Issue' });
     }
   });
 });
