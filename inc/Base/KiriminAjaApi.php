@@ -224,7 +224,7 @@ class KiriminAjaApi {
         return untrailingslashit( $candidate );
     }
 
-    private function objectify( $value ) {
+    protected function objectify( $value ) {
         if ( is_object( $value ) ) {
             return $value;
         }
@@ -232,14 +232,14 @@ class KiriminAjaApi {
         return json_decode( wp_json_encode( $value ) );
     }
 
-    private function error_response( string $message ): array {
+    protected function error_response( string $message ): array {
         return array(
             'status' => false,
             'data'   => '' !== trim( $message ) ? $message : 'Unknown error',
         );
     }
 
-    private function extract_api_error( array $response ): string {
+    protected function extract_api_error( array $response ): string {
         if ( ! empty( $response['errors'] ) && is_array( $response['errors'] ) ) {
             $messages = array();
             foreach ( $response['errors'] as $error ) {

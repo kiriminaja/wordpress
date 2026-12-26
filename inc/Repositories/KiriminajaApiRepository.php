@@ -11,6 +11,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 use KiriminAja\Services\KiriminAja;
 use KiriminAjaOfficial\Base\KiriminAjaApi;
 use KiriminAjaOfficial\Infrastructure\AddressApiTransport;
+use KiriminAjaOfficial\Infrastructure\SdkDiagnostics;
 use KiriminAjaOfficial\Services\AddressHierarchyResolver;
 
 const DEFAULT_PICKUP_OPTION = array( 'PICKUP' );
@@ -475,12 +476,57 @@ class KiriminajaApiRepository extends KiriminAjaApi {
     }
 
     public function cancelShipment( $awb, $reason ) {
-        return $this->call_sdk(
-            static fn() => KiriminAja::cancelShipment( (string) $awb, (string) $reason ),
-            static fn( $data, $message ) => array(
+        $endpoint = 'api/mitra/v3/cancel_shipment';
+        try {
+            // The SDK facade cannot use the WordPress client, which sends the required Content-Length.
+            $client = $this->create_api_client();
+            [ $transport, $response ] = $client->postWithQuery(
+                $endpoint,
+                array(
+                    'awb'    => (string) $awb,
+                    'reason' => (string) $reason,
+                )
+            );
+            SdkDiagnostics::clientResponse( 'POST', true === $transport, $response, $client, 'sdk.cancel_shipment', $endpoint );
+            $http_status = $client->getLastRequestDiagnostics()['http_status'];
+
+            if ( true !== $transport || ! is_array( $response ) ) {
+                $this->log_cancellation_failure( $endpoint, 'transport_failure', $http_status );
+                return $this->error_response( is_string( $response ) ? $response : 'Invalid SDK response' );
+            }
+            if ( empty( $response['status'] ) ) {
+                $this->log_cancellation_failure( $endpoint, 'api_rejection', $http_status );
+                return $this->error_response( $this->extract_api_error( $response ) );
+            }
+
+            return array(
                 'status' => true,
-                'text'   => $message,
-                'data'   => $data,
+                'data'   => $this->objectify(
+                    array(
+                        'status' => true,
+                        'text'   => $response['text'] ?? '',
+                        'data'   => $response['data'] ?? null,
+                    )
+                ),
+            );
+        } catch ( \Throwable $throwable ) {
+            SdkDiagnostics::exception( 'sdk.cancel_shipment', $throwable );
+            return $this->error_response( $throwable->getMessage() );
+        }
+    }
+
+    /** Facts only: the AWB, reason, and upstream text can identify a customer. */
+    private function log_cancellation_failure( string $endpoint, string $reason, ?int $http_status ): void {
+        kiriof_log(
+            'error',
+            'KiriminAja shipment cancellation failed.',
+            array(
+                'source'      => 'kiriminaja_api',
+                'operation'   => 'cancel_shipment',
+                'endpoint'    => $endpoint,
+                'reason'      => $reason,
+                'http_status' => $http_status,
+                'backtrace'   => false,
             )
         );
     }
