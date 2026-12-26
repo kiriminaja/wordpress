@@ -12,6 +12,9 @@ class KiriminajaApiService extends BaseService{
     private const string KIRIOF_PROFILE_CACHE_KEY = 'kiriof_profile_cache';
     private const string KIRIOF_PROFILE_LAST_SUCCESS_CACHE_KEY = 'kiriof_profile_last_success_cache';
     public const string KIRIOF_ADMIN_BAR_BALANCE_CACHE_KEY = 'kiriof_admin_bar_credit_balance';
+    private const string KIRIOF_PROFILE_UNAVAILABLE_CACHE_KEY = 'kiriof_profile_unavailable';
+    /** getProfile() code for a refused API token, as opposed to a temporary failure. */
+    public const string KIRIOF_ACCOUNT_REJECTED = 'account_rejected';
     private const int KIRIOF_PROFILE_CACHE_TTL = 300; // Five minutes, shared by every profile consumer.
 
     private readonly KiriminajaApiRepository $repository;
@@ -126,6 +129,7 @@ class KiriminajaApiService extends BaseService{
     public function invalidateProfileCache(): void {
         delete_transient( self::KIRIOF_PROFILE_CACHE_KEY );
         delete_transient( self::KIRIOF_PROFILE_LAST_SUCCESS_CACHE_KEY );
+        delete_transient( self::KIRIOF_PROFILE_UNAVAILABLE_CACHE_KEY );
         // The balance belongs to the same account as the profile.
         delete_transient( self::KIRIOF_ADMIN_BAR_BALANCE_CACHE_KEY );
     }
@@ -199,12 +203,21 @@ class KiriminajaApiService extends BaseService{
         if (false !== $cachedProfile) {
             return self::success($cachedProfile);
         }
+        // During an outage, do not make every admin page wait for another failing request.
+        if ( false !== get_transient( self::KIRIOF_PROFILE_UNAVAILABLE_CACHE_KEY ) ) {
+            return self::error( array(), 'Failed to load profile' );
+        }
 
         $repo = $this->repository->getProfile();
         if ( empty( $repo['status'] ) || ! is_object( $repo['data'] ?? null ) || empty( $repo['data']->status ) ) {
             // Account validity must never fall back to an expired profile.
             $this->invalidateProfileCache();
-            return self::error( array(), $this->extractErrorMessage( $repo, 'Failed to load profile' ) );
+            $message = $this->extractErrorMessage( $repo, 'Failed to load profile' );
+            if ( 'unauthorized' === ( $repo['error_code'] ?? null ) ) {
+                return self::error( array(), $message, 400, self::KIRIOF_ACCOUNT_REJECTED );
+            }
+            set_transient( self::KIRIOF_PROFILE_UNAVAILABLE_CACHE_KEY, 1, MINUTE_IN_SECONDS );
+            return self::error( array(), $message );
         }
 
         $body = $repo['data'];
@@ -214,6 +227,7 @@ class KiriminajaApiService extends BaseService{
         }
         if ( empty( $profile ) ) {
             $this->invalidateProfileCache();
+            set_transient( self::KIRIOF_PROFILE_UNAVAILABLE_CACHE_KEY, 1, MINUTE_IN_SECONDS );
             return self::error( array(), $this->extractErrorMessage( $repo, 'Failed to load profile' ) );
         }
         set_transient(self::KIRIOF_PROFILE_CACHE_KEY, $profile, self::KIRIOF_PROFILE_CACHE_TTL);

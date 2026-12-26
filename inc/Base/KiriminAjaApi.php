@@ -66,7 +66,7 @@ class KiriminAjaApi {
 	 * @param array                 $body           Query parameters or JSON request payload.
 	 * @param array<string, string> $fields         Required fields mapped to list, object, or scalar.
 	 * @param bool                  $require_status Whether an absent API status is an error. Explicit non-true statuses always fail.
-	 * @return array{status: bool, data: object|string} Validated envelope or a fixed, secret-safe error.
+	 * @return array{status: bool, data: object|string, error_code?: string} Validated envelope or a fixed, secret-safe error.
 	 */
 	protected function fetch_utility( string $method, string $endpoint, array $body = array(), array $fields = array(), bool $require_status = true ): array {
 		try {
@@ -74,7 +74,12 @@ class KiriminAjaApi {
 			[ $transport, $response ] = 'GET' === $method ? $client->get( $endpoint, $body ) : $client->post( $endpoint, $body );
 			SdkDiagnostics::clientResponse( $method, true === $transport, $response, $client, 'sdk.utility', $endpoint );
 			if ( true !== $transport || ! is_array( $response ) || ( array_key_exists( 'status', $response ) ? true !== $response['status'] : $require_status ) ) {
-				return $this->error_response( 'Could not load utility data from KiriminAja.' );
+				$error = $this->error_response( 'Could not load utility data from KiriminAja.' );
+				if ( 401 === $client->getLastRequestDiagnostics()['http_status'] ) {
+					// Only this status proves the stored token was refused; anything else may be temporary.
+					$error['error_code'] = 'unauthorized';
+				}
+				return $error;
 			}
 			foreach ( $fields as $field => $type ) {
 				$value = $response[ $field ] ?? null;
@@ -107,7 +112,7 @@ class KiriminAjaApi {
 	/**
 	 * Normalize supported SDK profile wrappers into the results field.
 	 *
-	 * @return array{status: bool, data: object|string} Profile envelope or a secret-safe error.
+	 * @return array{status: bool, data: object|string, error_code?: string} Profile envelope or a secret-safe error.
 	 */
 	protected function fetch_profile(): array {
 		$response = $this->fetch_utility( 'GET', 'api/mitra/v6.2/profile', array(), array(), false );

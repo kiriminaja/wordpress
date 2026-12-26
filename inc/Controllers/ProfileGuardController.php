@@ -45,17 +45,22 @@ class ProfileGuardController {
 			return;
 		}
 
+		$rejected = false;
 		try {
 			$profile = $this->profiles->getProfile();
 			if ( 200 === $profile->status && ! empty( $profile->data ) ) {
 				return;
 			}
+			$rejected = KiriminajaApiService::KIRIOF_ACCOUNT_REJECTED === $profile->customCode;
 		} catch ( \Throwable $throwable ) {
-			// Unavailable profiles cannot establish a valid account connection.
+			// An exception is a temporary failure, not proof that the account was refused.
 		}
 
-		( new SettingService( $this->settings ) )->disconnectIntegration();
-		if ( ! self::is_account_configuration() ) {
+		if ( $rejected ) {
+			( new SettingService( $this->settings ) )->disconnectIntegration();
+		}
+		// During an outage the credentials stay, and the rest of the admin stays reachable.
+		if ( ( $rejected || self::is_plugin_page() ) && ! self::is_account_configuration() ) {
 			$this->redirect_to_account();
 		}
 	}
