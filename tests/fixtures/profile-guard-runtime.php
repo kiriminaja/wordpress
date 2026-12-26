@@ -106,7 +106,23 @@ foreach ( array( 'setup_key', 'api_key' ) as $missing ) {
 	$value = $GLOBALS['wpdb']->values[ $missing ];
 	$GLOBALS['wpdb']->values[ $missing ] = '';
 	$settings->clearCache();
-	$guard->validate_account();
+	foreach ( array(
+		array( array( 'page' => 'kiriminaja-home' ), 1 ),
+		array( array( 'page' => 'kiriminaja-transaction' ), 1 ),
+		array( array( 'page' => 'kiriminaja-request-pickup' ), 1 ),
+		array( array( 'page' => 'kiriminaja-setting' ), 1 ),
+		array( array( 'page' => 'kiriminaja-setting', 'section' => 'couriers' ), 1 ),
+		array( array( 'page' => 'kiriminaja-setting', 'section' => 'account' ), 0 ),
+		array( array( 'page' => 'wc-orders' ), 0 ),
+		array( array(), 0 ),
+	) as list( $query, $expected ) ) {
+		$_GET = $query;
+		$guard->redirects = 0;
+		$guard->validate_account();
+		guard_check( $expected === $guard->redirects, 'Unconnected store routing is wrong for ' . json_encode( $query ) );
+	}
+	$guard->redirects = 0;
+	$_GET = array( 'page' => 'wc-orders' );
 	$GLOBALS['wpdb']->values[ $missing ] = $value;
 	$settings->clearCache();
 }

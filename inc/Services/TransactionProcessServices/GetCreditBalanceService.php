@@ -6,12 +6,17 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 use KiriminAjaOfficial\Base\BaseService;
+use KiriminAjaOfficial\Services\KiriminajaApiService;
 use KiriminAjaOfficial\Utils\CreditBalance;
 use KiriminAjaOfficial\Utils\LogThrottle;
 
 class GetCreditBalanceService extends BaseService {
 	public function call() {
 		try {
+			// Without a usable account the request can only fail, so do not send it.
+			if ( ! ( new KiriminajaApiService() )->isAccountReady() ) {
+				return self::error( array( 'balance' => null ), __( 'Connect your KiriminAja account first.', 'kiriminaja-official' ), 400, 'account_not_ready' );
+			}
 			$result = ( new \KiriminAjaOfficial\Repositories\KiriminajaApiRepository() )->getCreditBalance();
 			$balance = true === ( $result['status'] ?? null ) ? $this->extract_balance( $result['data'] ?? null ) : null;
 			if ( null === $balance ) {

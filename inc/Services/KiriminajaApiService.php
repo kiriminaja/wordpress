@@ -11,6 +11,7 @@ use KiriminAjaOfficial\Repositories\KiriminajaApiRepository;
 class KiriminajaApiService extends BaseService{
     private const string KIRIOF_PROFILE_CACHE_KEY = 'kiriof_profile_cache';
     private const string KIRIOF_PROFILE_LAST_SUCCESS_CACHE_KEY = 'kiriof_profile_last_success_cache';
+    public const string KIRIOF_ADMIN_BAR_BALANCE_CACHE_KEY = 'kiriof_admin_bar_credit_balance';
     private const int KIRIOF_PROFILE_CACHE_TTL = 300; // Five minutes, shared by every profile consumer.
 
     private readonly KiriminajaApiRepository $repository;
@@ -125,6 +126,21 @@ class KiriminajaApiService extends BaseService{
     public function invalidateProfileCache(): void {
         delete_transient( self::KIRIOF_PROFILE_CACHE_KEY );
         delete_transient( self::KIRIOF_PROFILE_LAST_SUCCESS_CACHE_KEY );
+        // The balance belongs to the same account as the profile.
+        delete_transient( self::KIRIOF_ADMIN_BAR_BALANCE_CACHE_KEY );
+    }
+
+    /** Whether credentials are stored and the account profile can be read (cached for five minutes). */
+    public function isAccountReady(): bool {
+        $settings = kiriof_setting_repository();
+        foreach ( array( 'setup_key', 'api_key' ) as $key ) {
+            $row = $settings->getSettingByKey( $key );
+            if ( ! is_object( $row ) || empty( $row->value ) ) {
+                return false;
+            }
+        }
+        $profile = $this->getProfile();
+        return 200 === $profile->status && ! empty( $profile->data );
     }
 
     /**

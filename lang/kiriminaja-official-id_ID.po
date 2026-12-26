@@ -1283,6 +1283,10 @@ msgstr "Order / Transaksi"
 msgid "Order Number"
 msgstr "Nomor Pesanan"
 
+#: inc/Services/TransactionProcessServices/GetCreditBalanceService.php
+msgid "Connect your KiriminAja account first."
+msgstr "Hubungkan akun KiriminAja Anda terlebih dahulu."
+
 #: inc/Services/TransactionProcessServices/CancelTransactionService.php:86
 msgid "Order cancelled via KiriminAja."
 msgstr "Pesanan dibatalkan melalui KiriminAja."

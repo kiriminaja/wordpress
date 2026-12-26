@@ -25,6 +25,12 @@ final class AdminBarCreditRuntimeTest extends TestCase {
 		$this->assertSame(1, $result['top_checks']);
 	}
 
+	public function test_account_that_is_not_ready_shows_no_cached_balance(): void {
+		$result = $this->runScenario(array('account_ready' => false));
+		$this->assertSame(array(), $result['nodes']);
+		$this->assertSame(0, $result['balance_reads']);
+	}
+
 	public function test_non_top_merchant_keeps_the_credit_balance_and_account_link(): void {
 		$result = $this->runScenario(array('is_top' => false));
 		$this->assertCount(1, $result['nodes']);

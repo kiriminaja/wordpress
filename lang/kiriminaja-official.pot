@@ -744,6 +744,10 @@ msgstr ""
 msgid "Maximum COD is %s"
 msgstr ""
 
+#: inc/Services/TransactionProcessServices/GetCreditBalanceService.php
+msgid "Connect your KiriminAja account first."
+msgstr ""
+
 #: inc/Services/TransactionProcessServices/CancelTransactionService.php:86
 msgid "Order cancelled via KiriminAja."
 msgstr ""

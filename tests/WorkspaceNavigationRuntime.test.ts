@@ -836,6 +836,32 @@ describe('workspace entry routing runtime (component import/mount protocol fakes
     }
   });
 
+  test('a server redirect opens its own URL instead of rendering under the requested one', async () => {
+    const app = runtime('settings');
+    const assigned: string[] = [];
+    Object.defineProperty(app.window.location, 'assign', {
+      configurable: true,
+      value: (value: string | URL) => assigned.push(String(value)),
+    });
+    try {
+      await ready(app);
+      const mounted = app.mounts.length;
+      app.event(app.link('settings', {}, '&section=couriers'), 'click');
+      const response = new Response(shell('settings'));
+      Object.defineProperties(response, {
+        redirected: { value: true },
+        url: { value: url('settings', '&section=account') },
+      });
+      app.requests[0].response.resolve(response);
+      await until(() => assigned.length === 1, 'redirect navigation');
+      expect(assigned).toEqual([url('settings', '&section=account')]);
+      expect(app.mounts).toHaveLength(mounted);
+      expect(app.window.location.href).toBe(url('settings'));
+    } finally {
+      app.close();
+    }
+  });
+
   test('late stale fetch cannot replace the newer shell, title or history', async () => {
     const app = runtime();
     try {

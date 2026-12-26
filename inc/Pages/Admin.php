@@ -544,7 +544,11 @@ class Admin extends BaseInit{
     }
 
     private function kiriof_get_credit_balance_for_admin_bar() {
-        $cached = get_transient( 'kiriof_admin_bar_credit_balance' );
+        if ( ! ( new \KiriminAjaOfficial\Services\KiriminajaApiService() )->isAccountReady() ) {
+            return null;
+        }
+
+        $cached = get_transient( \KiriminAjaOfficial\Services\KiriminajaApiService::KIRIOF_ADMIN_BAR_BALANCE_CACHE_KEY );
         if ( false !== $cached ) {
             return (float) $cached;
         }
@@ -555,7 +559,7 @@ class Admin extends BaseInit{
         }
 
         $balance = (float) $service->data()['balance'];
-        set_transient( 'kiriof_admin_bar_credit_balance', $balance, 5 * MINUTE_IN_SECONDS );
+        set_transient( \KiriminAjaOfficial\Services\KiriminajaApiService::KIRIOF_ADMIN_BAR_BALANCE_CACHE_KEY, $balance, 5 * MINUTE_IN_SECONDS );
 
         return $balance;
     }

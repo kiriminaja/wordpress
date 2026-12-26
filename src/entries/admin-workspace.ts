@@ -416,6 +416,11 @@ async function navigate(value: string | URL, push = true, guarded = false): Prom
       signal: navigationController.signal,
       headers: { 'X-KiriminAja-Workspace': 'admin' },
     });
+    if (response.redirected) {
+      // The server chose another page, such as account setup: show it under its own URL.
+      if (navigationId === navigationSequence) window.location.assign(response.url);
+      return;
+    }
     const nextDocument = new DOMParser().parseFromString(await response.text(), 'text/html');
     const route = routeForUrl(url);
     const nextShell = route ? nextDocument.querySelector<HTMLElement>(route.shell) : null;

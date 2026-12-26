@@ -38,6 +38,10 @@ class ProfileGuardController {
 		$setup_key = $this->settings->getSettingByKey( 'setup_key' );
 		$api_key   = $this->settings->getSettingByKey( 'api_key' );
 		if ( empty( $setup_key->value ) || empty( $api_key->value ) ) {
+			// Other admin pages stay reachable, so an unconnected store is never locked out.
+			if ( self::is_plugin_page() && ! self::is_account_configuration() ) {
+				$this->redirect_to_account();
+			}
 			return;
 		}
 
@@ -54,6 +58,13 @@ class ProfileGuardController {
 		if ( ! self::is_account_configuration() ) {
 			$this->redirect_to_account();
 		}
+	}
+
+	/** Every KiriminAja admin page shares this slug prefix. */
+	private static function is_plugin_page(): bool {
+		// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Read-only routing: no action is processed from this query parameter.
+		$page = isset( $_GET['page'] ) ? sanitize_key( wp_unslash( $_GET['page'] ) ) : '';
+		return str_starts_with( $page, 'kiriminaja-' );
 	}
 
 	/** Keep the reconnect destination accessible without an onboarding redirect loop. */

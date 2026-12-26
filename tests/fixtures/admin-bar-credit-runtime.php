@@ -10,6 +10,10 @@ namespace KiriminAjaOfficial\Services {
 			return $GLOBALS['scenario']['is_top'];
 		}
 	}
+	class KiriminajaApiService {
+		public const string KIRIOF_ADMIN_BAR_BALANCE_CACHE_KEY = 'kiriof_admin_bar_credit_balance';
+		public function isAccountReady(): bool { return $GLOBALS['scenario']['account_ready'] ?? true; }
+	}
 }
 namespace {
 	$scenario = json_decode($argv[1], true, 512, JSON_THROW_ON_ERROR);
