@@ -38,22 +38,38 @@ class ProfileGuardController {
 		$setup_key = $this->settings->getSettingByKey( 'setup_key' );
 		$api_key   = $this->settings->getSettingByKey( 'api_key' );
 		if ( empty( $setup_key->value ) || empty( $api_key->value ) ) {
+			// Other admin pages stay reachable, so an unconnected store is never locked out.
+			if ( self::is_plugin_page() && ! self::is_account_configuration() ) {
+				$this->redirect_to_account();
+			}
 			return;
 		}
 
+		$rejected = false;
 		try {
 			$profile = $this->profiles->getProfile();
 			if ( 200 === $profile->status && ! empty( $profile->data ) ) {
 				return;
 			}
+			$rejected = KiriminajaApiService::KIRIOF_ACCOUNT_REJECTED === $profile->customCode;
 		} catch ( \Throwable $throwable ) {
-			// Unavailable profiles cannot establish a valid account connection.
+			// An exception is a temporary failure, not proof that the account was refused.
 		}
 
-		( new SettingService( $this->settings ) )->disconnectIntegration();
-		if ( ! self::is_account_configuration() ) {
+		if ( $rejected ) {
+			( new SettingService( $this->settings ) )->disconnectIntegration();
+		}
+		// During an outage the credentials stay, and the rest of the admin stays reachable.
+		if ( ( $rejected || self::is_plugin_page() ) && ! self::is_account_configuration() ) {
 			$this->redirect_to_account();
 		}
+	}
+
+	/** Every KiriminAja admin page shares this slug prefix. */
+	private static function is_plugin_page(): bool {
+		// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Read-only routing: no action is processed from this query parameter.
+		$page = isset( $_GET['page'] ) ? sanitize_key( wp_unslash( $_GET['page'] ) ) : '';
+		return str_starts_with( $page, 'kiriminaja-' );
 	}
 
 	/** Keep the reconnect destination accessible without an onboarding redirect loop. */

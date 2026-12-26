@@ -744,6 +744,10 @@ msgstr ""
 msgid "Maximum COD is %s"
 msgstr ""
 
+#: inc/Services/TransactionProcessServices/GetCreditBalanceService.php
+msgid "Connect your KiriminAja account first."
+msgstr ""
+
 #. translators: %s: shipment tracking number (AWB).
 #: inc/Controllers/TransactionProcessController.php
 #, php-format

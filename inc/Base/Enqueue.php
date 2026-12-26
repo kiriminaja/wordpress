@@ -99,6 +99,7 @@ class Enqueue extends BaseInit{
 		foreach ( $this->workspace_files( 'styles' ) as $file ) {
 			// The hash in the name is the version. A ?ver= would stop the bundle from recognising
 			// the stylesheet as loaded, and it would download it again.
+			// phpcs:ignore WordPress.WP.EnqueuedResourceParameters.MissingVersion -- The file name carries a content hash; see above.
 			wp_enqueue_style( 'kiriof-workspace-chunk-' . basename( $file, '.css' ), $this->plugin_url . 'assets/admin/dist/' . $file, array(), null );
 		}
 	}

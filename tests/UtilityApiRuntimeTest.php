@@ -148,6 +148,18 @@ final class UtilityApiRuntimeTest extends TestCase {
 		$this->assertFalse( $result['status'] );
 	}
 
+	public function test_only_http_401_marks_the_token_as_refused(): void {
+		$rejection = array( 'status' => false, 'text' => 'Unauthorized.' );
+		foreach ( array( 401 => true, 200 => false, 403 => false, 404 => false, 429 => false, 500 => false, 503 => false ) as $status => $refused ) {
+			$requests = array();
+			$result   = $this->repository( false, $rejection, $requests, $status )->getProfile();
+			$this->assertFalse( $result['status'] );
+			$this->assertSame( $refused ? 'unauthorized' : null, $result['error_code'] ?? null, (string) $status );
+		}
+		$requests = array();
+		$this->assertArrayNotHasKey( 'error_code', $this->repository( false, new RuntimeException( 'timeout' ), $requests )->getProfile() );
+	}
+
 	public function test_list_utilities_distinguish_empty_lists_from_missing_or_malformed_data(): void {
 		foreach ( array( 'get_couriers' => array( array(), 'datas' ), 'getProvinces' => array( array(), 'datas' ), 'getCitiesByProvinceId' => array( array( 5 ), 'datas' ), 'getRequestPickupSchedule' => array( array(), 'schedules' ) ) as $method => [ $arguments, $field ] ) {
 			foreach ( array( array(), null, 'bad', array( 'code' => 'jne' ), array( null ), array( 'bad' ) ) as $rows ) {

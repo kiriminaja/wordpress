@@ -52,11 +52,12 @@ $profiles = new class() extends \KiriminAjaOfficial\Services\KiriminajaApiServic
 	public int $calls = 0;
 	public bool $valid = true;
 	public bool $throws = false;
+	public ?string $code = 'account_rejected';
 	public function __construct() {}
 	public function getProfile() {
 		++$this->calls;
 		if ( $this->throws ) { throw new RuntimeException( 'Unavailable' ); }
-		return (object) array( 'status' => $this->valid ? 200 : 400, 'data' => $this->valid ? (object) array( 'name' => 'Merchant' ) : array() );
+		return (object) array( 'status' => $this->valid ? 200 : 400, 'data' => $this->valid ? (object) array( 'name' => 'Merchant' ) : array(), 'customCode' => $this->valid ? null : $this->code );
 	}
 };
 $guard = new class( $settings, $profiles ) extends \KiriminAjaOfficial\Controllers\ProfileGuardController {
@@ -106,7 +107,23 @@ foreach ( array( 'setup_key', 'api_key' ) as $missing ) {
 	$value = $GLOBALS['wpdb']->values[ $missing ];
 	$GLOBALS['wpdb']->values[ $missing ] = '';
 	$settings->clearCache();
-	$guard->validate_account();
+	foreach ( array(
+		array( array( 'page' => 'kiriminaja-home' ), 1 ),
+		array( array( 'page' => 'kiriminaja-transaction' ), 1 ),
+		array( array( 'page' => 'kiriminaja-request-pickup' ), 1 ),
+		array( array( 'page' => 'kiriminaja-setting' ), 1 ),
+		array( array( 'page' => 'kiriminaja-setting', 'section' => 'couriers' ), 1 ),
+		array( array( 'page' => 'kiriminaja-setting', 'section' => 'account' ), 0 ),
+		array( array( 'page' => 'wc-orders' ), 0 ),
+		array( array(), 0 ),
+	) as list( $query, $expected ) ) {
+		$_GET = $query;
+		$guard->redirects = 0;
+		$guard->validate_account();
+		guard_check( $expected === $guard->redirects, 'Unconnected store routing is wrong for ' . json_encode( $query ) );
+	}
+	$guard->redirects = 0;
+	$_GET = array( 'page' => 'wc-orders' );
 	$GLOBALS['wpdb']->values[ $missing ] = $value;
 	$settings->clearCache();
 }
@@ -132,10 +149,23 @@ guard_check( 1 === $guard->redirects, 'Account configuration must not redirect t
 $GLOBALS['wpdb']->values['setup_key'] = 'new setup';
 $GLOBALS['wpdb']->values['api_key'] = 'new token';
 $settings->clearCache();
-$profiles->throws = true;
-$_GET = array( 'page' => 'kiriminaja-transaction' );
-$guard->validate_account();
-guard_check( 2 === $guard->redirects, 'Profile exceptions must require setup again.' );
+$profiles->code = null;
+foreach ( array( false, true ) as $throws ) {
+	$profiles->throws = $throws;
+	foreach ( array(
+		array( array( 'page' => 'kiriminaja-transaction' ), 1 ),
+		array( array( 'page' => 'kiriminaja-setting', 'section' => 'couriers' ), 1 ),
+		array( array( 'page' => 'kiriminaja-setting', 'section' => 'account' ), 0 ),
+		array( array( 'page' => 'wc-orders' ), 0 ),
+	) as list( $query, $expected ) ) {
+		$_GET = $query;
+		$guard->redirects = 0;
+		$guard->validate_account();
+		guard_check( $expected === $guard->redirects, 'Outage routing is wrong for ' . json_encode( $query ) );
+		guard_check( 'new setup' === $settings->getSettingByKey( 'setup_key' )->value && 'new token' === $settings->getSettingByKey( 'api_key' )->value, 'An outage must not delete credentials.' );
+	}
+}
+$guard->redirects = 2;
 $profiles->throws = false;
 $profiles->valid = true;
 $GLOBALS['wpdb']->values['setup_key'] = 'reconnected setup';
