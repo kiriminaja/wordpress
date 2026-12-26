@@ -89,12 +89,12 @@ class TransactionRepository implements TransactionPrintRepositoryInterface {
 
     /**
      * Check for database errors and log them
-     * @param array  $courier    Validated courier and shipping values.
+     * @param string $operation Calling method.
      * @return bool
      */
-    private function hasError(){
+    private function hasError( string $operation ){
         if (!empty($this->wpdb->last_error)) {
-            (new \KiriminAjaOfficial\Base\BaseInit())->logThis($this->wpdb->last_error);
+            \KiriminAjaOfficial\Utils\FailureLog::database( $operation, (string) $this->wpdb->last_error );
             return true;
         }
         return false;
@@ -115,7 +115,7 @@ class TransactionRepository implements TransactionPrintRepositoryInterface {
                 ...$orderIds
             )
         );
-        return $this->hasError() ? false : $query;
+        return $this->hasError( __METHOD__ ) ? false : $query;
     }
 
     /**
@@ -136,7 +136,7 @@ class TransactionRepository implements TransactionPrintRepositoryInterface {
                 (int) $id
             )
         );
-        if ( $this->hasError() || ! is_array( $rows ) || count( $rows ) > 1 ) {
+        if ( $this->hasError( __METHOD__ ) || ! is_array( $rows ) || count( $rows ) > 1 ) {
             return false;
         }
 
@@ -157,7 +157,7 @@ class TransactionRepository implements TransactionPrintRepositoryInterface {
             )
         );
 
-        return $this->hasError() ? false : $query;
+        return $this->hasError( __METHOD__ ) ? false : $query;
     }
 
     public function getTransactionByOrderId($orderId){
@@ -170,7 +170,7 @@ class TransactionRepository implements TransactionPrintRepositoryInterface {
             )
         );
         
-        return $this->hasError() ? false : $query;
+        return $this->hasError( __METHOD__ ) ? false : $query;
     }
     
     /**
@@ -372,7 +372,7 @@ class TransactionRepository implements TransactionPrintRepositoryInterface {
             )
         );
         
-        return $this->hasError() ? false : $query;
+        return $this->hasError( __METHOD__ ) ? false : $query;
     }
     
     public function getTransactionByWCOrderNumberForTracking($wp_wc_order_stat_order_id){
@@ -402,7 +402,7 @@ class TransactionRepository implements TransactionPrintRepositoryInterface {
             )
         );
         
-        return $this->hasError() ? false : $query;
+        return $this->hasError( __METHOD__ ) ? false : $query;
     }
     public function getTransactionByAWBforTracking($trackingNumber){
         $trackingNumber = trim( (string) $trackingNumber );
@@ -427,7 +427,7 @@ class TransactionRepository implements TransactionPrintRepositoryInterface {
                 absint( $trackingNumber )
             )
         );
-        if ($this->hasError() || !$get_wc_orderid) {
+        if ($this->hasError( __METHOD__ ) || !$get_wc_orderid) {
             return false;
         }
         return $this->getTransactionByWCOrderNumberForTracking($get_wc_orderid->wp_wc_order_stat_order_id);
@@ -443,7 +443,7 @@ class TransactionRepository implements TransactionPrintRepositoryInterface {
             )
         );
         
-        return $this->hasError() ? false : $query;
+        return $this->hasError( __METHOD__ ) ? false : $query;
     }
     
     /** Keep courier edits and the indexed partition in the same write. */
@@ -557,7 +557,7 @@ class TransactionRepository implements TransactionPrintRepositoryInterface {
             $this->invalidatePhoneIssueCache();
         }
         
-        return false !== $updated && !$this->hasError();
+        return false !== $updated && !$this->hasError( __METHOD__ );
     }
 
     /**
@@ -574,7 +574,7 @@ class TransactionRepository implements TransactionPrintRepositoryInterface {
         // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
         $updated = $this->wpdb->update( $this->table, $payloads['changes'], $payloads['condition'] );
 
-        if ( false === $updated || $this->hasError() ) {
+        if ( false === $updated || $this->hasError( __METHOD__ ) ) {
             return false;
         }
 
@@ -619,7 +619,7 @@ class TransactionRepository implements TransactionPrintRepositoryInterface {
             )
         );
         
-        return $this->hasError() ? false : $query;
+        return $this->hasError( __METHOD__ ) ? false : $query;
     }
     
     public function createTransaction($payload){
@@ -706,7 +706,7 @@ class TransactionRepository implements TransactionPrintRepositoryInterface {
             )
         );
         $this->invalidateCouriersCache();
-        return false !== $inserted && !$this->hasError();
+        return false !== $inserted && !$this->hasError( __METHOD__ );
     }
     public function getTransactionByOldestDate(){
         $shippable_order_clause = $this->getShippableOrderExistsSql( 'wp_wc_order_stat_order_id' );
@@ -715,7 +715,7 @@ class TransactionRepository implements TransactionPrintRepositoryInterface {
             "SELECT * FROM {$this->table} WHERE created_at IS NOT NULL {$shippable_order_clause} ORDER BY created_at ASC LIMIT 1"
         );
         
-        return $this->hasError() ? false : $query;
+        return $this->hasError( __METHOD__ ) ? false : $query;
     }
     public function getTransactionByOrderIdsForResiPrint($orderIds){
         if (empty($orderIds)) {
@@ -742,7 +742,7 @@ class TransactionRepository implements TransactionPrintRepositoryInterface {
             )
          );
          
-        return $this->hasError() ? false : $query;
+        return $this->hasError( __METHOD__ ) ? false : $query;
     }
     /**
      * @deprecated Typo in method name, use getTransactionByOrderIds instead
@@ -797,7 +797,7 @@ class TransactionRepository implements TransactionPrintRepositoryInterface {
             // phpcs:enable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.NotPrepared, WordPress.DB.PreparedSQL.InterpolatedNotPrepared, PluginCheck.Security.DirectDB.UnescapedDBParameter
         }
 
-        return $this->hasError() ? 0 : (int) $query;
+        return $this->hasError( __METHOD__ ) ? 0 : (int) $query;
     }
 
     /**
@@ -823,7 +823,7 @@ class TransactionRepository implements TransactionPrintRepositoryInterface {
         );
         // phpcs:enable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.NotPrepared, WordPress.DB.PreparedSQL.InterpolatedNotPrepared, PluginCheck.Security.DirectDB.UnescapedDBParameter
 
-        return $this->hasError() ? 0 : (int) $query;
+        return $this->hasError( __METHOD__ ) ? 0 : (int) $query;
     }
 
     /**
@@ -848,7 +848,7 @@ class TransactionRepository implements TransactionPrintRepositoryInterface {
         );
         // phpcs:enable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.NotPrepared, WordPress.DB.PreparedSQL.InterpolatedNotPrepared, PluginCheck.Security.DirectDB.UnescapedDBParameter
 
-        return $this->hasError() ? 0 : (int) $query;
+        return $this->hasError( __METHOD__ ) ? 0 : (int) $query;
     }
 
     /**
@@ -870,7 +870,7 @@ class TransactionRepository implements TransactionPrintRepositoryInterface {
         );
         // phpcs:enable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.NotPrepared, WordPress.DB.PreparedSQL.InterpolatedNotPrepared, PluginCheck.Security.DirectDB.UnescapedDBParameter
 
-        return $this->hasError() ? 0 : (int) $query;
+        return $this->hasError( __METHOD__ ) ? 0 : (int) $query;
     }
 
     public function getDistinctCouriers() {
@@ -888,7 +888,7 @@ class TransactionRepository implements TransactionPrintRepositoryInterface {
         );
         // phpcs:enable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, PluginCheck.Security.DirectDB.UnescapedDBParameter
 
-        if ($this->hasError()) {
+        if ($this->hasError( __METHOD__ )) {
             return [];
         }
 
@@ -953,7 +953,7 @@ class TransactionRepository implements TransactionPrintRepositoryInterface {
         );
         // phpcs:enable WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQL.NotPrepared
 
-        return false !== $updated && ! $this->hasError();
+        return false !== $updated && ! $this->hasError( __METHOD__ );
     }
 
     /**
@@ -983,7 +983,7 @@ class TransactionRepository implements TransactionPrintRepositoryInterface {
             [ 'order_id' => $kaOrderId ]
         );
 
-        return ! $this->hasError();
+        return ! $this->hasError( __METHOD__ );
     }
 
     /**
@@ -1048,6 +1048,6 @@ class TransactionRepository implements TransactionPrintRepositoryInterface {
         // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
         $updated = $this->wpdb->update($this->table, $changes, $where);
         $this->invalidateCouriersCache();
-        return false !== $updated && !$this->hasError();
+        return false !== $updated && !$this->hasError( __METHOD__ );
     }
 }

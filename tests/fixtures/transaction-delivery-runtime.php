@@ -16,7 +16,7 @@ namespace {
     define('ABSPATH', $temp . '/');
     define('HOUR_IN_SECONDS', 3600);
     require_once __DIR__ . '/enum-autoload.php';
-    foreach (['Base/BaseInit', 'Services/TransactionDeliveryType', 'Services/ListDateRangeFilter', 'Contracts/TransactionListQueryInterface', 'Contracts/TransactionPrintRepositoryInterface', 'Queries/WordPressTransactionListQuery', 'Repositories/TransactionRepository', 'Migration/SetupMigration'] as $file) { require_once $root . '/inc/' . $file . '.php'; }
+    foreach (['Base/BaseInit', 'Utils/FailureLog', 'Services/TransactionDeliveryType', 'Services/ListDateRangeFilter', 'Contracts/TransactionListQueryInterface', 'Contracts/TransactionPrintRepositoryInterface', 'Queries/WordPressTransactionListQuery', 'Repositories/TransactionRepository', 'Migration/SetupMigration'] as $file) { require_once $root . '/inc/' . $file . '.php'; }
     function get_option($key, $default = '') { return $GLOBALS['options'][$key] ?? $default; }
     function update_option($key, $value, $autoload = false) { $GLOBALS['options'][$key] = $value; return true; }
     function esc_sql($value) { return $value; }

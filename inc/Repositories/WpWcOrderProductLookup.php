@@ -37,7 +37,7 @@ class WpWcOrderProductLookup{
             )
         );
         if (strlen(@$wpdb->last_error ?? '') > 0){
-            (new \KiriminAjaOfficial\Base\BaseInit())->logThis(@$wpdb->last_error);
+            \KiriminAjaOfficial\Utils\FailureLog::database( __METHOD__, (string) $wpdb->last_error );
             return false;
         }
         return $query;

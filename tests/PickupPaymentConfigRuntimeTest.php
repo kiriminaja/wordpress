@@ -58,6 +58,7 @@ final class PickupPaymentConfigRuntimeTest extends TestCase {
 			foreach (array(array('status' => 400), array('data' => array()), array('throws' => true)) as $failure) {
 				$result = $this->run_scenario(array_replace($failure, array('stored_top' => $stored_top)));
 				$this->assert_config($result, $stored_top, false, true);
+				$this->assertSame(empty($failure['throws']) ? array() : array('load_payment_method_config'), $result['logs']);
 			}
 		}
 	}

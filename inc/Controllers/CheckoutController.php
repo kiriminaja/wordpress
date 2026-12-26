@@ -468,7 +468,7 @@ class CheckoutController
                     WC()->session->set( 'kiriof_cached_fee_context', $cache_context );
                 }
             } catch ( \Throwable $th ) {
-                (new \KiriminAjaOfficial\Base\BaseInit())->logThis('kiriof_add_checkout_fees_fallback', array( $th->getMessage() ) );
+                \KiriminAjaOfficial\Utils\FailureLog::exception( 'kiriminaja_checkout', 'calculate_checkout_fees', $th );
                 return;
             }
         }
@@ -800,7 +800,7 @@ class CheckoutController
             ]))->call();
         
         }catch (\Throwable $th) {
-            (new \KiriminAjaOfficial\Base\BaseInit())->logThis('kiriof_checkout_field_validation',[$th->getMessage()]);   
+            \KiriminAjaOfficial\Utils\FailureLog::exception( 'kiriminaja_checkout', 'validate_checkout_fields', $th );
         }
     }
     function add_custom_select_options_field_and_script_shipping()
@@ -1306,7 +1306,7 @@ class CheckoutController
             }
         } catch (\Throwable $th){
             if ( $blocks_validated ) { $this->kiriof_express_transaction_error(); }
-            (new \KiriminAjaOfficial\Base\BaseInit())->logThis('afterCheckoutAfterCreated',[$th->getMessage()]);
+            \KiriminAjaOfficial\Utils\FailureLog::exception( 'kiriminaja_checkout', 'create_shipment', $th, array( 'order_id' => (int) $order_id ) );
             return;
         }
 

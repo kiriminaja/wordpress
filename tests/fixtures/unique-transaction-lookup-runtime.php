@@ -4,6 +4,7 @@ namespace KiriminAjaOfficial\Base {
 }
 namespace {
     define( 'ABSPATH', __DIR__ );
+    require dirname( __DIR__, 2 ) . '/inc/Utils/FailureLog.php';
     require dirname( __DIR__, 2 ) . '/inc/Contracts/TransactionPrintRepositoryInterface.php';
     require dirname( __DIR__, 2 ) . '/inc/Repositories/TransactionRepository.php';
     class UniqueLookupDatabase {

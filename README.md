@@ -154,6 +154,8 @@ Current source identifiers:
 - `kiriminaja_payment` for COD fee and COD adjustment flows
 - `kiriminaja_request_pickup` for failed Express booking payload diagnostics
 - `kiriminaja_settings` for setup key, callback, COD, and insurance configuration changes
+- `kiriminaja_database` for failed plugin database operations
+- `kiriminaja_transaction` for pickup, origin change, and order cancellation sync failures
 - `kiriminaja_webhook` for inbound webhook validation and transaction sync events
 - `kiriminaja_debug` for legacy local-only debug instrumentation
 

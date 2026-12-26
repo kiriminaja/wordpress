@@ -58,6 +58,8 @@ namespace {
 	}
 	function wp_die() { throw new \RuntimeException('Unexpected wp_die'); }
 	require_once ABSPATH . 'inc/Utils/ServiceResponse.php';
+	require_once ABSPATH . 'inc/Utils/FailureLog.php';
+	function kiriof_log( $level, $message, $context ) { $GLOBALS['logs'][] = $context['operation']; }
 	require_once ABSPATH . 'inc/Controllers/TransactionProcessController.php';
 	$_POST = array();
 	if (null !== $scenario['nonce']) {

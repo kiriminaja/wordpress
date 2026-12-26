@@ -19,10 +19,20 @@ const DEFAULT_PICKUP_OPTION = array( 'PICKUP' );
 class KiriminajaApiRepository extends KiriminAjaApi {
     private array $address_transport_metadata = array();
     private string $pickup_request_payload_json = '';
+    private array $pickup_failure_diagnostics = array( 'http_status' => null, 'transport_code' => null );
 
     /** Failed booking diagnostics only; authorization is not part of the payload. */
     public function pickupRequestPayloadJson(): string {
         return $this->pickup_request_payload_json;
+    }
+
+    /**
+     * Transport facts for the last booking; never upstream text, which can echo a PIN.
+     *
+     * @return array{http_status: ?int, transport_code: ?string}
+     */
+    public function pickupFailureDiagnostics(): array {
+        return $this->pickup_failure_diagnostics;
     }
 
     /** The unified mapping is authoritative for names and postal codes. */
@@ -343,6 +353,7 @@ class KiriminajaApiRepository extends KiriminAjaApi {
 
     public function sendPickupRequest( $payload ) {
         $this->pickup_request_payload_json = '';
+        $this->pickup_failure_diagnostics = array( 'http_status' => null, 'transport_code' => null );
         $method = is_array( $payload ) && array_key_exists( 'payment_method', $payload ) ? $payload['payment_method'] : '';
         if ( ! is_array( $payload ) || ! is_string( $method ) || ! in_array( $method, array( '', 'credit', 'qris', 'cash' ), true ) ) {
             return array( 'status' => false, 'data' => 'Invalid Express payment method.' );
@@ -356,7 +367,10 @@ class KiriminajaApiRepository extends KiriminAjaApi {
         $payload = $this->normalizePickupPhones( $payload );
         // Booking errors can echo PINs. Never pass them to the generic API logger.
         try {
-            [ $transport, $body ] = $this->create_api_client()->post( 'api/mitra/v6.2/request_pickup', $payload );
+            $client = $this->create_api_client();
+            [ $transport, $body ] = $client->post( 'api/mitra/v6.2/request_pickup', $payload );
+            $facts = $client->getLastRequestDiagnostics();
+            $this->pickup_failure_diagnostics = array( 'http_status' => $facts['http_status'], 'transport_code' => $facts['error_code'] );
             if ( true === $transport && is_array( $body ) && true === ( $body['status'] ?? null ) ) {
                 return array( 'status' => true, 'data' => json_decode( wp_json_encode( $body ) ) );
             }
