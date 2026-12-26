@@ -28,6 +28,7 @@ class CreateTransactionService extends BaseService{
     private $expressLease;
     private $expressLock;
     private string $expressFailureStage = 'lock_unavailable';
+    private string $classicFailureStage = '';
     
     
     /**
@@ -77,7 +78,23 @@ class CreateTransactionService extends BaseService{
         if ( ! empty( $this->payload['blocks_validated'] ) ) {
             return $this->callVerifiedExpress();
         }
-        return $this->callTransaction();
+        $this->classicFailureStage = 'transaction_not_verified';
+        $result = $this->callTransaction();
+        if ( 200 !== $result->status ) {
+            // Classic checkout still accepts the order, so this is the only trace of the missing shipment.
+            kiriof_log(
+                'error',
+                'Checkout order was created without a KiriminAja shipment.',
+                array(
+                    'operation' => 'create_shipment',
+                    'code'      => $this->classicFailureStage,
+                    'order_id'  => absint( $this->payload['order_id'] ?? 0 ),
+                    'backtrace' => false,
+                ),
+                'kiriminaja_checkout'
+            );
+        }
+        return $result;
     }
 
     private function callTransaction(){
@@ -85,11 +102,13 @@ class CreateTransactionService extends BaseService{
             
             $checkoutCalc = $this->getCheckoutCalculation();
             if (!$checkoutCalc['status']){ 
+                $this->classicFailureStage = 'calculation_failed';
                 return self::error([],$checkoutCalc['message']);
             }
             
             $requiredPostMeta = $this->getRequiredPostMeta();
             if (!$requiredPostMeta['status']){ 
+                $this->classicFailureStage = 'order_data_incomplete';
                 return self::error([],$requiredPostMeta['message']);
             }
             if ( ! empty( $this->payload['destination_zipcode'] ) ) {
@@ -232,6 +251,7 @@ class CreateTransactionService extends BaseService{
             }
             
             if (!$createTransactionRepo){
+                $this->classicFailureStage = 'transaction_save_failed';
                 return self::error([],'fail creating transaction');
             }
 
@@ -254,7 +274,8 @@ class CreateTransactionService extends BaseService{
             return self::success([],'success');
         }catch (\Throwable $th){
             if ( empty( $this->payload['blocks_validated'] ) ) {
-                (new \KiriminAjaOfficial\Base\BaseInit())->logThis('err',[$th->getMessage()]);
+                $this->classicFailureStage = 'exception';
+                \KiriminAjaOfficial\Utils\FailureLog::exception( 'kiriminaja_checkout', 'create_shipment', $th, array( 'order_id' => absint( $this->payload['order_id'] ?? 0 ) ) );
             }
             return self::error([],'fail creating transaction');
         }

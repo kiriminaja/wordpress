@@ -57,7 +57,7 @@ class PaymentRepository{
             ) 
         );
         if (strlen(@$wpdb->last_error ?? '') > 0){
-            (new \KiriminAjaOfficial\Base\BaseInit())->logThis(@$wpdb->last_error);
+            \KiriminAjaOfficial\Utils\FailureLog::database( __METHOD__, (string) $wpdb->last_error );
             return false;
         }
         return $query;
@@ -74,7 +74,7 @@ class PaymentRepository{
             )
         );
         if (strlen(@$wpdb->last_error ?? '') > 0){
-            (new \KiriminAjaOfficial\Base\BaseInit())->logThis(@$wpdb->last_error);
+            \KiriminAjaOfficial\Utils\FailureLog::database( __METHOD__, (string) $wpdb->last_error );
             return false;
         }
         return $query;
@@ -90,7 +90,7 @@ class PaymentRepository{
             )
         );
         if (strlen(@$wpdb->last_error ?? '') > 0){
-            (new \KiriminAjaOfficial\Base\BaseInit())->logThis(@$wpdb->last_error);
+            \KiriminAjaOfficial\Utils\FailureLog::database( __METHOD__, (string) $wpdb->last_error );
             return false;
         }
         return $query;
@@ -100,7 +100,7 @@ class PaymentRepository{
         // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
         $wpdb->update($this->table, $payloads['changes'], $payloads['condition']);
         if (strlen(@$wpdb->last_error ?? '') > 0){
-            (new \KiriminAjaOfficial\Base\BaseInit())->logThis(@$wpdb->last_error);
+            \KiriminAjaOfficial\Utils\FailureLog::database( __METHOD__, (string) $wpdb->last_error );
             return false;
         }
         return true;
@@ -119,7 +119,7 @@ class PaymentRepository{
         $updated = $wpdb->update( $this->table, $payloads['changes'], $payloads['condition'] );
         if ( false === $updated || strlen( @$wpdb->last_error ?? '' ) > 0 ) {
             if ( strlen( @$wpdb->last_error ?? '' ) > 0 ) {
-                ( new \KiriminAjaOfficial\Base\BaseInit() )->logThis( @$wpdb->last_error );
+                \KiriminAjaOfficial\Utils\FailureLog::database( __METHOD__, (string) $wpdb->last_error );
             }
             return false;
         }
@@ -184,7 +184,7 @@ class PaymentRepository{
         }
 
         if ( strlen( @$wpdb->last_error ?? '' ) > 0 ) {
-            ( new \KiriminAjaOfficial\Base\BaseInit() )->logThis( @$wpdb->last_error );
+            \KiriminAjaOfficial\Utils\FailureLog::database( __METHOD__, (string) $wpdb->last_error );
             return 0;
         }
         return (int) $count;
@@ -214,7 +214,7 @@ class PaymentRepository{
         );
         
         if (strlen(@$wpdb->last_error ?? '') > 0){
-            (new \KiriminAjaOfficial\Base\BaseInit())->logThis(@$wpdb->last_error);
+            \KiriminAjaOfficial\Utils\FailureLog::database( __METHOD__, (string) $wpdb->last_error );
             return false;
         }
         return true;

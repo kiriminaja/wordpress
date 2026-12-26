@@ -744,6 +744,12 @@ msgstr ""
 msgid "Maximum COD is %s"
 msgstr ""
 
+#. translators: %s: shipment tracking number (AWB).
+#: inc/Controllers/TransactionProcessController.php
+#, php-format
+msgid "This order was cancelled, but KiriminAja did not confirm canceling shipment %s. The parcel may still be active. Check it on the KiriminAja Transactions page."
+msgstr ""
+
 #: inc/Services/TransactionProcessServices/CancelTransactionService.php:86
 msgid "Order cancelled via KiriminAja."
 msgstr ""

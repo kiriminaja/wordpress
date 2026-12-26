@@ -178,6 +178,15 @@ final class PluginLogDownloadRuntimeTest extends TestCase {
 		$this->assertStringNotContainsString( 'No KiriminAja plugin logs found.', $result['body'] );
 	}
 
+	public function test_failure_log_sources_are_exported(): void {
+		foreach ( array( 'kiriminaja_database', 'kiriminaja_transaction' ) as $source ) {
+			file_put_contents( $this->directory . '/logs/' . $source . '-2026-10-28-hash.log', strtoupper( $source ) . "_MARKER\n" );
+		}
+		$result = $this->download();
+		$this->assertStringContainsString( 'KIRIMINAJA_DATABASE_MARKER', $result['body'] );
+		$this->assertStringContainsString( 'KIRIMINAJA_TRANSACTION_MARKER', $result['body'] );
+	}
+
 	public function test_permission_and_nonce_failure_never_export_logs(): void {
 		file_put_contents( $this->directory . '/logs/kiriminaja-2026-10-28-hash.log', 'PRIVATE_LOG_DATA' );
 		foreach ( array( array( 'permission' => false ), array( 'nonce' => false ) ) as $scenario ) {

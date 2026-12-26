@@ -1271,6 +1271,7 @@ class SettingController{
             'kiriminaja',
             'kiriminaja_api',
             'kiriminaja_checkout',
+            'kiriminaja_database',
             'kiriminaja_debug',
             'kiriminaja_import',
             'kiriminaja_instant',
@@ -1280,6 +1281,7 @@ class SettingController{
             'kiriminaja_settings',
             'kiriminaja_sdk',
             'kiriminaja_shipping',
+            'kiriminaja_transaction',
             'kiriminaja_webhook',
             'shipping_discount_coupon',
         );

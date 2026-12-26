@@ -43,7 +43,7 @@ class SettingRepository{
             )
         );
         if (strlen(@$wpdb->last_error ?? '') > 0){
-            (new \KiriminAjaOfficial\Base\BaseInit())->logThis(@$wpdb->last_error);
+            \KiriminAjaOfficial\Utils\FailureLog::database( __METHOD__, (string) $wpdb->last_error );
             return false; 
         }
         return $query;
@@ -89,7 +89,7 @@ class SettingRepository{
         // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
         $query = $wpdb->get_results( "SELECT * FROM {$this->table} WHERE `key` IN ('origin_name','origin_phone','origin_address','origin_sub_district_id','origin_sub_district_name','origin_latitude','origin_longitude','origin_zip_code')" );
         if (strlen(@$wpdb->last_error ?? '') > 0){
-            (new \KiriminAjaOfficial\Base\BaseInit())->logThis(@$wpdb->last_error);
+            \KiriminAjaOfficial\Utils\FailureLog::database( __METHOD__, (string) $wpdb->last_error );
             return false;
         }
         return $query;
@@ -215,7 +215,7 @@ class SettingRepository{
         // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
         $query = $wpdb->get_results( "SELECT * FROM {$this->table} WHERE `key` IN ('callback_url')" );
         if (strlen(@$wpdb->last_error ?? '') > 0){
-            (new \KiriminAjaOfficial\Base\BaseInit())->logThis(@$wpdb->last_error);
+            \KiriminAjaOfficial\Utils\FailureLog::database( __METHOD__, (string) $wpdb->last_error );
             return false;
         }
         return $query;
@@ -248,7 +248,7 @@ class SettingRepository{
             )
         );
         if (strlen(@$wpdb->last_error ?? '') > 0){
-            (new \KiriminAjaOfficial\Base\BaseInit())->logThis(@$wpdb->last_error);
+            \KiriminAjaOfficial\Utils\FailureLog::database( __METHOD__, (string) $wpdb->last_error );
             return false;
         }
         self::$setting_cache[ $cache_key ] = $query;
@@ -272,7 +272,7 @@ class SettingRepository{
         $query = $wpdb->get_results( $wpdb->prepare( "SELECT * FROM {$this->table} WHERE `key` IN ({$placeholders})", $keys ) );
         
         if ( strlen( $wpdb->last_error ?? '' ) > 0 ) {
-            ( new \KiriminAjaOfficial\Base\BaseInit() )->logThis( $wpdb->last_error );
+            \KiriminAjaOfficial\Utils\FailureLog::database( __METHOD__, (string) $wpdb->last_error );
             return false;
         }
         return $query;
