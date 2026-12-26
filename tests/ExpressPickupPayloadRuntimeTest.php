@@ -51,6 +51,8 @@ final class ExpressPickupPayloadRuntimeTest extends TestCase {
 			$this->assertCount( 1, $failures );
 			$context = $failures[0][2];
 			$this->assertSame( 'api/mitra/v6.2/request_pickup', $context['endpoint'] );
+			$this->assertSame( 500, $context['http_status'] );
+			$this->assertSame( 'http_error', $context['transport_code'] );
 			$logged = json_decode( $context['request_payload_json'], true, 512, JSON_THROW_ON_ERROR );
 			$this->assertSame( 5, $logged['packages'][0]['qty'] );
 			$this->assertSame( 'credit' === $payment ? 'credit' : 'cash', $logged['payment_method'] );

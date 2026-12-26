@@ -326,12 +326,15 @@ class SendRequestPickupTransactionService extends BaseService
             $errorResult = $apiData->results ?? null;
             $errorCode = $errorResult->error ?? '';
 
+            $pickupDiagnostics = $this->apiRepository->pickupFailureDiagnostics();
             kiriof_log('warning', 'Request pickup API request failed.', [
                 'order_ids' => $this->orderIds,
                 'package_count' => count($apiPackages),
                 'endpoint' => 'api/mitra/v6.2/request_pickup',
                 'request_payload_json' => $this->apiRepository->pickupRequestPayloadJson(),
                 'error_code' => in_array($errorCode, ['PIN_INVALID', 'PIN_MAX_ATTEMPT_REACHED', 'BALANCE_NOT_ENOUGH'], true) ? $errorCode : 'UNKNOWN',
+                'http_status' => $pickupDiagnostics['http_status'],
+                'transport_code' => $pickupDiagnostics['transport_code'],
                 'backtrace' => false,
             ], 'kiriminaja_request_pickup');
 
@@ -521,13 +524,11 @@ class SendRequestPickupTransactionService extends BaseService
             $order = wc_get_order($transaction->wp_wc_order_stat_order_id);
             
             if (!$order) {
-                (new \KiriminAjaOfficial\Base\BaseInit())->logThis(
-                    'send_request_pickup_skip_missing_order',
-                    [
-                        'order_id' => $transaction->order_id ?? '',
-                        'wc_order_id' => $transaction->wp_wc_order_stat_order_id ?? 0,
-                    ]
-                );
+                kiriof_log('warning', 'Request pickup skipped a shipment without a WooCommerce order.', [
+                    'order_id' => $transaction->order_id ?? '',
+                    'wc_order_id' => (int) ($transaction->wp_wc_order_stat_order_id ?? 0),
+                    'backtrace' => false,
+                ], 'kiriminaja_request_pickup');
                 return null;
             }
             

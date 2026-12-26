@@ -5,6 +5,8 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
+use KiriminAja\Responses\ServiceResponse;
+
 /** Always-enabled, best-effort SDK response diagnostics for infrastructure testing. */
 final class SdkDiagnostics {
 	public static function enabled(): bool {
@@ -116,6 +118,19 @@ final class SdkDiagnostics {
 		return '[omitted]';
 	}
 
+	/** An explicit API rejection is a failure even when the HTTP request succeeded. */
+	private static function level( bool $transport, mixed $response ): string {
+		if ( ! $transport ) {
+			return 'error';
+		}
+		if ( ! is_array( $response ) || false !== ( $response['status'] ?? null ) ) {
+			return 'info';
+		}
+		// Code 2 with a null result is the documented "no tracking data yet" answer.
+		$not_found = in_array( $response['code'] ?? null, array( 2, '2' ), true ) && array_key_exists( 'result', $response ) && null === $response['result'];
+		return $not_found ? 'info' : 'warning';
+	}
+
 	/** Record a decoded envelope without request values or arbitrary endpoint paths. */
 	public static function response( string $method, string $endpoint, bool $transport, mixed $response, array $diagnostics, array $request, string $operation = 'sdk.transport' ): void {
 		if ( ! self::enabled() || ! function_exists( 'kiriof_log' ) ) {
@@ -123,8 +138,18 @@ final class SdkDiagnostics {
 		}
 		try {
 			$normalized = self::normalize( $response );
+			if ( $response instanceof ServiceResponse && ! $response->status ) {
+				// The SDK facade hides transport failures in fixed messages, sometimes JSON-encoded.
+				if ( 1 === preg_match( '/\A"?HTTP request failed(?: with status code (\d{3}))?"?\z/', $response->message, $matches ) ) {
+					$transport = false;
+					$diagnostics['error_code'] ??= isset( $matches[1] ) ? 'http_error' : 'request_failed';
+					if ( isset( $matches[1] ) ) {
+						$diagnostics['http_status'] ??= (int) $matches[1];
+					}
+				}
+			}
 			$code = $diagnostics['error_code'] ?? $diagnostics['code'] ?? null;
-			kiriof_log( $transport ? 'info' : 'error', 'KiriminAja SDK response before validation.', array(
+			kiriof_log( self::level( $transport, $normalized ), 'KiriminAja SDK response before validation.', array(
 				'source'        => 'kiriminaja_sdk',
 				'operation'     => $operation,
 				'method'        => in_array( $method, array( 'GET', 'POST', 'DELETE' ), true ) ? $method : 'SDK',

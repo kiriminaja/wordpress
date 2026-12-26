@@ -188,14 +188,7 @@ class TransactionProcessController
                 ->call();
             wp_send_json_success($service);
         } catch (\Throwable $th) {
-            (new \KiriminAjaOfficial\Base\BaseInit())->logThis(
-                'sendRequestPickupTransaction exception',
-                [
-                    'message' => $th->getMessage(),
-                    'order_ids' => $order_ids ?? [],
-                    'schedule' => $schedule ?? '',
-                ]
-            );
+            \KiriminAjaOfficial\Utils\FailureLog::exception( 'kiriminaja_transaction', 'request_pickup', $th, array( 'order_ids' => $order_ids ?? array() ) );
             wp_send_json_error([
                 'status'    => 400,
                 'message'   => $th->getMessage(),
@@ -263,13 +256,43 @@ class TransactionProcessController
 
             $reason = __('Pesanan dibatalkan dari WooCommerce', 'kiriminaja-official');
 
-            $this->cancelTransactionService
+            $result = $this->cancelTransactionService
                 ->orderId($transaction->order_id)
                 ->reason($reason)
                 ->call();
+            if ( 200 !== $result->status ) {
+                $this->reportUnsyncedCancellation( (int) $order_id, (string) $transaction->order_id, (string) $transaction->awb );
+            }
         } catch (\Throwable $th) {
-            (new \KiriminAjaOfficial\Base\BaseInit())->logThis('handleWcOrderCancelled error', [$th->getMessage()]);
+            \KiriminAjaOfficial\Utils\FailureLog::exception( 'kiriminaja_transaction', 'sync_order_cancellation', $th, array( 'wc_order_id' => (int) $order_id ) );
         }
+    }
+
+    /** The WooCommerce order is already cancelled; tell the merchant the parcel may not be. */
+    private function reportUnsyncedCancellation( int $wc_order_id, string $order_id, string $awb ): void {
+        kiriof_log(
+            'warning',
+            'WooCommerce order was cancelled but its KiriminAja shipment was not.',
+            array(
+                'operation'   => 'sync_order_cancellation',
+                'wc_order_id' => $wc_order_id,
+                'order_id'    => $order_id,
+                'backtrace'   => false,
+            ),
+            'kiriminaja_transaction'
+        );
+
+        $order = wc_get_order( $wc_order_id );
+        if ( ! $order ) {
+            return;
+        }
+        $order->add_order_note(
+            sprintf(
+                /* translators: %s: shipment tracking number (AWB). */
+                __( 'This order was cancelled, but KiriminAja did not confirm canceling shipment %s. The parcel may still be active. Check it on the KiriminAja Transactions page.', 'kiriminaja-official' ),
+                esc_html( $awb )
+            )
+        );
     }
 
     public function getCreditBalance()
@@ -342,7 +365,7 @@ class TransactionProcessController
                 }
             }
         } catch (\Throwable $th) {
-            (new \KiriminAjaOfficial\Base\BaseInit())->logThis('getPaymentMethodConfig profile error', [$th->getMessage()]);
+            \KiriminAjaOfficial\Utils\FailureLog::exception( 'kiriminaja_transaction', 'load_payment_method_config', $th );
         }
 
         wp_send_json_success([
@@ -952,7 +975,7 @@ class TransactionProcessController
                 }
             } catch ( \Throwable $throwable ) {
                 $this->transactionManager->rollback();
-                ( new \KiriminAjaOfficial\Base\BaseInit() )->logThis( 'changeOrigin rollback', array( $throwable->getMessage(), $order_id ) );
+                \KiriminAjaOfficial\Utils\FailureLog::exception( 'kiriminaja_transaction', 'change_origin', $throwable, array( 'order_id' => $order_id ) );
                 wp_send_json_error( array( 'status' => 500, 'message' => __( 'Failed to update the shipment origin. No shipment data was changed.', 'kiriminaja-official' ) ) );
                 wp_die();
             }

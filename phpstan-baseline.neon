@@ -457,12 +457,6 @@ parameters:
 			path: inc/Repositories/OriginAddressMigrationRepository.php
 
 		-
-			message: '#^PHPDoc tag @param references unknown parameter\: \$courier$#'
-			identifier: parameter.notFound
-			count: 1
-			path: inc/Repositories/TransactionRepository.php
-
-		-
 			message: '#^Instantiated class Automattic\\WooCommerce\\StoreApi\\Exceptions\\RouteException not found\.$#'
 			identifier: class.notFound
 			count: 1
