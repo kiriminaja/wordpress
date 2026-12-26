@@ -2,6 +2,23 @@
 <?php
 /** Shared release-note generation and readme extraction for release tooling. */
 
+/** Versions the Publish workflow accepts: X.Y.Z with an optional prerelease suffix. */
+function kiriof_is_release_version( string $version ): bool {
+	return 1 === preg_match( '/\A\d+\.\d+\.\d+(?:-[A-Za-z0-9]+(?:[.-][A-Za-z0-9]+)*)?\z/', $version );
+}
+
+/** Bump a version. A patch or minor above 99 rolls over to the next part. */
+function kiriof_next_version( string $current, string $bump ): string {
+	[ $major, $minor, $patch ] = array_pad( array_map( 'intval', explode( '.', $current ) ), 3, 0 );
+	if ( 'major' === $bump ) {
+		return ( $major + 1 ) . '.0.0';
+	}
+	if ( 'minor' === $bump || $patch >= 99 ) {
+		return $minor >= 99 ? ( $major + 1 ) . '.0.0' : "{$major}." . ( $minor + 1 ) . '.0';
+	}
+	return "{$major}.{$minor}." . ( $patch + 1 );
+}
+
 function kiriof_normalize_release_notes( string $body ): string {
 	$notes = array();
 	$contributors = false;

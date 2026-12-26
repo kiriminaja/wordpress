@@ -49,7 +49,7 @@ RSYNC_EXCLUDES := \
 	--exclude=tests/ \
 	--exclude=build/
 
-.PHONY: check-dependencies frontend zip clean changelog release test test-force tag publish dev stg plain
+.PHONY: check-dependencies frontend zip clean changelog release test test-force dev stg plain
 
 # BUMP: patch (default), minor, major
 BUMP ?= patch
@@ -83,10 +83,10 @@ ifneq ($(filter plain,$(MAKECMDGOALS)),)
 endif
 
 # Allow positional version: `make release 2.1.9` or `make release v2.1.9`
-# Any extra goals after release/publish/changelog are treated as V=<version>.
-RELEASE_GOALS := $(filter release publish changelog,$(MAKECMDGOALS))
+# Any extra goals after release/changelog are treated as V=<version>.
+RELEASE_GOALS := $(filter release changelog,$(MAKECMDGOALS))
 ifneq ($(RELEASE_GOALS),)
-  EXTRA_GOALS := $(filter-out release publish changelog tag zip clean test dev stg plain,$(MAKECMDGOALS))
+  EXTRA_GOALS := $(filter-out release changelog zip clean test dev stg plain,$(MAKECMDGOALS))
   ifneq ($(EXTRA_GOALS),)
     V := $(patsubst v%,%,$(firstword $(EXTRA_GOALS)))
     # Make the extra args no-op targets so Make doesn't error out.
@@ -119,40 +119,13 @@ frontend: check-dependencies
 	@test -x "$(BUN)" || (echo "Bun is required to build frontend assets." && exit 127)
 	$(BUN) run build
 
-# Release prerequisites must stop before changelog mutates versioned files, even with make -j.
-ifneq ($(filter release publish,$(MAKECMDGOALS)),)
-changelog: check-dependencies
-endif
+# Preview the next version and changelog in the working tree. Releases do not need it.
 changelog:
 	@php scripts/changelog.php "$(V)" "$(FROM)" "$(BUMP)"
 
-tag:
-	@echo "Creating git tag v$(VERSION)..."
-	git tag -a "v$(VERSION)" -m "Release v$(VERSION)"
-	@echo "Tag v$(VERSION) created."
-
-release: changelog
-	@# Re-read version after changelog bumped it
-	$(eval VERSION := $(shell grep "KIRIOF_VERSION" kiriminaja.php | sed "s/.*'\([0-9][0-9A-Za-z.-]*\)'.*/\1/"))
-	@php scripts/release-notes.php "$(VERSION)" > release-notes.md
-	@printf '\n### Assets\n\n- `kiriminaja-official.zip` (v%s), WP.org-ready build.\n' "$(VERSION)" >> release-notes.md
-	@$(MAKE) zip
-	@echo ""
-	@echo "Release v$(VERSION) ready!"
-	@echo "  Notes:  release-notes.md (same content used by GitHub Release)"
-	@echo "  1. Commit: git add -A && git commit -m 'chore: release v$(VERSION)'"
-	@echo "  2. Tag:    make tag"
-	@echo "  3. Push:   git push && git push --tags"
-	@echo ""
-
-publish: release
-	@# Full flow: build, commit, tag, push
-	$(eval VERSION := $(shell grep "KIRIOF_VERSION" kiriminaja.php | sed "s/.*'\([0-9][0-9A-Za-z.-]*\)'.*/\1/"))
-	git add -A
-	git commit -m "chore: release v$(VERSION)"
-	@$(MAKE) tag
-	git push
-	git push --tags
+# Tag the latest origin/main and push the tag. GitHub Actions does everything else.
+release:
+	@php scripts/release.php "$(V)" "$(BUMP)" "$(DRY_RUN)"
 
 clean:
 	rm -rf $(BUILD_DIR) $(ZIP_FILE)

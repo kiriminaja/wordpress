@@ -70,6 +70,19 @@ final class ReleaseChangelogRuntimeTest extends TestCase {
 		$this->assertSame( $readme, file_get_contents( $this->root . '/readme.txt' ) );
 	}
 
+	public function test_version_bumps_roll_over_above_99(): void {
+		foreach ( array(
+			array( '2.1.3', 'patch', '2.1.4' ),
+			array( '2.1.99', 'patch', '2.2.0' ),
+			array( '2.99.99', 'patch', '3.0.0' ),
+			array( '2.1.4', 'minor', '2.2.0' ),
+			array( '2.99.0', 'minor', '3.0.0' ),
+			array( '2.2.5', 'major', '3.0.0' ),
+		) as list( $current, $bump, $expected ) ) {
+			$this->assertSame( $expected, kiriof_next_version( $current, $bump ) );
+		}
+	}
+
 	public function test_previous_tag_override_and_minor_bump_are_supported(): void {
 		list( $status, $output ) = $this->run_script( 'changelog.php', array( '', 'v2.4.0', 'minor' ) );
 		$this->assertSame( 0, $status, $output );
@@ -123,11 +136,6 @@ final class ReleaseChangelogRuntimeTest extends TestCase {
 		list( $status, $output ) = $this->run_script( 'release-notes.php', array( 'v2.4.3-beta.1' ) );
 		$this->assertSame( 0, $status, $output );
 		$this->assertStringContainsString( '- fix(checkout): restrict rates to Indonesia (#282)', $output );
-		copy( PLUGIN_DIR . '/Makefile', $this->root . '/Makefile' );
-		$commands = array();
-		exec( 'make -n -C ' . escapeshellarg( $this->root ) . ' tag 2>&1', $commands, $status );
-		$this->assertSame( 0, $status, implode( "\n", $commands ) );
-		$this->assertStringContainsString( 'git tag -a "v2.4.3-beta.1"', implode( "\n", $commands ) );
 	}
 
 }

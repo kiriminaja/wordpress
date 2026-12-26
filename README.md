@@ -182,7 +182,7 @@ Self-contained PHP fixtures use `tests/helpers/fixture-php.php` to avoid unrelat
 
 ### Releasing
 
-The Makefile automates version bumping, changelog generation, zipping, tagging, and publishing.
+`make release` tags the latest commit on `origin/main` and pushes the tag. It does not change your files or branch, and it works from any branch.
 
 ```bash
 make release                  # auto-bump patch (e.g. 2.1.8 -> 2.1.9)
@@ -192,21 +192,39 @@ make release V=2.5.0          # explicit version
 make release 2.5.0            # shorthand (positional)
 make release v2.5.0           # shorthand with leading "v"
 make release V=2.5.0-beta.1   # explicit prerelease
-make publish                  # full flow: build + commit + tag + push
+make release DRY_RUN=1        # show the version and commit without tagging
 
-# --- Individual steps ---
-make changelog                # update readme.txt + KIRIOF_VERSION only
+# --- Local helpers, not needed for a release ---
+make changelog                # preview: update readme.txt + KIRIOF_VERSION in your working tree
 make zip                      # build distributable zip
-make tag                      # create local git tag v$(VERSION)
 ```
 
 `BUMP` rules: `patch` auto-rolls to `minor` at `.99`; `minor` auto-rolls to `major` at `.99`.
 
-Changelogs use GitHub's generated release notes, with one entry per pull request rather than individual commits. Install the GitHub CLI, run `gh auth login`, and push the release branch before running `make changelog` or `make release`. `FROM` selects the previous release tag, for example `make changelog FROM=v2.4.2`.
+Pushing the tag publishes the release. There is no further confirmation. The Publish workflow then:
 
-Tag publishing builds the official ZIP and publishes it without requiring an existing validation run for the tagged commit. Tests remain available manually and in PR CI; publishing does not start tests on a tag push. Maintainers can publish hotfixes without waiting for validation.
+1. Generates the changelog from the pull requests merged since the previous release, and updates `readme.txt`, `kiriminaja.php` and the translation headers.
+2. Builds the official ZIP.
+3. Commits `chore: release vX.Y.Z` to `main` as `github-actions[bot]`.
+4. Creates the GitHub release with the same notes.
+5. Deploys to WordPress.org, unless the version has a suffix such as `-beta.1`.
 
-The publish workflow reads the version's saved changelog from `readme.txt` and uses the same notes for the GitHub release. You can edit that entry before tagging without having GitHub generate a different change list. No version bump or release is created by opening a pull request.
+The tag points to the commit before the release commit, so the ZIP attached to the GitHub release has the new version, but GitHub's automatic source archives still have the old one. If the workflow fails, fix the cause and rerun it from GitHub Actions; it does not commit the same release twice.
+
+To write a changelog entry yourself, merge a pull request with the output of `make changelog`, then tag that commit manually. The workflow keeps an entry that already exists for the tagged version.
+
+Tag publishing does not require an existing validation run for the tagged commit. Tests remain available manually and in PR CI; publishing does not start tests on a tag push. Maintainers can publish hotfixes without waiting for validation.
+
+#### One-time setup
+
+`main` only accepts reviewed pull requests, which also blocks the workflow's default token. Add a deploy key for the release commit:
+
+1. Create a key pair without a passphrase: `ssh-keygen -t ed25519 -N "" -C "release" -f release_key`
+2. Add `release_key.pub` under **Settings → Deploy keys** with **Allow write access**.
+3. Add the content of `release_key` as the Actions secret `RELEASE_DEPLOY_KEY`.
+4. Delete both local files.
+
+Without the key, the workflow stops at the commit step and publishes nothing.
 
 ### Branching
 

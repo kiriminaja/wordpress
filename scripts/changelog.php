@@ -69,45 +69,7 @@ if ( file_exists( $plugin ) ) {
 
 if ( ! $version ) {
     if ( $current_version ) {
-        $parts = array_map( 'intval', explode( '.', $current_version ) );
-        // Ensure we have at least 3 parts
-        while ( count( $parts ) < 3 ) {
-            $parts[] = 0;
-        }
-        [ $major, $minor, $patch ] = $parts;
-
-        switch ( $bump_type ) {
-            case 'major':
-                $major++;
-                $minor = 0;
-                $patch = 0;
-                break;
-            case 'minor':
-                $minor++;
-                $patch = 0;
-                // Auto-roll to major if minor exceeds 99
-                if ( $minor > 99 ) {
-                    $major++;
-                    $minor = 0;
-                }
-                break;
-            case 'patch':
-            default:
-                $patch++;
-                // Auto-roll to minor if patch exceeds 99
-                if ( $patch > 99 ) {
-                    $minor++;
-                    $patch = 0;
-                    // Auto-roll to major if minor also exceeds 99
-                    if ( $minor > 99 ) {
-                        $major++;
-                        $minor = 0;
-                    }
-                }
-                break;
-        }
-
-        $version = "{$major}.{$minor}.{$patch}";
+        $version = kiriof_next_version( $current_version, $bump_type );
         echo "Auto-bumped version ({$bump_type}): {$current_version} -> {$version}\n";
     }
 }
