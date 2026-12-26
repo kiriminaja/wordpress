@@ -101,7 +101,7 @@ final class SdkDiagnostics {
 			'api/mitra/city', 'api/mitra/v2/schedules', 'api/mitra/v6.2/profile',
 			'api/mitra/v6.2/credit/balance', 'api/mitra/v6.2/pin/validate',
 			'api/mitra/v6.1/shipping_price', 'api/mitra/v6.2/instant/request_pickup',
-			'api/mitra/tracking',
+			'api/mitra/tracking', 'api/mitra/v3/cancel_shipment',
 		);
 		foreach ( $routes as $route ) {
 			if ( $path === $route || str_starts_with( $path, $route . '/' ) ) {
@@ -134,7 +134,7 @@ final class SdkDiagnostics {
 				'submitted'     => is_bool( $diagnostics['submitted'] ?? null ) ? $diagnostics['submitted'] : null,
 				'network_failure' => is_bool( $diagnostics['network_failure'] ?? null ) ? $diagnostics['network_failure'] : null,
 				'http_status'   => is_int( $diagnostics['http_status'] ?? null ) ? $diagnostics['http_status'] : null,
-				'error_code'    => in_array( $code, array( 'transport_success', 'transport_exception', 'http_failure', 'invalid_content_length', 'stalled_response', 'oversized_response', 'invalid_json', 'invalid_json_shape', 'method_unsupported', 'insecure_url' ), true ) ? $code : ( null === $code ? null : '[redacted]' ),
+				'error_code'    => in_array( $code, array( 'transport_success', 'transport_exception', 'http_failure', 'invalid_content_length', 'stalled_response', 'oversized_response', 'invalid_json', 'invalid_json_shape', 'method_unsupported', 'insecure_url', 'http_error', 'unexpected_response', 'request_failed' ), true ) ? $code : ( null === $code ? null : '[redacted]' ),
 				'response_type' => gettype( $response ),
 				'response'      => self::redact( $normalized ),
 				'redaction'     => 'Personal/financial fields and arbitrary text removed; public object properties only; depth/item limits apply.',
