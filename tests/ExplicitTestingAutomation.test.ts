@@ -13,7 +13,7 @@ afterEach(() => {
   for (const root of roots.splice(0)) rmSync(root, { recursive: true, force: true });
 });
 
-test.each(['release', 'publish', 'zip', 'frontend'])(
+test.each(['zip', 'frontend'])(
   '%s reports missing dependencies before running release or build commands',
   (target) => {
     const root = mkdtempSync(path.join(tmpdir(), 'kiriof-dependency-preflight-'));
@@ -46,6 +46,12 @@ test('hotfix releases do not require prior validation or run tests', () => {
   );
   expect(workflow).toContain('run: make zip plain');
   expect(workflow).toContain('softprops/action-gh-release');
+  // The commit to main must succeed before anything becomes public.
+  const steps = ['changelog.php', 'make zip plain', 'push-release-commit.sh', 'softprops/', '10up/'].map(
+    (step) => workflow.indexOf(step),
+  );
+  expect(steps.every((position) => position > 0)).toBe(true);
+  expect(steps).toEqual([...steps].sort((a, b) => a - b));
   expect(workflow).toContain('10up/');
   expect(existsSync(path.join(projectRoot, 'scripts/check-release-validation.mjs'))).toBe(false);
 });

@@ -8,6 +8,11 @@ on:
 permissions:
   contents: write
 
+# Release one version at a time; never interrupt a deploy.
+concurrency:
+  group: publish
+  cancel-in-progress: false
+
 jobs:
   build:
     name: "Build & Push"
@@ -60,16 +65,26 @@ jobs:
         run: |
           TAG="${GITHUB_REF_NAME}"
           VERSION="${TAG#v}"
+          if [[ ! "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-[A-Za-z0-9]+([.-][A-Za-z0-9]+)*)?$ ]]; then
+            echo "::error::Tag ${TAG} is not a release version. Use vX.Y.Z or vX.Y.Z-beta.1."
+            exit 1
+          fi
           echo "tag=${TAG}" >> "$GITHUB_OUTPUT"
           echo "version=${VERSION}" >> "$GITHUB_OUTPUT"
-          # Detect pre-release (alpha/beta) from tag, e.g. v2.1.17-alpha.1, v2.1.17-beta.2
-          if [[ "$VERSION" =~ -(alpha|beta) ]]; then
+          # Any suffix is a pre-release, e.g. v2.1.17-alpha.1 or v2.1.17-rc.1
+          if [[ "$VERSION" == *-* ]]; then
             echo "prerelease=true" >> "$GITHUB_OUTPUT"
             echo "Detected pre-release: ${VERSION}"
           else
             echo "prerelease=false" >> "$GITHUB_OUTPUT"
           fi
 
+      # A tag that already contains its changelog entry keeps it unchanged.
+      - name: Update changelog and version
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_VERSION: ${{ steps.version.outputs.version }}
+        run: php scripts/changelog.php "$RELEASE_VERSION"
 
       - name: Build ZIP (official variant — WP.org-ready)
         run: make zip plain
@@ -83,6 +98,25 @@ jobs:
         run: |
           php scripts/release-notes.php "$RELEASE_VERSION" > "$RUNNER_TEMP/release-notes.md"
           printf '\n### Assets\n\n- `kiriminaja-official.zip` (v%s), WP.org-ready build.\n' "$RELEASE_VERSION" >> "$RUNNER_TEMP/release-notes.md"
+
+      # Runs before anything is published, so a rejected push leaves no partial release.
+      # main requires reviewed pull requests; the deploy key lets this one commit through.
+      - name: Commit release to main
+        env:
+          RELEASE_DEPLOY_KEY: ${{ secrets.RELEASE_DEPLOY_KEY }}
+          RELEASE_VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          if [[ -n "$RELEASE_DEPLOY_KEY" ]]; then
+            SSH_DIR=$(mktemp -d "$RUNNER_TEMP/release-ssh.XXXXXX")
+            trap 'rm -rf "$SSH_DIR"' EXIT
+            (umask 077 && printf '%s\n' "$RELEASE_DEPLOY_KEY" > "$SSH_DIR/key")
+            echo "github.com ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIOMqqnkVzrm0SdG6UOoqKLsabgH5C9okWi0dh2l9GKJl" > "$SSH_DIR/known_hosts"
+            export GIT_SSH_COMMAND="ssh -i $SSH_DIR/key -o IdentitiesOnly=yes -o UserKnownHostsFile=$SSH_DIR/known_hosts"
+            git remote set-url --push origin "git@github.com:${GITHUB_REPOSITORY}.git"
+          fi
+          scripts/push-release-commit.sh "$RELEASE_VERSION"
 
       - name: Create GitHub Release
         uses: softprops/action-gh-release@v2
