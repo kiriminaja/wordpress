@@ -120,7 +120,7 @@ final class InstantShipmentStateRuntimeTest extends TestCase {
 
     #[Test]
     public function all_documented_methods_accept_minimal_and_nullable_payment_without_inventing_payment(): void {
-        foreach(array('processed_packages'=>105,'shipped_packages'=>106,'canceled_packages'=>300,'finished_packages'=>200) as $method=>$code) {
+        foreach(array('processed_packages'=>105,'courier_pickup'=>105,'driver_not_found'=>101,'shipped_packages'=>106,'canceled_packages'=>300,'finished_packages'=>200) as $method=>$code) {
             foreach(array(false,true) as $null) {
                 $body=array('method'=>$method,'data'=>array(array('order_id'=>'KA-1','date'=>'2025-08-05T07:00:05.123456Z')));
                 if($null) $body['payment']=null;
@@ -236,6 +236,21 @@ final class InstantShipmentStateRuntimeTest extends TestCase {
             __FUNCTION__
         );
     }
+    #[Test]
+    public function driver_not_found_after_pickup_reopens_search_but_never_regresses_a_shipped_order(): void {
+        $pickup = $this->event(105, array('awb'=>'AWB-1'));
+        $pickup['event'] = 'courier_pickup';
+        $lost = $this->event(101, array('awb'=>'AWB-1'));
+        $lost['event'] = 'driver_not_found';
+        $r = $this->runFixture(array('row'=>array('awb'=>'AWB-1'),'events'=>array($pickup,$lost)));
+        $this->assertSame(array('request_pickup',101), array($r['row']['status'],$r['row']['instant_status_code']));
+        $this->assertSame('processing', $r['woo']['status']);
+        $r = $this->runFixture(array('row'=>array('awb'=>'AWB-1','instant_status_code'=>101),'events'=>array($pickup)));
+        $this->assertSame(array('request_pickup',105), array($r['row']['status'],$r['row']['instant_status_code']));
+        $r = $this->runFixture(array('row'=>array('awb'=>'AWB-1','status'=>'shipped','instant_status_code'=>106),'events'=>array($lost)));
+        $this->assertSame(array('shipped',106), array($r['row']['status'],$r['row']['instant_status_code']));
+    }
+
     private function runFixture(array $input = []): array {
         $output = shell_exec(kiriof_test_fixture_php_shell() . ' ' . escapeshellarg(__FILE__) . ' --fixture ' . escapeshellarg(json_encode($input, JSON_THROW_ON_ERROR)));
         return json_decode((string) $output, true, 512, JSON_THROW_ON_ERROR);

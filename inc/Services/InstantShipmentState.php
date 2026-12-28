@@ -15,6 +15,16 @@ if ( ! defined( 'ABSPATH' ) ) {
 require_once __DIR__ . '/InstantCourierCode.php';
 
 final class InstantShipmentState {
+	/** Remote status codes each Instant webhook method may carry; the first is its default. */
+	public const array WEBHOOK_EVENT_CODES = array(
+		'processed_packages' => array( 105 ),
+		'courier_pickup'     => array( 105 ),
+		'driver_not_found'   => array( 101 ),
+		'shipped_packages'   => array( 106 ),
+		'finished_packages'  => array( 200 ),
+		'canceled_packages'  => array( 300, 302 ),
+	);
+
 	private readonly TransactionRepository $repo;
 
 	public function __construct( TransactionRepository $repo ) {
@@ -375,8 +385,7 @@ final class InstantShipmentState {
 			$found = $events[ $event ];
 		}
 		// Validate even when called directly, not only through webhook prevalidation.
-		$events = array( 'processed_packages' => array( 105 ), 'shipped_packages' => array( 106 ), 'finished_packages' => array( 200 ), 'canceled_packages' => array( 300, 302 ) );
-		if ( null !== $event && ( ! isset( $events[ $event ] ) || ! in_array( $found, $events[ $event ], true ) ) ) {
+		if ( null !== $event && ! in_array( $found, self::WEBHOOK_EVENT_CODES[ $event ] ?? array(), true ) ) {
 			$this->invalid( 20 );
 		}
 		return $found;

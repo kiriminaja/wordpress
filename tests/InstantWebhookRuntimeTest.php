@@ -14,7 +14,7 @@ final class InstantWebhookRuntimeTest extends TestCase {
             $this->assertSame(array(),$r['writes']);
             $this->assertSame(0,$r['payment_calls']);
         }
-        foreach(array('processed_packages','shipped_packages','canceled_packages','finished_packages') as $method) {
+        foreach(array('processed_packages','courier_pickup','driver_not_found','shipped_packages','canceled_packages','finished_packages') as $method) {
             $r=$this->runFixture(array('body'=>array('method'=>$method,'data'=>array(array('order_id'=>'A')),'payment'=>null),'rows'=>array(array('order_id'=>'A','service'=>'gosend'))));
             $this->assertSame(200,$r['status']);
             $this->assertSame(array(),$r['calls'][0]['payment']);
@@ -41,6 +41,24 @@ final class InstantWebhookRuntimeTest extends TestCase {
         $this->assertSame(array(), $r['writes']);
         $this->assertSame(0, $r['payment_calls']);
         $this->assertSame(401, $this->runFixture(array('body'=>$body,'token'=>'bad'))['status']);
+    }
+
+    #[Test]
+    public function driver_assignment_methods_accept_only_their_own_status(): void {
+        $rows = array(array('order_id'=>'A','service'=>'gosend','instant_payment_id'=>'PAY-1'));
+        foreach (array('courier_pickup'=>array(105,101), 'driver_not_found'=>array(101,105)) as $method => list($code, $wrong)) {
+            $body = $this->processedBody();
+            $body['method'] = $method;
+            $body['packages'][0]['status'] = $code;
+            $r = $this->runFixture(array('body'=>$body,'rows'=>$rows));
+            $this->assertSame(200, $r['status'], $method);
+            $this->assertSame($method, $r['calls'][0]['method']);
+            $this->assertSame($code, $r['calls'][0]['package']['status']);
+            $body['packages'][0]['status'] = $wrong;
+            $r = $this->runFixture(array('body'=>$body,'rows'=>$rows));
+            $this->assertSame(400, $r['status'], $method);
+            $this->assertSame(array(), $r['calls']);
+        }
     }
 
     #[Test]

@@ -19,12 +19,7 @@ final class InstantWebhookService {
 
     public function handle( object $body, array $transactions ): array {
         $method = $body->method ?? null;
-        $codes = array(
-            'processed_packages' => array( '105' ),
-            'shipped_packages' => array( '106' ),
-            'finished_packages' => array( '200' ),
-            'canceled_packages' => array( '300', '302' ),
-        );
+        $codes = InstantShipmentState::WEBHOOK_EVENT_CODES;
         if ( ! is_string( $method ) || ! isset( $codes[ $method ] ) ) {
             return $this->invalid( 'Unsupported Instant callback method' );
         }
@@ -80,7 +75,7 @@ final class InstantWebhookService {
                         continue;
                     }
                     $status = $source[ $field ];
-                    if ( ! ( is_int( $status ) || is_string( $status ) ) || ! in_array( (string) $status, $codes[ $method ], true ) ) {
+                    if ( ! ( is_int( $status ) || is_string( $status ) ) || ! in_array( (string) $status, array_map( 'strval', $codes[ $method ] ), true ) ) {
                         return $this->invalid( 'Instant status contradicts callback method' );
                     }
                     if ( null !== $foundCode && $foundCode !== (string) $status ) {
@@ -125,7 +120,7 @@ final class InstantWebhookService {
                 if ( ! empty( $package ) ) {
                     return $this->invalid( 'Instant package metadata requires a remote status' );
                 }
-                $merged['status'] = (int) $codes[ $method ][0];
+                $merged['status'] = $codes[ $method ][0];
             }
             foreach ( array( 'shipped_at', 'finished_at', 'canceled_at', 'date' ) as $timestamp ) {
                 if ( array_key_exists( $timestamp, $event ) ) {
