@@ -65,6 +65,10 @@ final class InstantDeliveryStatus {
 			$result['issue']   = __( 'The delivery destination coordinates are missing or invalid.', 'kiriminaja-official' );
 		}
 
+		if ( '105' === $code && 'ready_delivered' === $key && is_array( $snapshot ) && true === ( $snapshot['instant_driver_found'] ?? null ) ) {
+			// The key stays ready_delivered: cancellation and timeline rules do not change.
+			$result['label'] = __( 'Driver Found', 'kiriminaja-official' );
+		}
 		if ( 'find_new_driver' === $key ) {
 			$result['tooltip'] = __( 'The system is automatically finding a new driver for this order. No manual action is required.', 'kiriminaja-official' );
 		}
@@ -164,7 +168,7 @@ final class InstantDeliveryStatus {
 		if ( '105' === $code || in_array( $code, array( '400', '401', '402', '403', '404', '405' ), true ) ) {
 			return 'warning';
 		}
-		if ( in_array( $code, array( '300', '302', '350', '555', '701', '702', '333' ), true ) ) {
+		if ( in_array( $code, array( '101', '300', '302', '350', '555', '701', '702', '333' ), true ) ) {
 			return 'critical';
 		}
 		return 'info';
@@ -196,7 +200,7 @@ final class InstantDeliveryStatus {
 			'waiting_for_payment'        => __( 'Waiting for Payment', 'kiriminaja-official' ),
 			'waiting_for_awb_generation' => __( 'Waiting for Airwaybill', 'kiriminaja-official' ),
 			'ready_delivered'           => __( 'Ready for Shipment', 'kiriminaja-official' ),
-			'find_new_driver'           => __( 'Find New Driver', 'kiriminaja-official' ),
+			'find_new_driver'           => __( 'Driver Not Found', 'kiriminaja-official' ),
 			'on_delivery'               => __( 'On Delivery', 'kiriminaja-official' ),
 			'shipment_problem'          => __( 'Shipment Problem', 'kiriminaja-official' ),
 			'finish'                    => __( 'Delivered', 'kiriminaja-official' ),
@@ -212,6 +216,7 @@ final class InstantDeliveryStatus {
 			'waiting_for_payment' => 'warning',
 			'retur'              => 'warning',
 			'finish_retur'       => 'warning',
+			'find_new_driver'    => 'critical',
 			'cancel'             => 'critical',
 			'cancel_requested'   => 'critical',
 			'shipment_problem'   => 'critical',

@@ -4509,8 +4509,12 @@ msgid "Ready for Shipment"
 msgstr "Siap Dikirim"
 
 #: inc/Services/InstantDeliveryStatus.php inc/Services/TransactionDetailPageData.php inc/Services/TransactionListRenderService.php
-msgid "Find New Driver"
-msgstr "Cari Pengemudi Baru"
+msgid "Driver Not Found"
+msgstr "Driver Tidak Ditemukan"
+
+#: inc/Services/InstantDeliveryStatus.php
+msgid "Driver Found"
+msgstr "Driver Ditemukan"
 
 #: inc/Services/InstantDeliveryStatus.php inc/Services/TransactionDetailPageData.php inc/Services/TransactionListRenderService.php
 msgid "On Delivery"

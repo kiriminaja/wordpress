@@ -190,6 +190,18 @@ final class InstantShipmentState {
 					}
 				}
 			}
+			if ( ! $stale && ( 'courier_pickup' === $event || 101 === $code ) ) {
+				// Status 105 is also sent before a driver is assigned; only the event tells them apart.
+				$snapshot = json_decode( (string) ( $changes['shipping_info'] ?? $row->shipping_info ?? '{}' ), true );
+				$found    = 'courier_pickup' === $event;
+				if ( is_array( $snapshot ) && $found !== ( $snapshot['instant_driver_found'] ?? false ) ) {
+					$snapshot['instant_driver_found'] = $found;
+					$encoded                          = wp_json_encode( $snapshot );
+					if ( is_string( $encoded ) && strlen( $encoded ) <= 60000 ) {
+						$changes['shipping_info'] = $encoded;
+					}
+				}
+			}
 			foreach ( $changes as $field => $value ) {
 				if ( ( $row->{$field} ?? null ) === $value || ( null !== $value && isset( $row->{$field} ) && (string) $row->{$field} === (string) $value ) ) {
 					unset( $changes[ $field ] );

@@ -247,6 +247,15 @@ final class InstantShipmentStateRuntimeTest extends TestCase {
         $this->assertSame('processing', $r['woo']['status']);
         $r = $this->runFixture(array('row'=>array('awb'=>'AWB-1','instant_status_code'=>101),'events'=>array($pickup)));
         $this->assertSame(array('request_pickup',105), array($r['row']['status'],$r['row']['instant_status_code']));
+        $this->assertSame(array('instant_driver_found'=>true), json_decode($r['row']['shipping_info'], true));
+        $processed = $this->event(105, array('awb'=>'AWB-1'));
+        $processed['event'] = 'processed_packages';
+        foreach (array(array(array($processed), null), array(array($pickup,$processed), true), array(array($pickup,$lost,$processed), false)) as list($events, $found)) {
+            $r = $this->runFixture(array('row'=>array('awb'=>'AWB-1','shipping_info'=>'{"local":"kept"}'),'events'=>$events));
+            $snapshot = json_decode($r['row']['shipping_info'], true);
+            $this->assertSame('kept', $snapshot['local']);
+            $this->assertSame($found, $snapshot['instant_driver_found'] ?? null);
+        }
         $r = $this->runFixture(array('row'=>array('awb'=>'AWB-1','status'=>'shipped','instant_status_code'=>106),'events'=>array($lost)));
         $this->assertSame(array('shipped',106), array($r['row']['status'],$r['row']['instant_status_code']));
     }
