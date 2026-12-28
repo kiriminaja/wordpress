@@ -141,8 +141,9 @@ final class InstantShipmentState {
 					$snapshot_current = false;
 				}
 			}
-			// The driver was assigned after the booking was accepted.
-			if ( 'booking' === $mode && $searching && self::driverFound( $row ) ) {
+			// Driver callbacks are sent after the booking was accepted, so its response is older.
+			if ( 'booking' === $mode && ( ( $searching && self::driverFound( $row ) )
+				|| ( 101 === (int) ( $row->instant_status_code ?? -1 ) && in_array( $code, array( 100, 105, 110 ), true ) ) ) ) {
 				$stale = true;
 			}
 			// A delayed booking acknowledgement cannot resolve an issue already reported by a callback.

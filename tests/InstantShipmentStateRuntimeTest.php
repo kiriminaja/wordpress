@@ -284,6 +284,17 @@ final class InstantShipmentStateRuntimeTest extends TestCase {
     }
 
     #[Test]
+    public function delayed_booking_response_keeps_driver_not_found_but_saves_payment(): void {
+        $lost = $this->event(101); $lost['event'] = 'driver_not_found';
+        foreach (array(100, 105, 110) as $code) {
+            $booking = array('mode'=>'booking','package'=>array('order_id'=>'KA-1','status'=>$code,'awb'=>'AWB-1'),'payment'=>array('id'=>'PAY-1','status_code'=>0));
+            $r = $this->runFixture(array('row'=>array('status'=>'pending','instant_status_code'=>null,'instant_payment_id'=>null,'instant_payment_status'=>null,'awb'=>null),'events'=>array($lost,$booking)));
+            $this->assertArrayNotHasKey('error', $r['results'][1]);
+            $this->assertSame(array('request_pickup',101,'PAY-1','paid','AWB-1'), array($r['row']['status'],$r['row']['instant_status_code'],$r['row']['instant_payment_id'],$r['row']['instant_payment_status'],$r['row']['awb']));
+        }
+    }
+
+    #[Test]
     public function courier_pickup_never_infers_qris_settlement(): void {
         $row = array('instant_payment_method'=>'qris','instant_payment_status'=>'unpaid');
         foreach (array(array('courier_pickup',array(),'unpaid'), array('courier_pickup',array('payment_id'=>'PAY-1','status_code'=>9),'unpaid'),
