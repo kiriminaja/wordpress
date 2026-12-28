@@ -361,11 +361,11 @@ final class InstantStatusPresentationTest extends TestCase {
         }
     }
 
-    public function test_find_new_driver_is_informational_and_no_express_timeline_is_rendered(): void {
+    public function test_driver_not_found_is_not_an_issue_and_no_express_timeline_is_rendered(): void {
         $row = $this->row(['delivery_type' => 'instant', 'instant_status_code' => 101]);
         $this->assertSame(
             [
-            '1: row[status][label]' => 'Find New Driver',
+            '1: row[status][label]' => 'Driver Not Found',
             '2: ! empty( row[status][tooltip] )' => true,
             '3: empty(row[status][issue])' => true,
             ],

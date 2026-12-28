@@ -104,7 +104,7 @@ final class InstantDeliveryStatusTest extends TestCase {
 					    '1: result[key]' => $result['key'],
 					    '2: result[issue]' => $result['issue'],
 					    ];
-					$tone = 'unpaid' === $payment ? 'warning' : ( $code >= 400 && $code <= 405 ? 'warning' : ( in_array( $code, array( 300, 302, 350, 555, 701, 702, 333 ), true ) ? 'critical' : 'info' ) );
+					$tone = 'unpaid' === $payment ? 'warning' : ( $code >= 400 && $code <= 405 ? 'warning' : ( in_array( $code, array( 101, 300, 302, 350, 555, 701, 702, 333 ), true ) ? 'critical' : 'info' ) );
 					$contractCase = 'case ' . count( $expectedCases );
 					$expectedCases[$contractCase . " / " . count( $expectedCases )] = $tone;
 					$actualCases[$contractCase . " / " . (count( $expectedCases ) - 1)] = $result['tone'];
@@ -376,6 +376,17 @@ final class InstantDeliveryStatusTest extends TestCase {
 			$actualCases[$contractCase . " / " . (count( $expectedCases ) - 1)] = serialize( $row );
 		}
 		$this->assertSame( $expectedCases, $actualCases );
+	}
+
+	#[Test]
+	public function driver_found_changes_only_the_label_of_a_paid_pickup(): void {
+		$found = array( 'shipping_info' => '{"instant_driver_found":true}' );
+		$pick  = static fn( array $row ): array => array_intersect_key( InstantDeliveryStatus::describe( $row ), array_flip( array( 'key', 'label', 'tone' ) ) );
+		$this->assertSame( array( 'key' => 'ready_delivered', 'label' => 'Ready for Shipment', 'tone' => 'warning' ), $pick( $this->remote( 105, 'paid' ) ) );
+		$this->assertSame( array( 'key' => 'ready_delivered', 'label' => 'Driver Found', 'tone' => 'warning' ), $pick( $found + $this->remote( 105, 'paid' ) ) );
+		$this->assertSame( array( 'key' => 'find_new_driver', 'label' => 'Driver Not Found', 'tone' => 'critical' ), $pick( $found + $this->remote( 101, 'paid' ) ) );
+		$this->assertSame( 'On Delivery', $pick( $found + $this->remote( 106, 'paid' ) )['label'] );
+		$this->assertSame( 'Unknown', $pick( $found + $this->remote( 105, 'unpaid' ) )['label'] );
 	}
 
 	#[Test]

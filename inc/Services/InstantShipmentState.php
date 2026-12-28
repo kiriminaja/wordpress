@@ -15,6 +15,25 @@ if ( ! defined( 'ABSPATH' ) ) {
 require_once __DIR__ . '/InstantCourierCode.php';
 
 final class InstantShipmentState {
+	/** Remote status codes each Instant webhook method may carry; the first is its default. */
+	public const array WEBHOOK_EVENT_CODES = array(
+		'processed_packages' => array( 105 ),
+		'courier_pickup'     => array( 105 ),
+		'driver_not_found'   => array( 101 ),
+		'shipped_packages'   => array( 106 ),
+		'finished_packages'  => array( 200 ),
+		'canceled_packages'  => array( 300, 302 ),
+	);
+
+	/** Snapshot fields written by callbacks; they are not part of the immutable booking request. */
+	private const array CALLBACK_SNAPSHOT_FIELDS = array(
+		'instant_route_points' => true,
+		'instant_driver_found' => true,
+	);
+
+	/** shipping_info is TEXT; leave headroom below its 65,535-byte limit. */
+	private const int SNAPSHOT_MAX_BYTES = 60000;
+
 	private readonly TransactionRepository $repo;
 
 	public function __construct( TransactionRepository $repo ) {
@@ -78,6 +97,8 @@ final class InstantShipmentState {
 		}
 		$code = in_array( $mode, array( 'metadata', 'payment' ), true ) ? null : $this->remoteCode( $package, $payment, $event );
 		$now = gmdate( 'Y-m-d H:i:s' );
+		// These codes contradict an assigned driver, so they must not come from an older response.
+		$searching = in_array( $code, array( 100, 101, 110 ), true );
 		for ( $attempt = 0; $attempt < 3; ++$attempt ) {
 			$row = $this->repo->getTransactionByOrderId( $id );
 			if ( false === $row ) {
@@ -114,6 +135,16 @@ final class InstantShipmentState {
 						$snapshot_current = false;
 					}
 				}
+				// courier_pickup can arrive while the code is already 105, so the code alone does not reveal it.
+				if ( $searching && self::driverFound( $row ) !== self::driverFound( $expected_row ) ) {
+					$stale = true;
+					$snapshot_current = false;
+				}
+			}
+			// Driver callbacks are sent after the booking was accepted, so its response is older.
+			if ( 'booking' === $mode && ( ( $searching && self::driverFound( $row ) )
+				|| ( 101 === (int) ( $row->instant_status_code ?? -1 ) && in_array( $code, array( 100, 105, 110 ), true ) ) ) ) {
+				$stale = true;
 			}
 			// A delayed booking acknowledgement cannot resolve an issue already reported by a callback.
 			// Authenticated tracking/webhook state remains authoritative for subsequent recovery.
@@ -158,8 +189,8 @@ final class InstantShipmentState {
 				$changes['live_tracking_url'] = $url;
 			}
 			$changes = array_merge( $changes, $this->paymentChanges( $row, $payment ) );
-			// Processed QRIS packages confirm settlement; booking/AWB metadata alone does not.
-			if ( 'apply' === $mode && 105 === $code && ! $stale
+			// Processed QRIS packages confirm settlement; booking/AWB metadata or a driver assignment alone does not.
+			if ( 'apply' === $mode && 105 === $code && ! $stale && 'courier_pickup' !== $event
 				&& 'qris' === ( $changes['instant_payment_method'] ?? $row->instant_payment_method ?? null )
 				&& self::identifier( $package['awb'] ?? null )
 				&& self::identifier( $changes['instant_payment_id'] ?? $row->instant_payment_id ?? null )
@@ -173,9 +204,30 @@ final class InstantShipmentState {
 				if ( ! empty( $route ) && is_array( $snapshot ) && ( ! $stale || empty( $snapshot['instant_route_points'] ) ) ) {
 					$snapshot['instant_route_points'] = $route;
 					$encoded = wp_json_encode( $snapshot );
-					// shipping_info is TEXT: optional route evidence must not overflow
-					// the snapshot or prevent authoritative lifecycle persistence.
-					if ( is_string( $encoded ) && strlen( $encoded ) <= 60000 ) {
+					// Optional route evidence must not overflow the snapshot
+					// or prevent authoritative lifecycle persistence.
+					if ( is_string( $encoded ) && strlen( $encoded ) <= self::SNAPSHOT_MAX_BYTES ) {
+						$changes['shipping_info'] = $encoded;
+					}
+				}
+			}
+			if ( ! $stale && ( 'courier_pickup' === $event || 101 === $code ) ) {
+				// Status 105 is also sent before a driver is assigned; only the event tells them apart.
+				$snapshot = json_decode( (string) ( $changes['shipping_info'] ?? $row->shipping_info ?? '{}' ), true );
+				$found    = 'courier_pickup' === $event;
+				if ( is_array( $snapshot ) && $found !== isset( $snapshot['instant_driver_found'] ) ) {
+					// Removing the flag never grows a snapshot that is already at the cap.
+					unset( $snapshot['instant_driver_found'] );
+					if ( $found ) {
+						$snapshot['instant_driver_found'] = true;
+					}
+					$encoded = wp_json_encode( (object) $snapshot );
+					if ( $found && is_string( $encoded ) && strlen( $encoded ) > self::SNAPSHOT_MAX_BYTES ) {
+						// The driver state matters more than optional route evidence.
+						unset( $snapshot['instant_route_points'] );
+						$encoded = wp_json_encode( (object) $snapshot );
+					}
+					if ( is_string( $encoded ) && ( ! $found || strlen( $encoded ) <= self::SNAPSHOT_MAX_BYTES ) ) {
 						$changes['shipping_info'] = $encoded;
 					}
 				}
@@ -191,6 +243,10 @@ final class InstantShipmentState {
 				// Guard metadata too: parallel empty-fill/payment callbacks must not regress it.
 				foreach ( array_unique( array_merge( array( 'awb', 'live_tracking_url', 'instant_payment_id', 'instant_payment_status' ), array_keys( $changes ) ) ) as $field ) {
 					$condition[ $field ] = $row->{$field} ?? null;
+				}
+				if ( $searching ) {
+					// A concurrent courier_pickup may change only the snapshot.
+					$condition['shipping_info'] = $row->shipping_info ?? null;
 				}
 				if ( ! $this->repo->compareAndSwapInstant( $id, $condition, $changes ) ) {
 					continue;
@@ -245,6 +301,11 @@ final class InstantShipmentState {
 			&& self::identifier( $row['order_id'] ?? null ) && self::identifier( $row['instant_payment_id'] ?? null )
 			&& self::identifier( $row['awb'] ?? null )
 			&& 'ready_delivered' === InstantDeliveryStatus::describe( $row )['key'];
+	}
+
+	private static function driverFound( object $row ): bool {
+		$snapshot = json_decode( (string) ( $row->shipping_info ?? '' ), true );
+		return is_array( $snapshot ) && true === ( $snapshot['instant_driver_found'] ?? null );
 	}
 
 	private static function identifier( $value ): bool {
@@ -308,8 +369,14 @@ final class InstantShipmentState {
 				$saved = is_string( $previous ) ? json_decode( $previous, true ) : null;
 				if ( is_array( $saved ) && ! empty( $saved ) ) {
 					// Checkout shipping data may be enriched once; booked item snapshots are immutable.
-					if ( 'shipping_info' === $field && isset( $saved['instant_items'] ) && $saved !== $decoded ) {
-						$this->invalid( 10 );
+					if ( 'shipping_info' === $field && isset( $saved['instant_items'] ) ) {
+						if ( array_diff_key( $saved, self::CALLBACK_SNAPSHOT_FIELDS ) !== array_diff_key( $decoded, self::CALLBACK_SNAPSHOT_FIELDS ) ) {
+							$this->invalid( 10 );
+						}
+						// Callbacks may precede the booking response: keep what they saved, add only what is missing.
+						$merged = $saved + $decoded;
+						$encoded = $merged === $saved ? $previous : wp_json_encode( $merged );
+						$value = is_string( $encoded ) && strlen( $encoded ) <= self::SNAPSHOT_MAX_BYTES ? $encoded : $previous;
 					}
 					if ( 'shipment_location_snapshot' === $field ) {
 						foreach ( $saved as $key => $item ) {
@@ -375,8 +442,7 @@ final class InstantShipmentState {
 			$found = $events[ $event ];
 		}
 		// Validate even when called directly, not only through webhook prevalidation.
-		$events = array( 'processed_packages' => array( 105 ), 'shipped_packages' => array( 106 ), 'finished_packages' => array( 200 ), 'canceled_packages' => array( 300, 302 ) );
-		if ( null !== $event && ( ! isset( $events[ $event ] ) || ! in_array( $found, $events[ $event ], true ) ) ) {
+		if ( null !== $event && ! in_array( $found, self::WEBHOOK_EVENT_CODES[ $event ] ?? array(), true ) ) {
 			$this->invalid( 20 );
 		}
 		return $found;
