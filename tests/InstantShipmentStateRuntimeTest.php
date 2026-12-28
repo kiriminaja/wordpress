@@ -55,6 +55,7 @@ if (in_array('--fixture', $argv ?? [], true)) {
     foreach ($input['events'] ?? [['package'=>['order_id'=>'KA-1','status'=>106]]] as $event) {
         try {
             if (($event['mode'] ?? '') === 'booking') { $results[] = $state->confirmBooking('KA-1', $event['package'], $event['payment'] ?? [], $event['metadata'] ?? []); }
+            elseif (($event['mode'] ?? '') === 'tracking') { $results[] = $state->applyTracking('KA-1', $event['package'], $event['payment'] ?? [], (object) array_replace((array) $repo->row, $event['expected'] ?? [])); }
             elseif (($event['mode'] ?? '') === 'metadata') { $results[] = $state->mergeTrackingMetadata('KA-1', $event['package']); }
             elseif (($event['mode'] ?? '') === 'payment') { $results[] = $state->mergePayment('KA-1', $event['payment']); }
             else { $results[] = $state->apply('KA-1', $event['package'], $event['payment'] ?? [], $event['event'] ?? null); }
@@ -250,7 +251,7 @@ final class InstantShipmentStateRuntimeTest extends TestCase {
         $this->assertSame(array('instant_driver_found'=>true), json_decode($r['row']['shipping_info'], true));
         $processed = $this->event(105, array('awb'=>'AWB-1'));
         $processed['event'] = 'processed_packages';
-        foreach (array(array(array($processed), null), array(array($pickup,$processed), true), array(array($pickup,$lost,$processed), false)) as list($events, $found)) {
+        foreach (array(array(array($processed), null), array(array($pickup,$processed), true), array(array($pickup,$lost,$processed), null)) as list($events, $found)) {
             $r = $this->runFixture(array('row'=>array('awb'=>'AWB-1','shipping_info'=>'{"local":"kept"}'),'events'=>$events));
             $snapshot = json_decode($r['row']['shipping_info'], true);
             $this->assertSame('kept', $snapshot['local']);
@@ -258,6 +259,86 @@ final class InstantShipmentStateRuntimeTest extends TestCase {
         }
         $r = $this->runFixture(array('row'=>array('awb'=>'AWB-1','status'=>'shipped','instant_status_code'=>106),'events'=>array($lost)));
         $this->assertSame(array('shipped',106), array($r['row']['status'],$r['row']['instant_status_code']));
+    }
+
+    #[Test]
+    public function booking_response_after_courier_pickup_confirms_and_keeps_callback_fields(): void {
+        $metadata = array('shipping_info'=>'{"instant_items":[{"name":"Item"}]}','shipping_cost'=>15000,'request_pickup_at'=>'2025-01-01 00:00:00');
+        $row = array('status'=>'pending','instant_status_code'=>null,'instant_payment_id'=>null,'instant_payment_status'=>null,'awb'=>null,
+            'shipping_info'=>json_encode(array('_kiriof_instant_prepared'=>array('version'=>1,'metadata'=>$metadata))));
+        $pickup = $this->event(105, array('awb'=>'AWB-1','poly_line'=>'_p~iF~ps|U_ulLnnqC_mqNvxq`@'));
+        $pickup['event'] = 'courier_pickup';
+        $booking = array('mode'=>'booking','package'=>array('order_id'=>'KA-1','status'=>110),'payment'=>array('id'=>'PAY-1','status_code'=>9),'metadata'=>$metadata);
+        $r = $this->runFixture(array('row'=>$row,'events'=>array($pickup,$booking,$booking)));
+        $this->assertArrayNotHasKey('error', $r['results'][1]);
+        $this->assertFalse($r['results'][2]['changed']);
+        $snapshot = json_decode($r['row']['shipping_info'], true);
+        $this->assertTrue($snapshot['instant_driver_found']);
+        $this->assertCount(3, $snapshot['instant_route_points']);
+        $this->assertSame(array(array('name'=>'Item')), $snapshot['instant_items']);
+        $this->assertSame(array(105,'PAY-1'), array($r['row']['instant_status_code'],$r['row']['instant_payment_id']));
+
+        $booking['metadata']['shipping_info'] = '{"instant_items":[{"name":"Other"}]}';
+        $r = $this->runFixture(array('row'=>$row,'events'=>array($pickup,$booking)));
+        $this->assertSame(10, $r['results'][1]['code']);
+    }
+
+    #[Test]
+    public function courier_pickup_never_infers_qris_settlement(): void {
+        $row = array('instant_payment_method'=>'qris','instant_payment_status'=>'unpaid');
+        foreach (array(array('courier_pickup',array(),'unpaid'), array('courier_pickup',array('payment_id'=>'PAY-1','status_code'=>9),'unpaid'),
+            array('courier_pickup',array('payment_id'=>'PAY-1','status_code'=>0),'paid'), array('processed_packages',array(),'paid')) as list($method,$payment,$expected)) {
+            $event = $this->event(105, array('awb'=>'AWB-1'), $payment);
+            $event['event'] = $method;
+            $r = $this->runFixture(array('row'=>$row,'events'=>array($event)));
+            $this->assertSame($expected, $r['row']['instant_payment_status'], $method . json_encode($payment));
+        }
+    }
+
+    #[Test]
+    public function tracking_requested_before_courier_pickup_cannot_clear_the_driver(): void {
+        $found = '{"instant_driver_found":true}';
+        $tracking = array('mode'=>'tracking','package'=>array('order_id'=>'KA-1','status'=>101),'expected'=>array('shipping_info'=>null));
+        $r = $this->runFixture(array('row'=>array('instant_status_code'=>105,'shipping_info'=>$found),'events'=>array($tracking)));
+        $this->assertFalse($r['results'][0]['snapshot_current']);
+        $this->assertSame(array(105,$found), array($r['row']['instant_status_code'],$r['row']['shipping_info']));
+
+        // The pickup may also land between the reload and the compare-and-swap.
+        $r = $this->runFixture(array('row'=>array('instant_status_code'=>105,'shipping_info'=>null),'race'=>array('shipping_info'=>$found),'events'=>array($tracking)));
+        $this->assertFalse($r['results'][0]['snapshot_current']);
+        $this->assertSame(array(105,$found), array($r['row']['instant_status_code'],$r['row']['shipping_info']));
+
+        $this->assertArrayHasKey('shipping_info', $r['writes'][0]['condition']);
+
+        // An accepted cancellation is not superseded by a driver assignment.
+        $cancel = $tracking; $cancel['package']['status'] = 350;
+        $r = $this->runFixture(array('row'=>array('instant_status_code'=>105,'shipping_info'=>$found),'events'=>array($cancel)));
+        $this->assertTrue($r['results'][0]['snapshot_current']);
+        $this->assertSame(350, $r['row']['instant_status_code']);
+
+        // A tracking request started after the pickup is newer and may report the driver lost.
+        $tracking['expected'] = array();
+        $r = $this->runFixture(array('row'=>array('instant_status_code'=>105,'shipping_info'=>$found),'events'=>array($tracking)));
+        $this->assertTrue($r['results'][0]['snapshot_current']);
+        $this->assertSame(array(101,'{}'), array($r['row']['instant_status_code'],$r['row']['shipping_info']));
+    }
+
+    #[Test]
+    public function driver_state_is_saved_when_the_snapshot_is_full(): void {
+        $full = static function (array $snapshot): string {
+            $snapshot['pad'] = '';
+            $snapshot['pad'] = str_repeat('x', 60000 - strlen(json_encode($snapshot)));
+            return json_encode($snapshot);
+        };
+        $pickup = $this->event(105); $pickup['event'] = 'courier_pickup';
+        $lost = $this->event(101); $lost['event'] = 'driver_not_found';
+        $r = $this->runFixture(array('row'=>array('shipping_info'=>$full(array('instant_driver_found'=>true))),'events'=>array($lost)));
+        $this->assertArrayNotHasKey('instant_driver_found', json_decode($r['row']['shipping_info'], true));
+        $r = $this->runFixture(array('row'=>array('shipping_info'=>$full(array('instant_route_points'=>array(array(1,2),array(3,4))))),'events'=>array($pickup)));
+        $snapshot = json_decode($r['row']['shipping_info'], true);
+        $this->assertTrue($snapshot['instant_driver_found']);
+        $this->assertArrayNotHasKey('instant_route_points', $snapshot);
+        $this->assertLessThanOrEqual(60000, strlen($r['row']['shipping_info']));
     }
 
     private function runFixture(array $input = []): array {
